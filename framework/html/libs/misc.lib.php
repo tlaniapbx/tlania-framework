@@ -907,28 +907,19 @@ function load_default_timezone()
 // Create a new Smarty object and initialize template directories
 function getSmarty($mainTheme, $basedir = '/var/www/html')
 {
-    $smartyClass = 'Smarty';
-    if (file_exists('/usr/share/php/Smarty/Smarty.class.php')) {
-        require_once('Smarty/Smarty.class.php');
-        if (!method_exists($smartyClass, 'get_template_vars')) {
-            require_once('Smarty/SmartyBC.class.php');
-            $smartyClass = 'SmartyBC';
-        }
-    } else if(file_exists('$basedir/libs/smarty/libs/Smarty.class.php'))
-        require_once("$basedir/libs/smarty/libs/Smarty.class.php");
-    else{
-        global $arrConf;
-        $basedir = $arrConf['basePath'];
-        require_once("$basedir/libs/smarty/libs/Smarty.class.php");
-    }
+    // Vendored Smarty 5 wrapped in the legacy-compatible subclass
+    require_once(__DIR__ . '/IssabelSmarty.class.php');
 
-    $smarty = new $smartyClass();
+    $smarty = new IssabelSmarty();
 
-    $smarty->template_dir = "$basedir/themes/$mainTheme";
-    $smarty->config_dir =   "$basedir/configs/";
-    $smarty->compile_dir =  "$basedir/var/templates_c/";
-    $smarty->cache_dir =    "$basedir/var/cache/";
+    $smarty->setTemplateDir("$basedir/themes/$mainTheme");
+    $smarty->setConfigDir("$basedir/configs/");
+    $smarty->setCompileDir("$basedir/var/templates_c/");
+    $smarty->setCacheDir("$basedir/var/cache/");
     $smarty->error_reporting = E_ALL & ~E_NOTICE;
+    // Smarty 3 reported undefined template variables as notices, which the
+    // line above hid; Smarty 5 raises warnings unless they are muted.
+    $smarty->muteUndefinedOrNullWarnings();
 
     return $smarty;
 }
