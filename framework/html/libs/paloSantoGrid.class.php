@@ -862,7 +862,7 @@ class paloSantoGrid {
 
     function xlsWriteLabel($Row, $Col, $Value )
     {
-        $Value2UTF8=utf8_decode($Value);
+        $Value2UTF8=mb_convert_encoding($Value, 'ISO-8859-1', 'UTF-8');
         $L = strlen($Value2UTF8);
         $data  = pack("ssssss", 0x204, 8 + $L, $Row, $Col, 0x0, $L);
         $data .= $Value2UTF8;

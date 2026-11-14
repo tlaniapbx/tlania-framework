@@ -638,7 +638,7 @@ function showError($msj, $G_SIZE = array(400,300), $G_TITLE = "")
 
     if($msj == 'nothing'){
         Global $_MSJ_NOTHING;
-        $titulo = utf8_decode($_MSJ_NOTHING);
+        $titulo = mb_convert_encoding($_MSJ_NOTHING, 'ISO-8859-1', 'UTF-8');
         $title = new Text($G_TITLE);
         $title->ParagraphAlign('center');
         $title->SetFont(FF_USERFONT);
@@ -649,7 +649,7 @@ function showError($msj, $G_SIZE = array(400,300), $G_TITLE = "")
         $graph->title->Set($_MSJ_ERROR);
     }
     else{
-        $titulo = utf8_decode($msj);
+        $titulo = mb_convert_encoding($msj, 'ISO-8859-1', 'UTF-8');
 
     }
 

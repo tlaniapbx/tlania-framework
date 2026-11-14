@@ -54,11 +54,10 @@ class Events {
                     return false;
             }
             reset($this->timers);
-            $firstevent = each($this->timers);
-            if ($firstevent === false) {
+            $time = key($this->timers);
+            if ($time === null) {
                     return false;
             }
-            $time = $firstevent["key"];
             $nextEvent = $time - time();
             if ($nextEvent < 1) {
                     return 1;

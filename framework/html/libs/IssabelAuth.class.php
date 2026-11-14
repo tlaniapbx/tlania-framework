@@ -40,7 +40,6 @@ class IssabelAuth {
         $httpcode    = curl_getinfo($ch, CURLINFO_HTTP_CODE);
         $header      = substr($response, 0, $header_size);
         $body        = substr($response, $header_size);
-        curl_close($ch);
         session_start();
         if($httpcode=='200') {
             $data = json_decode($body);
