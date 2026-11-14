@@ -10,14 +10,25 @@ Source0: issabel-%{modname}-%{version}.tar.gz
 #Patch0:  baserepo-40.patch
 BuildRoot: %{_tmppath}/%{name}-%{version}-root
 BuildArch: noarch
-Requires(pre): /sbin/chkconfig, /etc/sudoers, sudo
-Requires(pre): php, php-gd, php-pear, php-xml, php-mysql, php-pdo, php-imap, php-soap
-Requires(pre): httpd, mariadb-server, ntp, mod_ssl
+%if 0%{?rhel} >= 9
+# /sbin/chkconfig and /sbin/service (used through sudo by the GUI) live in
+# these packages; usrmerge makes /sbin file requires unreliable.
+Requires(pre): chkconfig, initscripts-service
+%else
+Requires(pre): /sbin/chkconfig
+%endif
+Requires(pre): /etc/sudoers, sudo
+# php-imap is not used by the framework (modules that need it require it).
+# php-mbstring: required by the vendored Smarty 5.
+Requires(pre): php, php-fpm, php-gd, php-pear, php-xml, php-mysqlnd, php-pdo, php-soap, php-mbstring
+# ntp dropped: time sync is chrony on EL8+. mariadb-server-any is provided by
+# the MariaDB 11.x streams (e.g. mariadb11.8-server on EL10).
+Requires(pre): httpd, mod_ssl, (mariadb-server or mariadb-server-any)
 Requires(pre): perl
 Requires: issabel-firstboot >= 5.0.0-2
 
 #Requires: issabelPBX
-Requires(pre): /sbin/pidof
+Requires(pre): procps-ng
 Requires: liberation-sans-fonts
 Obsoletes: elastix-additionals
 Conflicts: elastix-system <= 4.0.0-8
@@ -35,10 +46,11 @@ Conflicts: kernel-module-dahdi-xen
 Conflicts: kernel-module-rhino-xen
 Conflicts: kernel-module-wanpipe-xen
 Obsoletes: elastix <= 2.2.0-17
-Requires: php-Smarty
-Requires: php-jpgraph
-Requires: php-tcpdf
-Requires: php-PHPMailer
+# Smarty 5 is vendored in libs/smarty. PHPMailer is not used by the framework.
+# jpgraph/tcpdf are only loaded by paloSantoGraphImage/paloSantoPDF when a
+# module draws a graph or a PDF; they are not packaged for EL10 yet.
+Recommends: php-jpgraph
+Recommends: php-tcpdf
 Obsoletes: elastix-framework
 Provides: elastix-framework
 
@@ -52,7 +64,7 @@ Requires: procps
 Requires: rpm
 
 # commands: /usr/bin/mysql /usr/bin/mysqldump
-Requires: mariadb
+Requires: /usr/bin/mysql, /usr/bin/mysqldump
 
 # commands: /usr/bin/sqlite3
 Requires: sqlite
@@ -264,25 +276,25 @@ if [ $1 -eq 1 ]; then #install
     else
 	issabel-dbprocess "update"  "$pathModule/setup/db" "$verifyVersion"
     fi
-    /sbin/service httpd status > /dev/null 2>&1
+    systemctl is-active --quiet httpd
     if [ "$?" == "0" ]; then
     	echo "Restarting apache..."
-    	/sbin/service httpd restart > /dev/null 2>&1
+    	systemctl restart httpd > /dev/null 2>&1
     fi
 elif [ $1 -eq 2 ]; then #update
     issabel-dbprocess "update"  "$pathModule/setup/db" "$preversion"
-    /sbin/service httpd status > /dev/null 2>&1
+    systemctl is-active --quiet httpd
     if [ "$?" == "0" ]; then
     	# Para versiones menores a 2.2.0-15 se debe reiniciar el apache debido a cambios en issabel.conf
     	compareVersion "$preversion" "2.2.0-15"
     	if [ "$?" == "9" ]; then
         	echo "Restarting apache..."
-        	/sbin/service httpd restart > /dev/null 2>&1
+        	systemctl restart httpd > /dev/null 2>&1
     	fi
     fi
 fi
 
-chown -R asterisk.asterisk /var/www/html 
+chown -R asterisk:asterisk /var/www/html
 
 # Se revisa la clave de ami si esta en /etc/issabel.conf
 search_ami_admin_pwd
@@ -305,14 +317,26 @@ rm -rf /var/www/html/var/templates_c/*
 
 # Patch issabel.ini to work around %config(noreplace) in previous versions
 sed --in-place "s,/tmp,/var/lib/php/session-asterisk,g" /etc/php.d/issabel.ini
+
+# PHP-FPM (EL8+ default): run the pool as asterisk like Apache does
+# (issabel.conf) and keep sessions where issabel.ini puts them; the stock
+# pool forces /var/lib/php/session (root:apache) and overrides issabel.ini.
+if [ -f /etc/php-fpm.d/www.conf ] ; then
+    sed --in-place -e 's/^user = apache/user = asterisk/' -e 's/^group = apache/group = asterisk/' \
+        -e 's/^listen.acl_users = .*/listen.acl_users = asterisk,apache/' \
+        -e 's|^php_value\[session.save_path\].*|php_value[session.save_path]    = /var/lib/php/session-asterisk|' \
+        /etc/php-fpm.d/www.conf
+    systemctl enable php-fpm > /dev/null 2>&1 || :
+    systemctl try-restart php-fpm > /dev/null 2>&1 || :
+fi
 if [ $1 -eq 1 ]; then #install
-    /sbin/service httpd status > /dev/null 2>&1
+    systemctl is-active --quiet httpd
     if [ "$?" == "0" ]; then
         echo "Restarting apache..."
-        /sbin/service httpd restart > /dev/null 2>&1
+        systemctl restart httpd > /dev/null 2>&1
     fi
 elif [ $1 -eq 2 ]; then #update
-    /sbin/service httpd status > /dev/null 2>&1
+    systemctl is-active --quiet httpd
     if [ "$?" == "0" ]; then
         # Para versiones menores a 2.4.0-11 se debe reiniciar el apache debido a cambios en issabel.ini
         # respecto a los archivos de sessiones, por ello tambien hay que reubicarlos
@@ -332,7 +356,7 @@ elif [ $1 -eq 2 ]; then #update
             done
 
             echo "Restarting apache..."
-            /sbin/service httpd restart > /dev/null 2>&1
+            systemctl restart httpd > /dev/null 2>&1
         fi
     fi
 fi
@@ -351,6 +375,11 @@ fi
 %preun
 # Reverse the patching of php.conf
 sed --in-place "s,#php_value session.save_path,php_value session.save_path,g" /etc/httpd/conf.d/php.conf
+if [ $1 -eq 0 ] && [ -f /etc/php-fpm.d/www.conf ] ; then
+    sed --in-place -e 's/^user = asterisk/user = apache/' -e 's/^group = asterisk/group = apache/' \
+        -e 's|^php_value\[session.save_path\].*|php_value[session.save_path]    = /var/lib/php/session|' \
+        /etc/php-fpm.d/www.conf
+fi
 
 # Reverse the patching of httpd.conf
 sed --in-place "s,#User\sapache,User apache,g" /etc/httpd/conf/httpd.conf
