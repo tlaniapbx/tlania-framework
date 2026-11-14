@@ -51,7 +51,9 @@ function _moduleContent(&$smarty, $module_name)
 
     // Enumerar los plugines de datos de usuario
     $plugins = array();
-    foreach (scandir("modules/$module_name/plugins") as $p) {
+    $pluginDir = "modules/$module_name/plugins";
+    $pluginEntries = (is_dir($pluginDir) && is_readable($pluginDir)) ? scandir($pluginDir) : false;
+    foreach (($pluginEntries ?: array()) as $p) {
         if (!in_array($p, array('.', '..')) && is_dir("modules/$module_name/plugins/$p") &&
             file_exists("modules/$module_name/plugins/$p/index.php")) {
             if (file_exists("modules/$module_name/plugins/$p/lang/en.lang"))
@@ -157,8 +159,8 @@ function listUsers($pACL, $smarty, $module_name, $local_templates_dir, $plugins)
             ($bEditAnyUser || $user[1] == $_SESSION['issabel_user'])
                 ? "<a href='?menu={$module_name}&action=edit&id_user=".$user[0]."'>".htmlentities($user[1], ENT_COMPAT, 'UTF-8')."</a>"
                 : htmlentities($user[1], ENT_COMPAT, 'UTF-8'),
-            htmlentities($user[2], ENT_COMPAT, 'UTF-8'),
-            htmlentities($grouplist, ENT_COMPAT, 'UTF-8'),
+            htmlentities((string)$user[2], ENT_COMPAT, 'UTF-8'),
+            htmlentities((string)$grouplist, ENT_COMPAT, 'UTF-8'),
         );
 
         foreach ($pobj as $p) $arrTmp = array_merge($arrTmp, $p->userReport_data($user[1], $user[0]));

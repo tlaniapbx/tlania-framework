@@ -697,7 +697,7 @@ function verifyTemplate_vm_email()
    $login = "?login=\${VM_MAILBOX}";
    $file = "/etc/asterisk/vm_email.inc";
    //http://AMPWEBADDRESS/recordings/index.php?login=${VM_MAILBOX}
-   $file_string = file_get_contents($file);
+   $file_string = is_readable($file) ? file_get_contents($file) : false;
    if($file_string){
       $file_string_new = str_replace("*98","*97", $file_string);
 

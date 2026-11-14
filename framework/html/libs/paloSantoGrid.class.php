@@ -41,6 +41,8 @@ class paloSantoGrid {
     private $url;
     private $arrActions;
     private $arrControlFilters;
+    public $arrFiltersControl;   // was a dynamic (public) property
+    public $smarty;              // was a dynamic (public) property
 
     private static $_whitelist_fontclass_font_awesome = array(
         "glass", "music", "search", "envelope-o", "heart", "star", "star-o",
@@ -300,7 +302,7 @@ class paloSantoGrid {
             $keys = array_keys($arrFilter);
             $first = $keys[0];
 
-            $name_delete_filters = explode(",",$name_delete_filters);
+            $name_delete_filters = explode(",", (string)$name_delete_filters);
             if(in_array($first, $name_delete_filters)){ //accion eliminar
                 foreach($arrFilter as $name => $value){
                     $arrData[$name] = $value;
@@ -414,8 +416,8 @@ class paloSantoGrid {
             "images/plus2.png" => "fa fa-plus",
         );
         $iconclass = NULL;
-        if (isset($iconmap[$icon])) {
-            $iconclass = $iconmap[$icon];
+        if (isset($iconmap[(string)$icon])) {
+            $iconclass = $iconmap[(string)$icon];
         } elseif (in_array($icon, self::$_whitelist_fontclass_font_awesome)) {
             $iconclass = "fa fa-{$icon}";
             $icon = NULL;
