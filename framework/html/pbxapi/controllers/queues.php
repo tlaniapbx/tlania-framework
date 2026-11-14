@@ -340,7 +340,7 @@ class queues extends rest {
             }
         }
 
-        $amidb[] = "QPENALTY/$EXTEN:dynmemberonly:${post['restrict_dynamic_agents']}";
+        $amidb[] = "QPENALTY/$EXTEN:dynmemberonly:{$post['restrict_dynamic_agents']}";
 
         if($method=='INSERT') {
 
@@ -496,7 +496,7 @@ class queues extends rest {
 
             // limit astdb to individual record
             $final = array();
-            $final[$id] = $astdb[$id];
+            $final[$id] = $astdb[$id] ?? null;
             $astdb = $final;
           
             // Get SQL data
@@ -508,7 +508,7 @@ class queues extends rest {
         foreach($rows as $idx=>$row) {
             $agents = isset($astdb[$row['extension']]['agents'])?$astdb[$row['extension']]['agents']:array();
             $rows[$idx]['dynamic_members']=$agents;
-            $rows[$idx]['restrict_dynamic_agents']=$astdb[$row['extension']]['dynmemberonly'];
+            $rows[$idx]['restrict_dynamic_agents']=$astdb[$row['extension']]['dynmemberonly'] ?? null;
 
             // convert static members db config to abstract config (tech)number,penalty 
             if(isset($this->staticmembers[$row['extension']])) {
@@ -608,7 +608,7 @@ class queues extends rest {
         foreach($rows as $idx=>$row) {
             $agents = isset($astdb[$row['extension']]['agents'])?$astdb[$row['extension']]['agents']:array();
             $rows[$idx]['dynamic_members']=$agents;
-            $rows[$idx]['restrict_dynamic_agents']=$astdb[$row['extension']]['dynmemberonly'];
+            $rows[$idx]['restrict_dynamic_agents']=$astdb[$row['extension']]['dynmemberonly'] ?? null;
 
             // convert static members db config to abstract config (tech)number,penalty 
             if(isset($this->staticmembers[$row['extension']])) {
@@ -949,7 +949,7 @@ class queues extends rest {
         if(array_key_exists($data,$rest)) {
             return $rest[$data];
         }
-        return $rest['0'];
+        return $rest['0'] ?? null;
     }
 
     public function skip_busy_agents($data) {
@@ -965,7 +965,7 @@ class queues extends rest {
         if(array_key_exists($data,$rest)) {
             return $rest[$data];
         }
-        return $rest['0'];
+        return $rest['0'] ?? null;
     }
 
     public function music_on_hold_ringing($data) {
@@ -981,7 +981,7 @@ class queues extends rest {
         if(array_key_exists($data,$rest)) {
             return $rest[$data];
         }
-        return $rest['0'];
+        return $rest['0'] ?? null;
     }
 
     public function recording_mode($data) {
@@ -997,7 +997,7 @@ class queues extends rest {
         if(array_key_exists($data,$rest)) {
             return $rest[$data];
         }
-        return $rest['0'];
+        return $rest['0'] ?? null;
     }
 
     public function max_wait_mode($data) {
@@ -1013,7 +1013,7 @@ class queues extends rest {
         if(array_key_exists($data,$rest)) {
             return $rest[$data];
         }
-        return $rest['0'];
+        return $rest['0'] ?? null;
     }
 
     public function cron_random($data) {
@@ -1029,7 +1029,7 @@ class queues extends rest {
         if(array_key_exists($data,$rest)) {
             return $rest[$data];
         }
-        return $rest['0'];
+        return $rest['0'] ?? null;
     }
 
     public function checkCronDow($data,$field,&$errors) {

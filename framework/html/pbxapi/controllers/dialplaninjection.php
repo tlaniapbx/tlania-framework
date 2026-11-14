@@ -33,6 +33,8 @@ class dialplaninjection extends rest {
     protected $list_fields     = array('destination');
     protected $search_field    = 'description';
     protected $required_fields = array('destination');
+    // Never populated here (unlike paging/bosssecretary); declared so in_array() gets an array on PHP 8
+    protected $allextensions   = array();
 
     protected $provides_destinations = true;
     protected $context               = 'injection-';

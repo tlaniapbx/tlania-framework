@@ -25,6 +25,7 @@
 */
 
 use Firebase\JWT\JWT;
+use Firebase\JWT\Key;
 
 class jwtauth {
 
@@ -77,7 +78,7 @@ class jwtauth {
         if($f3->get('PARAMS.id')=='') {
             // returns tokens from php session
             header('Content-Type: application/json');
-            if($_SESSION['access_token']<>'') {
+            if(isset($_SESSION['access_token']) && $_SESSION['access_token']<>'') {
                 $jwt        = $_SESSION['access_token'];
                 $jwtrefresh = $_SESSION['refresh_token'];
                 echo "{\"access_token\":\"$jwt\",\"refresh_token\":\"$jwtrefresh\",\"token_type\":\"Bearer\",\"status\":\"authorized\"}";
@@ -96,7 +97,7 @@ class jwtauth {
 
                 $rnt  = $f3->get('GET.refresh_token');
                 $jwt  = $f3->get('GET.access_token');
-                $data = JWT::decode($rnt, $key, array('HS256'));
+                $data = JWT::decode((string)$rnt, new Key($key, 'HS256'));
 
             }catch(Exception $e) {
 
@@ -111,7 +112,7 @@ class jwtauth {
             //
             try {
                 JWT::$leeway = 720000;
-                $data = JWT::decode($jwt, $key, array('HS256'));
+                $data = JWT::decode((string)$jwt, new Key($key, 'HS256'));
 
                 $time = time();
                 $exp  = $f3->get('JWT_EXPIRES');
@@ -128,8 +129,8 @@ class jwtauth {
                     'data' => [ ]
                 );
 
-                $jwt        = JWT::encode($token, $key);
-                $jwtrefresh = JWT::encode($tokenrefresh, $key);
+                $jwt        = JWT::encode($token, $key, 'HS256');
+                $jwtrefresh = JWT::encode($tokenrefresh, $key, 'HS256');
 
                 echo "{\"access_token\":\"$jwt\",\"expires_in\":$exp,\"refresh_token\":\"$jwtrefresh\",\"token_type\":\"Bearer\",\"status\":\"authorized\"}";
                 die();
@@ -181,8 +182,8 @@ class jwtauth {
                 'data' => [ ]
             );
 
-            $jwt = JWT::encode($token, $key);
-            $jwtrefresh = JWT::encode($tokenrefresh, $key);
+            $jwt = JWT::encode($token, $key, 'HS256');
+            $jwtrefresh = JWT::encode($tokenrefresh, $key, 'HS256');
 
             header('Content-Type: application/json');
             echo "{\"access_token\":\"$jwt\",\"expires_in\":$exp,\"refresh_token\":\"$jwtrefresh\",\"token_type\":\"Bearer\"}";

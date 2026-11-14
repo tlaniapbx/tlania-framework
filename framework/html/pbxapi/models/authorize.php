@@ -25,6 +25,7 @@
 */
 
 use Firebase\JWT\JWT;
+use Firebase\JWT\Key;
 
 class authorize {
 
@@ -39,16 +40,17 @@ class authorize {
             die();
         }
 
-        list (,$jwt) = preg_split("/ /",$headers['Authorization']);
+        $authparts = preg_split("/ /",$headers['Authorization']);
+        $jwt = isset($authparts[1]) ? $authparts[1] : '';
         $key = $f3->get('JWT_KEY');
 
         try {
-            $data = JWT::decode($jwt, $key, array('HS256'));
+            $data = JWT::decode((string)$jwt, new Key($key, 'HS256'));
         }catch(Exception $e) {
 
             if($e->getMessage()=="Expired token") {
                 JWT::$leeway = 720000;
-                $decoded = JWT::decode($jwt, $key, array('HS256'));
+                $decoded = JWT::decode((string)$jwt, new Key($key, 'HS256'));
                 echo "{\"status\": \"expired\"}";
             } else {
                 header($_SERVER['SERVER_PROTOCOL'] . ' 403 Unauthorized', true, 403);

@@ -32,6 +32,8 @@ class allextensions extends rest {
 
         parent::__construct($f3,1,0);
 
+        $callingClass = get_class($this);
+
         $cdir = scandir('controllers/');
         $results=array();
 

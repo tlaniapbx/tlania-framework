@@ -68,6 +68,11 @@ class rest {
 
     function __construct($f3, $ami_connect=0, $sql_mapper=1) {
 
+        // When Fat-Free instantiates a controller for a route it passes
+        // ($f3, $params, $handler); keep the defaults in that case.
+        if(!is_int($ami_connect)) { $ami_connect = 0; }
+        if(!is_int($sql_mapper))  { $sql_mapper  = 1; }
+
         $errors = array();
         $this->db = $f3->get('DB');
 

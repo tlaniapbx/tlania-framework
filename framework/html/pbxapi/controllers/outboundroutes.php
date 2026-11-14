@@ -32,6 +32,7 @@ class outboundroutes extends rest {
     protected $extension_field = '';
     protected $has_callrecording = 1;
     protected $has_pinsets = 1;
+    protected $has_timegroups = 0;
 
     protected $field_map = array(
         'mohclass'           => 'music_on_hold_class',

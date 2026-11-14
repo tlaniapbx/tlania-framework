@@ -32,6 +32,8 @@ class alldestinations extends rest {
 
         parent::__construct($f3,0,0);
 
+        $callingClass = get_class($this);
+
         $cdir = scandir('controllers/');
         $results=array();
 

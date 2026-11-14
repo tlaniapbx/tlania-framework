@@ -26,6 +26,8 @@
 
 class help {
 
+    protected $db;
+
     function __construct($f3) {
 
         $this->db  = $f3->get('DB');

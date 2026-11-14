@@ -51,8 +51,9 @@ class modules extends rest {
         parent::__construct($f3,0,1);
 
         $query = "SELECT data FROM module_xml WHERE id='mod_serialized'";
-        $rows = $this->db->exec($query,array($trunkid));
-        $this->moduleInfo = unserialize($rows[0]['data']);
+        $rows = $this->db->exec($query);
+        // module_xml has no mod_serialized row until issabelPBX registers its modules
+        $this->moduleInfo = isset($rows[0]['data']) ? unserialize($rows[0]['data']) : array();
     }
 
     public function getModuleInfo($module='') {

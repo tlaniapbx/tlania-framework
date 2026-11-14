@@ -64,7 +64,7 @@ class featurecodes extends rest {
 
         foreach($rows as $idx=>$data) {
             $rawname = $data['module_name'];
-            $rows[$idx]['full_name']=$modinfo[$rawname]['name'];
+            $rows[$idx]['full_name']=$modinfo[$rawname]['name'] ?? null;
         }
 
         if(is_array($from_child)) {
