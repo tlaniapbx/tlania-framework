@@ -534,8 +534,8 @@ if( sizeof($G_YDATAS) >= 1 )
                 $arrTriangle1 = array($centrox, $centroy, $x1, $y1, $x2, $y2);
                 $arrTriangle2 = array($centrox, $centroy, $x1, $y1, $x3, $y3);
             
-                imagefilledpolygon($thumb, $arrTriangle1, 3, $lred);
-                imagefilledpolygon($thumb, $arrTriangle2, 3, $dred);
+                imagefilledpolygon($thumb, $arrTriangle1, $lred);
+                imagefilledpolygon($thumb, $arrTriangle2, $dred);
             
                 $source2 = imagecreatefrompng("images/gauge_center.png");
                 imagealphablending($source2, true);
