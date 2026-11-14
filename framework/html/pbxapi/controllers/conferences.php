@@ -81,7 +81,7 @@ class conferences extends rest {
         $original_results = parent::get($f3,1);
 
         foreach($original_results as $idx=>$data) {
-            $curopt = str_split($original_results[$idx]['options']);
+            $curopt = str_split($original_results[$idx]['options'] ?? '');
             unset($original_results[$idx]['options']);
 
             // default all options to no/disable
@@ -123,7 +123,7 @@ class conferences extends rest {
 
         $input = $this->parseInputData($f3);
 
-        $newopts = $input['options'];
+        $newopts = $input['options'] ?? null;
         unset($input['options']);
         $input['options'] = $this->setOptions($newopts);
 
@@ -170,7 +170,7 @@ class conferences extends rest {
 
         $this->dieExtensionDuplicate($f3,$input['extension']);
 
-        $newopts = $input['options'];
+        $newopts = $input['options'] ?? null;
         unset($input['options']);
         $input['options'] = $this->setOptions($newopts);
 

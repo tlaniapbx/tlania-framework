@@ -20,7 +20,8 @@ Requires(pre): /sbin/chkconfig
 Requires(pre): /etc/sudoers, sudo
 # php-imap is not used by the framework (modules that need it require it).
 # php-mbstring: required by the vendored Smarty 5.
-Requires(pre): php, php-fpm, php-gd, php-pear, php-xml, php-mysqlnd, php-pdo, php-soap, php-mbstring
+# php >= 8.0: the vendored php-jwt 7.x (pbxapi) uses PHP 8 syntax.
+Requires(pre): php >= 8.0, php-fpm, php-gd, php-pear, php-xml, php-mysqlnd, php-pdo, php-soap, php-mbstring
 # ntp dropped: time sync is chrony on EL8+. mariadb-server-any is provided by
 # the MariaDB 11.x streams (e.g. mariadb11.8-server on EL10).
 Requires(pre): httpd, mod_ssl, (mariadb-server or mariadb-server-any)

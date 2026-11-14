@@ -76,8 +76,7 @@ class modules extends rest {
         $rows = parent::get($f3,1);
 
         foreach($rows as $idx=>$data) {
-            $rawname = $data['rawname'];
-            $rows[$idx]['full_name']=$this->moduleInfo[$data['name']]['name'];
+            $rows[$idx]['full_name']=$this->moduleInfo[$data['name']]['name'] ?? null;
         }
 
         $this->outputSuccess($rows);
