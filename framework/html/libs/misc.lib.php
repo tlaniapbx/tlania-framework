@@ -209,6 +209,7 @@ function construirURL($arrVars=array(), $arrExcluir=array())
 
     $keyval = array();
     foreach ($listaVars as $k => $v) {
+        if (is_null($v)) continue; // urlencode(null) is deprecated
         $keyval[] = urlencode($k).'='.urlencode($v);
     }
     return '?'.implode('&amp;', $keyval);

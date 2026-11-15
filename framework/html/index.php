@@ -64,6 +64,15 @@ $pp = new IssabelFirstBoot();
 load_default_timezone();
 
 session_name("issabelSession");
+// session cookie: not readable by scripts, not sent cross-site, HTTPS-only
+// when the page is served over HTTPS (same flags as the pbx SSO file)
+session_set_cookie_params(array(
+    'lifetime' => 0,
+    'path'     => '/',
+    'secure'   => (!empty($_SERVER['HTTPS']) && strtolower($_SERVER['HTTPS']) !== 'off'),
+    'httponly' => TRUE,
+    'samesite' => 'Lax',
+));
 session_start();
 
 if (isset($_GET['rd']) && $_GET['rd'] === 'phone') {
