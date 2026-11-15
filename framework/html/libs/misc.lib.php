@@ -620,28 +620,29 @@ function generarDSNSistema($sNombreUsuario, $sNombreDB, $ruta_base='')
     case 'root':
         $sClave = obtenerClaveConocidaMySQL($sNombreUsuario, $ruta_base);
         if (is_null($sClave)) return NULL;
-        return 'mysql://root:'.$sClave.'@localhost/'.$sNombreDB;
+        // paloDB::parseDSN() rawurldecodes user and password
+        return 'mysql://root:'.rawurlencode($sClave).'@localhost/'.$sNombreDB;
     case 'asteriskuser':
         if(is_file("/etc/issabelpbx.conf")) {
             $pConfig = new paloConfig("/etc", "issabelpbx.conf", "=", "[[:space:]]*=[[:space:]]*");
             $listaParam = $pConfig->leer_configuracion(FALSE);
             return $listaParam['$amp_conf[\'AMPDBENGINE\']']['valor']."://".
-                   $listaParam['$amp_conf[\'AMPDBUSER\']']['valor']. ":".
-                   $listaParam['$amp_conf[\'AMPDBPASS\']']['valor']. "@".
+                   rawurlencode($listaParam['$amp_conf[\'AMPDBUSER\']']['valor']). ":".
+                   rawurlencode($listaParam['$amp_conf[\'AMPDBPASS\']']['valor']). "@".
                    $listaParam['$amp_conf[\'AMPDBHOST\']']['valor']. "/".$sNombreDB;
         } else if(is_file("/etc/freepbx.conf")) {
             $pConfig = new paloConfig("/etc", "freepbx.conf", "=", "[[:space:]]*=[[:space:]]*");
             $listaParam = $pConfig->leer_configuracion(FALSE);
             return $listaParam['$amp_conf[\'AMPDBENGINE\']']['valor']."://".
-                   $listaParam['$amp_conf[\'AMPDBUSER\']']['valor']. ":".
-                   $listaParam['$amp_conf[\'AMPDBPASS\']']['valor']. "@".
+                   rawurlencode($listaParam['$amp_conf[\'AMPDBUSER\']']['valor']). ":".
+                   rawurlencode($listaParam['$amp_conf[\'AMPDBPASS\']']['valor']). "@".
                    $listaParam['$amp_conf[\'AMPDBHOST\']']['valor']. "/".$sNombreDB;
         } else {
             $pConfig = new paloConfig("/etc", "amportal.conf", "=", "[[:space:]]*=[[:space:]]*");
             $listaParam = $pConfig->leer_configuracion(FALSE);
             return $listaParam['AMPDBENGINE']['valor']."://".
-                   $listaParam['AMPDBUSER']['valor']. ":".
-                   $listaParam['AMPDBPASS']['valor']. "@".
+                   rawurlencode($listaParam['AMPDBUSER']['valor']). ":".
+                   rawurlencode($listaParam['AMPDBPASS']['valor']). "@".
                    $listaParam['AMPDBHOST']['valor']. "/".$sNombreDB;
         }
     }
