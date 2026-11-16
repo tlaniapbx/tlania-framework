@@ -2,8 +2,17 @@
 
 SERVICE=$1
 shift 
+# Runs as root through sudo for the asterisk user: only plain unit names and
+# the verbs the Issabel GUI uses (systemctl link/edit/... would give root)
+case "$SERVICE" in
+    ''|*[!A-Za-z0-9_.@-]*|-*) echo "generic-cloexec: invalid service name" >&2; exit 2 ;;
+esac
+case "$1" in
+    start|stop|restart|reload|status|enable|disable|is-active|is-enabled) ;;
+    *) echo "generic-cloexec: action not allowed: $1" >&2; exit 2 ;;
+esac
 if [ -e /usr/bin/systemctl ] ; then
-    exec /usr/sbin/close-on-exec.pl /usr/bin/systemctl $1 "$SERVICE.service"
+    exec /usr/sbin/close-on-exec.pl /usr/bin/systemctl "$1" "$SERVICE.service"
 else
     exec /usr/sbin/close-on-exec.pl /etc/init.d/$SERVICE $@
 fi
