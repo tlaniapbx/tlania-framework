@@ -212,10 +212,42 @@ class SOAPhandler
     {
         $cache = ($cache)? "1":"0";
         ini_set("soap.wsdl_cache_enabled", $cache);
-        $this->objSOAPServer = new SoapServer($this->soapAddress."?WSDL");
-
-        $this->objSOAPServer->setClass($this->className,$this->objSOAPServer);
+        // Build the WSDL locally instead of letting SoapServer fetch
+        // "<soapAddress>?WSDL" over HTTP(S): that self-request fails against
+        // the default self-signed certificate (SoapServer ignores stream
+        // contexts) and the Host header port may not be reachable from the
+        // server itself.
+        $name = explode("_", $this->className, 2);
+        $sWsdlFile = tempnam(sys_get_temp_dir(), 'issabel-wsdl-');
+        if ($sWsdlFile === FALSE) {
+            $this->wsdlFault('cannot create WSDL file');
+            return;
+        }
+        try {
+            $objWSDL = new WSDLcreator(isset($name[1]) ? $name[1] : $this->wsdlName,
+                $this->targetNamespace, $this->soapAddress);
+            $objWSDL->generate(call_user_func(array($this->className, 'getFP')));
+            if ($objWSDL->export('file', $sWsdlFile) === FALSE || $objWSDL->getError()) {
+                $this->wsdlFault('WSDL generation failed');
+                return;
+            }
+            // SoapServer parses the WSDL in its constructor; remove the file
+            // before handle(), which may end the request without returning
+            $this->objSOAPServer = new SoapServer($sWsdlFile);
+        } finally {
+            @unlink($sWsdlFile);
+        }
+        $this->objSOAPServer->setClass($this->className, $this->objSOAPServer);
         $this->objSOAPServer->handle();
+    }
+
+    /**
+     * Answer the request with a SOAP fault when no WSDL could be built.
+     */
+    private function wsdlFault($sDetail)
+    {
+        $srv = new SoapServer(NULL, array('uri' => $this->targetNamespace));
+        $srv->fault('Server', 'Internal Error', get_class($this), $sDetail);
     }
 
     /**

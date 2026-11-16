@@ -462,5 +462,7 @@ rm -rf $RPM_BUILD_ROOT
 - generarDSNSistema() rawurlencodes DSN credentials; issabelSession cookie
   flags; close-on-exec.pl runs argv without a shell; generic-cloexec
   allowlists verbs and unit names; obtenerClaveAMIAdmin() never returns
-  an undefined value. Modules can require >= 5.0.0-6 for these.
+  an undefined value; SOAPhandler builds the WSDL locally instead of
+  fetching its own URL (failed on the self-signed certificate). Modules
+  can require >= 5.0.0-6 for these.
 
