@@ -21,13 +21,35 @@
   +----------------------------------------------------------------------+
 */
 
-require_once("jpgraph/jpgraph.php");
-require_once("jpgraph/jpgraph_line.php");
-require_once("jpgraph/jpgraph_pie.php");
-require_once("jpgraph/jpgraph_pie3d.php");
-require_once("jpgraph/jpgraph_bar.php");
-require_once("jpgraph/jpgraph_canvas.php");
-require_once("jpgraph/jpgraph_canvtools.php");
+// JpGraph (php-jpgraph) only exists in the el8 repositories: on EL10 it may
+// be missing, and including this library must not take the page down.
+if (stream_resolve_include_path("jpgraph/jpgraph.php") !== FALSE) {
+    require_once("jpgraph/jpgraph.php");
+    require_once("jpgraph/jpgraph_line.php");
+    require_once("jpgraph/jpgraph_pie.php");
+    require_once("jpgraph/jpgraph_pie3d.php");
+    require_once("jpgraph/jpgraph_bar.php");
+    require_once("jpgraph/jpgraph_canvas.php");
+    require_once("jpgraph/jpgraph_canvtools.php");
+}
+
+/**
+ * TRUE when JpGraph is installed and the graph functions below can render.
+ */
+function paloGraphAvailable()
+{
+    return class_exists('Graph', FALSE);
+}
+
+/**
+ * Without JpGraph, answer an image request with a 1x1 transparent PNG so
+ * <img> tags stay intact instead of a fatal error.
+ */
+function paloGraphUnavailable()
+{
+    if (!headers_sent()) header('Content-Type: image/png');
+    echo base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==');
+}
 
 /**
  * Método que sirve de reemplazo al mecanismo de paloSantoGraph y paloSantoGraphLib
@@ -67,6 +89,7 @@ return displayGraphResult($result);
 
 function displayGraphResult($result)
 {
+if (!paloGraphAvailable()) { paloGraphUnavailable(); return; }
 global $globalCB;
 $globalCB = NULL;
 if (isset($result['FORMAT_CALLBACK'])) $globalCB = $result['FORMAT_CALLBACK'];
@@ -633,6 +656,7 @@ function checkAttributes($G_TITLE,$G_TYPE,$G_LABEL_Y,$_MSJ_ERROR,$_MSJ_NOTHING)
 
 function showError($msj, $G_SIZE = array(400,300), $G_TITLE = "")
 {
+    if (!paloGraphAvailable()) { paloGraphUnavailable(); return; }
     $graph = new CanvasGraph($G_SIZE[0],$G_SIZE[1],"auto");
     $graph->SetUserFont('../liberation-sans/LiberationSans-Regular.ttf');
 
