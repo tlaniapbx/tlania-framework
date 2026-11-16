@@ -2,7 +2,7 @@
 Summary: Issabel is a Web based software to administrate a PBX based in open source programs, forked from Elastix
 Name:    issabel-framework
 Version: 5.0.0
-Release: 5
+Release: 6
 License: GPL
 Vendor: Issabel Foundation
 Group: Applications/System
@@ -458,3 +458,9 @@ rm -rf $RPM_BUILD_ROOT
 %exclude /var/www/html/themes/tenant
 
 %changelog
+* Mon Nov 16 2026 Issabel modernization <noreply@issabel.invalid> - 5.0.0-6
+- generarDSNSistema() rawurlencodes DSN credentials; issabelSession cookie
+  flags; close-on-exec.pl runs argv without a shell; generic-cloexec
+  allowlists verbs and unit names; obtenerClaveAMIAdmin() never returns
+  an undefined value. Modules can require >= 5.0.0-6 for these.
+

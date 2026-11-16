@@ -582,15 +582,8 @@ function obtenerClaveAMIAdmin($ruta_base='')
 {
     require_once $ruta_base.'libs/paloSantoConfig.class.php';
 
-    if(is_file('/etc/issabel.conf')) {
-        $pConfig = new paloConfig("/etc", "issabel.conf", "=", "[[:space:]]*=[[:space:]]*");
-        $listaParam = $pConfig->leer_configuracion(FALSE);
-        if(isset($listaParam["amiadminpwd"])) {
-            $ret = $listaParam["amiadminpwd"]['valor'];
-        } else {
-            $ret = "issabel789";
-        }
-    }
+    // historic default when the key (or the whole file) is missing
+    $ret = "issabel789";
     if(is_file('/etc/issabel.conf')) {
         $pConfig = new paloConfig("/etc", "issabel.conf", "=", "[[:space:]]*=[[:space:]]*");
         $listaParam = $pConfig->leer_configuracion(FALSE);
