@@ -2,7 +2,7 @@
 Summary: Issabel is a Web based software to administrate a PBX based in open source programs, forked from Elastix
 Name:    issabel-framework
 Version: 5.0.0
-Release: 6
+Release: 7
 License: GPL
 Vendor: Issabel Foundation
 Group: Applications/System
@@ -458,6 +458,10 @@ rm -rf $RPM_BUILD_ROOT
 %exclude /var/www/html/themes/tenant
 
 %changelog
+* Mon Nov 16 2026 Issabel modernization <noreply@issabel.invalid> - 5.0.0-7
+- paloSantoGraphImage loads without JpGraph (php-jpgraph is el8 only):
+  graph entry points answer a placeholder PNG instead of a fatal.
+
 * Mon Nov 16 2026 Issabel modernization <noreply@issabel.invalid> - 5.0.0-6
 - generarDSNSistema() rawurlencodes DSN credentials; issabelSession cookie
   flags; close-on-exec.pl runs argv without a shell; generic-cloexec
