@@ -1,12 +1,17 @@
 <?php
-require_once("tcpdf/tcpdf.php");
-define ('K_TCPDF_EXTERNAL_CONFIG', 'tcpdf/fonts/');
+/* TCPDF 6.11.4 is vendored in libs/tcpdf (php-tcpdf has no EL10 package).
+ * TCPDF 6.x raises an E_USER_DEPRECATED notice ("migrate to tc-lib-pdf") on
+ * every first instance; the upstream switch below silences it. */
+if (!defined('TCPDF_SILENCE_DEPRECATION')) define('TCPDF_SILENCE_DEPRECATION', true);
+require_once __DIR__.'/tcpdf/tcpdf.php';
 
 class paloSantoPDF extends TCPDF
 {
     /* Fuente a usar para todo el reporte. Requiere un archivo llamado
-     * tcpdf/fonts/FONTNAME.php para que se pueda hacer uso. */
-    var $elxReportFontFamily = 'helvetica'/*'Verdana'*/;
+     * tcpdf/fonts/FONTNAME.php para que se pueda hacer uso. DejaVu Sans
+     * (fuente Unicode, se incrusta sólo el subconjunto usado) en lugar de la
+     * helvetica base, que sólo cubre Latin-1 y cambia el resto por '?'. */
+    var $elxReportFontFamily = 'dejavusans';
 
     var $elxStyles = array(
         'PageHeader'    =>  array(
@@ -68,7 +73,7 @@ class paloSantoPDF extends TCPDF
     }
 
     // Función para iniciar la generación del reporte
-    function printTable($outputFile, $title, $header, &$data)
+    function printTable($outputFile, $title, $header, $data)
     {
         $this->_elxReportTitle = trim($title);
 
@@ -83,7 +88,10 @@ class paloSantoPDF extends TCPDF
             // Sólo son necesarios los textos de los títulos
             $h = array();
             foreach ($header as $k => $head_tag) $h[$k] = $head_tag['name'];
-            $header = $h;
+            $header = $this->_elxRowText($h, count($h));
+            $data = array_map(function ($row) use ($header) {
+                return $this->_elxRowText($row, count($header));
+            }, $data);
 
             // Se calculan los anchos requeridos para las columnas
             $this->_switchElxRenderStyle('TableHeader');
@@ -142,6 +150,17 @@ class paloSantoPDF extends TCPDF
         $this->Output($outputFile, 'D');
     }
 
+    /* Fila como lista de textos, con tantas celdas como columnas: los datos
+     * pueden traer enteros, NULL o claves no numéricas. */
+    private function _elxRowText($row, $ncols)
+    {
+        $cells = array();
+        foreach (array_values(is_array($row) ? $row : array($row)) as $v) {
+            $cells[] = (is_scalar($v) || is_null($v)) ? (string)$v : '';
+        }
+        return array_pad(array_slice($cells, 0, $ncols), $ncols, '');
+    }
+
     private function _elxAnchoTexto($s) { return $this->GetStringWidth($s) + 3; }
 
     private function _calcularAlturaFila(&$row)
@@ -165,4 +184,3 @@ class paloSantoPDF extends TCPDF
         $this->SetX($x_orig);
     }
 }
-?>

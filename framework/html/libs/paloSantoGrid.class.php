@@ -614,23 +614,23 @@ class paloSantoGrid {
     }
 
     /* TCPDF is not in the EL10 repositories (and the Issabel EL8 package
-     * fails the GPG check there): PDF export works only when it is installed */
+     * fails the GPG check there), so the framework vendors it in libs/tcpdf.
+     * Without it the PDF export answers 503 and the themes hide its link. */
     static function pdfExportAvailable()
     {
-        return stream_resolve_include_path('tcpdf/tcpdf.php') !== false;
+        return is_file(__DIR__.'/tcpdf/tcpdf.php');
     }
 
     function fetchGridPDF()
     {
-        global $arrConf;
         if (!self::pdfExportAvailable()) {
             if (!headers_sent()) {
                 header('HTTP/1.1 503 Service Unavailable');
                 header('Content-Type: text/plain; charset=UTF-8');
             }
-            return _tr('PDF export is not available: the TCPDF library (php-tcpdf) is not installed.');
+            return _tr('PDF export is not available: the bundled TCPDF library (libs/tcpdf) is missing.');
         }
-        require_once "{$arrConf['basePath']}/libs/paloSantoPDF.class.php";
+        require_once __DIR__.'/paloSantoPDF.class.php';
         $pdf = new paloSantoPDF('L', PDF_UNIT, 'A3');
         $pdf->printTable("{$this->nameFile_Export}.pdf", $this->getTitle(), $this->getColumns(), $this->getData());
 

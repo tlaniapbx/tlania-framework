@@ -56,7 +56,8 @@ Asterisk 24.
   - **Agrega:** `php >= 8.0`, `php-fpm`, `php-mysqlnd`, `php-mbstring`, `mariadb-server-any`
     (versiones 11.x de MariaDB), `chkconfig` e `initscripts-service`.
   - **Quita:** `php-imap`, `php-PHPMailer`, `ntp` y `php-Smarty`.
-  - **Pasan a `Recommends`:** `php-jpgraph` y `php-tcpdf`.
+  - **Pasa a `Recommends`:** `php-jpgraph`. `php-tcpdf` ya no se pide: TCPDF viene incluido
+    (ver "Exportación PDF y gráficos JpGraph en EL10").
   - **`%post`:** usa `systemctl` y configura el pool `www` de PHP-FPM para que corra como
     `asterisk`, con las sesiones en `/var/lib/php/session-asterisk`.
 
@@ -85,8 +86,8 @@ Se instala con `dnf` junto con `issabel-firstboot` e `issabel-config_helpers`, d
 **Limitaciones conocidas:**
 
 - `pbxapi` necesita la base de datos `asterisk`, que crea issabelPBX (todavía no portado).
-- `php-jpgraph` y `php-tcpdf` todavía no tienen paquete para EL10; los necesitan los módulos
-  que generan gráficos o PDF.
+- `php-jpgraph` todavía no tiene paquete para EL10; lo necesitan los módulos que generan
+  gráficos.
 - Problemas de `pbxapi` que ya existían y no cambiaron con este trabajo:
   - si falla el inicio de sesión en el Asterisk Manager, devuelve la contraseña de AMI en el
     campo `verbose` del JSON;
@@ -119,9 +120,18 @@ GPLv2 o posterior. Texto oficial del aviso de licencia:
 `php-tcpdf` y `php-jpgraph` no existen en los repositorios de AlmaLinux 10, y
 los paquetes del repositorio Issabel EL8 (`issabel-cinco-noarch`) no se pueden
 instalar: su clave GPG usa SHA1, que la política criptográfica de EL10 rechaza
-(`GPG check FAILED`). Por eso el spec los declara como `Recommends`. Sin TCPDF
-la grilla oculta el enlace "PDF" y una exportación PDF directa responde HTTP 503
-con un mensaje (antes, error fatal y HTTP 500); CSV y Spreadsheet siguen
-disponibles. Los gráficos de reportes se dibujan en el navegador (Chart.js) y
-los de JpGraph muestran un aviso. Pendiente de empaquetado: TCPDF ≥ 6.7
-(compatible con PHP 8) en el repositorio de Tlania.
+(`GPG check FAILED`).
+
+**PDF:** el framework incluye TCPDF 6.11.4 (tecnickcom/tcpdf, LGPL-3.0-or-later)
+en `framework/html/libs/tcpdf/`, igual que Smarty, y `paloSantoPDF` lo carga por
+ruta, sin `include_path`; el spec ya no recomienda `php-tcpdf`. Los reportes usan
+la fuente DejaVu Sans, que cubre acentos, eñes, cirílico, griego y árabe (la
+helvetica base solo cubre Latin-1). Del paquete original se quitaron los
+ejemplos, `tools/`, los códigos de barras y las fuentes que no se usan (de 27 MB
+a 2,2 MB); el detalle está en `libs/tcpdf/README.issabel`. Si falta la
+biblioteca, la grilla oculta el enlace "PDF" y una exportación PDF directa
+responde HTTP 503 con un mensaje. Prueba: `php tests/pdf_export_test.php`.
+
+**JpGraph:** el spec declara `php-jpgraph` como `Recommends`. Los gráficos de
+reportes se dibujan en el navegador (Chart.js) y los de JpGraph muestran un
+aviso.

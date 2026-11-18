@@ -51,7 +51,8 @@ Obsoletes: elastix <= 2.2.0-17
 # jpgraph/tcpdf are only loaded by paloSantoGraphImage/paloSantoPDF when a
 # module draws a graph or a PDF; they are not packaged for EL10 yet.
 Recommends: php-jpgraph
-Recommends: php-tcpdf
+# TCPDF 6.11.4 is vendored in libs/tcpdf and paloSantoPDF loads it by path, so
+# a system php-tcpdf would never be used: no Recommends for it.
 Obsoletes: elastix-framework
 Provides: elastix-framework
 

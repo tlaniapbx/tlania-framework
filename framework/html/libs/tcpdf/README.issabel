@@ -1,0 +1,33 @@
+TCPDF 6.11.4 vendored for the Issabel framework
+================================================
+
+Source:  https://github.com/tecnickcom/TCPDF/archive/refs/tags/6.11.4.tar.gz
+         sha256 861b1c85f4006f767b6770e34bba99c0943e35462f92cfd7a389aed3a4514c8b
+         (VERSION, the tcpdf.php header and TCPDF_STATIC::$tcpdf_version all
+         say 6.11.4). Files are copied unmodified.
+License: LGPL-3.0-or-later (LICENSE.TXT). DejaVu fonts: Bitstream Vera /
+         public domain (fonts/dejavu-fonts-ttf-2.34/LICENSE).
+Why:     EL10 has no php-tcpdf package and the Issabel EL8 one fails the GPG
+         check. paloSantoPDF (libs/paloSantoPDF.class.php) requires
+         libs/tcpdf/tcpdf.php by path and defines TCPDF_SILENCE_DEPRECATION.
+         Do not use TCPDF 7.x: it is a wrapper over tc-lib-pdf and many
+         dependencies.
+
+Kept (what paloSantoPDF needs to build a table report):
+  tcpdf.php, tcpdf_autoconfig.php, config/tcpdf_config.php
+  include/tcpdf_*.php, include/sRGB.icc (PDF/A colour profile)
+  fonts/: the 14 PDF core font metrics (courier*, helvetica*, times*,
+          symbol, zapfdingbats; TCPDF defaults to helvetica) and
+          dejavusans.{php,z,ctg.z}, the report font (UTF-8 coverage)
+  LICENSE.TXT, VERSION, fonts/dejavu-fonts-ttf-2.34/LICENSE
+
+Dropped (not used by the framework; the upstream tarball is 27 MB, this
+directory 2.2 MB):
+  tools/ (font converter CLI), examples, tcpdf_barcodes_1d.php,
+  tcpdf_barcodes_2d.php and include/barcodes/ (barcodes are loaded only by
+  write1DBarcode/write2DBarcode), every other font (DejaVu variants, FreeFont,
+  CID, Arabic AE fonts and their source TTF directories), composer.json,
+  Makefile, CHANGELOG.TXT, README.md, SECURITY.md.
+
+Upgrading: download the new 6.x tag, copy the same file list over this
+directory, keep this note, run php tests/pdf_export_test.php.
