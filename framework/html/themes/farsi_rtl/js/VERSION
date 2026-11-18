@@ -1,12 +1,12 @@
 Bootstrap 3.4.1 (MIT) - npm bootstrap@3.4.1 dist/js/bootstrap.js and
   dist/js/bootstrap.min.js (npm integrity verified; identical to cdnjs
   twitter-bootstrap/3.4.1). bootstrap.min.js is unchanged (only the first-boot
-  wizard loads it, without jQuery Migrate). bootstrap.js (upstream sha256
+  wizard loads it). bootstrap.js (upstream sha256
   dbd2a35e72edc7d6bde483481a912f1c38aa57fab2747d9b071d317339ee03a2) carries an Issabel patch because Bootstrap 3 is end of life: $.proxy ->
   a local proxy() helper per plugin, $.camelCase/$.isFunction/$.isWindow ->
   plain JavaScript, data hasOwnProperty -> Object.prototype.hasOwnProperty.call,
   '.active:last a' -> .find('.active').last().find('a'),
-  so jQuery Migrate stays quiet. The templates call $.fn.button.noConflict()
+  so no deprecated jQuery API is used. The templates call $.fn.button.noConflict()
   right after bootstrap.js so $.fn.button stays the jQuery UI widget.
   css/bootstrap.css is the Neon theme build (Bootstrap 3.1 based) and is
   kept: stock 3.4.1 CSS would change the theme layout.

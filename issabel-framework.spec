@@ -2,7 +2,7 @@
 Summary: Issabel is a Web based software to administrate a PBX based in open source programs, forked from Elastix
 Name:    issabel-framework
 Version: 5.0.0
-Release: 12
+Release: 13
 License: GPL
 Vendor: Issabel Foundation
 Group: Applications/System
@@ -459,6 +459,10 @@ rm -rf $RPM_BUILD_ROOT
 %exclude /var/www/html/themes/tenant
 
 %changelog
+* Wed Nov 18 2026 Issabel modernization <noreply@issabel.invalid> - 5.0.0-13
+- Remove jQuery Migrate 3.6.0 from libs/js/jquery: the browser crawl of every
+  GUI page (framework and all module packages) logs no JQMIGRATE warning.
+
 * Wed Nov 18 2026 Issabel modernization <noreply@issabel.invalid> - 5.0.0-12
 - sudoers: pin the arguments of the generic-cloexec and issabeldialer
   service rules (anchored regex / literal list). "service NAME *" still let

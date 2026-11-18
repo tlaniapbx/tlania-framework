@@ -1,11 +1,12 @@
 <?php
 /*
  * Vendored JavaScript libraries of the Issabel GUI (jQuery 3 migration).
- * - libs/js/jquery holds jQuery 3.7.1, jQuery Migrate 3.6.0, jQuery UI 1.14.2
+ * - libs/js/jquery holds jQuery 3.7.1, jQuery UI 1.14.2
  *   and the plugins, each with its license and a VERSION file whose sha256
  *   lines match the vendored files; no jQuery 1.x / UI 1.11 copy is left.
  * - paloSantoNavigation loads that directory in the order
- *   jQuery core < Migrate < jQuery UI < plugins.
+ *   jQuery core < jQuery UI < plugins; jQuery Migrate is no longer shipped
+ *   (the docker browser crawl injects it to report deprecated calls).
  * - Every jQuery UI theme the GUI can select ships the 1.14.2 CSS and images.
  * - Themes tenant and farsi_rtl ship Bootstrap 3.4.1 JS and jQuery
  *   Validation 1.22.1; the registration module no longer carries its own
@@ -30,7 +31,6 @@ $jq = "$html/libs/js/jquery";
 /* -------------------------------------------------- vendored jQuery files */
 $expected = array(
 	'jquery-3.7.1.min.js'             => '/jQuery v3\.7\.1 /',
-	'jquery-migrate-3.6.0.js'         => '/jQuery Migrate - v3\.6\.0 /',
 	'jquery-ui-1.14.2.min.js'         => '/jQuery UI - v1\.14\.2 /',
 	'jquery-ui-timepicker-addon.js'   => '/version: "1\.6\.3"/',
 	'jquery-upl-blockUI.js'           => '/Version 2\.70\.0/',
@@ -43,10 +43,10 @@ foreach ($expected as $file => $re) {
 }
 check('first-party jquery-upl-edwidgets.js loads after jQuery UI (renamed from jquery-edwidgets.js)',
 	is_file("$jq/jquery-upl-edwidgets.js") && !is_file("$jq/jquery-edwidgets.js"));
-$old = array_merge(glob("$jq/jquery-1.*") ?: array(), glob("$jq/jquery-migrate-1.*") ?: array(),
+$old = array_merge(glob("$jq/jquery-1.*") ?: array(), glob("$jq/jquery-migrate-*") ?: array(), glob("$jq/licenses/LICENSE-jquery-migrate*") ?: array(),
 	glob("$jq/jquery-ui-1.1[0-3]*") ?: array(), glob("$html/modules/*/themes/*/js/jquery.blockUI.js") ?: array(),
 	glob("$html/modules/*/themes/*/js/sexyalertbox*") ?: array());
-check('no jQuery 1.x, Migrate 1.x, jQuery UI < 1.14 or module blockUI copy remains', count($old) == 0,
+check('no jQuery 1.x, jQuery Migrate, jQuery UI < 1.14 or module blockUI copy remains', count($old) == 0,
 	implode(', ', array_map(function ($f) use ($html) { return substr($f, strlen($html) + 1); }, $old)));
 $ver = @file_get_contents("$jq/VERSION");
 check('libs/js/jquery/VERSION exists', is_string($ver));
@@ -61,7 +61,7 @@ if (is_string($ver) && preg_match_all('/^sha256 (\S+): ([0-9a-f]{64})$/m', $ver,
 foreach (array_keys($expected) as $file) {
 	check("VERSION records the sha256 of $file", is_string($ver) && strpos($ver, "sha256 $file: ") !== FALSE);
 }
-foreach (array('LICENSE-jquery.txt', 'LICENSE-jquery-migrate.txt', 'LICENSE-jquery-ui.txt',
+foreach (array('LICENSE-jquery.txt', 'LICENSE-jquery-ui.txt',
 		'LICENSE-timepicker-addon.txt', 'LICENSE-blockUI.txt', 'LICENSE-colResizable.txt',
 		'LICENSE-jquery-easing.txt') as $lic) {
 	check("libs/js/jquery/licenses/$lic present", is_file("$jq/licenses/$lic") && filesize("$jq/licenses/$lic") > 200);
@@ -86,10 +86,10 @@ $pos = function ($re) use ($scripts) {
 	return -1;
 };
 $core = $pos('/^jquery-\d[\d.]*(\.min)?\.js$/');
-$migrate = $pos('/^jquery-migrate-/');
 $ui = $pos('/^jquery-ui-\d/');
-check('HEADER_LIBS_JQUERY loads jQuery core, Migrate and UI', $core >= 0 && $migrate >= 0 && $ui >= 0, implode(' ', $scripts));
-check('load order is core < migrate < ui < plugins', $core == 0 && $migrate == 1 && $ui == 2 && count($scripts) > 3, implode(' ', $scripts));
+check('HEADER_LIBS_JQUERY loads jQuery core and UI', $core >= 0 && $ui >= 0, implode(' ', $scripts));
+check('load order is core < ui < plugins', $core == 0 && $ui == 1 && count($scripts) > 2, implode(' ', $scripts));
+check('jQuery Migrate is not loaded (no deprecated API left in the GUI)', $pos('/^jquery-migrate-/') < 0, implode(' ', $scripts));
 check('tenant theme loads the smoothness jQuery UI CSS', strpos($head, "libs/js/jquery/css/smoothness/jquery-ui.min.css") !== FALSE);
 check('VERSION records the timepicker-addon 1.6.3 CSS', is_string($ver) && strpos($ver, 'sha256 widgetcss/jquery-ui-timepicker-addon.css: ') !== FALSE);
 
