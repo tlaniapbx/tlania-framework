@@ -2,7 +2,7 @@
 Summary: Issabel is a Web based software to administrate a PBX based in open source programs, forked from Elastix
 Name:    issabel-framework
 Version: 5.0.0
-Release: 11
+Release: 12
 License: GPL
 Vendor: Issabel Foundation
 Group: Applications/System
@@ -17,7 +17,7 @@ Requires(pre): chkconfig, initscripts-service
 %else
 Requires(pre): /sbin/chkconfig
 %endif
-Requires(pre): /etc/sudoers, sudo
+Requires(pre): /etc/sudoers, sudo >= 1.9.10
 # php-imap is not used by the framework (modules that need it require it).
 # php-mbstring: required by the vendored Smarty 5.
 # php >= 8.0: the vendored php-jwt 7.x (pbxapi) uses PHP 8 syntax.
@@ -459,6 +459,12 @@ rm -rf $RPM_BUILD_ROOT
 %exclude /var/www/html/themes/tenant
 
 %changelog
+* Wed Nov 18 2026 Issabel modernization <noreply@issabel.invalid> - 5.0.0-12
+- sudoers: pin the arguments of the generic-cloexec and issabeldialer
+  service rules (anchored regex / literal list). "service NAME *" still let
+  the web user run any file as root through a trailing "X --full-restart".
+  Requires sudo >= 1.9.10 for regex arguments.
+
 * Wed Nov 18 2026 Issabel modernization <noreply@issabel.invalid> - 5.0.0-11
 - Update the bundled GUI JavaScript: jQuery 3.7.1 (jQuery Migrate 3.6.0,
   transitional), jQuery UI 1.14.2 with its 24 themes, Bootstrap 3.4.1 JS,

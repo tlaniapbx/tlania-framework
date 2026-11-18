@@ -15,6 +15,7 @@ function check($name, $ok, $detail = '')
 
 $file = dirname(__DIR__).'/additionals/etc/sudoers';
 $rules = array();
+$serviceRules = array();
 foreach (file($file, FILE_IGNORE_NEW_LINES) as $line) {
     $line = trim($line);
     if ($line === '' || $line[0] === '#') continue;
@@ -27,12 +28,46 @@ foreach ($rules as $r) {
     check("no bare service/chkconfig: $cmd", !preg_match('#^/sbin/(service|chkconfig)$#', $cmd));
     check("no chkconfig at all: $cmd", strpos($cmd, 'chkconfig') === FALSE);
     if (strpos($cmd, '/sbin/service') === 0) {
-        check("service limited to a fixed first argument: $cmd",
-            (bool)preg_match('#^/sbin/service (generic-cloexec|issabeldialer) \*$#', $cmd));
+        /* "service <fixed> *" is not enough: "*" matches any number of
+           arguments and service re-reads "X --full-restart" as the service
+           name, so the arguments must be pinned exactly or by an anchored regex */
+        check("service rule has no wildcard: $cmd", strpos($cmd, '*') === FALSE
+            || preg_match('#^/sbin/service \^.*\$$#', $cmd));
+        $serviceRules[] = substr($cmd, strlen('/sbin/service '));
     }
 }
-check('generic-cloexec is allowed (dashboard, port knock, services)',
-    in_array('asterisk ALL = NOPASSWD: /sbin/service generic-cloexec *', $rules));
+
+/* sudo matching for "/sbin/service <args>": an argument list starting with ^
+   and ending with $ is an extended regex over the joined arguments, anything
+   else must match literally */
+function service_allowed($args)
+{
+    global $serviceRules;
+    foreach ($serviceRules as $r) {
+        foreach (array_map('trim', explode(',', $r)) as $alt) {
+            $alt = preg_replace('#^/sbin/service #', '', $alt);
+            if ($alt !== '' && $alt[0] === '^') {
+                if (preg_match('#'.str_replace('#', '\#', $alt).'#', $args)) return TRUE;
+            } elseif ($alt === $args) {
+                return TRUE;
+            }
+        }
+    }
+    return FALSE;
+}
+foreach (array('generic-cloexec asterisk status', 'generic-cloexec issabeldialer start',
+               'generic-cloexec fail2ban restart', 'generic-cloexec sshd is-active',
+               'issabeldialer start', 'issabeldialer stop') as $a) {
+    check("sudo allows: service $a", service_allowed($a));
+}
+foreach (array('generic-cloexec ../../../var/tmp/x --full-restart',
+               'generic-cloexec x ../../../var/tmp/x --full-restart',
+               'generic-cloexec asterisk status --full-restart', 'generic-cloexec asterisk ../x',
+               'generic-cloexec -x status', 'generic-cloexec a/b status',
+               'issabeldialer ../../x --full-restart', 'issabeldialer start --full-restart',
+               '../../../var/tmp/x --full-restart') as $a) {
+    check("sudo refuses: service $a", !service_allowed($a));
+}
 
 /* generic-cloexec must keep refusing paths and unknown verbs */
 $gc = dirname(__DIR__).'/additionals/etc/init.d/generic-cloexec';
