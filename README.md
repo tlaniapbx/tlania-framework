@@ -137,3 +137,72 @@ reciben los datos como JSON y dibujan en el navegador. `paloSantoGraphImage`
 queda como compatibilidad para módulos externos (por ejemplo `callcenter`):
 nunca carga JpGraph, responde una imagen de 1×1 y `paloGraphAvailable()`
 devuelve FALSE. Prueba: `php tests/chart_support_test.php`.
+
+### Bibliotecas JavaScript incluidas
+
+La interfaz web trae sus bibliotecas JavaScript dentro del paquete; no se
+descarga nada de Internet durante la instalación ni al abrir la interfaz. Cada
+directorio guarda un archivo `VERSION` con el origen y el sha256 de cada
+archivo, y las licencias en `licenses/`.
+
+| Biblioteca | Versión | Licencia | Ruta (bajo `framework/html/`) |
+|---|---|---|---|
+| jQuery | 3.7.1 | MIT | `libs/js/jquery/jquery-3.7.1.min.js` |
+| jQuery Migrate (transitorio) | 3.6.0 | MIT | `libs/js/jquery/jquery-migrate-3.6.0.js` |
+| jQuery UI y sus 24 temas | 1.14.2 | MIT | `libs/js/jquery/jquery-ui-1.14.2.min.js`, `libs/js/jquery/css/<tema>/` |
+| jQuery Timepicker Addon | 1.6.3 | MIT | `libs/js/jquery/jquery-ui-timepicker-addon.js`, `libs/js/jquery/widgetcss/` |
+| jQuery BlockUI | 2.70.0 | MIT/GPL | `libs/js/jquery/jquery-upl-blockUI.js` |
+| colResizable | 1.6 | MIT | `libs/js/jquery/jquery-upl-colResizable-1.6.min.js` |
+| jQuery Easing | 1.4.1 | BSD-3-Clause | `libs/js/jquery/jquery-upl-easing-1.4.1.min.js` |
+| eyecon ColorPicker | 2009 | MIT/GPL | `libs/js/jquery/jquery-upl-colorpicker.js` |
+| Bootstrap (JS) | 3.4.1 | MIT | `themes/{tenant,farsi_rtl}/js/bootstrap.js`, `bootstrap.min.js` |
+| jQuery Validation | 1.22.1 | MIT | `themes/{tenant,farsi_rtl}/js/jquery.validate.min.js` |
+| Chart.js | 4.6.1 | MIT | `libs/js/chart.js/chart.umd.min.js` |
+
+El framework incluye en cada página todos los `*.js` de `libs/js/jquery/` en
+orden alfabético, así que el núcleo carga primero, después Migrate, después
+jQuery UI y al final los complementos (`jquery-upl-*`). Un archivo nuevo en ese
+directorio debe respetar ese orden por su nombre.
+
+**Migración a jQuery 3.** La interfaz pasó de jQuery 1.11.2, jQuery UI 1.11.4
+y Bootstrap 3.0.2 a las versiones de la tabla. El código JavaScript propio del
+framework (`libs/js`, los temas, los módulos del framework y el asistente de
+primer arranque) ya no usa funciones que jQuery 3 quitó o marcó como obsoletas:
+`.bind()`/`.unbind()` pasaron a `.on()`/`.off()`, los atajos de eventos
+(`.click(fn)`, `.change(fn)`, `.hover()`...) a `.on()`/`.trigger()`,
+`$.isFunction()`/`$.trim()` a JavaScript nativo, los selectores `:first`/`:last`
+a `.first()`/`.last()`, `.attr('checked')` a `.prop()`, `.load(fn)` a
+`.on('load', fn)` y `.buttonset()`, que jQuery UI 1.12 eliminó, a
+`.checkboxradio({icon: false})` + `.controlgroup()`.
+
+- **jQuery Migrate** se incluye solo durante la transición: escribe en la
+  consola del navegador un aviso `JQMIGRATE` por cada función obsoleta que
+  todavía use algún módulo. Cuando los módulos no generen avisos se borra el
+  archivo de `libs/js/jquery/` y no hace falta tocar nada más.
+- **Bootstrap 3.4.1 y jQuery UI** definen los dos `$.fn.button`. Las plantillas
+  llaman a `$.fn.button.noConflict()` justo después de `bootstrap.js` para que
+  `$.fn.button` siga siendo el de jQuery UI; los botones de Bootstrap con
+  `data-toggle` siguen funcionando.
+- **Parches en bibliotecas sin mantenimiento:** Bootstrap 3 (`bootstrap.js`),
+  BlockUI 2.70, colResizable 1.6 y Timepicker Addon 1.6.3 ya no publican versiones nuevas. Se les
+  cambiaron solo las llamadas obsoletas de jQuery (`$.proxy`, `$.isFunction`,
+  `.bind()`...) por sus equivalentes actuales; cada `VERSION` guarda el sha256
+  original y el parcheado. `bootstrap.min.js` queda sin cambios (solo lo usa el
+  asistente de primer arranque, que no carga Migrate). `joinable.js` (paquete
+  de complementos del tema Neon) ya no trae su copia de BlockUI 2.66.
+- **Hoja de estilos de Bootstrap:** `themes/*/css/bootstrap.css` es la
+  compilación propia del tema Neon (basada en Bootstrap 3.1) y no se cambió; la
+  hoja estándar de 3.4.1 alteraría el diseño del tema.
+- **Tooltips:** Bootstrap 3.4 limpia el HTML de tooltips y popovers que usan
+  `html: true`; los del framework muestran texto, así que no cambian.
+- **Módulos externos:** un módulo que traiga su propia copia de jQuery o use
+  funciones quitadas en jQuery 3 (`.live()`, `.size()`, `$.browser`,
+  `.load(fn)`...) debe actualizarse; los avisos `JQMIGRATE` de la consola dicen
+  qué archivo y línea corregir.
+
+Prueba: `php tests/js_libs_test.php` (versiones, sha256, licencias, orden de
+carga, temas de jQuery UI, referencias del asistente de primer arranque y
+ausencia de funciones obsoletas en el JavaScript propio). En el navegador,
+con Migrate cargado, la consola (F12) muestra cada aviso `JQMIGRATE`; el
+recorrido automático de todas las páginas con Chromium del entorno de pruebas
+Docker los agrupa con el archivo y la línea que los causa.

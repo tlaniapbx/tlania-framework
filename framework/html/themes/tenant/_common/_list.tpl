@@ -231,7 +231,7 @@
 <script type="text/Javascript">
 $(document).ready(function() {
     // Sincronizar los dos cuadros de texto de navegación al escribir
-    $("[id^=page]").keyup(function(event) {
+    $("[id^=page]").on('keyup', function(event) {
         var id  = $(this).attr("id");
         var val = $(this).val();
 
@@ -241,7 +241,7 @@ $(document).ready(function() {
             $("#pageup").val(val);
     });
 
-    $("#neo-table-filter-button-arrow").click(function() {
+    $("#neo-table-filter-button-arrow").on('click', function() {
 {/literal}
     {if $AS_OPTION}
         var filter_show = "{$MORE_OPTIONS}";

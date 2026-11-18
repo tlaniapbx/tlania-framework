@@ -1,0 +1,42 @@
+jQuery and jQuery UI libraries loaded on every Issabel GUI page.
+paloSantoNavigation::putHEAD_JQUERY_HTML() includes every *.js file of this
+directory in alphabetical order: jQuery core < Migrate < jQuery UI < plugins
+(jquery-upl-*). Licenses are in licenses/.
+
+jQuery 3.7.1 (MIT) - npm jquery@3.7.1 dist/jquery.min.js
+  (npm integrity verified; identical to cdnjs jquery/3.7.1)
+jQuery Migrate 3.6.0 (MIT) - npm jquery-migrate@3.6.0 dist/jquery-migrate.js
+  (identical to cdnjs jquery-migrate/3.6.0). Transitional: it logs a
+  JQMIGRATE warning for every deprecated jQuery API still in use; remove it
+  once the module repositories log none.
+jQuery UI 1.14.2 (MIT) - npm jquery-ui@1.14.2 dist/jquery-ui.min.js
+  (identical to cdnjs jqueryui/1.14.2). css/<theme>/ holds jquery-ui.min.css,
+  theme.css and images/ of the 24 official themes from the same package
+  (dist/themes/<theme>; identical to cdnjs jqueryui/1.14.2/themes and, except
+  for the build date in the header, to jqueryui.com jquery-ui-themes-1.14.2.zip).
+jQuery Timepicker Addon 1.6.3 (MIT) - npm jquery-ui-timepicker-addon@1.6.3
+  dist/jquery-ui-timepicker-addon.js and .css (identical to cdnjs 1.6.3;
+  upstream .js sha256 9f55d4a7b192849980532a343880b424a64b6b0bad65de50274ae15621022c52). Issabel patch (upstream is unmaintained):
+  $.isFunction/$.trim -> plain JavaScript, .bind/.focus/.click/.change -> .on,
+  ':eq(0)' -> .eq(0).
+jQuery BlockUI 2.70.0 (MIT/GPL) - github.com/malsup/blockui jquery.blockUI.js
+  (upstream sha256 a106b0f8926e51c250f5055831c1673f12020d3fa1bfcfa4bb14f614dcd31a17, identical to cdnjs jquery.blockUI/2.70).
+  Issabel patch (upstream is unmaintained): $.isFunction -> typeof,
+  .mouseover/.mouseout/.bind/.unbind -> .on/.off, so jQuery Migrate stays quiet.
+colResizable 1.6 (MIT) - npm colresizable@1.6.0 colResizable-1.6.min.js
+  (upstream sha256 df43b04a42d0088dd8b12f7ef3c04c2d2743c1af009acc07a331b8e4da4e9830).
+  Issabel patch (upstream is unmaintained):
+  .bind(/.unbind( -> .on(/.off(.
+jQuery Easing 1.4.1 (BSD-3-Clause) - npm jquery.easing@1.4.1 jquery.easing.min.js
+jquery-upl-colorpicker.js - eyecon ColorPicker (Stefan Petre, MIT/GPL),
+  unchanged; jquery-upl-edwidgets.js is Issabel code.
+
+sha256 jquery-3.7.1.min.js: fc9a93dd241f6b045cbff0481cf4e1901becd0e12fb45166a8f17f95823f0b1a
+sha256 jquery-migrate-3.6.0.js: 2bef53c90e7be4da59f7df62355bcef435cada606a2fb8ceaf2033d85b90a5cb
+sha256 jquery-ui-1.14.2.min.js: 99b95259f6d8cdaabf7fee1a93232113a5c42c2a2ee236e480fbfe2503c44763
+sha256 jquery-ui-timepicker-addon.js: 90bc5c6fa0de8c8cbd32aec505c16232d6fbfbd35daef37d9f13d45e587ccf69
+sha256 widgetcss/jquery-ui-timepicker-addon.css: 6e8584aaeab79c555b69a0686449a8c344cb724da88b4e2a04fc4dd278fad4ee
+sha256 jquery-upl-blockUI.js: adc3ddee9dd8f92f189457ade65df95c398c3f58a5e86cffa0acaa2162bba3d9
+sha256 jquery-upl-colResizable-1.6.min.js: a987d2b9996f2e38e5326c8ecf77ae80d2dfab384987eb81a3d445090f081614
+sha256 jquery-upl-easing-1.4.1.min.js: 1f7723b6b9bfced0deba108df48e3287888dd986f1ff2d5133bacc9807ac0349
+sha256 css/smoothness/jquery-ui.min.css: e8e8c54ec24df876472993e56099fe1970dd2a8d084b934da13f28a05b3460d7

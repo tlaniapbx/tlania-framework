@@ -129,7 +129,7 @@ var public_vars = public_vars || {};
     
     
         // NiceScroll
-        if($.isFunction($.fn.niceScroll))
+        if((typeof $.fn.niceScroll === 'function'))
         {
             var nicescroll_defaults = {
                 cursorcolor: '#d4d4d4',
@@ -181,7 +181,7 @@ var public_vars = public_vars || {};
         
         
         // Scrollable
-        if($.isFunction($.fn.slimScroll))
+        if((typeof $.fn.slimScroll === 'function'))
         {
             $(".scrollable").each(function(i, el)
             {
@@ -310,7 +310,7 @@ var public_vars = public_vars || {};
             {
                 var $this = $(el);
                 
-                $this.click(function(ev)
+                $this.on('click', function(ev)
                 {
                     $buttons.removeClass('active');
                 });
@@ -325,7 +325,7 @@ var public_vars = public_vars || {};
             {
                 var $this = $(el);
                 
-                $this.click(function(ev)
+                $this.on('click', function(ev)
                 {
                     $this.removeClass('active');
                 });
@@ -392,7 +392,7 @@ var public_vars = public_vars || {};
         
         
         // jQuery Knob
-        if($.isFunction($.fn.knob))
+        if((typeof $.fn.knob === 'function'))
         {        
             $(".knob").knob({
                 change: function (value) {
@@ -450,7 +450,7 @@ var public_vars = public_vars || {};
         
         
         // Slider
-        if($.isFunction($.fn.slider))
+        if((typeof $.fn.slider === 'function'))
         {
             $(".slider").each(function(i, el)
             {
@@ -587,7 +587,7 @@ var public_vars = public_vars || {};
         
         
         // Radio Toggle
-        if($.isFunction($.fn.bootstrapSwitch))
+        if((typeof $.fn.bootstrapSwitch === 'function'))
         {
         
             $('.make-switch.is-radio').on('switch-change', function () {
@@ -599,7 +599,7 @@ var public_vars = public_vars || {};
         
         
         // Select2 Dropdown replacement
-        if($.isFunction($.fn.select2))
+        if((typeof $.fn.select2 === 'function'))
         {
             $(".select2").each(function(i, el)
             {
@@ -615,7 +615,7 @@ var public_vars = public_vars || {};
             });
             
             
-            if($.isFunction($.fn.niceScroll))
+            if((typeof $.fn.niceScroll === 'function'))
             {
                 $(".select2-results").niceScroll({
                     cursorcolor: '#d4d4d4',
@@ -629,7 +629,7 @@ var public_vars = public_vars || {};
         
         
         // SelectBoxIt Dropdown replacement
-        if($.isFunction($.fn.selectBoxIt))
+        if((typeof $.fn.selectBoxIt === 'function'))
         {
             $("select.selectboxit").each(function(i, el)
             {
@@ -649,7 +649,7 @@ var public_vars = public_vars || {};
         
         
         // Auto Size for Textarea
-        if($.isFunction($.fn.autosize))
+        if((typeof $.fn.autosize === 'function'))
         {
             $("textarea.autogrow, textarea.autosize").autosize();
         }
@@ -658,7 +658,7 @@ var public_vars = public_vars || {};
         
         
         // Tagsinput
-        if($.isFunction($.fn.tagsinput))
+        if((typeof $.fn.tagsinput === 'function'))
         {
             $(".tagsinput").tagsinput();
         }
@@ -667,7 +667,7 @@ var public_vars = public_vars || {};
         
         
         // Typeahead
-        if($.isFunction($.fn.typeahead))
+        if((typeof $.fn.typeahead === 'function'))
         {
             $(".typeahead").each(function(i, el)
             {
@@ -718,7 +718,7 @@ var public_vars = public_vars || {};
         
         
         // Datepicker
-        if($.isFunction($.fn.datepicker))
+        if((typeof $.fn.datepicker === 'function'))
         {
             $(".datepicker").each(function(i, el)
             {
@@ -762,7 +762,7 @@ var public_vars = public_vars || {};
         
         
         // Timepicker
-        if($.isFunction($.fn.timepicker))
+        if((typeof $.fn.timepicker === 'function'))
         {
             $(".timepicker").each(function(i, el)
             {
@@ -806,7 +806,7 @@ var public_vars = public_vars || {};
         
         
         // Colorpicker
-        if($.isFunction($.fn.colorpicker))
+        if((typeof $.fn.colorpicker === 'function'))
         {
             $(".colorpicker").each(function(i, el)
             {
@@ -860,7 +860,7 @@ var public_vars = public_vars || {};
         
         
         // Date Range Picker
-        if($.isFunction($.fn.daterangepicker))
+        if((typeof $.fn.daterangepicker === 'function'))
         {
             $(".daterange").each(function(i, el)
             {
@@ -934,7 +934,7 @@ var public_vars = public_vars || {};
         
         
         // Input Mask
-        if($.isFunction($.fn.inputmask))
+        if((typeof $.fn.inputmask === 'function'))
         {
             $("[data-mask]").each(function(i, el)
             {
@@ -1010,7 +1010,7 @@ var public_vars = public_vars || {};
         
         
         // Form Validation
-        if($.isFunction($.fn.validate))
+        if((typeof $.fn.validate === 'function'))
         {
             $("form.validate").each(function(i, el)
             {
@@ -1117,7 +1117,7 @@ var public_vars = public_vars || {};
         
         
         // Jasny Bootstrap | Fileinput
-        if($.isFunction($.fn.fileinput))
+        if((typeof $.fn.fileinput === 'function'))
         {
             $(".fileinput").fileinput()
         }
@@ -1126,7 +1126,7 @@ var public_vars = public_vars || {};
         
         
         // Multi-select
-        if($.isFunction($.fn.multiSelect))
+        if((typeof $.fn.multiSelect === 'function'))
         {
             $(".multi-select").multiSelect();
         }
@@ -1135,7 +1135,7 @@ var public_vars = public_vars || {};
         
         
         // Form Wizard
-        if($.isFunction($.fn.bootstrapWizard))
+        if((typeof $.fn.bootstrapWizard === 'function'))
         {
             $(".form-wizard").each(function(i, el)
             {
@@ -1185,7 +1185,7 @@ var public_vars = public_vars || {};
         
         
         // Wysiwyg Editor
-        if($.isFunction($.fn.wysihtml5))
+        if((typeof $.fn.wysihtml5 === 'function'))
         {
             $(".wysihtml5").each(function(i, el)
             {
@@ -1202,7 +1202,7 @@ var public_vars = public_vars || {};
         
         
         // CKeditor WYSIWYG
-        if($.isFunction($.fn.ckeditor))
+        if((typeof $.fn.ckeditor === 'function'))
         {
             $(".ckeditor").ckeditor({
                 contentsLangDirection: rtl() ? 'rtl' : 'ltr'
@@ -1298,7 +1298,7 @@ var public_vars = public_vars || {};
         
         
         // Tocify Table
-        if($.isFunction($.fn.tocify) && $("#toc").length)
+        if((typeof $.fn.tocify === 'function') && $("#toc").length)
         {
             $("#toc").tocify({ 
                 context: '.tocify-content', 
@@ -1370,8 +1370,8 @@ var public_vars = public_vars || {};
         $(".input-spinner").each(function(i, el)
         {
             var $this = $(el),
-                $minus = $this.find('button:first'),
-                $plus = $this.find('button:last'),
+                $minus = $this.find('button').first(),
+                $plus = $this.find('button').last(),
                 $input = $this.find('input'),
                 
                 minus_step = attrDefault($minus, 'step', -1),
@@ -1402,7 +1402,7 @@ var public_vars = public_vars || {};
                 $input.val( parseFloat(val) + step ).trigger('keyup');
             });
             
-            $input.keyup(function()
+            $input.on('keyup', function()
             {
                 if(min != null && parseFloat($input.val()) < min)
                 {
@@ -1477,7 +1477,7 @@ var public_vars = public_vars || {};
     // Enable/Disable Resizable Event
     var wid = 0;
     
-    $(window).resize(function() {
+    $(window).on('resize', function() {
         clearTimeout(wid);
         wid = setTimeout(trigger_resizable, 200);
     });
@@ -1565,7 +1565,7 @@ function setup_sidebar_menu()
         
         $this.addClass('has-sub');
         
-        $link.click(function(ev)
+        $link.on('click', function(ev)
         {
             ev.preventDefault();
             
@@ -1612,7 +1612,7 @@ function setup_sidebar_menu()
     var $search_input = public_vars.$mainMenu.find('#search input[type="text"]'),
         $search_el = public_vars.$mainMenu.find('#search');
         
-    public_vars.$mainMenu.find('#search form').submit(function(ev)
+    public_vars.$mainMenu.find('#search form').on('submit', function(ev)
     {
         var is_collapsed = public_vars.$pageContainer.hasClass('sidebar-collapsed');
         
@@ -1623,7 +1623,7 @@ function setup_sidebar_menu()
                 ev.preventDefault();
                 $search_el.addClass('focused');
                 
-                $search_input.focus();
+                $search_input.trigger('focus');
                 
                 return false;
             }
@@ -1747,7 +1747,7 @@ function setup_horizontal_menu()
         setup_horizontal_menu_hover($this, $submenu);
         
         // xs devices only
-        $link.click(function(ev)
+        $link.on('click', function(ev)
         {
             if(isxs())
             {
@@ -1788,13 +1788,13 @@ function setup_horizontal_menu()
     // Search Input
     if($search.hasClass('search-input-collapsed'))
     {
-        $search_submit.submit(function(ev)
+        $search_submit.on('submit', function(ev)
         {
             if($search.hasClass('search-input-collapsed'))
             {
                 ev.preventDefault();
                 $search.removeClass('search-input-collapsed');
-                $search_input.focus();
+                $search_input.trigger('focus');
                 
                 return false;
             }
@@ -1950,7 +1950,7 @@ function replaceCheckboxes()
     $(".checkbox-replace:not(.neon-cb-replacement), .radio-replace:not(.neon-cb-replacement)").each(function(i, el)
     {
         var $this = $(el),
-            $input = $this.find('input:first'),
+            $input = $this.find('input').first(),
             $wrapper = $('<label class="cb-wrapper" />'),
             $checked = $('<div class="checked" />'),
             checked_class = 'checked',
@@ -1968,7 +1968,7 @@ function replaceCheckboxes()
         
         $wrapper.append($checked).next('label').on('click', function(ev)
         {    
-            $wrapper.click();
+            $wrapper.trigger('click');
         });
         
         $input.on('change', function(ev)

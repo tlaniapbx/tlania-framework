@@ -139,6 +139,7 @@ $(document).ready(function() {
 	<!-- Bottom Scripts -->
 	<script src="{$WEBPATH}themes/{$THEMENAME}/js/gsap/main-gsap.js"></script>
 	<script src="{$WEBPATH}themes/{$THEMENAME}/js/bootstrap.js"></script>
+	<script>/* keep the jQuery UI $.fn.button; Bootstrap stays reachable via data-toggle */ $.fn.button.noConflict();</script>
 	<script src="{$WEBPATH}themes/{$THEMENAME}/js/joinable.js"></script>
 	<script src="{$WEBPATH}themes/{$THEMENAME}/js/resizeable.js"></script>
 	<script src="{$WEBPATH}themes/{$THEMENAME}/js/neon-api.js"></script>

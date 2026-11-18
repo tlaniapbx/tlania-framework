@@ -1,5 +1,5 @@
 $(document).ready(function() {
-	$('#rpminfo_changemode').click(function() {
+	$('#rpminfo_changemode').on('click', function() {
 		if ($('#rpminfo_htmlmode').is(':visible')) {
 			$('div#rpminfo_changemode>span#rpms_textmode').hide();
 			$('div#rpminfo_changemode>span#rpms_htmlmode').show();
@@ -54,7 +54,7 @@ $(document).ready(function() {
         		}
         		
         		var pr =packageRow.clone()
-        		pr.find('td:first')
+        		pr.find('td').first()
         			.next().text(pkgdata[0])
         			.next().text(pkgdata[1])
         			.next().text(pkgdata[2]);

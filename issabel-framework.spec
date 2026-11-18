@@ -2,7 +2,7 @@
 Summary: Issabel is a Web based software to administrate a PBX based in open source programs, forked from Elastix
 Name:    issabel-framework
 Version: 5.0.0
-Release: 10
+Release: 11
 License: GPL
 Vendor: Issabel Foundation
 Group: Applications/System
@@ -459,6 +459,14 @@ rm -rf $RPM_BUILD_ROOT
 %exclude /var/www/html/themes/tenant
 
 %changelog
+* Wed Nov 18 2026 Issabel modernization <noreply@issabel.invalid> - 5.0.0-11
+- Update the bundled GUI JavaScript: jQuery 3.7.1 (jQuery Migrate 3.6.0,
+  transitional), jQuery UI 1.14.2 with its 24 themes, Bootstrap 3.4.1 JS,
+  jQuery Validation 1.22.1, Timepicker Addon 1.6.3, BlockUI 2.70,
+  colResizable 1.6, jQuery Easing 1.4.1; port first-party JS off removed and
+  deprecated jQuery APIs; drop the unused blockUI 2.33/sexyalertbox copies in
+  registration.
+
 * Wed Nov 18 2026 Issabel modernization <noreply@issabel.invalid> - 5.0.0-10
 - sudoers (SECURITY): asterisk could run any file as root with
   "sudo service ../../../path --full-restart" and had unrestricted chkconfig.

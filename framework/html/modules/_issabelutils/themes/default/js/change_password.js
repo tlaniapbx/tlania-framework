@@ -1,5 +1,5 @@
 $(document).ready(function() {
-    $('#sendChanPass').click(function() {
+    $('#sendChanPass').on('click', function() {
         var arrAction = new Array();
         var oldPass   = $('#curr_pass').val();
         var newPass   = $('#curr_pass_new').val();

@@ -5,7 +5,7 @@ $(document).ready(function() {
             primary: 'ui-icon-minusthick'
         },
         text: false
-    }).click(function(event) {
+    }).on('click', function(event) {
         event.preventDefault();
         var tr_button = $(this).parents('tr').first();
         if ($(this).children('span').hasClass('ui-icon-minusthick')) {
@@ -24,7 +24,7 @@ $(document).ready(function() {
             text: false
         });
     });
-    $('input[type=checkbox][name="privileges[]"]').click(function(event) {
+    $('input[type=checkbox][name="privileges[]"]').on('click', function(event) {
         // Actualizar el icono según el nuevo estado
         $(this).button({
             icons: {
@@ -34,7 +34,7 @@ $(document).ready(function() {
         });
     });
 
-    $('input[type=checkbox][name="resource_access[]"]').click(function(event) {
+    $('input[type=checkbox][name="resource_access[]"]').on('click', function(event) {
         // Actualizar el icono según el nuevo estado
         $(this).button({
             icons: {
@@ -55,7 +55,7 @@ $(document).ready(function() {
     });
 
     // Colapsar todos los niveles
-    $('button.level-1').click();
+    $('button.level-1').trigger('click');
 });
 
 function expandChildren(tr_button)

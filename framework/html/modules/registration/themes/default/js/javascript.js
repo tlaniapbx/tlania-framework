@@ -4,14 +4,14 @@ $(document).ready(function(){
         $(this).css({color:'grey'});
     });
 
-    $('.cloud-login-input').focus(function(){
+    $('.cloud-login-input').on('focus', function(){
         if ( $(this).val() == $(this).attr('defaultVal') ){
             $(this).val('');
             $(this).css({color:'black'});
         }
     });
 
-    $('.cloud-login-input').blur(function(){
+    $('.cloud-login-input').on('blur', function(){
         if ( $(this).val() == '' ){
             $(this).val($(this).attr('defaultVal'));
             $(this).css({color:'grey'});

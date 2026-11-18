@@ -1,0 +1,179 @@
+<?php
+/*
+ * Vendored JavaScript libraries of the Issabel GUI (jQuery 3 migration).
+ * - libs/js/jquery holds jQuery 3.7.1, jQuery Migrate 3.6.0, jQuery UI 1.14.2
+ *   and the plugins, each with its license and a VERSION file whose sha256
+ *   lines match the vendored files; no jQuery 1.x / UI 1.11 copy is left.
+ * - paloSantoNavigation loads that directory in the order
+ *   jQuery core < Migrate < jQuery UI < plugins.
+ * - Every jQuery UI theme the GUI can select ships the 1.14.2 CSS and images.
+ * - Themes tenant and farsi_rtl ship Bootstrap 3.4.1 JS and jQuery
+ *   Validation 1.22.1; the registration module no longer carries its own
+ *   blockUI 2.33.
+ * - IssabelFirstBoot references only files that exist.
+ * - First-party framework JavaScript (libs, themes, modules, templates and
+ *   the inline script of IssabelFirstBoot) uses no API that jQuery 3
+ *   removed or jQuery Migrate 3 reports as deprecated.
+ * Usage: php tests/js_libs_test.php
+ *        JS_HTML=<framework html dir> php tests/js_libs_test.php
+ */
+error_reporting(E_ALL);
+$failures = 0;
+function check($name, $ok, $detail = '') {
+	global $failures;
+	echo ($ok ? 'PASS' : 'FAIL').": $name".((!$ok && $detail !== '') ? "\n  $detail" : '')."\n";
+	if (!$ok) { $failures++; }
+}
+$html = getenv('JS_HTML') ? rtrim(getenv('JS_HTML'), '/') : dirname(__DIR__).'/framework/html';
+$jq = "$html/libs/js/jquery";
+
+/* -------------------------------------------------- vendored jQuery files */
+$expected = array(
+	'jquery-3.7.1.min.js'             => '/jQuery v3\.7\.1 /',
+	'jquery-migrate-3.6.0.js'         => '/jQuery Migrate - v3\.6\.0 /',
+	'jquery-ui-1.14.2.min.js'         => '/jQuery UI - v1\.14\.2 /',
+	'jquery-ui-timepicker-addon.js'   => '/version: "1\.6\.3"/',
+	'jquery-upl-blockUI.js'           => '/Version 2\.70\.0/',
+	'jquery-upl-colResizable-1.6.min.js' => '/colResizable 1\.6 /',
+	'jquery-upl-easing-1.4.1.min.js'  => '/easeOutBounce/',
+);
+foreach ($expected as $file => $re) {
+	$src = @file_get_contents("$jq/$file");
+	check("libs/js/jquery/$file has the expected version", is_string($src) && preg_match($re, $src) === 1);
+}
+check('first-party jquery-upl-edwidgets.js loads after jQuery UI (renamed from jquery-edwidgets.js)',
+	is_file("$jq/jquery-upl-edwidgets.js") && !is_file("$jq/jquery-edwidgets.js"));
+$old = array_merge(glob("$jq/jquery-1.*") ?: array(), glob("$jq/jquery-migrate-1.*") ?: array(),
+	glob("$jq/jquery-ui-1.1[0-3]*") ?: array(), glob("$html/modules/*/themes/*/js/jquery.blockUI.js") ?: array(),
+	glob("$html/modules/*/themes/*/js/sexyalertbox*") ?: array());
+check('no jQuery 1.x, Migrate 1.x, jQuery UI < 1.14 or module blockUI copy remains', count($old) == 0,
+	implode(', ', array_map(function ($f) use ($html) { return substr($f, strlen($html) + 1); }, $old)));
+$ver = @file_get_contents("$jq/VERSION");
+check('libs/js/jquery/VERSION exists', is_string($ver));
+$hashed = 0;
+if (is_string($ver) && preg_match_all('/^sha256 (\S+): ([0-9a-f]{64})$/m', $ver, $mm, PREG_SET_ORDER)) {
+	foreach ($mm as $m) {
+		$path = "$jq/{$m[1]}";
+		check("VERSION sha256 of {$m[1]} matches", is_file($path) && hash_file('sha256', $path) === $m[2]);
+		$hashed++;
+	}
+}
+foreach (array_keys($expected) as $file) {
+	check("VERSION records the sha256 of $file", is_string($ver) && strpos($ver, "sha256 $file: ") !== FALSE);
+}
+foreach (array('LICENSE-jquery.txt', 'LICENSE-jquery-migrate.txt', 'LICENSE-jquery-ui.txt',
+		'LICENSE-timepicker-addon.txt', 'LICENSE-blockUI.txt', 'LICENSE-colResizable.txt',
+		'LICENSE-jquery-easing.txt') as $lic) {
+	check("libs/js/jquery/licenses/$lic present", is_file("$jq/licenses/$lic") && filesize("$jq/licenses/$lic") > 200);
+}
+
+/* ------------------------------------------------------------ load order */
+require_once "$html/libs/paloSantoNavigation.class.php";
+class FakeSmartyJs { public $vars = array(); function assign($k, $v = NULL) { $this->vars[$k] = $v; } }
+$arrConf = array('basePath' => $html, 'mainTheme' => 'tenant');
+$GLOBALS['arrConf'] = $arrConf;
+$rc = new ReflectionClass('paloSantoNavigation');
+$nav = $rc->newInstanceWithoutConstructor();
+$smarty = new FakeSmartyJs();
+$p = $rc->getProperty('_smarty');
+$p->setValue($nav, $smarty);
+$nav->putHEAD_JQUERY_HTML();
+$head = $smarty->vars['HEADER_LIBS_JQUERY'] ?? '';
+preg_match_all("/<script[^>]*src='libs\/js\/jquery\/([^']+)'/", $head, $m);
+$scripts = $m[1];
+$pos = function ($re) use ($scripts) {
+	foreach ($scripts as $i => $s) if (preg_match($re, $s)) return $i;
+	return -1;
+};
+$core = $pos('/^jquery-\d[\d.]*(\.min)?\.js$/');
+$migrate = $pos('/^jquery-migrate-/');
+$ui = $pos('/^jquery-ui-\d/');
+check('HEADER_LIBS_JQUERY loads jQuery core, Migrate and UI', $core >= 0 && $migrate >= 0 && $ui >= 0, implode(' ', $scripts));
+check('load order is core < migrate < ui < plugins', $core == 0 && $migrate == 1 && $ui == 2 && count($scripts) > 3, implode(' ', $scripts));
+check('tenant theme loads the smoothness jQuery UI CSS', strpos($head, "libs/js/jquery/css/smoothness/jquery-ui.min.css") !== FALSE);
+check('VERSION records the timepicker-addon 1.6.3 CSS', is_string($ver) && strpos($ver, 'sha256 widgetcss/jquery-ui-timepicker-addon.css: ') !== FALSE);
+
+/* ------------------------------------------------------ jQuery UI themes */
+$themes = array('black-tie', 'blitzer', 'cupertino', 'dark-hive', 'dot-luv', 'eggplant', 'excite-bike',
+	'flick', 'hot-sneaks', 'humanity', 'le-frog', 'mint-choc', 'overcast', 'pepper-grinder', 'redmond',
+	'smoothness', 'south-street', 'start', 'sunny', 'swanky-purse', 'trontastic', 'ui-darkness',
+	'ui-lightness', 'vader');
+$badThemes = array();
+foreach ($themes as $t) {
+	$css = @file_get_contents("$jq/css/$t/jquery-ui.min.css");
+	$ok = is_string($css) && strpos($css, 'jQuery UI - v1.14.2') !== FALSE && is_file("$jq/css/$t/theme.css");
+	if ($ok && preg_match_all('/url\("?(images\/[^")]+)"?\)/', $css, $u)) {
+		foreach (array_unique($u[1]) as $img) if (!is_file("$jq/css/$t/$img")) { $ok = FALSE; break; }
+	}
+	if (!$ok) $badThemes[] = $t;
+}
+check('all 24 jQuery UI theme sets are 1.14.2 with their images', count($badThemes) == 0, implode(', ', $badThemes));
+
+/* ------------------------------------------------- Bootstrap / validate */
+foreach (array('tenant', 'farsi_rtl') as $t) {
+	foreach (array('bootstrap.js', 'bootstrap.min.js') as $f) {
+		check("themes/$t/js/$f is Bootstrap 3.4.1",
+			preg_match('/Bootstrap v3\.4\.1 /', (string)@file_get_contents("$html/themes/$t/js/$f")) === 1);
+	}
+	check("themes/$t/js/jquery.validate.min.js is 1.22.1",
+		preg_match('/jQuery Validation Plugin - v1\.22\.1 /', (string)@file_get_contents("$html/themes/$t/js/jquery.validate.min.js")) === 1);
+	$tv = (string)@file_get_contents("$html/themes/$t/js/VERSION");
+	$n = preg_match_all('/^sha256 (\S+): ([0-9a-f]{64})$/m', $tv, $mm, PREG_SET_ORDER);
+	$okv = ($n == 3);
+	foreach ($mm as $m) $okv = $okv && is_file("$html/themes/$t/js/{$m[1]}") && hash_file('sha256', "$html/themes/$t/js/{$m[1]}") === $m[2];
+	check("themes/$t/js/VERSION sha256 lines match bootstrap.js, bootstrap.min.js, jquery.validate.min.js", $okv);
+	check("themes/$t/js/licenses has the Bootstrap and jQuery Validation licenses",
+		is_file("$html/themes/$t/js/licenses/LICENSE-bootstrap.txt") && is_file("$html/themes/$t/js/licenses/LICENSE-jquery-validation.txt"));
+	check("themes/$t/js/joinable.js no longer embeds blockUI 2.66",
+		strpos((string)@file_get_contents("$html/themes/$t/js/joinable.js"), 'Version 2.66') === FALSE);
+	foreach (array('index.tpl', 'login.tpl') as $tpl) {
+		$src = (string)@file_get_contents("$html/themes/$t/_common/$tpl");
+		check("themes/$t/_common/$tpl keeps the jQuery UI button after Bootstrap",
+			preg_match('/bootstrap\.js"><\/script>\s*<script[^>]*>[^<]*\$\.fn\.button\.noConflict\(\)/', $src) === 1);
+	}
+}
+
+/* -------------------------------------------------------- IssabelFirstBoot */
+$fb = (string)@file_get_contents("$html/libs/IssabelFirstBoot.class.php");
+preg_match_all("/(?:src|href)='((?:libs|themes)\/[^']+\.(?:js|css))'/", $fb, $m);
+check('IssabelFirstBoot references local scripts/styles', count($m[1]) >= 3);
+$missing = array_filter($m[1], function ($f) use ($html) { return !is_file("$html/$f"); });
+check('IssabelFirstBoot references only existing files', count($missing) == 0, implode(', ', $missing));
+
+/* ---------------------------------- deprecated APIs in first-party JS */
+$vendor = '/(bootstrap\.min\.js|jquery\.validate\.min\.js|loadingoverlay\.js|sexyalertbox[^\/]*\.js|ie8-responsive-file-warning\.js)$|\/gsap\/|lottie|libs\/js\/(jquery\/(?!jquery-upl-(edwidgets|blockUI)\.js|jquery-ui-timepicker-addon\.js)|jscalendar\/|chart\.js\/)/';
+$sources = array();
+$it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($html, FilesystemIterator::SKIP_DOTS));
+foreach ($it as $f) {
+	$path = $f->getPathname();
+	$rel = substr($path, strlen($html) + 1);
+	if (!preg_match('/^(libs\/js|themes|modules)\//', $rel) || preg_match($vendor, $rel)) continue;
+	if (preg_match('/\.(js|tpl)$/', $rel)) $sources[$rel] = file_get_contents($path);
+}
+$sources['libs/IssabelFirstBoot.class.php'] = $fb;
+ksort($sources);
+$patterns = array(
+	'.bind/.unbind/.delegate/.undelegate/.live/.die' => '/(\)|\$\w*|\bjQuery)\.(bind|unbind|delegate|undelegate|live|die)\(/',
+	'.size()/.andSelf()'                              => '/\.(size|andSelf)\(\)/',
+	'.buttonset() (removed in jQuery UI 1.12)'        => '/\.buttonset\(/',
+	'$.trim/isArray/isFunction/proxy/camelCase/...'  => '/(\$|\bjQuery)\.(trim|isArray|isFunction|type|parseJSON|isNumeric|isWindow|now|camelCase|browser|unique|holdReady|proxy)\b/',
+	':first/:last/:even/:odd/:eq()/:gt()/:lt()'       => '/["\'][^"\'\n]*:(first|last|even|odd)(?![\w-])|["\'][^"\'\n]*:(eq|gt|lt)\(/',
+	'.attr() of a boolean property'                   => '/\.attr\(\s*["\'](checked|disabled|selected|readonly)["\']\s*[,)]/',
+	'.load/.unload/.error(function) event'            => '/\.(load|unload|error)\(\s*function/',
+	'event shorthand (.click(fn)/.click() ...)'       => '/(?<!getNiceScroll\()(\)|\$\w*|\bjQuery)\.(click|change|submit|focus|blur|keyup|keydown|keypress|mouseover|mouseout|mouseenter|mouseleave|mousedown|mouseup|mousemove|hover|resize|scroll|select|dblclick|focusin|focusout|contextmenu)\(/',
+	'"ready" event / $(document).on("ready")'         => '/\.on\(\s*["\']ready["\']/',
+);
+foreach ($patterns as $label => $re) {
+	$hits = array();
+	foreach ($sources as $rel => $src) {
+		foreach (preg_split('/\n/', $src) as $n => $line) {
+			if (preg_match('/^\s*(\/\/|\*)/', $line)) continue;  // comments
+			if (preg_match($re, $line)) $hits[] = "$rel:".($n + 1);
+		}
+	}
+	check("first-party JS uses no $label", count($hits) == 0, implode(' ', array_slice($hits, 0, 12)).(count($hits) > 12 ? ' ... ('.count($hits).')' : ''));
+}
+check('scanned first-party JS sources', count($sources) > 20, count($sources).' files');
+
+echo $failures ? "RESULT: FAIL ($failures)\n" : "RESULT: PASS\n";
+exit($failures ? 1 : 0);

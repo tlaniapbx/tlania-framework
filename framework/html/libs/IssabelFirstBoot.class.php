@@ -127,7 +127,7 @@ echo "
     <meta name='keywords' content=''/>
 
     <link href='themes/tenant/css/bootstrap.css' rel='stylesheet' id='bootstrap-css'>
-    <script src='libs/js/jquery/jquery-1.11.2.min.js'></script>
+    <script src='libs/js/jquery/jquery-3.7.1.min.js'></script>
     <script src='themes/tenant/js/bootstrap.min.js'></script>
 
 <style>
@@ -651,9 +651,9 @@ function notmatch(el) {
     });
     \$('#steps').width(stepsWidth);
 
-    \$('#form-boot').children(':first').find(':input:first').focus();    
+    \$('#form-boot').children().first().find(':input').first().trigger('focus');    
 
-     \$('a.stepbutton').bind('click',function(e){
+     \$('a.stepbutton').on('click',function(e){
          var prev = current;
          var hasError = validateStep(prev);
 
@@ -662,7 +662,7 @@ function notmatch(el) {
              var \$myForm = $('#form-boot');
 
              if(! \$myForm[0].checkValidity()) {
-                 \$myForm.find(':submit').click();
+                 \$myForm.find(':submit').trigger('click');
              }
 
          } else  {
@@ -675,7 +675,7 @@ function notmatch(el) {
                     changePasswords();
                   else
                     validateStep(prev);
-                 \$('#form-boot').children(':nth-child('+ parseInt(current) +')').find(':input:first').focus();
+                 \$('#form-boot').children(':nth-child('+ parseInt(current) +')').find(':input').first().trigger('focus');
              });
           }
           e.preventDefault();
@@ -687,14 +687,14 @@ function notmatch(el) {
     */
     \$('#form-boot > fieldset').each(function(){
         var \$fieldset = \$(this);
-        \$fieldset.find(':input:last').keydown(function(e){
+        \$fieldset.find(':input').last().on('keydown', function(e){
                
             if (e.which == 9){
                 var hasError = validateStep(current);
                 if(hasError==false) {
-                    \$('#navigation li:nth-child(' + (parseInt(current)+1) + ') a').click();
+                    \$('#navigation li:nth-child(' + (parseInt(current)+1) + ') a').trigger('click');
                     /* force the blur for validation */
-                    \$(this).blur();
+                    \$(this).trigger('blur');
                 }
                 e.preventDefault();
             }

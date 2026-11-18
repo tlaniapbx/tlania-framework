@@ -156,7 +156,7 @@ function ShowModalPopUP(title, width, height, html)
         'box-sizing': 'content-box' // para tema tenant
         });
     $('.neo-modal-issabel-popup-box').fadeIn(2000);
-    $('.neo-modal-issabel-popup-close').click(function() {
+    $('.neo-modal-issabel-popup-close').on('click', function() {
         hideModalPopUP();
     });
 }
@@ -200,11 +200,11 @@ $(document).ready(function(){
     if (document.getElementById("filter_value") ||
         document.getElementById("pageup") ||
         document.getElementById("neo-sticky-note-textarea")) {
-        $('#pageup').keypress(keyPressed);
-        $('#pagedown').keypress(keyPressed);
+        $('#pageup').on('keypress', keyPressed);
+        $('#pagedown').on('keypress', keyPressed);
     }
 
-    $('#viewDetailsRPMs').click(function() {
+    $('#viewDetailsRPMs').on('click', function() {
         $.get('index.php', {
             menu:       '_issabelutils',
             action:     'dialogRPM',
@@ -219,7 +219,7 @@ $(document).ready(function(){
             // La plantilla tiene una referencia a script que llama a versionRPM
         });
     });
-    $('a.setadminpassword').click(function () {
+    $('a.setadminpassword').on('click', function () {
         $.get('index.php', {
             menu:       '_issabelutils',
             action:     'dialogPasswordIssabel',
@@ -234,7 +234,7 @@ $(document).ready(function(){
             // La plantilla tiene una referencia a script que llama a changePasswordIssabel
        });
     });
-    $('#dialogaboutissabel').click(function() {
+    $('#dialogaboutissabel').on('click', function() {
         $.get("index.php", {
             menu:       '_issabelutils',
             action:     'showAboutUs',
@@ -266,7 +266,7 @@ $(document).ready(function(){
             var lblmenu = menu.split("_");
 
             if(lblmenu["0"]=="a2b") {
-                $('#myframe').load(function() {
+                $('#myframe').on('load', function() {
                     $(".topmenu-right-button a",myframe.document).attr("target","_self");
             });
         }
@@ -275,7 +275,10 @@ $(document).ready(function(){
     // En la clase paloSantoForm.class.php, a los input radio se definio
     // que tengan un estilo defaulf de jquery, para ello se declara una
     // clase global para que hereden todos los input radio el nuevo estilo.
-    $( ".radio_buttonset_elx" ).buttonset();
+    // jQuery UI 1.12 replaced buttonset() with controlgroup(); icon:false keeps
+    // the radios drawn as buttons, like the old buttonset.
+    $( ".radio_buttonset_elx" ).find( "input[type=radio]" ).checkboxradio({ icon: false });
+    $( ".radio_buttonset_elx" ).controlgroup();
 
     // En el index.php del framework se hacía uso de smarty para
     // setear el estado del registro, ahora se hace desde javascript.
@@ -292,9 +295,9 @@ $(document).ready(function(){
         $('.register_link').text(arrData['label']);
 
         // Mostrar el popup si no está registrado
-        if (arrData.auto_popup) $('a.register_link').click();
+        if (arrData.auto_popup) $('a.register_link').trigger('click');
     });
-    $('a.register_link').click(function() { showPopupCloudLogin(LblRegister,540,405); });
+    $('a.register_link').on('click', function() { showPopupCloudLogin(LblRegister,540,405); });
 });
 
 //Si se presiona enter se hace un submit al formulario para que se aplica el filtro
@@ -306,7 +309,7 @@ function keyPressed(e)
     else return true;
 
 	if (keycode == 13) {
-		$("form").submit();
+		$("form").trigger('submit');
 		return false;
 	}
 }
@@ -332,10 +335,10 @@ function getCurrentIssabelModule()
 function seleccionar_checkbox(activar){
 if (activar===1){
 // Seleccionar todos los checkboxes
-$("input:checkbox").attr('checked', true);
+$("input:checkbox").prop('checked', true);
 };
 if (activar===0){
 // Deseleccionar todos los checkboxes
-$("input:checkbox").attr('checked',false);
+$("input:checkbox").prop('checked',false);
 };
 };
