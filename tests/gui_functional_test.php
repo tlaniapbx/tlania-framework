@@ -1,0 +1,121 @@
+<?php
+/*
+ * Regression tests for the defects found by the functional GUI run on
+ * AlmaLinux 10 / PHP 8.5 (docker/tests/gui_functional_a.sh):
+ *  - _issabelutils versionRPM: /etc/redhat-release lines without a fixed
+ *    number of words ("AlmaLinux release 10.2 (Lavender Lion)") raised
+ *    "Undefined array key" warnings;
+ *  - translateDate(): an unknown month name raised "Undefined variable
+ *    $numMonth" (time_config, voicemail and report date filters);
+ *  - userlist: a user without the create/editany privilege got a fatal
+ *    ArgumentCountError from listUsers() instead of the "not allowed" message;
+ *  - group_permission: an unknown filter_group raised "Undefined array key";
+ *  - registration: omitted form fields reached trim(NULL) (deprecated).
+ *
+ * Run: php tests/gui_functional_test.php
+ * Prints PASS/FAIL per check and exits 1 when any check fails. No scratch
+ * files are written.
+ */
+
+error_reporting(E_ALL);
+ini_set('display_errors', 'stderr');
+
+$HTML = dirname(__DIR__).'/framework/html';
+$failures = 0;
+
+// Every PHP warning/deprecation raised by the code under test is recorded
+$phpErrors = array();
+set_error_handler(function ($no, $str, $file, $line) use (&$phpErrors) {
+    $phpErrors[] = "$str at $file:$line";
+    return TRUE;
+});
+
+function check($bCondition, $sLabel)
+{
+    global $failures;
+    print ($bCondition ? 'PASS' : 'FAIL').": $sLabel\n";
+    if (!$bCondition) $failures++;
+}
+
+/* Calls to $function in $file: list of argument counts (top-level commas). */
+function call_arities($file, $function)
+{
+    $tokens = token_get_all(file_get_contents($file));
+    $result = array();
+    $n = count($tokens);
+    for ($i = 0; $i < $n; $i++) {
+        if (!is_array($tokens[$i]) || $tokens[$i][0] != T_STRING || $tokens[$i][1] != $function)
+            continue;
+        // skip the declaration "function name("
+        $j = $i - 1;
+        while ($j >= 0 && is_array($tokens[$j]) && $tokens[$j][0] == T_WHITESPACE) $j--;
+        if ($j >= 0 && is_array($tokens[$j]) && $tokens[$j][0] == T_FUNCTION) continue;
+        $k = $i + 1;
+        while ($k < $n && is_array($tokens[$k]) && $tokens[$k][0] == T_WHITESPACE) $k++;
+        if ($k >= $n || $tokens[$k] !== '(') continue;
+        $depth = 0; $args = 0; $empty = TRUE;
+        for ($k++; $k < $n; $k++) {
+            $t = $tokens[$k];
+            if ($t === '(' || $t === '[' || $t === '{') $depth++;
+            elseif ($t === ')' || $t === ']' || $t === '}') {
+                if ($depth == 0) break;
+                $depth--;
+            } elseif ($t === ',' && $depth == 0) $args++;
+            if (!(is_array($t) && $t[0] == T_WHITESPACE)) $empty = FALSE;
+        }
+        $result[] = $empty ? 0 : $args + 1;
+    }
+    return $result;
+}
+
+/* 1. versionRPM: /etc/redhat-release parsing */
+require_once "$HTML/modules/_issabelutils/libs/issabelutils.lib.php";
+$bParser = function_exists('issabelutils_parse_release');
+check($bParser, 'issabelutils: release parser exists (no inline fixed-word parsing)');
+if ($bParser) {
+    $phpErrors = array();
+    $cases = array(
+        "AlmaLinux release 10.2 (Lavender Lion)\n" => array('AlmaLinux release (Lavender Lion)', '10', '2'),
+        'Rocky Linux release 8.10 (Green Obsidian)' => array('Rocky Linux release (Green Obsidian)', '8', '10'),
+        'CentOS Linux release 7.9.2009 (Core)'      => array('CentOS Linux release (Core)', '7', '9'),
+        'Fedora release 42'                         => array('Fedora release', '42', ''),
+        ''                                          => array('', '', ''),
+    );
+    foreach ($cases as $line => $expected) {
+        check(issabelutils_parse_release($line) === $expected,
+            'issabelutils: "'.trim($line).'" -> '.json_encode($expected));
+    }
+    check(count($phpErrors) == 0, 'issabelutils: no PHP warnings while parsing'.
+        (count($phpErrors) ? ' ('.$phpErrors[0].')' : ''));
+}
+
+/* 2. translateDate() */
+require_once "$HTML/libs/misc.lib.php";
+$phpErrors = array();
+check(translateDate('9 Dec 2006') === '2006-12-9', 'translateDate: "9 Dec 2006" -> 2006-12-9');
+check(translateDate('18 Nov 2026') === '2026-11-18', 'translateDate: "18 Nov 2026" -> 2026-11-18');
+check(translateDate('99 Foo 2026') === FALSE, 'translateDate: unknown month name -> FALSE');
+check(translateDate('garbage') === FALSE, 'translateDate: no date -> FALSE (unchanged)');
+check(count($phpErrors) == 0, 'translateDate: no PHP warnings'.
+    (count($phpErrors) ? ' ('.$phpErrors[0].')' : ''));
+
+/* 3. userlist: every listUsers() call passes the 5 declared parameters */
+$arities = call_arities("$HTML/modules/userlist/index.php", 'listUsers');
+check(count($arities) >= 3, 'userlist: listUsers() calls found ('.count($arities).')');
+check(count($arities) > 0 && count(array_diff($arities, array(5))) == 0,
+    'userlist: every listUsers() call has 5 arguments ('.implode(',', $arities).')');
+
+/* 4. group_permission: filter_group checked against the group list */
+$src = file_get_contents("$HTML/modules/group_permission/index.php");
+$p1 = strpos($src, "getParameter('filter_group')");
+$p2 = strpos($src, '$sNombreGrupo = ');
+$between = ($p1 !== FALSE && $p2 !== FALSE && $p2 > $p1) ? substr($src, $p1, $p2 - $p1) : '';
+check($between !== '' && preg_match('/isset\(\$\w+\[.filter_group.\]\[.INPUT_EXTRA_PARAM.\]\[\$id_group\]\)/', $between) === 1,
+    'group_permission: unknown filter_group falls back before the group name lookup');
+
+/* 5. registration: no trim() of a possibly NULL getParameter() */
+check(preg_match('/trim\(\s*getParameter\(/', file_get_contents("$HTML/modules/registration/index.php")) === 0,
+    'registration: getParameter() values are cast to string before trim()');
+
+print $failures ? "FAILED: $failures\n" : "ALL PASS\n";
+exit($failures ? 1 : 0);

@@ -27,6 +27,29 @@
  *
  * @return  mixed   NULL si no se reconoce usuario, o el DNS con clave resuelta
  */
+/**
+ * Split an /etc/redhat-release line into array(name, major, minor). The name
+ * is the line without its version token, e.g. "AlmaLinux release 10.2
+ * (Lavender Lion)" gives array("AlmaLinux release (Lavender Lion)", "10", "2").
+ */
+function issabelutils_parse_release($sRelease)
+{
+    $name = array();
+    $major = $minor = '';
+    $bFound = FALSE;
+    foreach (preg_split('/\s+/', trim((string)$sRelease), -1, PREG_SPLIT_NO_EMPTY) as $token) {
+        if (!$bFound && preg_match('/^\d+(\.\d+)*$/', $token)) {
+            $partes = explode('.', $token);
+            $major = $partes[0];
+            $minor = isset($partes[1]) ? $partes[1] : '';
+            $bFound = TRUE;
+        } else {
+            $name[] = $token;
+        }
+    }
+    return array(implode(' ', $name), $major, $minor);
+}
+
 function obtenerDetallesRPMS()
 {
     $packageClass = array(
@@ -57,9 +80,7 @@ function obtenerDetallesRPMS()
     $result = array();
 
     if(is_readable('/etc/redhat-release')) {
-        $ver = explode(" ",trim(file_get_contents('/etc/redhat-release')));
-        $partes = preg_split("/\./",$ver[3]);
-        $result['Distro'][]=array(implode(' ',array($ver[0],$ver[1],$ver[2],$ver[4],$ver[5])),$partes[0],$partes[1]);
+        $result['Distro'][] = issabelutils_parse_release(file_get_contents('/etc/redhat-release'));
     }
 
     foreach ($packageClass as $sTag => $packageLists) {

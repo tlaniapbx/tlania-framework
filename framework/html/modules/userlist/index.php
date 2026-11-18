@@ -186,7 +186,7 @@ function createUser($pACL, $smarty, $module_name, $local_templates_dir, $plugins
             'mb_title'      =>  _tr('ERROR'),
             'mb_message'    =>  _tr('userNoAllowed'),
         ));
-        return listUsers($smarty, $module_name, $local_templates_dir);
+        return listUsers($pACL, $smarty, $module_name, $local_templates_dir, $plugins);
     }
     return createEditUser($pACL, $smarty, $module_name, $local_templates_dir, NULL, TRUE, $plugins);
 }
@@ -206,7 +206,7 @@ function editUser($pACL, $smarty, $module_name, $local_templates_dir, $plugins)
             'mb_title'      =>  _tr('ERROR'),
             'mb_message'    =>  _tr('userNoAllowed'),
         ));
-        return listUsers($pACL, $smarty, $module_name, $local_templates_dir);
+        return listUsers($pACL, $smarty, $module_name, $local_templates_dir, $plugins);
     }
     return createEditUser($pACL, $smarty, $module_name, $local_templates_dir, $id_user, $privileged, $plugins);
 }

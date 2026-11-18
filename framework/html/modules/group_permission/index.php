@@ -182,7 +182,11 @@ function reportGroupPermission($smarty, $module_name, $local_templates_dir)
     // Seleccionar grupo a asignar permisos
     $id_admin = 1;
     $id_group = getParameter('filter_group');
-    if (empty($id_group)) $id_group = $id_admin;
+    // Unknown groups (e.g. a deleted one in an old link) fall back to admin
+    $arrGroupNames = createFieldFilter();
+    if (empty($id_group) || !is_scalar($id_group) ||
+        !isset($arrGroupNames['filter_group']['INPUT_EXTRA_PARAM'][$id_group]))
+        $id_group = $id_admin;
     $_POST['filter_group'] = $id_group;
 
     // ¿Es este grupo el grupo administrador?

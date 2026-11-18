@@ -163,8 +163,8 @@ function isRegisteredServer(&$pDB, $arrConf, $pDBACL) {
 function saveRegisterByAccount(&$pDB, $arrConf) {
     $pRegister = new paloSantoRegistration($pDB,$arrConf["url_webservice"]);
     $jsonObject = new PaloSantoJSON();
-    $username = trim(getParameter("username"));
-    $password = trim(getParameter("password"));
+    $username = trim((string)getParameter("username"));
+    $password = trim((string)getParameter("password"));
 
     Header('Content-Type: application/json');
 
@@ -199,16 +199,16 @@ function saveRegisterByAccount(&$pDB, $arrConf) {
 function saveRegister(&$pDB, $arrConf) {
     $pRegister = new paloSantoRegistration($pDB,$arrConf["url_webservice"]);
     $jsonObject = new PaloSantoJSON();
-    $contact_name = trim(getParameter("contactNameReg"));
-    $email = trim(getParameter("emailReg"));
-    $emailConf = trim(getParameter("emailConfReg"));
-    $password = trim(getParameter("passwdReg"));
-    $passwordConf = trim(getParameter("passwdConfReg"));
-    $phone = trim(getParameter("phoneReg"));
-    $company = trim(getParameter("companyReg"));
-    $address = trim(getParameter("addressReg"));
-    $city = trim(getParameter("cityReg"));
-    $country = trim(getParameter("countryReg"));
+    $contact_name = trim((string)getParameter("contactNameReg"));
+    $email = trim((string)getParameter("emailReg"));
+    $emailConf = trim((string)getParameter("emailConfReg"));
+    $password = trim((string)getParameter("passwdReg"));
+    $passwordConf = trim((string)getParameter("passwdConfReg"));
+    $phone = trim((string)getParameter("phoneReg"));
+    $company = trim((string)getParameter("companyReg"));
+    $address = trim((string)getParameter("addressReg"));
+    $city = trim((string)getParameter("cityReg"));
+    $country = trim((string)getParameter("countryReg"));
     $str_error = "";
 
     Header('Content-Type: application/json');

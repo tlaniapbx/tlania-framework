@@ -231,6 +231,7 @@ function translateDate($dateOrig)
         else if($arrReg[2]=="Oct") $numMonth = "10";
         else if($arrReg[2]=="Nov") $numMonth = "11";
         else if($arrReg[2]=="Dec") $numMonth = "12";
+        else return false;  // unknown month name
         return $arrReg[3] . "-" . $numMonth . "-" . $arrReg[1];
     } else {
         return false;
