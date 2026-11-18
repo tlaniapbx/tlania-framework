@@ -82,6 +82,7 @@
 			    </div>
 			</div>
 		    </a>
+		    {if $pdfExportAvailable}
 		    <a href="{$url}&exportpdf=yes&rawmode=yes">
 			<div class="menuItem" role="menuitem" id="PDF" aria-disabled="false">
 			    <div>
@@ -89,6 +90,7 @@
 			    </div>
 			</div>
 		    </a>
+		    {/if}
                 </div>
             </div>
         {/if}

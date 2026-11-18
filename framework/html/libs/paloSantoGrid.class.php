@@ -613,9 +613,23 @@ class paloSantoGrid {
         return $this->smarty->fetch("_common/listcsv.tpl");
     }
 
+    /* TCPDF is not in the EL10 repositories (and the Issabel EL8 package
+     * fails the GPG check there): PDF export works only when it is installed */
+    static function pdfExportAvailable()
+    {
+        return stream_resolve_include_path('tcpdf/tcpdf.php') !== false;
+    }
+
     function fetchGridPDF()
     {
         global $arrConf;
+        if (!self::pdfExportAvailable()) {
+            if (!headers_sent()) {
+                header('HTTP/1.1 503 Service Unavailable');
+                header('Content-Type: text/plain; charset=UTF-8');
+            }
+            return _tr('PDF export is not available: the TCPDF library (php-tcpdf) is not installed.');
+        }
         require_once "{$arrConf['basePath']}/libs/paloSantoPDF.class.php";
         $pdf = new paloSantoPDF('L', PDF_UNIT, 'A3');
         $pdf->printTable("{$this->nameFile_Export}.pdf", $this->getTitle(), $this->getColumns(), $this->getData());
@@ -680,6 +694,7 @@ class paloSantoGrid {
         $this->smarty->assign("numData",    $numData);
 
         $this->smarty->assign("enableExport", $this->enableExport);
+        $this->smarty->assign("pdfExportAvailable", self::pdfExportAvailable());
 
         //dar el valor a las etiquetas segun el idioma
         $etiquetas = array('Export','Start','Previous','Next','End','Page','of','records');

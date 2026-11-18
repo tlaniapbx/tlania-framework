@@ -113,3 +113,15 @@ GPLv2 o posterior. Texto oficial del aviso de licencia:
 >You should have received a copy of the GNU General Public License
 >along with this program; if not, write to the Free Software
 >Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
+
+### Exportación PDF y gráficos JpGraph en EL10
+
+`php-tcpdf` y `php-jpgraph` no existen en los repositorios de AlmaLinux 10, y
+los paquetes del repositorio Issabel EL8 (`issabel-cinco-noarch`) no se pueden
+instalar: su clave GPG usa SHA1, que la política criptográfica de EL10 rechaza
+(`GPG check FAILED`). Por eso el spec los declara como `Recommends`. Sin TCPDF
+la grilla oculta el enlace "PDF" y una exportación PDF directa responde HTTP 503
+con un mensaje (antes, error fatal y HTTP 500); CSV y Spreadsheet siguen
+disponibles. Los gráficos de reportes se dibujan en el navegador (Chart.js) y
+los de JpGraph muestran un aviso. Pendiente de empaquetado: TCPDF ≥ 6.7
+(compatible con PHP 8) en el repositorio de Tlania.
