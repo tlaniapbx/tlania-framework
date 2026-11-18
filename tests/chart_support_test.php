@@ -1,0 +1,89 @@
+<?php
+/*
+ * Charts on EL10 / PHP 8: JpGraph (php-jpgraph) is not packaged for EL10
+ * and its free edition is QPL licensed and unmaintained for PHP 8, so the
+ * modules draw their charts in the browser with Chart.js.
+ * - libs/js/chart.js holds the shared Chart.js 4 UMD build, its MIT LICENSE
+ *   and a VERSION file whose sha256 matches the vendored script.
+ * - libs/paloSantoGraphImage.lib.php is a compatibility stub without JpGraph:
+ *   displayGraph()/displayGraphResult() answer a 1x1 PNG and never load the
+ *   module data class; no PHP notice.
+ * Usage: php tests/chart_support_test.php
+ *        CHART_HTML=<framework html dir> php tests/chart_support_test.php
+ */
+error_reporting(E_ALL);
+$failures = 0;
+function check($name, $ok, $detail = '') {
+	global $failures;
+	echo ($ok ? 'PASS' : 'FAIL').": $name".((!$ok && $detail !== '') ? "\n  $detail" : '')."\n";
+	if (!$ok) { $failures++; }
+}
+$html = getenv('CHART_HTML') ? rtrim(getenv('CHART_HTML'), '/') : dirname(__DIR__).'/framework/html';
+
+// Child process (argv[1] = child, argv[2] = library): include the stub with
+// a jpgraph/ directory on the include path that must not be loaded, then
+// call the legacy entry points.
+if (($argv[1] ?? '') === 'child') {
+	$errors = array();
+	set_error_handler(function ($no, $str, $file, $line) use (&$errors) {
+		$errors[] = "$no: $str at ".basename($file).":$line";
+		return true;
+	});
+	$inc = sys_get_temp_dir().'/chart_test_'.getmypid().'_'.bin2hex(random_bytes(4));
+	mkdir("$inc/jpgraph", 0700, TRUE);
+	file_put_contents("$inc/jpgraph/jpgraph.php", "<?php \$GLOBALS['jpgraph_loaded'] = TRUE;\n");
+	register_shutdown_function(function () use ($inc) {
+		@unlink("$inc/jpgraph/jpgraph.php"); @rmdir("$inc/jpgraph"); @rmdir($inc);
+	});
+	set_include_path($inc.PATH_SEPARATOR.get_include_path());
+	require $argv[2];
+	ob_start();
+	displayGraph('nonexistent_module', 'NoSuchClass', 'noSuchMethod', array(1));
+	$a = ob_get_clean();
+	ob_start();
+	displayGraphResult(array('ATTRIBUTES' => array('TYPE' => 'gauge', 'SIZE' => '140,140')));
+	$b = ob_get_clean();
+	echo json_encode(array(
+		'available' => paloGraphAvailable(),
+		'jpgraph' => !empty($GLOBALS['jpgraph_loaded']),
+		'a' => base64_encode($a), 'b' => base64_encode($b),
+		'errors' => $errors,
+	));
+	exit(0);
+}
+
+/* ------------------------------------------------------ vendored Chart.js */
+$dir = "$html/libs/js/chart.js";
+$js = @file_get_contents("$dir/chart.umd.min.js");
+check('Chart.js UMD build vendored in libs/js/chart.js', is_string($js) && strlen($js) > 100000);
+$ver = NULL;
+if (is_string($js) && preg_match('/^\/\*!\s*\n \* Chart\.js v(\d+\.\d+\.\d+)/', $js, $m)) $ver = $m[1];
+check('Chart.js is a 4.x release', !is_null($ver) && version_compare($ver, '4.0.0', '>=') && version_compare($ver, '5.0.0', '<'), (string)$ver);
+check('Chart.js UMD build defines window.Chart', is_string($js) && strpos($js, 'window.Chart=') !== FALSE);
+$lic = @file_get_contents("$dir/LICENSE.md");
+check('Chart.js MIT license shipped', is_string($lic) && strpos($lic, 'The MIT License') !== FALSE
+	&& strpos($lic, 'Chart.js Contributors') !== FALSE);
+$info = @file_get_contents("$dir/VERSION");
+check('VERSION names the release and the sha256 of the script', is_string($info) && is_string($js) && !is_null($ver)
+	&& strpos($info, "Chart.js $ver") !== FALSE && strpos($info, hash('sha256', $js)) !== FALSE);
+
+/* ---------------------------------------------- paloSantoGraphImage stub */
+$lib = "$html/libs/paloSantoGraphImage.lib.php";
+$src = (string)@file_get_contents($lib);
+check('paloSantoGraphImage does not load JpGraph', $src !== '' && !preg_match('/(require|include)(_once)?[^;]*jpgraph/i', $src)
+	&& !preg_match('/new\s+(Graph|PieGraph|CanvasGraph|LinePlot|BarPlot)\b/', $src));
+
+$out = shell_exec(escapeshellarg(PHP_BINARY).' '.escapeshellarg(__FILE__).' child '.escapeshellarg($lib).' 2>&1');
+$r = json_decode((string)$out, TRUE);
+check('stub loads and runs (no fatal for a missing module class)', is_array($r), (string)$out);
+if (is_array($r)) {
+	$png = "\x89PNG\r\n\x1a\n";
+	check('paloGraphAvailable() is FALSE', $r['available'] === FALSE);
+	check('JpGraph never included, even when on the include path', $r['jpgraph'] === FALSE);
+	check('displayGraph() answers a PNG placeholder', strpos(base64_decode($r['a']), $png) === 0);
+	check('displayGraphResult() answers a PNG placeholder', strpos(base64_decode($r['b']), $png) === 0);
+	check('no PHP warnings, notices or deprecations', $r['errors'] === array(), implode("\n  ", $r['errors']));
+}
+
+echo ($failures == 0) ? "ALL PASS\n" : "$failures FAILURE(S)\n";
+exit($failures == 0 ? 0 : 1);

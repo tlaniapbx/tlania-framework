@@ -56,8 +56,8 @@ Asterisk 24.
   - **Agrega:** `php >= 8.0`, `php-fpm`, `php-mysqlnd`, `php-mbstring`, `mariadb-server-any`
     (versiones 11.x de MariaDB), `chkconfig` e `initscripts-service`.
   - **Quita:** `php-imap`, `php-PHPMailer`, `ntp` y `php-Smarty`.
-  - **Pasa a `Recommends`:** `php-jpgraph`. `php-tcpdf` ya no se pide: TCPDF viene incluido
-    (ver "Exportación PDF y gráficos JpGraph en EL10").
+  - **Ya no pide** `php-jpgraph` ni `php-tcpdf`: TCPDF y Chart.js vienen incluidos
+    (ver "Exportación PDF y gráficos en EL10").
   - **`%post`:** usa `systemctl` y configura el pool `www` de PHP-FPM para que corra como
     `asterisk`, con las sesiones en `/var/lib/php/session-asterisk`.
 
@@ -86,8 +86,6 @@ Se instala con `dnf` junto con `issabel-firstboot` e `issabel-config_helpers`, d
 **Limitaciones conocidas:**
 
 - `pbxapi` necesita la base de datos `asterisk`, que crea issabelPBX (todavía no portado).
-- `php-jpgraph` todavía no tiene paquete para EL10; lo necesitan los módulos que generan
-  gráficos.
 - Problemas de `pbxapi` que ya existían y no cambiaron con este trabajo:
   - si falla el inicio de sesión en el Asterisk Manager, devuelve la contraseña de AMI en el
     campo `verbose` del JSON;
@@ -115,7 +113,7 @@ GPLv2 o posterior. Texto oficial del aviso de licencia:
 >along with this program; if not, write to the Free Software
 >Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
-### Exportación PDF y gráficos JpGraph en EL10
+### Exportación PDF y gráficos en EL10
 
 `php-tcpdf` y `php-jpgraph` no existen en los repositorios de AlmaLinux 10, y
 los paquetes del repositorio Issabel EL8 (`issabel-cinco-noarch`) no se pueden
@@ -132,6 +130,10 @@ a 2,2 MB); el detalle está en `libs/tcpdf/README.issabel`. Si falta la
 biblioteca, la grilla oculta el enlace "PDF" y una exportación PDF directa
 responde HTTP 503 con un mensaje. Prueba: `php tests/pdf_export_test.php`.
 
-**JpGraph:** el spec declara `php-jpgraph` como `Recommends`. Los gráficos de
-reportes se dibujan en el navegador (Chart.js) y los de JpGraph muestran un
-aviso.
+**Gráficos:** JpGraph se reemplazó por Chart.js 4.6.1 (MIT), incluido en
+`framework/html/libs/js/chart.js/` (con `LICENSE.md` y `VERSION`, que guarda el
+origen y el sha256). Los módulos lo cargan con una etiqueta `<script>` propia,
+reciben los datos como JSON y dibujan en el navegador. `paloSantoGraphImage`
+queda como compatibilidad para módulos externos (por ejemplo `callcenter`):
+nunca carga JpGraph, responde una imagen de 1×1 y `paloGraphAvailable()`
+devuelve FALSE. Prueba: `php tests/chart_support_test.php`.

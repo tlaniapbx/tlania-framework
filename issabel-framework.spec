@@ -2,7 +2,7 @@
 Summary: Issabel is a Web based software to administrate a PBX based in open source programs, forked from Elastix
 Name:    issabel-framework
 Version: 5.0.0
-Release: 8
+Release: 9
 License: GPL
 Vendor: Issabel Foundation
 Group: Applications/System
@@ -48,9 +48,9 @@ Conflicts: kernel-module-rhino-xen
 Conflicts: kernel-module-wanpipe-xen
 Obsoletes: elastix <= 2.2.0-17
 # Smarty 5 is vendored in libs/smarty. PHPMailer is not used by the framework.
-# jpgraph/tcpdf are only loaded by paloSantoGraphImage/paloSantoPDF when a
-# module draws a graph or a PDF; they are not packaged for EL10 yet.
-Recommends: php-jpgraph
+# Charts are drawn in the browser with Chart.js 4.6.1 (MIT, vendored in
+# libs/js/chart.js); paloSantoGraphImage is a stub that never loads JpGraph,
+# so php-jpgraph (not packaged for EL10) is not needed.
 # TCPDF 6.11.4 is vendored in libs/tcpdf and paloSantoPDF loads it by path, so
 # a system php-tcpdf would never be used: no Recommends for it.
 Obsoletes: elastix-framework
@@ -459,6 +459,13 @@ rm -rf $RPM_BUILD_ROOT
 %exclude /var/www/html/themes/tenant
 
 %changelog
+* Tue Nov 17 2026 Issabel modernization <noreply@issabel.invalid> - 5.0.0-9
+- TCPDF 6.11.4 (LGPL-3.0-or-later) vendored in libs/tcpdf: grid PDF exports
+  work on EL10 again (DejaVu Sans for non-Latin-1 text).
+- Chart.js 4.6.1 (MIT) vendored in libs/js/chart.js; paloSantoGraphImage is a
+  stub without JpGraph; drop Recommends: php-jpgraph.
+- jscalendar helper: each() replaced by foreach (removed in PHP 8).
+
 * Mon Nov 16 2026 Issabel modernization <noreply@issabel.invalid> - 5.0.0-8
 - httpd: flushpackets=auto on the php-fpm fcgi proxy so Server-Sent Events
   reach the browser as they happen (mod_proxy_fcgi buffered whole streams).
