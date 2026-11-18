@@ -605,12 +605,50 @@ class paloSantoGrid {
         header('Content-Disposition: attachment; filename="'."{$this->nameFile_Export}.csv".'"');
         header("Content-Type: text/csv; charset=UTF-8");
 
-        $numColumns = count($this->getColumns());
-        $this->smarty->assign("numColumns", $numColumns);
-        $this->smarty->assign("header",     $this->getColumns());
-        $this->smarty->assign("arrData",    $this->getData());
+        /* Built here instead of in _common/listcsv.tpl so every cell is
+         * escaped the same way whatever the theme. The layout is the legacy
+         * one (LF line ends, each cell followed by a comma). */
+        $columns = $this->getColumns();
+        $numColumns = is_array($columns) ? count($columns) : 0;
+        $line = array();
+        for ($i = 0; $i < $numColumns; $i++) {
+            $col = $columns[$i] ?? '';
+            $line[] = is_array($col) ? ($col['name'] ?? '') : $col;
+        }
+        $csv = self::csvLine($line);
+        $data = $this->getData();
+        if (is_array($data)) foreach ($data as $row) {
+            $line = array();
+            for ($i = 0; $i < $numColumns; $i++)
+                $line[] = (is_array($row) && isset($row[$i])) ? $row[$i] : '';
+            $csv .= self::csvLine($line);
+        }
+        return $csv;
+    }
 
-        return $this->smarty->fetch("_common/listcsv.tpl");
+    /**
+     * One CSV row: every cell quoted with inner quotes doubled (RFC 4180),
+     * and text starting with = + - @ TAB or CR prefixed with ' so that
+     * spreadsheets do not run it as a formula (OWASP CSV injection), e.g. a
+     * caller ID "=HYPERLINK(...)". Plain numbers such as -12 or +15551234567
+     * cannot be formulas and are kept unchanged.
+     */
+    static function csvCell($v)
+    {
+        if (is_null($v) || is_bool($v)) $v = $v ? '1' : '';
+        if (!is_scalar($v)) $v = '';
+        $v = (string)$v;
+        if ($v !== '' && strpos("=+-@\t\r", $v[0]) !== FALSE &&
+            !preg_match('/^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$/D', $v))
+            $v = "'".$v;
+        return '"'.str_replace('"', '""', $v).'"';
+    }
+
+    static function csvLine($cells)
+    {
+        $s = '';
+        foreach ($cells as $v) $s .= self::csvCell($v).',';
+        return $s."\n";
     }
 
     /* TCPDF is not in the EL10 repositories (and the Issabel EL8 package

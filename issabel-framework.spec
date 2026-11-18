@@ -464,6 +464,12 @@ rm -rf $RPM_BUILD_ROOT
   "sudo service ../../../path --full-restart" and had unrestricted chkconfig.
   Services now go only through "service generic-cloexec" (validated unit
   names and verbs) plus the fixed issabeldialer name; chkconfig removed.
+- Grid CSV export: quote every cell with doubled quotes (RFC 4180) and
+  prefix ' to text starting with = + - @ TAB CR (CSV injection); plain
+  numbers unchanged.
+- obtenerClaveCyrusAdmin returns NULL instead of the default "palosanto"
+  when cyrususerpwd is not configured.
+- httpd: deny direct requests to modules/*/libs/ and modules/*/configs/.
 
 * Tue Nov 17 2026 Issabel modernization <noreply@issabel.invalid> - 5.0.0-9
 - TCPDF 6.11.4 (LGPL-3.0-or-later) vendored in libs/tcpdf: grid PDF exports

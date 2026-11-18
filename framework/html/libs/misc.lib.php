@@ -497,35 +497,24 @@ function getParameter($parameter)
  * La clave es obtenida de /etc/issabel.conf
  *
  * @param   string  $ruta_base          Ruta base para inclusión de librerías
+ * @param   string  $archivo            Archivo de configuración (pruebas)
  *
- * @return  mixed   NULL si no se reconoce usuario, o la clave en plaintext
+ * @return  mixed   NULL si la clave no está configurada (sin archivo, archivo
+ *                  ilegible o sin cyrususerpwd), o la clave en plaintext. No
+ *                  hay clave por omisión: los llamadores deben tratar NULL
+ *                  como "no configurada".
  */
-function obtenerClaveCyrusAdmin($ruta_base='')
+function obtenerClaveCyrusAdmin($ruta_base='', $archivo='/etc/issabel.conf')
 {
     require_once $ruta_base.'libs/paloSantoConfig.class.php';
 
-    if(is_file("/etc/issabel.conf")) {
-        $pConfig = new paloConfig("/etc", "issabel.conf", "=", "[[:space:]]*=[[:space:]]*");
-        $listaParam = $pConfig->leer_configuracion(FALSE);
-        if (isset($listaParam['cyrususerpwd'])) {
-        $ret = $listaParam['cyrususerpwd']['valor'];
-        } else {
-            $ret = 'palosanto';
-        }
-    }
-
-    if(is_file("/etc/issabel.conf")) {
-        $pConfig = new paloConfig("/etc", "issabel.conf", "=", "[[:space:]]*=[[:space:]]*");
-        $listaParam = $pConfig->leer_configuracion(FALSE);
-        if (isset($listaParam['cyrususerpwd'])) {
-            $ret = $listaParam['cyrususerpwd']['valor'];
-        } else {
-            $ret = 'palosanto';
-        }
-    }
-
-    return $ret;
-
+    if (!is_file($archivo) || !is_readable($archivo)) return NULL;
+    $pConfig = new paloConfig(dirname($archivo), basename($archivo), "=", "[[:space:]]*=[[:space:]]*");
+    $listaParam = $pConfig->leer_configuracion(FALSE);
+    if (is_array($listaParam) && isset($listaParam['cyrususerpwd']['valor']) &&
+        is_string($listaParam['cyrususerpwd']['valor']) && $listaParam['cyrususerpwd']['valor'] !== '')
+        return $listaParam['cyrususerpwd']['valor'];
+    return NULL;
 }
 
 /**
