@@ -1503,9 +1503,11 @@ SQL_HAY_PRIVILEGIOS;
 
         // ¿Está el privilegio requerido entre los definidos?
         $present = FALSE;
-        foreach ($rs as $tupla) if ($tupla['privilege'] == $privilege) {
-            $present = TRUE;
-            break;
+        foreach ($rs as $tupla) {
+            if ($tupla['privilege'] == $privilege) {
+                $present = TRUE;
+                break;
+            }
         }
         if (!$present) return FALSE;
 
