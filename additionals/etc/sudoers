@@ -1,4 +1,8 @@
 asterisk ALL = NOPASSWD: /sbin/shutdown
-asterisk ALL = NOPASSWD: /sbin/service
-asterisk ALL = NOPASSWD: /sbin/chkconfig
+# Services only through generic-cloexec, which accepts plain unit names and a
+# short list of verbs. A bare /sbin/service (or chkconfig) let the web user run
+# any file as root: "service ../../../tmp/x --full-restart".
+asterisk ALL = NOPASSWD: /sbin/service generic-cloexec *
+# Call center dialer (callcenter repo): fixed service name
+asterisk ALL = NOPASSWD: /sbin/service issabeldialer *
 asterisk ALL = NOPASSWD: /usr/sbin/issabel-helper

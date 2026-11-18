@@ -2,7 +2,7 @@
 Summary: Issabel is a Web based software to administrate a PBX based in open source programs, forked from Elastix
 Name:    issabel-framework
 Version: 5.0.0
-Release: 9
+Release: 10
 License: GPL
 Vendor: Issabel Foundation
 Group: Applications/System
@@ -459,6 +459,12 @@ rm -rf $RPM_BUILD_ROOT
 %exclude /var/www/html/themes/tenant
 
 %changelog
+* Wed Nov 18 2026 Issabel modernization <noreply@issabel.invalid> - 5.0.0-10
+- sudoers (SECURITY): asterisk could run any file as root with
+  "sudo service ../../../path --full-restart" and had unrestricted chkconfig.
+  Services now go only through "service generic-cloexec" (validated unit
+  names and verbs) plus the fixed issabeldialer name; chkconfig removed.
+
 * Tue Nov 17 2026 Issabel modernization <noreply@issabel.invalid> - 5.0.0-9
 - TCPDF 6.11.4 (LGPL-3.0-or-later) vendored in libs/tcpdf: grid PDF exports
   work on EL10 again (DejaVu Sans for non-Latin-1 text).
