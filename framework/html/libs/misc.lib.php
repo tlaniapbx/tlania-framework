@@ -959,4 +959,26 @@ function getTemplatesDirModule($module_name)
     $templates_dir = (isset($arrConf['templates_dir'])) ? $arrConf['templates_dir'] : 'themes';
     return "$base_dir/modules/$module_name/$templates_dir/{$arrConf['theme']}";
 }
+
+/**
+ * One code submitted at the two-factor login step. $session is the PHP session
+ * holding the pending '2fa_user'. The code is compared as a string in constant
+ * time; after $max wrong codes the pending login is dropped, so the password
+ * has to be entered again. Returns 'ok', 'retry' or 'locked'.
+ */
+function two_factor_attempt(array &$session, $submitted, $expected, $max = 5)
+{
+    if (!isset($session['2fa_user'])) return 'locked';
+    if (is_string($submitted) && is_string($expected) && $expected !== ''
+        && hash_equals($expected, $submitted)) {
+        unset($session['2fa_tries']);
+        return 'ok';
+    }
+    $session['2fa_tries'] = (isset($session['2fa_tries']) ? (int)$session['2fa_tries'] : 0) + 1;
+    if ($session['2fa_tries'] >= $max) {
+        unset($session['2fa_user'], $session['2fa_tries']);
+        return 'locked';
+    }
+    return 'retry';
+}
 ?>

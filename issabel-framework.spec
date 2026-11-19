@@ -2,7 +2,7 @@
 Summary: Issabel is a Web based software to administrate a PBX based in open source programs, forked from Elastix
 Name:    issabel-framework
 Version: 5.0.0
-Release: 17
+Release: 18
 License: GPL
 Vendor: Issabel Foundation
 Group: Applications/System
@@ -479,6 +479,10 @@ rm -rf $RPM_BUILD_ROOT
 %exclude /var/www/html/themes/tenant
 
 %changelog
+* Wed Nov 18 2026 Issabel modernization <noreply@localhost> - 5.0.0-18
+- Two-factor login: the code is compared as a string in constant time and
+  5 wrong codes drop the pending login (the password must be entered again).
+
 * Wed Nov 18 2026 Issabel modernization <noreply@localhost> - 5.0.0-17
 - SELinux enforcing: PHP-FPM and Asterisk run as unconfined services (bin_t)
   and the "issabel" CIL module lets Apache (httpd_t) reach the PHP-FPM

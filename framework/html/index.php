@@ -142,11 +142,17 @@ $smarty->assign("LOGIN_INCORRECT",  '');
 
 // Two Factor Authentication Check
 if(isset($_POST['input_code'])) {
-    $sec  = $pACL->getTwoFactorSecret($_SESSION['2fa_user']);
+    $sec  = isset($_SESSION['2fa_user']) ? $pACL->getTwoFactorSecret($_SESSION['2fa_user']) : '';
     include('modules/sec_2fa/libs/TwoFactorAuth.class.php');
     $tfa  = new TwoFactorAuth('Issabel');
-    $code = $tfa->getCode($sec);
-    if($_POST['input_code']==$code) {
+    $code = ($sec != '') ? (string)$tfa->getCode($sec) : '';
+    // constant-time compare; 5 wrong codes drop the pending login
+    $tfaResult = two_factor_attempt($_SESSION, $_POST['input_code'], $code);
+    if ($tfaResult === 'locked') {
+        header("Location: index.php");
+        exit;
+    }
+    if($tfaResult === 'ok') {
         /* The plaintext password is not kept across the 2FA step, so no
            pbxapi JWT is requested here (the stored MD5 was never a valid
            pbxapi password either). */

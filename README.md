@@ -223,3 +223,5 @@ lo causa.
 - SELinux en `enforcing`: PHP-FPM y Asterisk corren como servicios no confinados (binarios `bin_t`)
   y el módulo CIL `issabel` deja que Apache (confinado en `httpd_t`) llegue al socket de PHP-FPM.
   Verificado en AlmaLinux 10 con todas las páginas del menú.
+- Doble factor: el código se compara en tiempo constante y tras 5 códigos erróneos hay que volver
+  a ingresar la contraseña.
