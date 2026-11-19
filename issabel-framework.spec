@@ -2,7 +2,7 @@
 Summary: Issabel is a Web based software to administrate a PBX based in open source programs, forked from Elastix
 Name:    issabel-framework
 Version: 5.0.0
-Release: 20
+Release: 21
 License: GPL
 Vendor: Issabel Foundation
 Group: Applications/System
@@ -435,6 +435,12 @@ if [ $1 -eq 0 ] ; then # Validation for desinstall this rpm
   issabel-dbprocess "delete" "$pathModule/setup/db"
 fi
 
+# rpmbuild clamps file mtimes to the changelog date (SOURCE_DATE_EPOCH): an
+# updated PHP file may keep the old mtime and PHP-FPM's opcache would keep the
+# old code. Any package installing web files resets it once per transaction.
+%transfiletriggerin -- /var/www/html
+systemctl try-reload-or-restart php-fpm > /dev/null 2>&1 || :
+
 %clean
 rm -rf $RPM_BUILD_ROOT
 
@@ -500,6 +506,11 @@ rm -rf $RPM_BUILD_ROOT
 %exclude /var/www/html/themes/tenant
 
 %changelog
+* Thu Nov 19 2026 Issabel modernization <noreply@localhost> - 5.0.0-21
+- Reload php-fpm once per RPM transaction that installs files under
+  /var/www/html: rpmbuild clamps mtimes to the changelog date, so after an
+  upgrade the opcache kept running the previous code of a changed file.
+
 * Thu Nov 19 2026 Issabel modernization <noreply@localhost> - 5.0.0-20
 - SELinux: the issabel module lets prosody (issabel-prosody-auth) read the web
   user database read-only (XMPP logins with Issabel credentials were
