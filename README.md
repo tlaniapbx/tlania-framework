@@ -225,3 +225,4 @@ lo causa.
   Verificado en AlmaLinux 10 con todas las páginas del menú.
 - Doble factor: el código se compara en tiempo constante y tras 5 códigos erróneos hay que volver
   a ingresar la contraseña.
+- Zona horaria de PHP: al instalar se crea `/etc/php.d/timezone.ini` con la zona del sistema; antes, todo lo que corre fuera de la web (install_amp, crons, AGI, log de issabelPBX) usaba UTC.

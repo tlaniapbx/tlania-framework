@@ -2,7 +2,7 @@
 Summary: Issabel is a Web based software to administrate a PBX based in open source programs, forked from Elastix
 Name:    issabel-framework
 Version: 5.0.0
-Release: 18
+Release: 19
 License: GPL
 Vendor: Issabel Foundation
 Group: Applications/System
@@ -335,6 +335,20 @@ if command -v selinuxenabled > /dev/null 2>&1 && selinuxenabled ; then
     restorecon -F /usr/sbin/php-fpm /usr/sbin/asterisk 2> /dev/null || :
 fi
 
+# PHP timezone for every PHP process (install_amp, crons, AGI, helpers): EL10
+# PHP has no date.timezone and fell back to UTC; only index.php/rest.php
+# derived it from /etc/localtime. Same file the date/time module maintains.
+PHP_TZ_INI=${PHP_TZ_INI:-/etc/php.d/timezone.ini}; ZONEINFO=${ZONEINFO:-/usr/share/zoneinfo}
+if [ ! -e "$PHP_TZ_INI" ] && [ -d "$(dirname "$PHP_TZ_INI")" ]; then
+    tz=$(timedatectl show -p Timezone --value 2> /dev/null)
+    [ -n "$tz" ] || tz=$(readlink -f /etc/localtime 2> /dev/null | sed -n 's|.*/zoneinfo/||p')
+    if printf '%s' "$tz" | grep -qE '^[A-Za-z][A-Za-z0-9_+-]*(/[A-Za-z0-9_+-]+)*$' && [ -e "$ZONEINFO/$tz" ]; then
+        printf "date.timezone='%s'\n" "$tz" > "$PHP_TZ_INI"
+        chmod 644 "$PHP_TZ_INI"
+        systemctl try-restart php-fpm > /dev/null 2>&1 || :
+    fi
+fi
+
 # PHP-FPM (EL8+ default): run the pool as asterisk like Apache does
 # (issabel.conf) and keep sessions where issabel.ini puts them; the stock
 # pool forces /var/lib/php/session (root:apache) and overrides issabel.ini.
@@ -479,6 +493,12 @@ rm -rf $RPM_BUILD_ROOT
 %exclude /var/www/html/themes/tenant
 
 %changelog
+* Wed Nov 18 2026 Issabel modernization <noreply@localhost> - 5.0.0-19
+- PHP outside the web interface (install_amp, crons, AGI, helpers, the
+  issabelPBX log) used UTC: %post writes /etc/php.d/timezone.ini from the
+  system timezone when it does not exist (the file the date/time module
+  maintains).
+
 * Wed Nov 18 2026 Issabel modernization <noreply@localhost> - 5.0.0-18
 - Two-factor login: the code is compared as a string in constant time and
   5 wrong codes drop the pending login (the password must be entered again).
