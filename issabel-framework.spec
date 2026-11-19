@@ -2,7 +2,7 @@
 Summary: Issabel is a Web based software to administrate a PBX based in open source programs, forked from Elastix
 Name:    issabel-framework
 Version: 5.0.0
-Release: 15
+Release: 16
 License: GPL
 Vendor: Issabel Foundation
 Group: Applications/System
@@ -117,7 +117,6 @@ mkdir -p $RPM_BUILD_ROOT/etc/cron.d
 mkdir -p $RPM_BUILD_ROOT/etc/httpd/conf.d
 mkdir -p $RPM_BUILD_ROOT/etc/php.d
 mkdir -p $RPM_BUILD_ROOT/etc/profile.d
-mkdir -p $RPM_BUILD_ROOT/etc/yum.repos.d
 mkdir -p $RPM_BUILD_ROOT/etc/init.d
 
 
@@ -140,8 +139,6 @@ mv $RPM_BUILD_DIR/%{name}-%{version}/additionals/etc/cron.d/issabel.cron        
 chmod 644 $RPM_BUILD_ROOT/etc/cron.d/*
 
 # ** Repos config ** #
-mv $RPM_BUILD_DIR/%{name}-%{version}/additionals/etc/yum.repos.d/Issabel.repo         $RPM_BUILD_ROOT/etc/yum.repos.d/
-mv $RPM_BUILD_DIR/%{name}-%{version}/additionals/etc/yum.repos.d/Issabel5.repo        $RPM_BUILD_ROOT/etc/yum.repos.d/
 
 # ** sudoers config ** #
 mv $RPM_BUILD_DIR/%{name}-%{version}/additionals/etc/sudoers                          $RPM_BUILD_ROOT/usr/share/issabel/
@@ -438,9 +435,6 @@ rm -rf $RPM_BUILD_ROOT
 %config(noreplace) /etc/cron.d/issabel.cron
 %config(noreplace) /etc/httpd/conf.d/issabel.conf
 %config(noreplace) /etc/php.d/issabel.ini
-/etc/yum.repos.d/Issabel.repo
-/etc/yum.repos.d/Issabel5.repo
-#%config(noreplace) /etc/yum.repos.d/Issabel.repo
 %config(noreplace) /etc/logrotate.d/issabelAudit.logrotate
 %config(noreplace) /etc/logrotate.d/issabelEmailStats.logrotate
 %config /etc/httpd/conf.d/issabel-htaccess.conf
@@ -459,6 +453,11 @@ rm -rf $RPM_BUILD_ROOT
 %exclude /var/www/html/themes/tenant
 
 %changelog
+* Wed Nov 18 2026 Issabel modernization <noreply@localhost> - 5.0.0-16
+- No longer installs the Issabel EL8 yum repositories (Issabel.repo,
+  Issabel5.repo): their packages are built for EL8 and their SHA1-signed key
+  is rejected by EL10; dnf tried to pull issabel-portknock 4.0 from them.
+
 * Wed Nov 18 2026 Issabel modernization <noreply@localhost> - 5.0.0-15
 - Login: an unknown user name costs the same PBKDF2 work as a known one (no
   user name oracle by response time); a stored hash with a trailing newline

@@ -217,3 +217,6 @@ ausencia de funciones obsoletas en el JavaScript propio). El recorrido
 automático de todas las páginas con Chromium del entorno de pruebas Docker
 inyecta Migrate y agrupa cada aviso `JQMIGRATE` con el archivo y la línea que
 lo causa.
+- El paquete ya no instala los repositorios yum de Issabel EL8 (`Issabel.repo`, `Issabel5.repo`):
+  sus paquetes son de EL8 y su clave GPG (SHA1) la rechaza EL10; `dnf` intentaba bajar
+  `issabel-portknock` 4.0 de ahí.
