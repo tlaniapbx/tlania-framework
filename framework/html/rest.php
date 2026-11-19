@@ -60,11 +60,12 @@ session_name("issabelSession");
 session_start();
 if (isset($_SESSION['issabel_user']) && isset($_SESSION['issabel_pass'])) {
     $auth_user = $_SESSION['issabel_user'];
-    $auth_md5pass = $_SESSION['issabel_pass'];
+    $auth_ok = $pACL->checkSessionToken($auth_user, $_SESSION['issabel_pass']);
     $_SERVER['PHP_AUTH_USER'] = $_SESSION['issabel_user'];
 } elseif (isset($_SERVER['PHP_AUTH_USER']) && $_SERVER['PHP_AUTH_USER'] != '') {
     $auth_user = $_SERVER['PHP_AUTH_USER'];
-    $auth_md5pass = md5($_SERVER['PHP_AUTH_PW']);
+    $auth_ok = isset($_SERVER['PHP_AUTH_PW']) &&
+        $pACL->checkPassword($auth_user, $_SERVER['PHP_AUTH_PW']);
 } else {
     header('HTTP/1.1 401 Unauthorized');
     header('WWW-Authenticate: Basic realm="IssabelWebService"');
@@ -74,7 +75,7 @@ if (isset($_SESSION['issabel_user']) && isset($_SESSION['issabel_pass'])) {
     exit;
 }
 
-if(!$pACL->authenticateUser($auth_user, $auth_md5pass)){
+if(!$auth_ok){
     header('HTTP/1.1 401 Unauthorized');
     header('WWW-Authenticate: Basic realm="IssabelWebService"');
     $json->set_status("ERROR");

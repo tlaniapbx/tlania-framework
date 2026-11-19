@@ -191,7 +191,8 @@ class SOAPhandler
             return false;
         }
 
-        if (!$pACL->authenticateUser($_SERVER['PHP_AUTH_USER'], md5($_SERVER['PHP_AUTH_PW']))) {
+        if (!isset($_SERVER['PHP_AUTH_PW']) ||
+            !$pACL->checkPassword($_SERVER['PHP_AUTH_USER'], $_SERVER['PHP_AUTH_PW'])) {
             $this->errorMSG["fc"] = 'UNAUTHORIZED';
             $this->errorMSG["fm"] = 'Authentication failed';
             $this->errorMSG["fd"] = 'Invalid username or password';

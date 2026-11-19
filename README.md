@@ -52,6 +52,14 @@ Asterisk 24.
   - firebase/php-jwt pasa a 7.2.1 y Parsedown a 1.8.0;
   - los tokens mantienen el mismo formato HS256 y los mismos datos.
 - **`issabel-dbprocess`:** detecta MariaDB 10.5 o superior, cuyo proceso se llama `mariadbd`.
+- **Contraseñas web:** `acl_user.password_hash` guarda
+  `pbkdf2_sha256$600000$<sal>$<derivada>` (PBKDF2-HMAC-SHA256 con sal) en lugar del MD5 sin
+  sal. Las filas con solo MD5 siguen entrando y se convierten en el primer inicio de sesión;
+  `md5_password` queda vacío salvo para usuarios de portknock (sus clientes derivan la clave
+  de `md5(contraseña)`). El MD5 ya no sirve como contraseña: la sesión guarda un token
+  derivado de la credencial guardada, que deja de valer al cambiar la contraseña. Se quitó
+  `paloACL::authenticateUser()`; `createUser()` y `changePassword()` reciben la contraseña en
+  claro. Prueba: `php tests/web_password_hash_test.php`.
 - **Spec RPM para EL10:**
   - **Agrega:** `php >= 8.0`, `php-fpm`, `php-mysqlnd`, `php-mbstring`, `mariadb-server-any`
     (versiones 11.x de MariaDB), `chkconfig` e `initscripts-service`.

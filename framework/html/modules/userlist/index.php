@@ -310,7 +310,7 @@ function createEditUser($pACL, $smarty, $module_name, $local_templates_dir, $id_
             // TODO: beginTransaction
             if (is_null($id_user)) {
                 $r = $pACL->createUser($_POST['name'], $_POST['description'],
-                    md5($_POST['password1']));
+                    $_POST['password1']);
                 if ($r) $id_user = $pACL->getIdUser($_POST['name']);
                 if (!is_null($id_user)) {
                     /* Versiones viejas del archivo acl.db tienen una fila con
@@ -345,11 +345,10 @@ function createEditUser($pACL, $smarty, $module_name, $local_templates_dir, $id_
                     if ($r) $r = $pACL->addToGroup($id_user, $_POST['group']);
                 }
                 if ((!empty($_POST['password1'])) && ($_POST['password1'] != '********')) {
-                    $md5pass = md5($_POST['password1']);
-                    if ($r) $r = $pACL->changePassword($id_user, $md5pass);
+                    if ($r) $r = $pACL->changePassword($id_user, $_POST['password1']);
                     if ($r && $pACL->getIdUser($_SESSION['issabel_user']) == $id_user) {
                         // Cambio de clave del propio usuario debe actualizar sesión
-                        $_SESSION['issabel_pass'] = $md5pass;
+                        $_SESSION['issabel_pass'] = $pACL->sessionToken($_SESSION['issabel_user']);
                     }
                 }
 

@@ -147,12 +147,13 @@ if(isset($_POST['input_code'])) {
     $tfa  = new TwoFactorAuth('Issabel');
     $code = $tfa->getCode($sec);
     if($_POST['input_code']==$code) {
-        $iauth = new IssabelAuth();
-        list($access_token,$refresh_token) = $iauth->acquire_jwt_token($_SESSION['2fa_user'],$_SESSION['2fa_pass']);
-        $_SESSION['access_token']  = $access_token;
-        $_SESSION['refresh_token'] = $refresh_token;
+        /* The plaintext password is not kept across the 2FA step, so no
+           pbxapi JWT is requested here (the stored MD5 was never a valid
+           pbxapi password either). */
+        $_SESSION['access_token']  = '';
+        $_SESSION['refresh_token'] = '';
         $_SESSION['issabel_user'] = $_SESSION['2fa_user'];
-        $_SESSION['issabel_pass'] = $_SESSION['2fa_pass'];
+        $_SESSION['issabel_pass'] = $pACL->sessionToken($_SESSION['2fa_user']);
         header("Location: ".get_post_login_redirect($pACL, $_SESSION['2fa_user']));
         $user = urlencode(substr($_SESSION['2fa_user'],0,20));
         writeLOG("audit.log", "LOGIN $user: Web Interface login successful. Accepted password for $user from $_SERVER[REMOTE_ADDR] using two factor authentication.");
@@ -185,8 +186,7 @@ if(isset($_POST['input_code'])) {
 //-            autentico al usuario y lo ingreso a la sesion
 
 if(isset($_POST['submit_login']) and !empty($_POST['input_user'])) {
-    $pass_md5 = md5($_POST['input_pass']);
-    if($pACL->authenticateUser($_POST['input_user'], $pass_md5)) {
+    if($pACL->checkPassword($_POST['input_user'], $_POST['input_pass'])) {
         session_regenerate_id(TRUE);
 
         if(file_exists('modules/sec_2fa/libs/TwoFactorAuth.class.php')) {
@@ -207,7 +207,6 @@ if(isset($_POST['submit_login']) and !empty($_POST['input_user'])) {
                 $oPn = new paloSantoNavigation(array(), $smarty);
                 $oPn->putHEAD_JQUERY_HTML();
                 $_SESSION['2fa_user'] = $_POST['input_user'];
-                $_SESSION['2fa_pass'] = $pass_md5;
                 $sCurYear = date('Y');
                 if ($sCurYear < '2013') $sCurYear = '2013';
                 $smarty->assign("currentyear", $sCurYear);
@@ -231,7 +230,7 @@ if(isset($_POST['submit_login']) and !empty($_POST['input_user'])) {
         $_SESSION['refresh_token'] = $refresh_token;
     
         $_SESSION['issabel_user'] = $_POST['input_user'];
-        $_SESSION['issabel_pass'] = $pass_md5;
+        $_SESSION['issabel_pass'] = $pACL->sessionToken($_POST['input_user']);
         header("Location: ".get_post_login_redirect($pACL, $_POST['input_user']));
         writeLOG("audit.log", "LOGIN $_POST[input_user]: Web Interface login successful. Accepted password for $_POST[input_user] from $_SERVER[REMOTE_ADDR].");
         exit;
@@ -249,7 +248,7 @@ if(isset($_POST['submit_login']) and !empty($_POST['input_user'])) {
 // 2) Autentico usuario
 if (isset($_SESSION['issabel_user']) &&
     isset($_SESSION['issabel_pass']) &&
-    $pACL->authenticateUser($_SESSION['issabel_user'], $_SESSION['issabel_pass'])) {
+    $pACL->checkSessionToken($_SESSION['issabel_user'], $_SESSION['issabel_pass'])) {
 
     $postLogin = get_post_login_redirect($pACL, $_SESSION['issabel_user']);
     if ($postLogin !== 'index.php') {

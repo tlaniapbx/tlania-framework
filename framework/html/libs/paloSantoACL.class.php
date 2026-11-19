@@ -30,12 +30,20 @@ if (isset($arrConf['basePath'])) {
 */
 
 define('PALOACL_MSG_ERROR_1', 'Username or password is empty');
-define('PALOACL_MSG_ERROR_3', 'Invalid characters found in password hash');
 
 class paloACL {
 
+    // Web password storage, shared with prosody-auth (Lua): see hashPassword()
+    const PASSWORD_HASH_ITERATIONS = 600000;
+    const PASSWORD_HASH_MIN_ITERATIONS = 10000;
+    const PASSWORD_HASH_MAX_ITERATIONS = 10000000;
+
     var $_DB; // instancia de la clase paloDB
     var $errMsg;
+    var $passwordIterations = self::PASSWORD_HASH_ITERATIONS;
+    // Portknock clients derive their key from md5(password); see _storePassword()
+    var $portknockDbPath = '/var/www/db/iptables.db';
+    private $_hasPasswordHash = FALSE;
 
     function __construct(&$pDB)
     {
@@ -209,21 +217,25 @@ class paloACL {
     }
 
     /**
-     * Procedimiento para crear un nuevo usuario con hash MD5 de la clave ya proporcionada.
+     * Create a new user. The password is the plaintext; it is stored as
+     * password_hash (see hashPassword()) and md5_password stays empty unless
+     * the user is a portknock user (see _storePassword()).
      *
      * @param string    $username       Login del usuario a crear
      * @param string    $description    Descripción del usuario a crear
-     * @param string    $md5_password   Hash MD5 de la clave a asignar (32 dígitos y letras min a-f)
+     * @param string    $password       Plaintext password (non-empty)
      *
      * @return bool     VERDADERO si el usuario se crea correctamente, FALSO en error
      */
-    function createUser($username, $description, $md5_password, $extension = NULL)
+    function createUser($username, $description, $password, $extension = NULL)
     {
         $bExito = FALSE;
         if ($username == "") {
             $this->errMsg = "UserName can't be empty";
-//        } else if (!ereg("^[[:digit:]a-f]{32}$", $md5_password)) {
-//            $this->errMsg = "Clave de acceso no es un hash MD5 valido";
+        } else if (!is_string($password) || $password === '') {
+            $this->errMsg = PALOACL_MSG_ERROR_1;
+        } else if (!$this->_ensurePasswordHashColumn()) {
+            // errMsg already set
         } else {
             if ( !$description ) $description = $username;
 
@@ -232,10 +244,16 @@ class paloACL {
             if ($id_user !== FALSE) {
                 $this->errMsg = "Username already exists";
             } elseif ($this->errMsg == "") {
-                $sPeticionSQL = "INSERT into acl_user (name,description,md5_password,extension) VALUES (?,?,?,?)";
-                $arrParam = array($username,$description,$md5_password,$extension);
+                $sHash = self::hashPassword($password, $this->passwordIterations);
+                $sPeticionSQL = "INSERT into acl_user (name,description,md5_password,password_hash,extension) VALUES (?,?,'',?,?)";
+                $arrParam = array($username,$description,$sHash,$extension);
                 if ($this->_DB->genQuery($sPeticionSQL,$arrParam)) {
                     $bExito = TRUE;
+                    // A reused ID may still be authorized for portknock
+                    $id_user = $this->getIdUser($username);
+                    if ($id_user !== FALSE && $this->isPortknockUser($id_user)) {
+                        $bExito = $this->_storePassword($id_user, $password, $sHash);
+                    }
                     if(is_file("/usr/share/issabel/privileged/prosodygroup")) {
                         $sComando = '/usr/bin/issabel-helper prosodygroup';
                         $output = $ret = NULL;
@@ -310,32 +328,26 @@ class paloACL {
 
     /**
      * Procedimiento para cambiar la clave de un usuario, dado su ID de usuario.
+     * The password is the plaintext; see _storePassword(). Changing it also
+     * changes sessionToken(), which logs out the user's other sessions.
      *
      * @param int       $id_user        ID del usuario para el que se cambia la clave
-     * @param string    $md5_password   Nuevo hash MD5 a asignar al usuario
+     * @param string    $password       New plaintext password (non-empty)
      *
      * @return bool VERDADERO si se ha modificar correctamente el usuario, FALSO si ocurre un error.
      */
-    function changePassword($id_user, $md5_password)
+    function changePassword($id_user, $password)
     {
-        $bExito = FALSE;
         if (!preg_match("/^[[:digit:]]+$/", "$id_user")) {
             $this->errMsg = "User ID is not numeric";
-        } else if (!preg_match("/^[[:digit:]a-f]{32}$/", $md5_password)) {
-            $this->errMsg = "Password is not a valid MD5 hash";
-        } else {
-             if ($this->errMsg == "") {
-                $sPeticionSQL = 'UPDATE acl_user SET md5_password = ? WHERE id = ?';
-                $param = array($md5_password, $id_user);
-                if ($this->_DB->genQuery($sPeticionSQL, $param)) {
-                    $bExito = TRUE;
-                } else {
-                    $this->errMsg = $this->_DB->errMsg;
-                }
-               }
+            return FALSE;
         }
-
-        return $bExito;
+        if (!is_string($password) || $password === '') {
+            $this->errMsg = PALOACL_MSG_ERROR_1;
+            return FALSE;
+        }
+        if (!$this->_ensurePasswordHashColumn()) return FALSE;
+        return $this->_storePassword($id_user, $password);
     }
 
     /**
@@ -793,37 +805,170 @@ class paloACL {
         return $resultado;
     }
 
-    // Procedimiento para buscar la autenticación de un usuario en la tabla de ACLs.
-    // Devuelve VERDADERO si el usuario existe y tiene el password MD5 indicado,
-    // FALSE si no lo tiene, o en caso de error
-    function authenticateUser ($user, $pass)
+    /**
+     * Hash a web password for acl_user.password_hash. The format is shared
+     * with prosody-auth (Lua) and must not change:
+     *   pbkdf2_sha256$<iterations>$<salt>$<derived>
+     * salt = 32 lowercase hex chars (16 random bytes); the hex string itself
+     * is the PBKDF2 salt input. derived = lowercase hex of the 32-byte
+     * PBKDF2-HMAC-SHA256 output.
+     */
+    static function hashPassword($password, $iterations = self::PASSWORD_HASH_ITERATIONS)
     {
-        $user = trim($user);
-        $pass = trim($pass);
-        //$pass = md5($pass);
+        $salt = bin2hex(random_bytes(16));
+        return 'pbkdf2_sha256$'.(int)$iterations.'$'.$salt.'$'
+            .hash_pbkdf2('sha256', (string)$password, $salt, (int)$iterations, 64, FALSE);
+    }
 
-        if ($this->_DB->connStatus) {
+    /**
+     * Check a plaintext password against a hashPassword() value. Iterations
+     * are taken from the value and must be within the accepted range.
+     */
+    static function verifyPasswordHash($password, $stored)
+    {
+        if (!is_string($password) || !is_string($stored)) return FALSE;
+        if (!preg_match('/^pbkdf2_sha256\$([1-9][0-9]{0,7})\$([0-9a-f]{32})\$([0-9a-f]{64})$/', $stored, $m))
             return FALSE;
-        } else {
-            $this->errMsg = "";
+        $iterations = (int)$m[1];
+        if ($iterations < self::PASSWORD_HASH_MIN_ITERATIONS || $iterations > self::PASSWORD_HASH_MAX_ITERATIONS)
+            return FALSE;
+        return hash_equals($m[3], hash_pbkdf2('sha256', $password, $m[2], $iterations, 64, FALSE));
+    }
 
-            if($user == "" or $pass == "") {
-                $this->errMsg = PALOACL_MSG_ERROR_1;
-                return FALSE;
-            } else if (!preg_match("/^[[:alnum:]]{32}$/", $pass)) {
-                $this->errMsg = PALOACL_MSG_ERROR_3;
-                return FALSE;
-            }
-
-            $sql = "SELECT name FROM acl_user WHERE name = ? AND md5_password = ?";
-            $arr = $this->_DB->fetchTable($sql, FALSE, array($user, $pass));
-            if (is_array($arr)) {
-                return (count($arr) > 0);
-            } else {
+    /**
+     * Add acl_user.password_hash to an acl.db restored from an older version
+     * (same lazy approach as twofactorsecret).
+     */
+    private function _ensurePasswordHashColumn()
+    {
+        if (!empty($this->_hasPasswordHash)) return TRUE;
+        if ($this->_DB->connStatus) {
+            $this->errMsg = $this->_DB->errMsg;
+            return FALSE;
+        }
+        $arr = $this->_DB->fetchTable("PRAGMA table_info('acl_user')");
+        if (!is_array($arr)) {
+            $this->errMsg = $this->_DB->errMsg;
+            return FALSE;
+        }
+        foreach ($arr as $dta) {
+            if ($dta[1] == 'password_hash') $this->_hasPasswordHash = TRUE;
+        }
+        if (empty($this->_hasPasswordHash)) {
+            if (!$this->_DB->genQuery("ALTER TABLE acl_user ADD password_hash TEXT DEFAULT ''")) {
                 $this->errMsg = $this->_DB->errMsg;
                 return FALSE;
             }
+            $this->_hasPasswordHash = TRUE;
         }
+        return TRUE;
+    }
+
+    // Returns array(id, md5_password, password_hash), NULL if no such user, FALSE on error
+    private function _getCredentials($user)
+    {
+        if (!is_string($user) || trim($user) == '') {
+            $this->errMsg = PALOACL_MSG_ERROR_1;
+            return NULL;
+        }
+        if (!$this->_ensurePasswordHashColumn()) return FALSE;
+        $row = $this->_DB->getFirstRowQuery(
+            'SELECT id, md5_password, password_hash FROM acl_user WHERE name = ?',
+            FALSE, array(trim($user)));
+        if (!is_array($row)) {
+            $this->errMsg = $this->_DB->errMsg;
+            return FALSE;
+        }
+        if (count($row) == 0) return NULL;
+        return array($row[0], (string)$row[1], (string)$row[2]);
+    }
+
+    /**
+     * Is the user authorized in portknock (iptables.db portknock_user_auth)?
+     * A missing database or table means no portknock users.
+     */
+    function isPortknockUser($id_user)
+    {
+        if (!is_file($this->portknockDbPath)) return FALSE;
+        $pDB = new paloDB('sqlite3:///'.$this->portknockDbPath);
+        if ($pDB->connStatus) return FALSE;
+        $row = $pDB->getFirstRowQuery(
+            'SELECT COUNT(*) FROM portknock_user_auth WHERE id_user = ?',
+            FALSE, array($id_user));
+        return is_array($row) && count($row) > 0 && $row[0] > 0;
+    }
+
+    /**
+     * Store a plaintext password: password_hash always; md5_password only for
+     * portknock users (their clients derive the knock key from
+     * md5(password), a fixed protocol), '' for everybody else.
+     */
+    private function _storePassword($id_user, $password, $sHash = NULL)
+    {
+        if (is_null($sHash)) $sHash = self::hashPassword($password, $this->passwordIterations);
+        $sMd5 = $this->isPortknockUser($id_user) ? md5($password) : '';
+        if (!$this->_DB->genQuery('UPDATE acl_user SET password_hash = ?, md5_password = ? WHERE id = ?',
+            array($sHash, $sMd5, $id_user))) {
+            $this->errMsg = $this->_DB->errMsg;
+            return FALSE;
+        }
+        return TRUE;
+    }
+
+    /**
+     * Check a user's plaintext password. With password_hash set only it is
+     * checked; otherwise the legacy unsalted md5_password is compared and, on
+     * success, the row is upgraded to password_hash. A successful login also
+     * brings md5_password in line with the portknock rule (_storePassword).
+     */
+    function checkPassword($user, $password)
+    {
+        $this->errMsg = '';
+        if (!is_string($password) || $password === '') {
+            $this->errMsg = PALOACL_MSG_ERROR_1;
+            return FALSE;
+        }
+        $cred = $this->_getCredentials($user);
+        if (!is_array($cred)) return FALSE;
+        list($id_user, $sMd5, $sHash) = $cred;
+
+        if ($sHash != '') {
+            if (!self::verifyPasswordHash($password, $sHash)) return FALSE;
+            $sWantMd5 = $this->isPortknockUser($id_user) ? md5($password) : '';
+            if ($sMd5 !== $sWantMd5) {
+                $this->_DB->genQuery('UPDATE acl_user SET md5_password = ? WHERE id = ?',
+                    array($sWantMd5, $id_user));
+            }
+            return TRUE;
+        }
+
+        if (!preg_match('/^[0-9a-f]{32}$/', strtolower($sMd5))
+            || !hash_equals(strtolower($sMd5), md5($password)))
+            return FALSE;
+        // Legacy MD5 row: upgrade. A failed write does not fail the login.
+        $this->_storePassword($id_user, $password);
+        return TRUE;
+    }
+
+    /**
+     * Session credential kept in $_SESSION['issabel_pass']: derived from the
+     * stored credential, so it is never usable as a password and it changes
+     * whenever the password does. FALSE if the user has no credential.
+     */
+    function sessionToken($user)
+    {
+        $cred = $this->_getCredentials($user);
+        if (!is_array($cred)) return FALSE;
+        $sStored = ($cred[2] != '') ? $cred[2] : $cred[1];
+        if ($sStored == '') return FALSE;
+        return hash('sha256', 'issabel-session:'.$sStored);
+    }
+
+    function checkSessionToken($user, $token)
+    {
+        if (!is_string($token) || $token === '') return FALSE;
+        $sExpected = $this->sessionToken($user);
+        return is_string($sExpected) && hash_equals($sExpected, $token);
     }
 
     function saveGroupPermission($idGroup, $resources)

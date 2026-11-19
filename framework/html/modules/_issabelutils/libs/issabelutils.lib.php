@@ -142,13 +142,13 @@ function setUserPassword()
         $arrResult['msg'] = _tr("Please your session id does not exist. Refresh the browser and try again.");
     else{
         // verificando la clave vieja
-        $val = $pACL->authenticateUser ($user, md5($old_pass));
+        $val = $pACL->checkPassword($user, $old_pass);
         if($val === TRUE){
-            $status = $pACL->changePassword($uid, md5($new_pass));
+            $status = $pACL->changePassword($uid, $new_pass);
             if($status){
                 $arrResult['status'] = TRUE;
                 $arrResult['msg'] = _tr("Issabel password has been changed.");
-                $_SESSION['issabel_pass'] = md5($new_pass);
+                $_SESSION['issabel_pass'] = $pACL->sessionToken($user);
             }else{
                 $arrResult['msg'] = _tr("Impossible to change your Issabel password.");
             }

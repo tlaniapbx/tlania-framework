@@ -2,7 +2,7 @@
 Summary: Issabel is a Web based software to administrate a PBX based in open source programs, forked from Elastix
 Name:    issabel-framework
 Version: 5.0.0
-Release: 13
+Release: 14
 License: GPL
 Vendor: Issabel Foundation
 Group: Applications/System
@@ -459,6 +459,16 @@ rm -rf $RPM_BUILD_ROOT
 %exclude /var/www/html/themes/tenant
 
 %changelog
+* Wed Nov 18 2026 Issabel modernization <noreply@issabel.invalid> - 5.0.0-14
+- Web passwords: store a salted PBKDF2-HMAC-SHA256 hash in the new
+  acl_user.password_hash (pbkdf2_sha256$600000$<salt>$<derived>) instead of
+  unsalted MD5. Legacy MD5 rows still log in and are upgraded on first login;
+  md5_password is kept only for portknock users. The MD5 is no longer
+  accepted as a credential: paloACL::authenticateUser() is removed, the
+  session keeps a token derived from the stored credential (a password
+  change invalidates other sessions), REST/SOAP use paloACL::checkPassword().
+  createUser()/changePassword() take the plaintext password.
+
 * Wed Nov 18 2026 Issabel modernization <noreply@issabel.invalid> - 5.0.0-13
 - Remove jQuery Migrate 3.6.0 from libs/js/jquery: the browser crawl of every
   GUI page (framework and all module packages) logs no JQMIGRATE warning.
