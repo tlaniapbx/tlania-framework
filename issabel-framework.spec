@@ -2,7 +2,7 @@
 Summary: Issabel is a Web based software to administrate a PBX based in open source programs, forked from Elastix
 Name:    issabel-framework
 Version: 5.0.0
-Release: 16
+Release: 17
 License: GPL
 Vendor: Issabel Foundation
 Group: Applications/System
@@ -30,6 +30,8 @@ Requires: issabel-firstboot >= 5.0.0-2
 
 #Requires: issabelPBX
 Requires(pre): procps-ng
+# SELinux support in %post (semodule, semanage, restorecon)
+Requires(post): policycoreutils, policycoreutils-python-utils
 Requires: liberation-sans-fonts
 Obsoletes: elastix-additionals
 Conflicts: elastix-system <= 4.0.0-8
@@ -170,6 +172,8 @@ mv $RPM_BUILD_DIR/%{name}-%{version}/additionals/usr/bin/search_ami_admin_pwd   
 mv $RPM_BUILD_DIR/%{name}-%{version}/additionals/usr/bin/issabel-add-yum-exclude             $RPM_BUILD_ROOT/usr/bin/
 mv $RPM_BUILD_DIR/%{name}-%{version}/additionals/usr/bin/issabel-notification             $RPM_BUILD_ROOT/usr/bin/
 chmod 755 $RPM_BUILD_ROOT/usr/bin/compareVersion
+mkdir -p $RPM_BUILD_ROOT/usr/share/issabel/selinux
+install -m 0644 $RPM_BUILD_DIR/%{name}-%{version}/additionals/usr/share/issabel/selinux/issabel.cil $RPM_BUILD_ROOT/usr/share/issabel/selinux/issabel.cil
 chmod 755 $RPM_BUILD_ROOT/usr/bin/search_ami_admin_pwd
 
 # ** Moving issabel_helper
@@ -317,6 +321,20 @@ rm -rf /var/www/html/var/templates_c/*
 # Patch issabel.ini to work around %config(noreplace) in previous versions
 sed --in-place "s,/tmp,/var/lib/php/session-asterisk,g" /etc/php.d/issabel.ini
 
+# SELinux (enforcing on EL10): the Issabel PHP code runs root helpers through
+# sudo and Asterisk runs AGI scripts, sox, sendmail and ODBC; confining them
+# (httpd_t, asterisk_t) breaks the GUI (Smarty cannot write templates_c, SQLite
+# databases are read-only). Both run as unconfined services (bin_t binaries;
+# /usr/sbin and /usr/bin are equivalent paths, so the rules use /usr/bin) and
+# the issabel module lets Apache, still confined in httpd_t, reach PHP-FPM.
+if command -v selinuxenabled > /dev/null 2>&1 && selinuxenabled ; then
+    semodule -i /usr/share/issabel/selinux/issabel.cil || :
+    for b in /usr/bin/php-fpm /usr/bin/asterisk ; do
+        semanage fcontext -a -t bin_t "$b" 2> /dev/null || semanage fcontext -m -t bin_t "$b" 2> /dev/null || :
+    done
+    restorecon -F /usr/sbin/php-fpm /usr/sbin/asterisk 2> /dev/null || :
+fi
+
 # PHP-FPM (EL8+ default): run the pool as asterisk like Apache does
 # (issabel.conf) and keep sessions where issabel.ini puts them; the stock
 # pool forces /var/lib/php/session (root:apache) and overrides issabel.ini.
@@ -372,6 +390,13 @@ if [ "$1" -ge 1 ]; then
 fi
 
 %preun
+if [ $1 -eq 0 ] && command -v selinuxenabled > /dev/null 2>&1 && selinuxenabled ; then
+    semodule -r issabel > /dev/null 2>&1 || :
+    for b in /usr/bin/php-fpm /usr/bin/asterisk ; do
+        semanage fcontext -d "$b" 2> /dev/null || :
+    done
+    restorecon -F /usr/sbin/php-fpm /usr/sbin/asterisk 2> /dev/null || :
+fi
 # Reverse the patching of php.conf
 sed --in-place "s,#php_value session.save_path,php_value session.save_path,g" /etc/httpd/conf.d/php.conf
 if [ $1 -eq 0 ] && [ -f /etc/php-fpm.d/www.conf ] ; then
@@ -411,6 +436,7 @@ rm -rf $RPM_BUILD_ROOT
 /var/www/html/themes/tenant
 /var/www/html/*.php
 /var/www/html/robots.txt
+/usr/share/issabel/selinux/issabel.cil
 /var/www/html/panels/README.en
 /var/www/html/panels/README.es
 /var/www/html/panels/README.uk
@@ -453,6 +479,11 @@ rm -rf $RPM_BUILD_ROOT
 %exclude /var/www/html/themes/tenant
 
 %changelog
+* Wed Nov 18 2026 Issabel modernization <noreply@localhost> - 5.0.0-17
+- SELinux enforcing: PHP-FPM and Asterisk run as unconfined services (bin_t)
+  and the "issabel" CIL module lets Apache (httpd_t) reach the PHP-FPM
+  socket; verified on AlmaLinux 10 with every menu page.
+
 * Wed Nov 18 2026 Issabel modernization <noreply@localhost> - 5.0.0-16
 - No longer installs the Issabel EL8 yum repositories (Issabel.repo,
   Issabel5.repo): their packages are built for EL8 and their SHA1-signed key

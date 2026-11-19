@@ -220,3 +220,6 @@ lo causa.
 - El paquete ya no instala los repositorios yum de Issabel EL8 (`Issabel.repo`, `Issabel5.repo`):
   sus paquetes son de EL8 y su clave GPG (SHA1) la rechaza EL10; `dnf` intentaba bajar
   `issabel-portknock` 4.0 de ahí.
+- SELinux en `enforcing`: PHP-FPM y Asterisk corren como servicios no confinados (binarios `bin_t`)
+  y el módulo CIL `issabel` deja que Apache (confinado en `httpd_t`) llegue al socket de PHP-FPM.
+  Verificado en AlmaLinux 10 con todas las páginas del menú.

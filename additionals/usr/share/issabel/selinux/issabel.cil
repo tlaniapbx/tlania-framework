@@ -1,0 +1,4 @@
+;; Issabel SELinux module (CIL). PHP-FPM and Asterisk run as unconfined
+;; services (their binaries are labeled bin_t by issabel-framework %post);
+;; Apache stays confined in httpd_t and only needs to reach the PHP-FPM socket.
+(allow httpd_t unconfined_service_t (unix_stream_socket (connectto)))
