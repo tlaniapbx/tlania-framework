@@ -16,6 +16,9 @@ check "CIL lets prosody (XMPP auth) read the web user database, read-only" \
 check "CIL: fail2ban runs the Issabel ban helper as an unconfined service" \
     'grep -qx "(typetransition fail2ban_t issabel_f2b_exec_t process unconfined_service_t)" "$cil" && grep -qx "(allow unconfined_service_t issabel_f2b_exec_t (file (entrypoint getattr open read execute map)))" "$cil"'
 check "%post labels the ban helper issabel_f2b_exec_t" 'grep -q "semanage fcontext -a -t issabel_f2b_exec_t /usr/libexec/issabel-f2b-nft" "$spec"'
+pre=$(sed -n '/^%preun/,/^%/p' "$spec")
+check "%preun deletes the file contexts before removing the module (they name its type)" \
+    '[ "$(grep -n "semanage fcontext -d" <<< "$pre" | head -1 | cut -d: -f1)" -lt "$(grep -n "semodule -r issabel" <<< "$pre" | cut -d: -f1)" ]'
 check "CIL grants nothing else" '[ "$(grep -vc "^;;\|^$" "$cil")" = 11 ]'
 check "spec installs the CIL module" 'grep -q "usr/share/issabel/selinux/issabel.cil" "$spec"'
 check "%post loads the module when SELinux is enabled" 'grep -q "selinuxenabled" "$spec" && grep -q "semodule -i /usr/share/issabel/selinux/issabel.cil" "$spec"'

@@ -409,10 +409,12 @@ fi
 
 %preun
 if [ $1 -eq 0 ] && command -v selinuxenabled > /dev/null 2>&1 && selinuxenabled ; then
-    semodule -r issabel > /dev/null 2>&1 || :
+    # file contexts first: one names issabel_f2b_exec_t, a type of the module,
+    # and libsemanage refuses to remove a module whose types are still in use
     for b in /usr/bin/php-fpm /usr/bin/asterisk /usr/libexec/issabel-f2b-nft ; do
         semanage fcontext -d "$b" 2> /dev/null || :
     done
+    semodule -r issabel > /dev/null 2>&1 || :
     restorecon -F /usr/sbin/php-fpm /usr/sbin/asterisk 2> /dev/null || :
     [ -e /usr/libexec/issabel-f2b-nft ] && restorecon -F /usr/libexec/issabel-f2b-nft 2> /dev/null || :
 fi
