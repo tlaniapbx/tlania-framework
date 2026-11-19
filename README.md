@@ -228,3 +228,4 @@ lo causa.
 - Zona horaria de PHP: al instalar se crea `/etc/php.d/timezone.ini` con la zona del sistema; antes, todo lo que corre fuera de la web (install_amp, crons, AGI, log de issabelPBX) usaba UTC.
 - SELinux: el módulo `issabel` deja que prosody lea la base de usuarios web (solo lectura); con enforcing el login XMPP fallaba siempre.
 - Tras actualizar cualquier paquete que instala archivos web se recarga PHP-FPM: `rpmbuild` fija las fechas de los archivos a la del changelog y el opcache seguía ejecutando el código anterior.
+- Login con doble factor: el token JWT de pbxapi se pide con la contraseña, queda pendiente y se entrega al validar el código (antes los usuarios con doble factor no tenían token).

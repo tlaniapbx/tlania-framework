@@ -153,11 +153,8 @@ if(isset($_POST['input_code'])) {
         exit;
     }
     if($tfaResult === 'ok') {
-        /* The plaintext password is not kept across the 2FA step, so no
-           pbxapi JWT is requested here (the stored MD5 was never a valid
-           pbxapi password either). */
-        $_SESSION['access_token']  = '';
-        $_SESSION['refresh_token'] = '';
+        /* pbxapi JWT acquired with the password before the code was asked */
+        list($_SESSION['access_token'], $_SESSION['refresh_token']) = two_factor_take_tokens($_SESSION);
         $_SESSION['issabel_user'] = $_SESSION['2fa_user'];
         $_SESSION['issabel_pass'] = $pACL->sessionToken($_SESSION['2fa_user']);
         header("Location: ".get_post_login_redirect($pACL, $_SESSION['2fa_user']));
@@ -207,6 +204,10 @@ if(isset($_POST['submit_login']) and !empty($_POST['input_user'])) {
         if(method_exists($pACL,'getTwoFactorSecret') && $tfa_enabled==true) {
             $sec = $pACL->getTwoFactorSecret($_POST['input_user']);
             if($sec<>'') {
+                /* The pbxapi JWT needs the plaintext password, which is not
+                   kept: acquire it now, hand it over only after the code. */
+                $iauth = new IssabelAuth();
+                $_SESSION['2fa_tokens'] = $iauth->acquire_jwt_token($_POST['input_user'],$_POST['input_pass']);
 
                 list ($color1,$color2) = $tfa->get_theme_colors();
 

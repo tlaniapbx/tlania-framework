@@ -2,7 +2,7 @@
 Summary: Issabel is a Web based software to administrate a PBX based in open source programs, forked from Elastix
 Name:    issabel-framework
 Version: 5.0.0
-Release: 21
+Release: 22
 License: GPL
 Vendor: Issabel Foundation
 Group: Applications/System
@@ -506,6 +506,10 @@ rm -rf $RPM_BUILD_ROOT
 %exclude /var/www/html/themes/tenant
 
 %changelog
+* Thu Nov 19 2026 Issabel modernization <noreply@localhost> - 5.0.0-22
+- Two-factor login: the pbxapi JWT is acquired with the password, kept
+  pending and handed over after the right code (2FA users had none).
+
 * Thu Nov 19 2026 Issabel modernization <noreply@localhost> - 5.0.0-21
 - Reload php-fpm once per RPM transaction that installs files under
   /var/www/html: rpmbuild clamps mtimes to the changelog date, so after an

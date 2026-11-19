@@ -976,9 +976,22 @@ function two_factor_attempt(array &$session, $submitted, $expected, $max = 5)
     }
     $session['2fa_tries'] = (isset($session['2fa_tries']) ? (int)$session['2fa_tries'] : 0) + 1;
     if ($session['2fa_tries'] >= $max) {
-        unset($session['2fa_user'], $session['2fa_tries']);
+        unset($session['2fa_user'], $session['2fa_tries'], $session['2fa_tokens']);
         return 'locked';
     }
     return 'retry';
+}
+
+/**
+ * pbxapi tokens (access, refresh) of a two-factor login: acquired with the
+ * password before the code is asked (the plaintext is not kept) and stored as
+ * '2fa_tokens'; taken once the code is right. Returns array('', '') if none.
+ */
+function two_factor_take_tokens(array &$session)
+{
+    $t = (isset($session['2fa_tokens']) && is_array($session['2fa_tokens']) && count($session['2fa_tokens']) == 2)
+        ? array_values($session['2fa_tokens']) : array('', '');
+    unset($session['2fa_tokens']);
+    return array((string)$t[0], (string)$t[1]);
 }
 ?>

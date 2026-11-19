@@ -10,18 +10,24 @@ function check($name, $ok) { global $failures; echo ($ok ? 'PASS' : 'FAIL').": $
 
 $lib = dirname(__DIR__).'/framework/html/libs/misc.lib.php';
 $toks = token_get_all(file_get_contents($lib));
-$src = ''; $depth = 0; $in = FALSE;
-for ($i = 0; $i < count($toks); $i++) {
-    $t = $toks[$i];
-    if (!$in && is_array($t) && $t[0] == T_FUNCTION && is_array($toks[$i + 2]) && $toks[$i + 2][1] === 'two_factor_attempt') $in = TRUE;
-    if (!$in) continue;
-    $src .= is_array($t) ? $t[1] : $t;
-    if ($t === '{') $depth++;
-    if ($t === '}' && --$depth == 0) break;
+function extract_fn(array $toks, $name) {
+    $src = ''; $depth = 0; $in = FALSE;
+    for ($i = 0; $i < count($toks); $i++) {
+        $t = $toks[$i];
+        if (!$in && is_array($t) && $t[0] == T_FUNCTION && is_array($toks[$i + 2]) && $toks[$i + 2][1] === $name) $in = TRUE;
+        if (!$in) continue;
+        $src .= is_array($t) ? $t[1] : $t;
+        if ($t === '{') $depth++;
+        if ($t === '}' && --$depth == 0) break;
+    }
+    return $src;
 }
+$src = extract_fn($toks, 'two_factor_attempt');
 check('two_factor_attempt() exists in misc.lib.php', $src !== '');
 if ($src === '') { echo "1 FAILED\n"; exit(1); }
 eval($src);
+$src2 = extract_fn($toks, 'two_factor_take_tokens');
+if ($src2 !== '') eval($src2);
 
 $s = array('2fa_user' => 'admin');
 check('right code: ok', two_factor_attempt($s, '123456', '123456') === 'ok');
@@ -40,6 +46,23 @@ check('locked drops the pending 2FA login', !isset($s['2fa_user']) && !isset($s[
 check('no pending login: locked even with the right code', two_factor_attempt($s, '123456', '123456') === 'locked');
 
 $idx = file_get_contents(dirname(__DIR__).'/framework/html/index.php');
+// pbxapi JWT of a 2FA login: acquired with the password, kept pending and
+// handed over only after the right code (the plaintext is gone by then)
+$s = array('2fa_user' => 'admin', '2fa_tokens' => array('acc', 'ref'));
+check('pending tokens are not session tokens before the code', !isset($s['access_token']));
+check('right code: ok', two_factor_attempt($s, '123456', '123456') === 'ok');
+check('two_factor_take_tokens() exists', function_exists('two_factor_take_tokens'));
+if (function_exists('two_factor_take_tokens')) {
+    check('right code hands over the pending tokens', two_factor_take_tokens($s) === array('acc', 'ref'));
+    check('pending tokens removed once taken', !isset($s['2fa_tokens']));
+    $s2 = array();
+    check('no pending tokens: empty tokens', two_factor_take_tokens($s2) === array('', ''));
+}
+$s = array('2fa_user' => 'admin', '2fa_tokens' => array('acc', 'ref'));
+for ($i = 0; $i < 5; $i++) two_factor_attempt($s, '000000', '123456');
+check('locked drops the pending tokens too', !isset($s['2fa_tokens']));
+check('index.php keeps the JWT pending during 2FA and hands it over',
+    strpos($idx, "\$_SESSION['2fa_tokens'] = ") !== FALSE && strpos($idx, 'two_factor_take_tokens($_SESSION)') !== FALSE);
 check('index.php uses two_factor_attempt()', strpos($idx, 'two_factor_attempt($_SESSION') !== FALSE);
 check('index.php no longer compares the code with ==', strpos($idx, "\$_POST['input_code']==\$code") === FALSE);
 
