@@ -827,7 +827,7 @@ class paloACL {
     static function verifyPasswordHash($password, $stored)
     {
         if (!is_string($password) || !is_string($stored)) return FALSE;
-        if (!preg_match('/^pbkdf2_sha256\$([1-9][0-9]{0,7})\$([0-9a-f]{32})\$([0-9a-f]{64})$/', $stored, $m))
+        if (!preg_match('/^pbkdf2_sha256\$([1-9][0-9]{0,7})\$([0-9a-f]{32})\$([0-9a-f]{64})$/D', $stored, $m))
             return FALSE;
         $iterations = (int)$m[1];
         if ($iterations < self::PASSWORD_HASH_MIN_ITERATIONS || $iterations > self::PASSWORD_HASH_MAX_ITERATIONS)
@@ -929,7 +929,12 @@ class paloACL {
             return FALSE;
         }
         $cred = $this->_getCredentials($user);
-        if (!is_array($cred)) return FALSE;
+        if (!is_array($cred)) {
+            /* Same PBKDF2 work as for an existing user, so the response time
+             * does not tell which user names exist. */
+            hash_pbkdf2('sha256', $password, str_repeat('0', 32), (int)$this->passwordIterations, 64, FALSE);
+            return FALSE;
+        }
         list($id_user, $sMd5, $sHash) = $cred;
 
         if ($sHash != '') {

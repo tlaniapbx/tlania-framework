@@ -2,7 +2,7 @@
 Summary: Issabel is a Web based software to administrate a PBX based in open source programs, forked from Elastix
 Name:    issabel-framework
 Version: 5.0.0
-Release: 14
+Release: 15
 License: GPL
 Vendor: Issabel Foundation
 Group: Applications/System
@@ -459,6 +459,11 @@ rm -rf $RPM_BUILD_ROOT
 %exclude /var/www/html/themes/tenant
 
 %changelog
+* Wed Nov 18 2026 Issabel modernization <noreply@localhost> - 5.0.0-15
+- Login: an unknown user name costs the same PBKDF2 work as a known one (no
+  user name oracle by response time); a stored hash with a trailing newline
+  is refused.
+
 * Wed Nov 18 2026 Issabel modernization <noreply@issabel.invalid> - 5.0.0-14
 - Web passwords: store a salted PBKDF2-HMAC-SHA256 hash in the new
   acl_user.password_hash (pbkdf2_sha256$600000$<salt>$<derived>) instead of

@@ -273,6 +273,18 @@ try {
 check('upgrade from 5.0.0-14 applies nothing new',
     trim((string)getSQLUpdateString(array('5.0.0', '14'), $dbdir, 'update', 'acl')) === '');
 
+/* No username oracle: an unknown user costs one PBKDF2 like a known one */
+old_acl_db("$scratch/timing.db", array(1 => array('admin', md5('palosanto'))));
+$acl = make_acl("$scratch/timing.db");
+$acl->passwordIterations = 200000;
+check('timing fixture: admin upgraded to a 200000-iteration hash', $acl->checkPassword('admin', 'palosanto'));
+$t0 = microtime(TRUE); $acl->checkPassword('admin', 'wrong'); $tKnown = microtime(TRUE) - $t0;
+$t0 = microtime(TRUE); $r = $acl->checkPassword('nobody', 'wrong'); $tUnknown = microtime(TRUE) - $t0;
+check('unknown user refused after the same PBKDF2 work as a known one',
+    $r === FALSE && $tUnknown >= 0.5 * $tKnown, sprintf('known %.3fs unknown %.3fs', $tKnown, $tUnknown));
+check('stored value with a trailing newline rejected',
+    !paloACL::verifyPasswordHash('secret', "pbkdf2_sha256\$10000\$$salt\$$vector10000\n"));
+
 /* ---- callers: no MD5 credential and no authenticateUser anywhere ---- */
 $callers = array('index.php', 'rest.php', 'libs/SOAPhandler.class.php', 'modules/userlist/index.php',
                  'modules/_issabelutils/libs/issabelutils.lib.php');
