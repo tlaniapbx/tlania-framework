@@ -2,7 +2,7 @@
 Summary: Issabel is a Web based software to administrate a PBX based in open source programs, forked from Elastix
 Name:    issabel-framework
 Version: 5.0.0
-Release: 19
+Release: 20
 License: GPL
 Vendor: Issabel Foundation
 Group: Applications/System
@@ -333,6 +333,10 @@ if command -v selinuxenabled > /dev/null 2>&1 && selinuxenabled ; then
         semanage fcontext -a -t bin_t "$b" 2> /dev/null || semanage fcontext -m -t bin_t "$b" 2> /dev/null || :
     done
     restorecon -F /usr/sbin/php-fpm /usr/sbin/asterisk 2> /dev/null || :
+    # fail2ban's Issabel ban helper (issabel-security) runs unconfined (see issabel.cil)
+    semanage fcontext -a -t issabel_f2b_exec_t /usr/libexec/issabel-f2b-nft 2> /dev/null \
+        || semanage fcontext -m -t issabel_f2b_exec_t /usr/libexec/issabel-f2b-nft 2> /dev/null || :
+    [ -e /usr/libexec/issabel-f2b-nft ] && restorecon -F /usr/libexec/issabel-f2b-nft 2> /dev/null || :
 fi
 
 # PHP timezone for every PHP process (install_amp, crons, AGI, helpers): EL10
@@ -406,10 +410,11 @@ fi
 %preun
 if [ $1 -eq 0 ] && command -v selinuxenabled > /dev/null 2>&1 && selinuxenabled ; then
     semodule -r issabel > /dev/null 2>&1 || :
-    for b in /usr/bin/php-fpm /usr/bin/asterisk ; do
+    for b in /usr/bin/php-fpm /usr/bin/asterisk /usr/libexec/issabel-f2b-nft ; do
         semanage fcontext -d "$b" 2> /dev/null || :
     done
     restorecon -F /usr/sbin/php-fpm /usr/sbin/asterisk 2> /dev/null || :
+    [ -e /usr/libexec/issabel-f2b-nft ] && restorecon -F /usr/libexec/issabel-f2b-nft 2> /dev/null || :
 fi
 # Reverse the patching of php.conf
 sed --in-place "s,#php_value session.save_path,php_value session.save_path,g" /etc/httpd/conf.d/php.conf
@@ -493,6 +498,13 @@ rm -rf $RPM_BUILD_ROOT
 %exclude /var/www/html/themes/tenant
 
 %changelog
+* Thu Nov 19 2026 Issabel modernization <noreply@localhost> - 5.0.0-20
+- SELinux: the issabel module lets prosody (issabel-prosody-auth) read the web
+  user database read-only (XMPP logins with Issabel credentials were
+  refused under enforcing), and fail2ban runs the Issabel ban helper
+  (issabel_f2b_exec_t) as an unconfined service: confined in fail2ban_t it
+  could not keep its /run state nor record attacks as asterisk.
+
 * Wed Nov 18 2026 Issabel modernization <noreply@localhost> - 5.0.0-19
 - PHP outside the web interface (install_amp, crons, AGI, helpers, the
   issabelPBX log) used UTC: %post writes /etc/php.d/timezone.ini from the

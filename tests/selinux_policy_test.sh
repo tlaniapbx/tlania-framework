@@ -11,7 +11,12 @@ check() { if eval "$2"; then echo "PASS: $1"; else echo "FAIL: $1"; fail=1; fi; 
 check "CIL module present" '[ -f "$cil" ]'
 check "CIL allows httpd_t to connect to the unconfined PHP-FPM socket" \
     'grep -qx "(allow httpd_t unconfined_service_t (unix_stream_socket (connectto)))" "$cil"'
-check "CIL grants nothing else" '[ "$(grep -vc "^;;\|^$" "$cil")" = 1 ]'
+check "CIL lets prosody (XMPP auth) read the web user database, read-only" \
+    'grep -qx "(allow prosody_t httpd_sys_content_t (file (getattr open read lock)))" "$cil" && grep -qx "(allow prosody_t httpd_sys_content_t (dir (getattr search)))" "$cil"'
+check "CIL: fail2ban runs the Issabel ban helper as an unconfined service" \
+    'grep -qx "(typetransition fail2ban_t issabel_f2b_exec_t process unconfined_service_t)" "$cil" && grep -qx "(allow unconfined_service_t issabel_f2b_exec_t (file (entrypoint getattr open read execute map)))" "$cil"'
+check "%post labels the ban helper issabel_f2b_exec_t" 'grep -q "semanage fcontext -a -t issabel_f2b_exec_t /usr/libexec/issabel-f2b-nft" "$spec"'
+check "CIL grants nothing else" '[ "$(grep -vc "^;;\|^$" "$cil")" = 11 ]'
 check "spec installs the CIL module" 'grep -q "usr/share/issabel/selinux/issabel.cil" "$spec"'
 check "%post loads the module when SELinux is enabled" 'grep -q "selinuxenabled" "$spec" && grep -q "semodule -i /usr/share/issabel/selinux/issabel.cil" "$spec"'
 check "%post labels php-fpm and asterisk bin_t (usrmerge: /usr/bin paths)" \
