@@ -162,9 +162,14 @@ archivo, y las licencias en `licenses/`.
 | colResizable | 1.6 | MIT | `libs/js/jquery/jquery-upl-colResizable-1.6.min.js` |
 | jQuery Easing | 1.4.1 | BSD-3-Clause | `libs/js/jquery/jquery-upl-easing-1.4.1.min.js` |
 | eyecon ColorPicker | 2009 | MIT/GPL | `libs/js/jquery/jquery-upl-colorpicker.js` |
-| Bootstrap (JS) | 3.4.1 | MIT | `themes/{tenant,farsi_rtl}/js/bootstrap.js`, `bootstrap.min.js` |
-| jQuery Validation | 1.22.1 | MIT | `themes/{tenant,farsi_rtl}/js/jquery.validate.min.js` |
+| Bootstrap (JS) | 3.4.1 | MIT | `themes/{tenant,tania,tania2,tania3,farsi_rtl}/js/bootstrap.js`, `bootstrap.min.js` |
+| jQuery Validation | 1.22.1 | MIT | `themes/{tenant,tania,tania2,tania3,farsi_rtl}/js/jquery.validate.min.js` |
 | Chart.js | 4.6.1 | MIT | `libs/js/chart.js/chart.umd.min.js` |
+
+**Temas.** El paquete principal trae `tenant` y tres temas basados en él: `tania`, `tania2` y
+`tania3`. Tienen sus propias plantillas, CSS, JS e imágenes, y fuentes locales (Inter, Space
+Grotesk e IBM Plex Mono, SIL Open Font License 1.1, ver `themes/tania*/fonts/tania/LICENSE.md`),
+así que no necesitan URLs externas. Los temas de Issabel 2.4 van en `issabel-framework-themes-extra`.
 
 El framework incluye en cada página todos los `*.js` de `libs/js/jquery/` en
 orden alfabético, así que el núcleo carga primero, después jQuery UI y al
