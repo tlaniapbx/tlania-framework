@@ -126,9 +126,9 @@ echo "
     <meta name='description' content=''/>
     <meta name='keywords' content=''/>
 
-    <link href='themes/tenant/css/bootstrap.css' rel='stylesheet' id='bootstrap-css'>
+    <link href='themes/tania3/css/bootstrap.css' rel='stylesheet' id='bootstrap-css'>
     <script src='libs/js/jquery/jquery-3.7.1.min.js'></script>
-    <script src='themes/tenant/js/bootstrap.min.js'></script>
+    <script src='themes/tania3/js/bootstrap.min.js'></script>
 
 <style>
 /*
@@ -471,7 +471,7 @@ margin-left:15px !important;
 
     <div class='container'>
         <div class='card card-container'>
-            <img id='profile-img' style='display:block; margin: 0 auto;' src='themes/tenant/images/issabel_logo_mini.png' />
+            <img id='profile-img' style='display:block; margin: 0 auto;' src='themes/tania3/images/issabel_logo_mini.png' />
 
 <div id='wrapper'>
     <div id='steps'>

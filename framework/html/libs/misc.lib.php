@@ -316,9 +316,9 @@ function load_theme($ruta_base='')
     }
 	$ver = explode(" ",$output[0]);
     if(intval($ver[3])==5) {
-	    $available_themes = array('elastixneo','tenant', 'blackmin', 'giox', 'default');
+	    $available_themes = array('elastixneo', 'tania3', 'tania2', 'tania', 'blackmin', 'giox', 'default');
     } else {
-	    $available_themes = array('tenant', 'elastixneo', 'blackmin', 'giox', 'default');
+	    $available_themes = array('tania3', 'tania2', 'tania', 'elastixneo', 'blackmin', 'giox', 'default');
 	}
     if (!is_null($settings_theme)) array_unshift($available_themes, $settings_theme);
     foreach ($available_themes as $theme) {

@@ -169,7 +169,7 @@ if(isset($_POST['input_code'])) {
         $sCurYear = date('Y');
         if ($sCurYear < '2013') $sCurYear = '2013';
         $smarty->assign("currentyear", $sCurYear);
-        $smarty->assign("THEMENAME", 'tenant');
+        $smarty->assign("THEMENAME", 'tania3');
         $smarty->assign("WEBPATH", '');
         $smarty->assign("SUBMIT", _tr('Submit'));
         $smarty->assign("PAGE_NAME", _tr('Two Factor Authentication'));
@@ -217,7 +217,7 @@ if(isset($_POST['submit_login']) and !empty($_POST['input_user'])) {
                 $sCurYear = date('Y');
                 if ($sCurYear < '2013') $sCurYear = '2013';
                 $smarty->assign("currentyear", $sCurYear);
-                $smarty->assign("THEMENAME", 'tenant');
+                $smarty->assign("THEMENAME", 'tania3');
                 $smarty->assign("WEBPATH", '');
                 $smarty->assign("SUBMIT", _tr('Submit'));
                 $smarty->assign("PAGE_NAME", _tr('Two Factor Authentication'));

@@ -1,8 +1,8 @@
 %define modname framework
-Summary: Issabel is a Web based software to administrate a PBX based in open source programs, forked from Elastix
+Summary: Tlania, a web based software to administrate a PBX based in open source programs, based on Issabel
 Name:    issabel-framework
 Version: 5.0.0
-Release: 24
+Release: 25
 License: GPL
 Vendor: Issabel Foundation
 Group: Applications/System
@@ -460,7 +460,6 @@ rm -rf $RPM_BUILD_ROOT
 /var/www/html/lang
 /var/www/html/libs
 /var/www/html/modules
-/var/www/html/themes/tenant
 /var/www/html/themes/tania
 /var/www/html/themes/tania2
 /var/www/html/themes/tania3
@@ -506,64 +505,69 @@ rm -rf $RPM_BUILD_ROOT
 %files themes-extra
 %defattr(-, root, root)
 /var/www/html/themes/*
-%exclude /var/www/html/themes/tenant
 %exclude /var/www/html/themes/tania
 %exclude /var/www/html/themes/tania2
 %exclude /var/www/html/themes/tania3
 
 %changelog
-* Thu Nov 19 2026 Issabel modernization <noreply@localhost> - 5.0.0-24
+* Thu Nov 19 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-25
+- The original tenant GUI theme is removed: tania3 is now the default and
+  fallback theme (login, two-factor page, first boot wizard, dashboard
+  spinner); the CSS of the tania themes and farsi_rtl load their own images.
+- Tlania is described as based on Issabel (package Summary).
+
+* Thu Nov 19 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-24
 - New GUI themes tania, tania2 and tania3 (based on tenant, with local
   Inter, Space Grotesk and IBM Plex Mono fonts under the SIL OFL 1.1),
   shipped in the main package like tenant.
 
-* Thu Nov 19 2026 Issabel modernization <noreply@localhost> - 5.0.0-23
+* Thu Nov 19 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-23
 - generic-cloexec: only the services the GUI manages may be started, stopped,
   enabled or disabled (the GUI user could stop issabel-firewall, nftables,
   fail2ban); any unit may still be queried.
 
-* Thu Nov 19 2026 Issabel modernization <noreply@localhost> - 5.0.0-22
+* Thu Nov 19 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-22
 - Two-factor login: the pbxapi JWT is acquired with the password, kept
   pending and handed over after the right code (2FA users had none).
 
-* Thu Nov 19 2026 Issabel modernization <noreply@localhost> - 5.0.0-21
+* Thu Nov 19 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-21
 - Reload php-fpm once per RPM transaction that installs files under
   /var/www/html: rpmbuild clamps mtimes to the changelog date, so after an
   upgrade the opcache kept running the previous code of a changed file.
 
-* Thu Nov 19 2026 Issabel modernization <noreply@localhost> - 5.0.0-20
+* Thu Nov 19 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-20
 - SELinux: the issabel module lets prosody (issabel-prosody-auth) read the web
   user database read-only (XMPP logins with Issabel credentials were
   refused under enforcing), and fail2ban runs the Issabel ban helper
   (issabel_f2b_exec_t) as an unconfined service: confined in fail2ban_t it
   could not keep its /run state nor record attacks as asterisk.
 
-* Wed Nov 18 2026 Issabel modernization <noreply@localhost> - 5.0.0-19
+* Wed Nov 18 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-19
 - PHP outside the web interface (install_amp, crons, AGI, helpers, the
   issabelPBX log) used UTC: %post writes /etc/php.d/timezone.ini from the
   system timezone when it does not exist (the file the date/time module
   maintains).
 
-* Wed Nov 18 2026 Issabel modernization <noreply@localhost> - 5.0.0-18
+* Wed Nov 18 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-18
 - Two-factor login: the code is compared as a string in constant time and
   5 wrong codes drop the pending login (the password must be entered again).
 
-* Wed Nov 18 2026 Issabel modernization <noreply@localhost> - 5.0.0-17
+* Wed Nov 18 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-17
 - SELinux enforcing: PHP-FPM and Asterisk run as unconfined services (bin_t)
   and the "issabel" CIL module lets Apache (httpd_t) reach the PHP-FPM
   socket; verified on AlmaLinux 10 with every menu page.
 
-* Wed Nov 18 2026 Issabel modernization <noreply@localhost> - 5.0.0-16
+* Wed Nov 18 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-16
 - No longer installs the Issabel EL8 yum repositories (Issabel.repo,
   Issabel5.repo): their packages are built for EL8 and their SHA1-signed key
   is rejected by EL10; dnf tried to pull issabel-portknock 4.0 from them.
 
-* Wed Nov 18 2026 Issabel modernization <noreply@localhost> - 5.0.0-15
+* Wed Nov 18 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-15
 - Login: an unknown user name costs the same PBKDF2 work as a known one (no
   user name oracle by response time); a stored hash with a trailing newline
   is refused.
 
-* Wed Nov 18 2026 Issabel modernization <noreply@issabel.invalid> - 5.0.0-14
+* Wed Nov 18 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-14
 - Web passwords: store a salted PBKDF2-HMAC-SHA256 hash in the new
   acl_user.password_hash (pbkdf2_sha256$600000$<salt>$<derived>) instead of
   unsalted MD5. Legacy MD5 rows still log in and are upgraded on first login;
@@ -573,17 +577,17 @@ rm -rf $RPM_BUILD_ROOT
   change invalidates other sessions), REST/SOAP use paloACL::checkPassword().
   createUser()/changePassword() take the plaintext password.
 
-* Wed Nov 18 2026 Issabel modernization <noreply@issabel.invalid> - 5.0.0-13
+* Wed Nov 18 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-13
 - Remove jQuery Migrate 3.6.0 from libs/js/jquery: the browser crawl of every
   GUI page (framework and all module packages) logs no JQMIGRATE warning.
 
-* Wed Nov 18 2026 Issabel modernization <noreply@issabel.invalid> - 5.0.0-12
+* Wed Nov 18 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-12
 - sudoers: pin the arguments of the generic-cloexec and issabeldialer
   service rules (anchored regex / literal list). "service NAME *" still let
   the web user run any file as root through a trailing "X --full-restart".
   Requires sudo >= 1.9.10 for regex arguments.
 
-* Wed Nov 18 2026 Issabel modernization <noreply@issabel.invalid> - 5.0.0-11
+* Wed Nov 18 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-11
 - Update the bundled GUI JavaScript: jQuery 3.7.1 (jQuery Migrate 3.6.0,
   transitional), jQuery UI 1.14.2 with its 24 themes, Bootstrap 3.4.1 JS,
   jQuery Validation 1.22.1, Timepicker Addon 1.6.3, BlockUI 2.70,
@@ -591,7 +595,7 @@ rm -rf $RPM_BUILD_ROOT
   deprecated jQuery APIs; drop the unused blockUI 2.33/sexyalertbox copies in
   registration.
 
-* Wed Nov 18 2026 Issabel modernization <noreply@issabel.invalid> - 5.0.0-10
+* Wed Nov 18 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-10
 - sudoers (SECURITY): asterisk could run any file as root with
   "sudo service ../../../path --full-restart" and had unrestricted chkconfig.
   Services now go only through "service generic-cloexec" (validated unit
@@ -603,22 +607,22 @@ rm -rf $RPM_BUILD_ROOT
   when cyrususerpwd is not configured.
 - httpd: deny direct requests to modules/*/libs/ and modules/*/configs/.
 
-* Tue Nov 17 2026 Issabel modernization <noreply@issabel.invalid> - 5.0.0-9
+* Tue Nov 17 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-9
 - TCPDF 6.11.4 (LGPL-3.0-or-later) vendored in libs/tcpdf: grid PDF exports
   work on EL10 again (DejaVu Sans for non-Latin-1 text).
 - Chart.js 4.6.1 (MIT) vendored in libs/js/chart.js; paloSantoGraphImage is a
   stub without JpGraph; drop Recommends: php-jpgraph.
 - jscalendar helper: each() replaced by foreach (removed in PHP 8).
 
-* Mon Nov 16 2026 Issabel modernization <noreply@issabel.invalid> - 5.0.0-8
+* Mon Nov 16 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-8
 - httpd: flushpackets=auto on the php-fpm fcgi proxy so Server-Sent Events
   reach the browser as they happen (mod_proxy_fcgi buffered whole streams).
 
-* Mon Nov 16 2026 Issabel modernization <noreply@issabel.invalid> - 5.0.0-7
+* Mon Nov 16 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-7
 - paloSantoGraphImage loads without JpGraph (php-jpgraph is el8 only):
   graph entry points answer a placeholder PNG instead of a fatal.
 
-* Mon Nov 16 2026 Issabel modernization <noreply@issabel.invalid> - 5.0.0-6
+* Mon Nov 16 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-6
 - generarDSNSistema() rawurlencodes DSN credentials; issabelSession cookie
   flags; close-on-exec.pl runs argv without a shell; generic-cloexec
   allowlists verbs and unit names; obtenerClaveAMIAdmin() never returns

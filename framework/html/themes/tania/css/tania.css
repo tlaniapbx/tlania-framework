@@ -447,7 +447,7 @@ body .page-container .sidebar-menu #main-menu li ul > li ul > li > a { backgroun
 body .page-container .sidebar-menu #main-menu li ul > li ul > li > a:hover { background: var(--tl-surface) !important; }
 
 /* ===================================================================== brand replacement (Issabel logos -> TLANIA), CSS only */
-/* loading spinner hardcoded by dashboard/appletgrid.tpl to /themes/tenant/images/issabel_logo_pattern.png */
+/* el indicador de carga lo fija dashboard/appletgrid.tpl en /themes/tania/images/issabel_logo_pattern.png */
 img.imageSpin { content: url(../images/tania/tania-mark.webp); border-radius: 50%; filter: drop-shadow(0 0 10px color-mix(in srgb, var(--tl-solar) 45%, transparent)); }
 /* About / Registration dialogs draw the Issabel lottie logo inside #animIssabel */
 #animIssabel { background: url(../images/tania/tania-logo.webp) center / contain no-repeat; }

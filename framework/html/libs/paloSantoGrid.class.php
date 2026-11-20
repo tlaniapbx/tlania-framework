@@ -410,7 +410,7 @@ class paloSantoGrid {
     {
         global $arrConf;
 
-        // Mapa de iconos conocidos a clases de iconos de tenant
+        // Mapa de iconos conocidos a clases de iconos de los temas tania
         $iconmap = array(
             "images/delete5.png" => "fa fa-eraser",
             "images/plus2.png" => "fa fa-plus",

@@ -6,7 +6,7 @@
  |___|___/___/\__,_|_.__/ \___|_|
 ```
 
-Issabel es una distribución y una interfaz gráfica de código abierto para sistemas de comunicaciones unificadas, derivada de Elastix&copy;.
+Tlania es una distribución y una interfaz gráfica de código abierto para sistemas de comunicaciones unificadas, basada en [Issabel](https://www.issabel.org/ "Sitio de Issabel").
 
 Usa como núcleo el software de PBX de código abierto [Asterisk©](http://www.asterisk.org/ "Página de Asterisk").
 
@@ -162,14 +162,15 @@ archivo, y las licencias en `licenses/`.
 | colResizable | 1.6 | MIT | `libs/js/jquery/jquery-upl-colResizable-1.6.min.js` |
 | jQuery Easing | 1.4.1 | BSD-3-Clause | `libs/js/jquery/jquery-upl-easing-1.4.1.min.js` |
 | eyecon ColorPicker | 2009 | MIT/GPL | `libs/js/jquery/jquery-upl-colorpicker.js` |
-| Bootstrap (JS) | 3.4.1 | MIT | `themes/{tenant,tania,tania2,tania3,farsi_rtl}/js/bootstrap.js`, `bootstrap.min.js` |
-| jQuery Validation | 1.22.1 | MIT | `themes/{tenant,tania,tania2,tania3,farsi_rtl}/js/jquery.validate.min.js` |
+| Bootstrap (JS) | 3.4.1 | MIT | `themes/{tania,tania2,tania3,farsi_rtl}/js/bootstrap.js`, `bootstrap.min.js` |
+| jQuery Validation | 1.22.1 | MIT | `themes/{tania,tania2,tania3,farsi_rtl}/js/jquery.validate.min.js` |
 | Chart.js | 4.6.1 | MIT | `libs/js/chart.js/chart.umd.min.js` |
 
-**Temas.** El paquete principal trae `tenant` y tres temas basados en él: `tania`, `tania2` y
-`tania3`. Tienen sus propias plantillas, CSS, JS e imágenes, y fuentes locales (Inter, Space
+**Temas.** El paquete principal trae `tania`, `tania2` y `tania3` (`tania3` es el tema por defecto y
+el de respaldo). Tienen sus propias plantillas, CSS, JS e imágenes, y fuentes locales (Inter, Space
 Grotesk e IBM Plex Mono, SIL Open Font License 1.1, ver `themes/tania*/fonts/tania/LICENSE.md`),
-así que no necesitan URLs externas. Los temas de Issabel 2.4 van en `issabel-framework-themes-extra`.
+así que no necesitan URLs externas. El tema original `tenant` de Issabel se eliminó. Los temas de
+Issabel 2.4 van en `issabel-framework-themes-extra`.
 
 El framework incluye en cada página todos los `*.js` de `libs/js/jquery/` en
 orden alfabético, así que el núcleo carga primero, después jQuery UI y al
@@ -235,3 +236,10 @@ lo causa.
 - Tras actualizar cualquier paquete que instala archivos web se recarga PHP-FPM: `rpmbuild` fija las fechas de los archivos a la del changelog y el opcache seguía ejecutando el código anterior.
 - Login con doble factor: el token JWT de pbxapi se pide con la contraseña, queda pendiente y se entrega al validar el código (antes los usuarios con doble factor no tenían token).
 - `generic-cloexec` (servicios vía sudo para la interfaz): solo puede arrancar, detener, habilitar o deshabilitar los servicios que administra Issabel; antes el usuario de la web podía detener el firewall, nftables o fail2ban.
+
+Créditos y licencia
+----
+
+Tlania está basada en [Issabel](https://www.issabel.org/) y es software de código abierto. Este repositorio conserva las licencias y los avisos de copyright del software original (ver el archivo `LICENSE`, la etiqueta `License` del paquete y las cabeceras de cada archivo).
+
+La modernización de esta versión (AlmaLinux 10, PHP 8.5, Asterisk 24 y MariaDB 11.8) fue realizada por **Evert Daniel Romero Garrido** ([taniapbx@gmail.com](mailto:taniapbx@gmail.com)).

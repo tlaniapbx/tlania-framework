@@ -39,7 +39,7 @@ $scratch = sys_get_temp_dir().'/grid_csv_test_'.getmypid();
 @mkdir("$scratch/k", 0700, true);
 
 function export_csv($html, $scratch, $columns, $rows) {
-	$smarty = getSmarty('tenant', $html);
+	$smarty = getSmarty('tania3', $html);
 	$smarty->setCompileDir("$scratch/c");
 	$smarty->setCacheDir("$scratch/k");
 	$g = new paloSantoGrid($smarty);
