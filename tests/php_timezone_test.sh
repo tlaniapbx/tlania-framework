@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# PHP outside the web interface (install_amp, crons, AGI, helpers, the
-# issabelPBX log) used UTC: EL10 PHP has no date.timezone and only
-# index.php/rest.php derive it from /etc/localtime. The framework %post writes
-# /etc/php.d/timezone.ini (the file system/dateconfig maintains) from the
-# system timezone when it does not exist yet. Runs the %post fragment
-# against a fake root.
+# PHP fuera de la interfaz web (install_amp, crons, AGI, helpers, el
+# log de issabelPBX) usaba UTC: el PHP de EL10 no tiene date.timezone y solo
+# index.php/rest.php lo derivan de /etc/localtime. El %post del framework escribe
+# /etc/php.d/timezone.ini (el archivo que mantiene system/dateconfig) a partir de la
+# zona horaria del sistema cuando aún no existe. Ejecuta el fragmento de %post
+# contra una raíz falsa.
 root=${1:-$(cd "$(dirname "$0")/.." && pwd)}
 spec="$root/issabel-framework.spec"
-frag=$(sed -n '/^# PHP timezone for every PHP process/,/^fi$/p' "$spec" | sed 's/%%/%/g')
+frag=$(sed -n '/^# Zona horaria de PHP para todo proceso PHP/,/^fi$/p' "$spec" | sed 's/%%/%/g')
 fail=0
 check() { if eval "$2"; then echo "PASS: $1"; else echo "FAIL: $1"; fail=1; fi; }
 check "spec has the timezone fragment" '[ -n "$frag" ]'

@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# rpmbuild on EL10 clamps file mtimes to the changelog date (SOURCE_DATE_EPOCH),
-# so an updated PHP file can keep the mtime of the previous build and PHP-FPM's
-# opcache (validate_timestamps) keeps running the old code until php-fpm is
-# restarted (found on a real server: a fixed agenda library was not used after
-# the upgrade). The framework package reloads php-fpm once per transaction
-# whenever any package installs files under /var/www/html.
+# rpmbuild en EL10 fija los mtime de los archivos a la fecha del changelog (SOURCE_DATE_EPOCH),
+# por lo que un archivo PHP actualizado puede conservar el mtime de la compilación anterior y el opcache
+# de PHP-FPM (validate_timestamps) sigue ejecutando el código viejo hasta que php-fpm se
+# reinicia (encontrado en un servidor real: una biblioteca de agenda corregida no se usó tras
+# la actualización). El paquete del framework recarga php-fpm una vez por transacción
+# siempre que algún paquete instale archivos bajo /var/www/html.
 root=${1:-$(cd "$(dirname "$0")/.." && pwd)}
 spec="$root/issabel-framework.spec"
 fail=0

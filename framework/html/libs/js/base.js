@@ -275,8 +275,8 @@ $(document).ready(function(){
     // En la clase paloSantoForm.class.php, a los input radio se definio
     // que tengan un estilo defaulf de jquery, para ello se declara una
     // clase global para que hereden todos los input radio el nuevo estilo.
-    // jQuery UI 1.12 replaced buttonset() with controlgroup(); icon:false keeps
-    // the radios drawn as buttons, like the old buttonset.
+    // jQuery UI 1.12 reemplazó buttonset() por controlgroup(); icon:false mantiene
+    // los radios dibujados como botones, igual que el antiguo buttonset.
     $( ".radio_buttonset_elx" ).find( "input[type=radio]" ).checkboxradio({ icon: false });
     $( ".radio_buttonset_elx" ).controlgroup();
 

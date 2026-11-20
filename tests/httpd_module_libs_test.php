@@ -1,12 +1,12 @@
 <?php
 /*
- * Module libs/ and configs/ are only include()d by the module index.php
- * through index.php?menu=...; nothing in the front end requests them over
- * HTTP. 2026-11-18: a direct unauthenticated request ran them out of context
- * (PHP fatals/warnings in the log, panel-el10 [Pl]). issabel.conf now denies
- * /var/www/html/modules/<module>/libs/ and /configs/ at the Apache level.
- * Usage: php tests/httpd_module_libs_test.php [BASE_URL]
- *   BASE_URL (e.g. https://127.0.0.1:28543) also checks a live server.
+ * Los directorios libs/ y configs/ de los módulos solo los incluye con include() el index.php del módulo
+ * mediante index.php?menu=...; nada en el front end los solicita por
+ * HTTP. 2026-11-18: una petición directa sin autenticar los ejecutaba fuera de contexto
+ * (errores fatales/advertencias de PHP en el log, panel-el10 [Pl]). issabel.conf ahora deniega
+ * /var/www/html/modules/<module>/libs/ y /configs/ a nivel de Apache.
+ * Uso: php tests/httpd_module_libs_test.php [BASE_URL]
+ *   BASE_URL (p. ej. https://127.0.0.1:28543) también verifica un servidor en vivo.
  */
 $failures = 0;
 function check($name, $ok, $detail = '')

@@ -11,18 +11,18 @@
 */
 
 /******************************************************************************
- * This program (issabel-helper) is intended to be a single point of entry for
- * operations started from the web interface that require elevated privileges.
- * The program must be installed as /usr/sbin/issabel-helper and invoked via the
- * wrapper /usr/bin/issabel-helper which closes extra file descriptors with 
- * /usr/sbin/close-on-exec.pl and adds the sudo invocation.
+ * Este programa (issabel-helper) pretende ser un único punto de entrada para
+ * las operaciones iniciadas desde la interfaz web que requieren privilegios elevados.
+ * El programa debe instalarse como /usr/sbin/issabel-helper e invocarse mediante el
+ * wrapper /usr/bin/issabel-helper, que cierra los descriptores de archivo adicionales con 
+ * /usr/sbin/close-on-exec.pl y agrega la invocación de sudo.
  * 
- * As extra file descriptors past STDIN/STDOUT/STDERR are closed via the 
- * intended invocation, helper programs should not rely on any file descriptors
- * being open other than the standard ones.
+ * Como los descriptores de archivo adicionales más allá de STDIN/STDOUT/STDERR se cierran mediante la 
+ * invocación prevista, los programas helper no deben depender de ningún descriptor de archivo
+ * abierto aparte de los estándar.
  * 
- * Packages should install helper programs in /usr/share/issabel/privileged. All
- * communication should be performed via command-line parameters.
+ * Los paquetes deben instalar los programas helper en /usr/share/issabel/privileged. Toda la
+ * comunicación debe realizarse mediante parámetros de línea de comandos.
  ******************************************************************************/
 
 define ('HELPER_DIR', '/usr/share/issabel/privileged');
@@ -51,10 +51,10 @@ if ((($infoFile[2] & 0777) & ~0755) != 0) error_exit("Helper program has invalid
 if ($infoFile[4] != 0) error_exit("Helper program has invalid owner (should be root)!\n");
 if ($infoFile[5] != 0) error_exit("Helper program has invalid group (should be root)!\n");
 
-array_shift($argv); // Remove self
-array_shift($argv); // Remove helper
+array_shift($argv); // Quitar el propio programa
+array_shift($argv); // Quitar el helper
 pcntl_exec($sPathHelper, $argv);
-exit(1); // Should never be reached
+exit(1); // Nunca debería alcanzarse
 
 function error_exit($sMsg, $errorcode = 1)
 {

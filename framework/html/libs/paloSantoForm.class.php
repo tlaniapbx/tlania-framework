@@ -95,8 +95,8 @@
                 "LABEL"                  => _tr("Voice"),
                 "REQUIRED"               => "yes",
                 "INPUT_TYPE"             => "CUSTOM_INPUT",
-                "HTML_TAGS"              => "select",  //example1: select //example2: input type='text'
-                "SUPPORT_VALUE"          => "no",   // yes/no  example support value <input type="submit" value="Submit"> // example <select id="test" name="test"></select> no support value.
+                "HTML_TAGS"              => "select",  //ejemplo1: select //ejemplo2: input type='text'
+                "SUPPORT_VALUE"          => "no",   // yes/no  ejemplo de valor soportado <input type="submit" value="Submit"> // ejemplo <select id="test" name="test"></select> sin valor soportado.
                 "INPUT_EXTRA_PARAM"      => array("class" => "js-example-data-array form-control"),
                 "VALIDATION_TYPE"        => "text",
                 "VALIDATION_EXTRA_PARAM" => "",
@@ -330,7 +330,7 @@ class paloForm
 
     /*
       START
-      Support for input type range
+      Soporte para input type range
       https://developer.mozilla.org/en-US/docs/Web/HTML/Element/input/range
       Mod: Federico Pereira <fpereira@iperfex.com>
     */
@@ -373,13 +373,13 @@ class paloForm
     {
 
         return $bIngresoActivo
-        //1 - tipe tag  - HTML_TAGS
+        //1 - tipo de etiqueta  - HTML_TAGS
         //2 - id -
         //3 - name
-        //4 - value (if it is supported. For more information visit: https://www.w3schools.com/tags )
-        //5 - attributes (which attribute type class, style, etc ...)
+        //4 - value (si es soportado. Para más información visite: https://www.w3schools.com/tags )
+        //5 - atributos (qué tipo de atributo: class, style, etc ...)
         //6 - $varValue_escaped  (  select + '<option value="'.$varValue_escaped.'">'.$varValue_escaped.'</option>' )
-        //7 - end tag.
+        //7 - etiqueta de cierre.
             ? sprintf('<%s id="%s" name="%s" %s %s> %s %s',
                         $arrVars['HTML_TAGS'],
                         $varName_escaped,

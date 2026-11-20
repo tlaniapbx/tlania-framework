@@ -23,8 +23,8 @@
   +----------------------------------------------------------------------+
 */
 
-/* Write whatever we have in stdin to /etc/issabel.key, then set chown 600 
- * asterisk.asterisk on it*/ 
+/* Escribe lo que haya en stdin en /etc/issabel.key y luego aplica chown 600 
+ * asterisk.asterisk sobre él*/ 
 $h = fopen('/etc/issabel.key', 'w');
 while (!feof(STDIN)) {
 	fwrite($h, stream_get_contents(STDIN));

@@ -11,26 +11,26 @@ Source0: issabel-%{modname}-%{version}.tar.gz
 BuildRoot: %{_tmppath}/%{name}-%{version}-root
 BuildArch: noarch
 %if 0%{?rhel} >= 9
-# /sbin/chkconfig and /sbin/service (used through sudo by the GUI) live in
-# these packages; usrmerge makes /sbin file requires unreliable.
+# /sbin/chkconfig y /sbin/service (usados mediante sudo por la GUI) están en
+# estos paquetes; usrmerge hace poco fiable requerir archivos de /sbin.
 Requires(pre): chkconfig, initscripts-service
 %else
 Requires(pre): /sbin/chkconfig
 %endif
 Requires(pre): /etc/sudoers, sudo >= 1.9.10
-# php-imap is not used by the framework (modules that need it require it).
-# php-mbstring: required by the vendored Smarty 5.
-# php >= 8.0: the vendored php-jwt 7.x (pbxapi) uses PHP 8 syntax.
+# php-imap no lo usa el framework (los módulos que lo necesitan lo requieren).
+# php-mbstring: requerido por el Smarty 5 incluido (vendored).
+# php >= 8.0: el php-jwt 7.x incluido (pbxapi) usa sintaxis de PHP 8.
 Requires(pre): php >= 8.0, php-fpm, php-gd, php-pear, php-xml, php-mysqlnd, php-pdo, php-soap, php-mbstring
-# ntp dropped: time sync is chrony on EL8+. mariadb-server-any is provided by
-# the MariaDB 11.x streams (e.g. mariadb11.8-server on EL10).
+# ntp eliminado: la sincronización horaria es chrony en EL8+. mariadb-server-any lo
+# proveen los streams de MariaDB 11.x (p. ej. mariadb11.8-server en EL10).
 Requires(pre): httpd, mod_ssl, (mariadb-server or mariadb-server-any)
 Requires(pre): perl
 Requires: issabel-firstboot >= 5.0.0-2
 
 #Requires: issabelPBX
 Requires(pre): procps-ng
-# SELinux support in %post (semodule, semanage, restorecon)
+# Soporte de SELinux en %post (semodule, semanage, restorecon)
 Requires(post): policycoreutils, policycoreutils-python-utils
 Requires: liberation-sans-fonts
 Obsoletes: elastix-additionals
@@ -49,12 +49,12 @@ Conflicts: kernel-module-dahdi-xen
 Conflicts: kernel-module-rhino-xen
 Conflicts: kernel-module-wanpipe-xen
 Obsoletes: elastix <= 2.2.0-17
-# Smarty 5 is vendored in libs/smarty. PHPMailer is not used by the framework.
-# Charts are drawn in the browser with Chart.js 4.6.1 (MIT, vendored in
-# libs/js/chart.js); paloSantoGraphImage is a stub that never loads JpGraph,
-# so php-jpgraph (not packaged for EL10) is not needed.
-# TCPDF 6.11.4 is vendored in libs/tcpdf and paloSantoPDF loads it by path, so
-# a system php-tcpdf would never be used: no Recommends for it.
+# Smarty 5 va incluido en libs/smarty. El framework no usa PHPMailer.
+# Los gráficos se dibujan en el navegador con Chart.js 4.6.1 (MIT, incluido en
+# libs/js/chart.js); paloSantoGraphImage es un stub que nunca carga JpGraph,
+# por lo que no hace falta php-jpgraph (no empaquetado para EL10).
+# TCPDF 6.11.4 va incluido en libs/tcpdf y paloSantoPDF lo carga por ruta, así
+# que un php-tcpdf del sistema nunca se usaría: sin Recommends para él.
 Obsoletes: elastix-framework
 Provides: elastix-framework
 
@@ -73,8 +73,8 @@ Requires: /usr/bin/mysql, /usr/bin/mysqldump
 # commands: /usr/bin/sqlite3
 Requires: sqlite
 
-# FIXME: /usr/local/issabel/sampler.php requieres /usr/sbin/asterisk but
-# issabel-framework should stand by itself without an asterisk dependency.
+# FIXME: /usr/local/issabel/sampler.php requiere /usr/sbin/asterisk pero
+# issabel-framework debería ser autosuficiente, sin depender de asterisk.
 
 %description
 Issabel is a Web based software to administrate a PBX based in open source programs
@@ -93,17 +93,17 @@ This package provides the Issabel GUI themes from earlier versions.
 #%patch0 -p1
 
 %install
-## ** Step 1: Creation path for the installation ** ##
+## ** Paso 1: Creación de rutas para la instalación ** ##
 rm -rf   $RPM_BUILD_ROOT
 mkdir -p $RPM_BUILD_ROOT
 
-# ** /var path ** #
+# ** Ruta /var ** #
 mkdir -p $RPM_BUILD_ROOT/var/www/db
 mkdir -p $RPM_BUILD_ROOT/var/www/html
 mkdir -p $RPM_BUILD_ROOT/var/www/backup
 mkdir -p $RPM_BUILD_ROOT/var/lib/php/session-asterisk
 
-# ** /usr path ** #
+# ** Ruta /usr ** #
 mkdir -p $RPM_BUILD_ROOT/usr/local/bin
 mkdir -p $RPM_BUILD_ROOT/usr/local/issabel
 mkdir -p $RPM_BUILD_ROOT/usr/local/sbin
@@ -114,7 +114,7 @@ mkdir -p $RPM_BUILD_ROOT/usr/share/pear/DB
 mkdir -p $RPM_BUILD_ROOT/usr/share/issabel/privileged
 mkdir -p $RPM_BUILD_ROOT/usr/share/issabel/module_installer/%{name}-%{version}-%{release}/
 
-# ** /etc path ** #
+# ** Ruta /etc ** #
 mkdir -p $RPM_BUILD_ROOT/etc/cron.d
 mkdir -p $RPM_BUILD_ROOT/etc/httpd/conf.d
 mkdir -p $RPM_BUILD_ROOT/etc/php.d
@@ -122,38 +122,38 @@ mkdir -p $RPM_BUILD_ROOT/etc/profile.d
 mkdir -p $RPM_BUILD_ROOT/etc/init.d
 
 
-## ** Step 2: Installation of files and folders ** ##
-# ** Installating framework issabel webinterface ** #
+## ** Paso 2: Instalación de archivos y carpetas ** ##
+# ** Instalación de la interfaz web de issabel ** #
 mv $RPM_BUILD_DIR/%{name}-%{version}/framework/html/*                              $RPM_BUILD_ROOT/var/www/html/
 
-# ** Installating modules issabel webinterface ** #
+# ** Instalación de los módulos web de issabel ** #
 
 chmod 777 $RPM_BUILD_ROOT/var/www/db/
 chmod 755 $RPM_BUILD_ROOT/usr/share/issabel/privileged
 
-# ** Httpd and Php config ** #
+# ** Configuración de Httpd y Php ** #
 mv $RPM_BUILD_DIR/%{name}-%{version}/additionals/etc/httpd/conf.d/issabel.conf        $RPM_BUILD_ROOT/etc/httpd/conf.d/
 mv $RPM_BUILD_DIR/%{name}-%{version}/additionals/etc/httpd/conf.d/issabel-htaccess.conf  $RPM_BUILD_ROOT/etc/httpd/conf.d/
 mv $RPM_BUILD_DIR/%{name}-%{version}/additionals/etc/php.d/issabel.ini                $RPM_BUILD_ROOT/etc/php.d/
 
-# ** crons config ** #
+# ** Configuración de crons ** #
 mv $RPM_BUILD_DIR/%{name}-%{version}/additionals/etc/cron.d/issabel.cron              $RPM_BUILD_ROOT/etc/cron.d/
 chmod 644 $RPM_BUILD_ROOT/etc/cron.d/*
 
-# ** Repos config ** #
+# ** Configuración de repos ** #
 
-# ** sudoers config ** #
+# ** Configuración de sudoers ** #
 mv $RPM_BUILD_DIR/%{name}-%{version}/additionals/etc/sudoers                          $RPM_BUILD_ROOT/usr/share/issabel/
 
-# ** profile login server info ** #
+# ** Información del servidor en el login de profile ** #
 mv $RPM_BUILD_DIR/%{name}-%{version}/additionals/etc/profile.d/login-info.sh          $RPM_BUILD_ROOT/etc/profile.d/
 
-# ** /usr/local/ files ** #
+# ** Archivos de /usr/local/ ** #
 mv $RPM_BUILD_DIR/%{name}-%{version}/additionals/usr/local/issabel/sampler.php        $RPM_BUILD_ROOT/usr/local/issabel/
 mv $RPM_BUILD_DIR/%{name}-%{version}/additionals/usr/local/sbin/motd.sh               $RPM_BUILD_ROOT/usr/local/sbin/
 chmod 755 $RPM_BUILD_ROOT/usr/local/sbin/motd.sh
 
-# ** /usr/share/ files ** #
+# ** Archivos de /usr/share/ ** #
 # mv $RPM_BUILD_DIR/%{name}-%{version}/additionals/usr/share/pear/DB/sqlite3.php                    $RPM_BUILD_ROOT/usr/share/pear/DB/
 
 # ** setup ** #
@@ -163,7 +163,7 @@ rmdir framework/setup/usr/share framework/setup/usr
 mv $RPM_BUILD_DIR/%{name}-%{version}/framework/setup/                                 $RPM_BUILD_ROOT/usr/share/issabel/module_installer/%{name}-%{version}-%{release}/
 mv $RPM_BUILD_DIR/%{name}-%{version}/framework/menu.xml                               $RPM_BUILD_ROOT/usr/share/issabel/module_installer/%{name}-%{version}-%{release}/
 
-# ** issabel -* file ** #
+# ** Archivos issabel -* ** #
 mv $RPM_BUILD_DIR/%{name}-%{version}/additionals/usr/bin/issabel-menumerge            $RPM_BUILD_ROOT/usr/bin/
 mv $RPM_BUILD_DIR/%{name}-%{version}/additionals/usr/bin/issabel-menuremove           $RPM_BUILD_ROOT/usr/bin/
 mv $RPM_BUILD_DIR/%{name}-%{version}/additionals/usr/bin/issabel-dbprocess            $RPM_BUILD_ROOT/usr/bin/
@@ -176,7 +176,7 @@ mkdir -p $RPM_BUILD_ROOT/usr/share/issabel/selinux
 install -m 0644 $RPM_BUILD_DIR/%{name}-%{version}/additionals/usr/share/issabel/selinux/issabel.cil $RPM_BUILD_ROOT/usr/share/issabel/selinux/issabel.cil
 chmod 755 $RPM_BUILD_ROOT/usr/bin/search_ami_admin_pwd
 
-# ** Moving issabel_helper
+# ** Moviendo issabel_helper
 mv $RPM_BUILD_DIR/%{name}-%{version}/additionals/usr/bin/issabel-helper               $RPM_BUILD_ROOT/usr/bin/
 mv $RPM_BUILD_DIR/%{name}-%{version}/additionals/usr/sbin/issabel-helper              $RPM_BUILD_ROOT/usr/sbin/
 
@@ -194,7 +194,7 @@ mv          $RPM_BUILD_DIR/%{name}-%{version}/additionals/etc/logrotate.d/*     
 # Los archivos de logrotate TIENEN que ser 0644 (http://bugs.elastix.org/view.php?id=2608)
 chmod 644 $RPM_BUILD_ROOT/etc/logrotate.d/*
 
-# File Issabel Access Audit log
+# Archivo de log de auditoría de acceso de Issabel
 mkdir -p    $RPM_BUILD_ROOT/var/log/issabel
 touch       $RPM_BUILD_ROOT/var/log/issabel/audit.log
 touch	    $RPM_BUILD_ROOT/var/log/issabel/postfix_stats.log
@@ -207,7 +207,7 @@ if [ $1 -eq 2 ]; then
     rpm -q --queryformat='%{VERSION}-%{RELEASE}' %{name} > /usr/share/issabel/module_installer/%{name}-%{version}-%{release}/preversion_framework.info
 fi
 
-# if not exist add the asterisk group
+# si no existe, agregar el grupo asterisk
 grep -c "^asterisk:" %{_sysconfdir}/group &> /dev/null
 if [ $? = 1 ]; then
     echo "   0:adding group asterisk..."
@@ -216,7 +216,7 @@ else
     echo "   0:group asterisk already present"
 fi
 
-# At this point the asterisk group must already exist
+# En este punto el grupo asterisk ya debe existir
 if ! grep -q asterisk: /etc/passwd ; then
     echo -e "Adding new user asterisk..."
     /usr/sbin/useradd -r -g asterisk -c "Asterisk PBX" -s /bin/bash -d %{_localstatedir}/lib/asterisk asterisk
@@ -244,21 +244,21 @@ systemctl enable httpd || :
 
 mkdir -p /usr/share/fonts/truetype
 
-# ** Change content of sudoers ** #
+# ** Cambiar el contenido de sudoers ** #
 cat   /usr/share/issabel/sudoers > /etc/sudoers.d/issabel
 rm -f /usr/share/issabel/sudoers
 rm -f /etc/yum.repos.d/elastix.repo
 
-# ** Change content of CentOS-Base.repo ** #
+# ** Cambiar el contenido de CentOS-Base.repo ** #
 if [ -e /etc/yum.repos.d/CentOS-Base.repo ] ; then
     /usr/bin/issabel-add-yum-exclude /etc/yum.repos.d/CentOS-Base.repo 'redhat-logos' 'php53*' 'kernel*'
 fi
 
-# Patch httpd.conf so that User and Group directives in issabel.conf take effect
+# Parchear httpd.conf para que las directivas User y Group de issabel.conf surtan efecto
 sed --in-place "s,User\sapache,#User apache,g" /etc/httpd/conf/httpd.conf
 sed --in-place "s,Group\sapache,#Group apache,g" /etc/httpd/conf/httpd.conf
 
-# Patch php.conf to remove the assignment to session.save_path in CentOS 7
+# Parchear php.conf para quitar la asignación de session.save_path en CentOS 7
 sed --in-place "s,php_value session.save_path,#php_value session.save_path,g" /etc/httpd/conf.d/php.conf
 
 # ** Uso de issabel-dbprocess ** #
@@ -266,12 +266,12 @@ pathModule="/usr/share/issabel/module_installer/%{name}-%{version}-%{release}"
 preversion=`cat $pathModule/preversion_framework.info`
 rm -f $pathModule/preversion_framework.info
 
-# Set random pbxapi key
+# Generar una clave pbxapi aleatoria
 RANDKEY=%(date +%s | sha256sum | base64 | head -c 64 ; echo)
 sed --in-place "s,da893kasdfam43k29akdkfaFFlsdfhj23rasdf,$RANDKEY,g" /var/www/html/pbxapi/index.php
 
 if [ $1 -eq 1 ]; then #install
-    # The installer database
+    # La base de datos del instalador
     issabelversion=`rpm -q --queryformat='%{VERSION}-%{RELEASE}' issabel`
     verifyVersion=`echo $issabelversion | grep -oE "^[0-9]+(\.[0-9]+){1,2}-[0-9]+$"`
     if [ "$verifyVersion" == "" ]; then
@@ -318,30 +318,30 @@ fi
 # Para q se actualice smarty (tpl updates)
 rm -rf /var/www/html/var/templates_c/*
 
-# Patch issabel.ini to work around %config(noreplace) in previous versions
+# Parchear issabel.ini para sortear %config(noreplace) en versiones anteriores
 sed --in-place "s,/tmp,/var/lib/php/session-asterisk,g" /etc/php.d/issabel.ini
 
-# SELinux (enforcing on EL10): the Issabel PHP code runs root helpers through
-# sudo and Asterisk runs AGI scripts, sox, sendmail and ODBC; confining them
-# (httpd_t, asterisk_t) breaks the GUI (Smarty cannot write templates_c, SQLite
-# databases are read-only). Both run as unconfined services (bin_t binaries;
-# /usr/sbin and /usr/bin are equivalent paths, so the rules use /usr/bin) and
-# the issabel module lets Apache, still confined in httpd_t, reach PHP-FPM.
+# SELinux (enforcing en EL10): el código PHP de Issabel ejecuta helpers de root mediante
+# sudo y Asterisk ejecuta scripts AGI, sox, sendmail y ODBC; confinarlos
+# (httpd_t, asterisk_t) rompe la GUI (Smarty no puede escribir templates_c, las bases
+# SQLite quedan de solo lectura). Ambos se ejecutan como servicios sin confinar (binarios bin_t;
+# /usr/sbin y /usr/bin son rutas equivalentes, por eso las reglas usan /usr/bin) y
+# el módulo issabel permite a Apache, aún confinado en httpd_t, llegar a PHP-FPM.
 if command -v selinuxenabled > /dev/null 2>&1 && selinuxenabled ; then
     semodule -i /usr/share/issabel/selinux/issabel.cil || :
     for b in /usr/bin/php-fpm /usr/bin/asterisk ; do
         semanage fcontext -a -t bin_t "$b" 2> /dev/null || semanage fcontext -m -t bin_t "$b" 2> /dev/null || :
     done
     restorecon -F /usr/sbin/php-fpm /usr/sbin/asterisk 2> /dev/null || :
-    # fail2ban's Issabel ban helper (issabel-security) runs unconfined (see issabel.cil)
+    # el helper de ban de fail2ban de Issabel (issabel-security) se ejecuta sin confinar (ver issabel.cil)
     semanage fcontext -a -t issabel_f2b_exec_t /usr/libexec/issabel-f2b-nft 2> /dev/null \
         || semanage fcontext -m -t issabel_f2b_exec_t /usr/libexec/issabel-f2b-nft 2> /dev/null || :
     [ -e /usr/libexec/issabel-f2b-nft ] && restorecon -F /usr/libexec/issabel-f2b-nft 2> /dev/null || :
 fi
 
-# PHP timezone for every PHP process (install_amp, crons, AGI, helpers): EL10
-# PHP has no date.timezone and fell back to UTC; only index.php/rest.php
-# derived it from /etc/localtime. Same file the date/time module maintains.
+# Zona horaria de PHP para todo proceso PHP (install_amp, crons, AGI, helpers): PHP de EL10
+# no tiene date.timezone y usaba UTC; solo index.php/rest.php la
+# derivaban de /etc/localtime. Mismo archivo que mantiene el módulo de fecha/hora.
 PHP_TZ_INI=${PHP_TZ_INI:-/etc/php.d/timezone.ini}; ZONEINFO=${ZONEINFO:-/usr/share/zoneinfo}
 if [ ! -e "$PHP_TZ_INI" ] && [ -d "$(dirname "$PHP_TZ_INI")" ]; then
     tz=$(timedatectl show -p Timezone --value 2> /dev/null)
@@ -353,9 +353,9 @@ if [ ! -e "$PHP_TZ_INI" ] && [ -d "$(dirname "$PHP_TZ_INI")" ]; then
     fi
 fi
 
-# PHP-FPM (EL8+ default): run the pool as asterisk like Apache does
-# (issabel.conf) and keep sessions where issabel.ini puts them; the stock
-# pool forces /var/lib/php/session (root:apache) and overrides issabel.ini.
+# PHP-FPM (por defecto en EL8+): ejecutar el pool como asterisk igual que Apache
+# (issabel.conf) y mantener las sesiones donde las pone issabel.ini; el pool
+# de fábrica fuerza /var/lib/php/session (root:apache) y sobrescribe issabel.ini.
 if [ -f /etc/php-fpm.d/www.conf ] ; then
     sed --in-place -e 's/^user = apache/user = asterisk/' -e 's/^group = apache/group = asterisk/' \
         -e 's/^listen.acl_users = .*/listen.acl_users = asterisk,apache/' \
@@ -377,7 +377,7 @@ elif [ $1 -eq 2 ]; then #update
         # respecto a los archivos de sessiones, por ello tambien hay que reubicarlos
         compareVersion "$preversion" "2.4.0-11"
         if [ "$?" == "9" ]; then
-             # Patch issabel.ini, relocate session files to the new path.
+             # Parchear issabel.ini, reubicar los archivos de sesión a la nueva ruta.
             echo "Session files in the old directory. Starting relocation process..."
             for file_sess in `ls /tmp/sess_*`
             do
@@ -396,7 +396,7 @@ elif [ $1 -eq 2 ]; then #update
     fi
 fi
 
-# Merge current menu.xml for userlist custom privileges
+# Fusionar el menu.xml actual para los privilegios personalizados de userlist
 issabel-menumerge $pathModule/menu.xml
 
 # Los archivos de logrotate TIENEN que ser 0644 (http://bugs.elastix.org/view.php?id=2608)
@@ -409,8 +409,8 @@ fi
 
 %preun
 if [ $1 -eq 0 ] && command -v selinuxenabled > /dev/null 2>&1 && selinuxenabled ; then
-    # file contexts first: one names issabel_f2b_exec_t, a type of the module,
-    # and libsemanage refuses to remove a module whose types are still in use
+    # primero los contextos de archivo: uno nombra issabel_f2b_exec_t, un tipo del módulo,
+    # y libsemanage se niega a quitar un módulo cuyos tipos aún están en uso
     for b in /usr/bin/php-fpm /usr/bin/asterisk /usr/libexec/issabel-f2b-nft ; do
         semanage fcontext -d "$b" 2> /dev/null || :
     done
@@ -418,7 +418,7 @@ if [ $1 -eq 0 ] && command -v selinuxenabled > /dev/null 2>&1 && selinuxenabled 
     restorecon -F /usr/sbin/php-fpm /usr/sbin/asterisk 2> /dev/null || :
     [ -e /usr/libexec/issabel-f2b-nft ] && restorecon -F /usr/libexec/issabel-f2b-nft 2> /dev/null || :
 fi
-# Reverse the patching of php.conf
+# Revertir el parcheo de php.conf
 sed --in-place "s,#php_value session.save_path,php_value session.save_path,g" /etc/httpd/conf.d/php.conf
 if [ $1 -eq 0 ] && [ -f /etc/php-fpm.d/www.conf ] ; then
     sed --in-place -e 's/^user = asterisk/user = apache/' -e 's/^group = asterisk/group = apache/' \
@@ -426,7 +426,7 @@ if [ $1 -eq 0 ] && [ -f /etc/php-fpm.d/www.conf ] ; then
         /etc/php-fpm.d/www.conf
 fi
 
-# Reverse the patching of httpd.conf
+# Revertir el parcheo de httpd.conf
 sed --in-place "s,#User\sapache,User apache,g" /etc/httpd/conf/httpd.conf
 sed --in-place "s,#Group\sapache,Group apache,g" /etc/httpd/conf/httpd.conf
 pathModule="/usr/share/issabel/module_installer/%{name}-%{version}-%{release}"
@@ -435,16 +435,16 @@ if [ $1 -eq 0 ] ; then # Validation for desinstall this rpm
   issabel-dbprocess "delete" "$pathModule/setup/db"
 fi
 
-# rpmbuild clamps file mtimes to the changelog date (SOURCE_DATE_EPOCH): an
-# updated PHP file may keep the old mtime and PHP-FPM's opcache would keep the
-# old code. Any package installing web files resets it once per transaction.
+# rpmbuild ajusta los mtime de los archivos a la fecha del changelog (SOURCE_DATE_EPOCH): un
+# archivo PHP actualizado puede conservar el mtime antiguo y el opcache de PHP-FPM mantendría
+# el código viejo. Cualquier paquete que instale archivos web lo reinicia una vez por transacción.
 %transfiletriggerin -- /var/www/html
 systemctl try-reload-or-restart php-fpm > /dev/null 2>&1 || :
 
 %clean
 rm -rf $RPM_BUILD_ROOT
 
-# basic contains some reasonable sane basic tiles
+# basic contiene algunos tiles básicos razonables
 %files
 %defattr(-, asterisk, asterisk)
 /var/www/db

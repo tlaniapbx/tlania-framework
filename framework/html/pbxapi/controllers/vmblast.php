@@ -40,7 +40,7 @@ class vmblast extends rest {
     protected $category              = 'Voicemail Blasting';
 
     protected $field_map = array(
-        'audio_label' => 'announcement_id'   // -1 = read group number,  -2 = beep only
+        'audio_label' => 'announcement_id'   // -1 = leer el número de grupo,  -2 = solo beep
     );
 
     function __construct($f3, $ami_connect=0, $sql_mapper=1) {
@@ -105,7 +105,7 @@ class vmblast extends rest {
 
         unset($input['extension']);
 
-        // die if any passed member is not a valid extension
+        // terminar si algún miembro recibido no es una extensión válida
         if(isset($input['mailbox_list'])) {
             if(is_array($input['mailbox_list'])) {
                 foreach($input['mailbox_list'] as $member) {
@@ -126,12 +126,12 @@ class vmblast extends rest {
             $this->dieWithErrors($errors);
         }
 
-        // update main table
+        // actualizar la tabla principal
         parent::put($f3,1);
 
         $vmblastid = $f3->get('PARAMS.id');
 
-        // insert in member groups table 
+        // insertar en la tabla de grupos de miembros 
         $query = "DELETE FROM vmblast_groups WHERE grpnum=?";
         $db->exec($query,$vmblastid);
         if(isset($input['mailbox_list'])) {
@@ -158,7 +158,7 @@ class vmblast extends rest {
 
         $this->dieExtensionDuplicate($f3,$input['extension']);
 
-        // die if any passed member is not a valid extension
+        // terminar si algún miembro recibido no es una extensión válida
         if(isset($input['mailbox_list'])) {
             if(is_array($input['mailbox_list'])) {
                 foreach($input['mailbox_list'] as $member) {
@@ -179,10 +179,10 @@ class vmblast extends rest {
             $this->dieWithErrors($errors);
         }
 
-        // insert in main table 
+        // insertar en la tabla principal 
         $vmblastid = parent::post($f3,1);
 
-        // insert in member groups table 
+        // insertar en la tabla de grupos de miembros 
         $query = "DELETE FROM vmblast_groups WHERE grpnum=?";
         $db->exec($query,$vmblastid);
         if(isset($input['mailbox_list'])) {
@@ -195,7 +195,7 @@ class vmblast extends rest {
 
         $this->applyChanges($input);
 
-        // Return new entity in Location header
+        // Devolver la nueva entidad en la cabecera Location
         $loc = $f3->get('REALM');
         header("Location: $loc/".$vmblastid, true, 201);
         die();

@@ -91,7 +91,7 @@ class paloDB {
 
     private function _bindParameters(&$sth, &$param)
     {
-        // Use native datatype to figure PDO::PARAM_* . Workaround for PHP bug #44639
+        // Usar el tipo de dato nativo para determinar PDO::PARAM_* . Solución alterna para el bug #44639 de PHP
         for ($i = 0; $i < count($param); $i++) {
             $data_type = PDO::PARAM_STR;
             switch (gettype($param[$i])) {
@@ -119,8 +119,8 @@ class paloDB {
                         ((string)((int)$param[$i]) === $param[$i]))
                     ? PDO::PARAM_INT : PDO::PARAM_STR;
 
-                /* Some versions of PHP try to bind numeric string as PARAM_STR
-                 * even if PARAM_INT specified. Affects PHP 5.4.x in CentOS 7.
+                /* Algunas versiones de PHP intentan enlazar una cadena numérica como PARAM_STR
+                 * aun cuando se especifique PARAM_INT. Afecta a PHP 5.4.x en CentOS 7.
                  */
                 if ($this->_forceintcast && $data_type == PDO::PARAM_INT)
                     $param[$i] = (int)$param[$i];
@@ -526,7 +526,7 @@ class paloDB {
             return $dsn;
         }
 
-        // Find phptype and dbsyntax
+        // Buscar phptype y dbsyntax
         if (($pos = strpos($dsn, '://')) !== false) {
             $str = substr($dsn, 0, $pos);
             $dsn = substr($dsn, $pos + 3);
@@ -535,7 +535,7 @@ class paloDB {
             $dsn = null;
         }
 
-        // Get phptype and dbsyntax
+        // Obtener phptype y dbsyntax
         // $str => phptype(dbsyntax)
         if (preg_match('|^(.+?)\((.*?)\)$|', $str, $arr)) {
             $parsed['phptype']  = $arr[1];
@@ -549,7 +549,7 @@ class paloDB {
             return $parsed;
         }
 
-        // Get (if found): username and password
+        // Obtener (si existen): usuario y contraseña
         // $dsn => username:password@protocol+hostspec/database
         if (($at = strrpos($dsn,'@')) !== false) {
             $str = substr($dsn, 0, $at);
@@ -562,7 +562,7 @@ class paloDB {
             }
         }
 
-        // Find protocol and hostspec
+        // Buscar protocol y hostspec
 
         if (preg_match('|^([^(]+)\((.*?)\)/?(.*?)$|', $dsn, $match)) {
             // $dsn => proto(proto_opts)/database
@@ -571,7 +571,7 @@ class paloDB {
             $dsn         = $match[3];
 
         } else {
-            // $dsn => protocol+hostspec/database (old format)
+            // $dsn => protocol+hostspec/database (formato antiguo)
             if (strpos($dsn, '+') !== false) {
                 list($proto, $dsn) = explode('+', $dsn, 2);
             }
@@ -583,7 +583,7 @@ class paloDB {
             }
         }
 
-        // process the different protocol options
+        // procesar las diferentes opciones de protocolo
         $parsed['protocol'] = (!empty($proto)) ? $proto : 'tcp';
         $proto_opts = rawurldecode($proto_opts);
         if (strpos($proto_opts, ':') !== false) {
@@ -595,7 +595,7 @@ class paloDB {
             $parsed['socket'] = $proto_opts;
         }
 
-        // Get dabase if any
+        // Obtener la base de datos, si existe
         // $dsn => database
         if ($dsn) {
             if (($pos = strpos($dsn, '?')) === false) {
@@ -613,7 +613,7 @@ class paloDB {
                 foreach ($opts as $opt) {
                     list($key, $value) = explode('=', $opt);
                     if (!isset($parsed[$key])) {
-                        // don't allow params overwrite
+                        // no permitir sobrescribir parámetros
                         $parsed[$key] = rawurldecode($value);
                     }
                 }

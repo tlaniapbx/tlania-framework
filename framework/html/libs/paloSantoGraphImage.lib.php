@@ -22,20 +22,20 @@
 */
 
 /*
- * Legacy server-side graph API (JpGraph), kept as a compatibility stub.
+ * API heredada de gráficos del lado del servidor (JpGraph), conservada como stub de compatibilidad.
  *
- * JpGraph is not packaged for EL10 (php-jpgraph only exists in the el8
- * repositories) and its free edition is QPL licensed and unmaintained for
- * PHP 8, so the Issabel modules now draw their charts in the browser with
- * Chart.js, shipped by the framework in libs/js/chart.js/chart.umd.min.js.
+ * JpGraph no está empaquetado para EL10 (php-jpgraph solo existe en los repositorios
+ * de el8) y su edición gratuita tiene licencia QPL y no recibe mantenimiento para
+ * PHP 8, por lo que los módulos de Issabel ahora dibujan sus gráficos en el navegador con
+ * Chart.js, incluido por el framework en libs/js/chart.js/chart.umd.min.js.
  *
- * Third-party modules that still include this file and call displayGraph()
- * from an <img> source get a 1x1 transparent PNG instead of a fatal error,
- * so the page around the image keeps working.
+ * Los módulos de terceros que aún incluyen este archivo y llaman a displayGraph()
+ * desde el origen de un <img> reciben un PNG transparente de 1x1 en lugar de un error fatal,
+ * de modo que la página alrededor de la imagen sigue funcionando.
  */
 
 /**
- * Whether server-side graph rendering is available. Always FALSE.
+ * Indica si el renderizado de gráficos en el servidor está disponible. Siempre es FALSE.
  */
 function paloGraphAvailable()
 {
@@ -43,7 +43,7 @@ function paloGraphAvailable()
 }
 
 /**
- * Answer an image request with a 1x1 transparent PNG.
+ * Responde una petición de imagen con un PNG transparente de 1x1.
  */
 function paloGraphUnavailable()
 {
@@ -52,9 +52,9 @@ function paloGraphUnavailable()
 }
 
 /**
- * Former entry point that loaded a module data class and drew its result
- * with JpGraph. The data class is no longer invoked: the placeholder image
- * is sent instead.
+ * Antiguo punto de entrada que cargaba una clase de datos de un módulo y dibujaba su resultado
+ * con JpGraph. Ya no se invoca la clase de datos: en su lugar se envía la imagen
+ * de relleno.
  */
 function displayGraph($G_MODULE, $G_CLASS, $G_FUNCTION, $G_PARAMETERS, $G_FUNCTIONCB = "")
 {
@@ -62,8 +62,8 @@ function displayGraph($G_MODULE, $G_CLASS, $G_FUNCTION, $G_PARAMETERS, $G_FUNCTI
 }
 
 /**
- * Former JpGraph renderer of a graph description array. Sends the
- * placeholder image.
+ * Antiguo renderizador JpGraph de un arreglo de descripción de gráfico. Envía la
+ * imagen de relleno.
  */
 function displayGraphResult($result)
 {

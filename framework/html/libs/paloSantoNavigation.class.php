@@ -274,10 +274,10 @@ class paloSantoNavigation extends paloSantoNavigationBase
 
     /**
     *
-    * Description:
-    *   This function put the tags css and js per each module and the libs of the framework
+    * Descripción:
+    *   Esta función coloca las etiquetas css y js de cada módulo y las bibliotecas del framework
     *
-    * Example:
+    * Ejemplo:
     *   $array = putHEAD_MODULE_HTML('calendar');
     *
     * Developer:
@@ -290,7 +290,7 @@ class paloSantoNavigation extends paloSantoNavigationBase
     {
         global $arrConf;
 
-        // FIXME: The theme default shouldn't be static.
+        // FIXME: el tema por omisión no debería ser estático.
         $localtheme = 'default';
 
         //$HEADER_MODULES
@@ -304,7 +304,7 @@ class paloSantoNavigation extends paloSantoNavigationBase
     {
         global $arrConf;
 
-        // TODO: allow custom theme to define a jQueryUI theme
+        // TODO: permitir que un tema personalizado defina un tema de jQueryUI
         $jquery_ui_theme = 'ui-lightness';
         switch ($arrConf['mainTheme']) {
             case 'blackmin':    $jquery_ui_theme = 'smoothness'; break;
@@ -379,10 +379,10 @@ class paloSantoNavigation extends paloSantoNavigationBase
 
     /**
     *
-    * Description:
-    *   This function Obtain all name files into of a directory where $type is the extension of the file
+    * Descripción:
+    *   Esta función obtiene los nombres de todos los archivos de un directorio, donde $type es la extensión del archivo
     *
-    * Example:
+    * Ejemplo:
     *   $array = obtainFiles('/var/www/html/modules/calendar/themes/default/js/','js');
     *
     * Developer:

@@ -135,7 +135,7 @@ class paloSantoRegistration {
             return false;
         }
         
-        // 3ero. Saving to web service
+        // 3ero. Guardando en el web service
         $rsa_key = "";
         if (!is_file("/etc/issabel.key")) {
             if(is_readable('/etc/ssh/ssh_host_rsa_key.pub')) {

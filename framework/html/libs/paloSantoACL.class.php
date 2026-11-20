@@ -33,7 +33,7 @@ define('PALOACL_MSG_ERROR_1', 'Username or password is empty');
 
 class paloACL {
 
-    // Web password storage, shared with prosody-auth (Lua): see hashPassword()
+    // Almacenamiento de la contraseña web, compartido con prosody-auth (Lua): ver hashPassword()
     const PASSWORD_HASH_ITERATIONS = 600000;
     const PASSWORD_HASH_MIN_ITERATIONS = 10000;
     const PASSWORD_HASH_MAX_ITERATIONS = 10000000;
@@ -41,7 +41,7 @@ class paloACL {
     var $_DB; // instancia de la clase paloDB
     var $errMsg;
     var $passwordIterations = self::PASSWORD_HASH_ITERATIONS;
-    // Portknock clients derive their key from md5(password); see _storePassword()
+    // Los clientes de portknock derivan su clave de md5(password); ver _storePassword()
     var $portknockDbPath = '/var/www/db/iptables.db';
     private $_hasPasswordHash = FALSE;
 
@@ -217,13 +217,13 @@ class paloACL {
     }
 
     /**
-     * Create a new user. The password is the plaintext; it is stored as
-     * password_hash (see hashPassword()) and md5_password stays empty unless
-     * the user is a portknock user (see _storePassword()).
+     * Crea un nuevo usuario. La contraseña es el texto plano; se almacena como
+     * password_hash (ver hashPassword()) y md5_password queda vacío salvo que
+     * el usuario sea un usuario de portknock (ver _storePassword()).
      *
      * @param string    $username       Login del usuario a crear
      * @param string    $description    Descripción del usuario a crear
-     * @param string    $password       Plaintext password (non-empty)
+     * @param string    $password       Contraseña en texto plano (no vacía)
      *
      * @return bool     VERDADERO si el usuario se crea correctamente, FALSO en error
      */
@@ -235,7 +235,7 @@ class paloACL {
         } else if (!is_string($password) || $password === '') {
             $this->errMsg = PALOACL_MSG_ERROR_1;
         } else if (!$this->_ensurePasswordHashColumn()) {
-            // errMsg already set
+            // errMsg ya fue asignado
         } else {
             if ( !$description ) $description = $username;
 
@@ -249,7 +249,7 @@ class paloACL {
                 $arrParam = array($username,$description,$sHash,$extension);
                 if ($this->_DB->genQuery($sPeticionSQL,$arrParam)) {
                     $bExito = TRUE;
-                    // A reused ID may still be authorized for portknock
+                    // Un ID reutilizado aún puede estar autorizado para portknock
                     $id_user = $this->getIdUser($username);
                     if ($id_user !== FALSE && $this->isPortknockUser($id_user)) {
                         $bExito = $this->_storePassword($id_user, $password, $sHash);
@@ -328,11 +328,11 @@ class paloACL {
 
     /**
      * Procedimiento para cambiar la clave de un usuario, dado su ID de usuario.
-     * The password is the plaintext; see _storePassword(). Changing it also
-     * changes sessionToken(), which logs out the user's other sessions.
+     * La contraseña es el texto plano; ver _storePassword(). Cambiarla también
+     * cambia sessionToken(), lo que cierra las demás sesiones del usuario.
      *
      * @param int       $id_user        ID del usuario para el que se cambia la clave
-     * @param string    $password       New plaintext password (non-empty)
+     * @param string    $password       Nueva contraseña en texto plano (no vacía)
      *
      * @return bool VERDADERO si se ha modificar correctamente el usuario, FALSO si ocurre un error.
      */
@@ -806,12 +806,12 @@ class paloACL {
     }
 
     /**
-     * Hash a web password for acl_user.password_hash. The format is shared
-     * with prosody-auth (Lua) and must not change:
+     * Calcula el hash de una contraseña web para acl_user.password_hash. El formato se comparte
+     * con prosody-auth (Lua) y no debe cambiar:
      *   pbkdf2_sha256$<iterations>$<salt>$<derived>
-     * salt = 32 lowercase hex chars (16 random bytes); the hex string itself
-     * is the PBKDF2 salt input. derived = lowercase hex of the 32-byte
-     * PBKDF2-HMAC-SHA256 output.
+     * salt = 32 caracteres hexadecimales en minúscula (16 bytes aleatorios); la propia cadena hexadecimal
+     * es la entrada de sal de PBKDF2. derived = hexadecimal en minúscula de la salida
+     * PBKDF2-HMAC-SHA256 de 32 bytes.
      */
     static function hashPassword($password, $iterations = self::PASSWORD_HASH_ITERATIONS)
     {
@@ -821,8 +821,8 @@ class paloACL {
     }
 
     /**
-     * Check a plaintext password against a hashPassword() value. Iterations
-     * are taken from the value and must be within the accepted range.
+     * Verifica una contraseña en texto plano contra un valor de hashPassword(). Las iteraciones
+     * se toman del valor y deben estar dentro del rango aceptado.
      */
     static function verifyPasswordHash($password, $stored)
     {
@@ -836,8 +836,8 @@ class paloACL {
     }
 
     /**
-     * Add acl_user.password_hash to an acl.db restored from an older version
-     * (same lazy approach as twofactorsecret).
+     * Agrega acl_user.password_hash a un acl.db restaurado de una versión anterior
+     * (mismo enfoque diferido que twofactorsecret).
      */
     private function _ensurePasswordHashColumn()
     {
@@ -864,7 +864,7 @@ class paloACL {
         return TRUE;
     }
 
-    // Returns array(id, md5_password, password_hash), NULL if no such user, FALSE on error
+    // Devuelve array(id, md5_password, password_hash), NULL si el usuario no existe, FALSE en caso de error
     private function _getCredentials($user)
     {
         if (!is_string($user) || trim($user) == '') {
@@ -884,8 +884,8 @@ class paloACL {
     }
 
     /**
-     * Is the user authorized in portknock (iptables.db portknock_user_auth)?
-     * A missing database or table means no portknock users.
+     * ¿Está el usuario autorizado en portknock (iptables.db portknock_user_auth)?
+     * Si falta la base de datos o la tabla, no hay usuarios de portknock.
      */
     function isPortknockUser($id_user)
     {
@@ -899,9 +899,9 @@ class paloACL {
     }
 
     /**
-     * Store a plaintext password: password_hash always; md5_password only for
-     * portknock users (their clients derive the knock key from
-     * md5(password), a fixed protocol), '' for everybody else.
+     * Almacena una contraseña en texto plano: password_hash siempre; md5_password solo para
+     * usuarios de portknock (sus clientes derivan la clave de knock de
+     * md5(password), un protocolo fijo), '' para todos los demás.
      */
     private function _storePassword($id_user, $password, $sHash = NULL)
     {
@@ -916,10 +916,10 @@ class paloACL {
     }
 
     /**
-     * Check a user's plaintext password. With password_hash set only it is
-     * checked; otherwise the legacy unsalted md5_password is compared and, on
-     * success, the row is upgraded to password_hash. A successful login also
-     * brings md5_password in line with the portknock rule (_storePassword).
+     * Verifica la contraseña en texto plano de un usuario. Si solo hay password_hash, se verifica
+     * solo ese; de lo contrario se compara el md5_password heredado sin sal y, si
+     * coincide, la fila se actualiza a password_hash. Un inicio de sesión exitoso también
+     * ajusta md5_password a la regla de portknock (_storePassword).
      */
     function checkPassword($user, $password)
     {
@@ -930,8 +930,8 @@ class paloACL {
         }
         $cred = $this->_getCredentials($user);
         if (!is_array($cred)) {
-            /* Same PBKDF2 work as for an existing user, so the response time
-             * does not tell which user names exist. */
+            /* El mismo trabajo PBKDF2 que para un usuario existente, de modo que el tiempo de respuesta
+             * no revele qué nombres de usuario existen. */
             hash_pbkdf2('sha256', $password, str_repeat('0', 32), (int)$this->passwordIterations, 64, FALSE);
             return FALSE;
         }
@@ -950,15 +950,15 @@ class paloACL {
         if (!preg_match('/^[0-9a-f]{32}$/', strtolower($sMd5))
             || !hash_equals(strtolower($sMd5), md5($password)))
             return FALSE;
-        // Legacy MD5 row: upgrade. A failed write does not fail the login.
+        // Fila con MD5 heredado: actualizar. Una escritura fallida no hace fallar el inicio de sesión.
         $this->_storePassword($id_user, $password);
         return TRUE;
     }
 
     /**
-     * Session credential kept in $_SESSION['issabel_pass']: derived from the
-     * stored credential, so it is never usable as a password and it changes
-     * whenever the password does. FALSE if the user has no credential.
+     * Credencial de sesión guardada en $_SESSION['issabel_pass']: derivada de la
+     * credencial almacenada, por lo que nunca sirve como contraseña y cambia
+     * cada vez que cambia la contraseña. FALSE si el usuario no tiene credencial.
      */
     function sessionToken($user)
     {

@@ -58,7 +58,7 @@ class authorize {
             die();
         }
 
-        // Token ok, then just return
+        // Token correcto: simplemente retornar
         return;
 
         /*

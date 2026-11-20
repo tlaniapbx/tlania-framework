@@ -1,22 +1,22 @@
 <?php
 /*
- * Vendored JavaScript libraries of the Issabel GUI (jQuery 3 migration).
- * - libs/js/jquery holds jQuery 3.7.1, jQuery UI 1.14.2
- *   and the plugins, each with its license and a VERSION file whose sha256
- *   lines match the vendored files; no jQuery 1.x / UI 1.11 copy is left.
- * - paloSantoNavigation loads that directory in the order
- *   jQuery core < jQuery UI < plugins; jQuery Migrate is no longer shipped
- *   (the docker browser crawl injects it to report deprecated calls).
- * - Every jQuery UI theme the GUI can select ships the 1.14.2 CSS and images.
- * - Themes tania3 and farsi_rtl ship Bootstrap 3.4.1 JS and jQuery
- *   Validation 1.22.1; the registration module no longer carries its own
+ * Bibliotecas JavaScript incluidas en el proyecto para la GUI de Issabel (migración a jQuery 3).
+ * - libs/js/jquery contiene jQuery 3.7.1, jQuery UI 1.14.2
+ *   y los plugins, cada uno con su licencia y un archivo VERSION cuyas líneas sha256
+ *   coinciden con los archivos incluidos; no queda ninguna copia de jQuery 1.x / UI 1.11.
+ * - paloSantoNavigation carga ese directorio en el orden
+ *   jQuery core < jQuery UI < plugins; jQuery Migrate ya no se distribuye
+ *   (el rastreo con navegador en docker lo inyecta para reportar llamadas obsoletas).
+ * - Todo tema de jQuery UI que la GUI puede seleccionar incluye el CSS y las imágenes 1.14.2.
+ * - Los temas tania3 y farsi_rtl incluyen el JS de Bootstrap 3.4.1 y jQuery
+ *   Validation 1.22.1; el módulo de registro ya no lleva su propio
  *   blockUI 2.33.
- * - IssabelFirstBoot references only files that exist.
- * - First-party framework JavaScript (libs, themes, modules, templates and
- *   the inline script of IssabelFirstBoot) uses no API that jQuery 3
- *   removed or jQuery Migrate 3 reports as deprecated.
- * Usage: php tests/js_libs_test.php
- *        JS_HTML=<framework html dir> php tests/js_libs_test.php
+ * - IssabelFirstBoot referencia solo archivos que existen.
+ * - El JavaScript propio del framework (libs, temas, módulos, plantillas y
+ *   el script en línea de IssabelFirstBoot) no usa ninguna API que jQuery 3
+ *   haya eliminado o que jQuery Migrate 3 reporte como obsoleta.
+ * Uso: php tests/js_libs_test.php
+ *        JS_HTML=<directorio html del framework> php tests/js_libs_test.php
  */
 error_reporting(E_ALL);
 $failures = 0;
@@ -28,7 +28,7 @@ function check($name, $ok, $detail = '') {
 $html = getenv('JS_HTML') ? rtrim(getenv('JS_HTML'), '/') : dirname(__DIR__).'/framework/html';
 $jq = "$html/libs/js/jquery";
 
-/* -------------------------------------------------- vendored jQuery files */
+/* -------------------------------------------------- archivos jQuery incluidos */
 $expected = array(
 	'jquery-3.7.1.min.js'             => '/jQuery v3\.7\.1 /',
 	'jquery-ui-1.14.2.min.js'         => '/jQuery UI - v1\.14\.2 /',
@@ -67,7 +67,7 @@ foreach (array('LICENSE-jquery.txt', 'LICENSE-jquery-ui.txt',
 	check("libs/js/jquery/licenses/$lic present", is_file("$jq/licenses/$lic") && filesize("$jq/licenses/$lic") > 200);
 }
 
-/* ------------------------------------------------------------ load order */
+/* ------------------------------------------------------------ orden de carga */
 require_once "$html/libs/paloSantoNavigation.class.php";
 class FakeSmartyJs { public $vars = array(); function assign($k, $v = NULL) { $this->vars[$k] = $v; } }
 $arrConf = array('basePath' => $html, 'mainTheme' => 'tania3');
@@ -93,7 +93,7 @@ check('jQuery Migrate is not loaded (no deprecated API left in the GUI)', $pos('
 check('tania3 theme loads the ui-lightness jQuery UI CSS', strpos($head, "libs/js/jquery/css/ui-lightness/jquery-ui.min.css") !== FALSE);
 check('VERSION records the timepicker-addon 1.6.3 CSS', is_string($ver) && strpos($ver, 'sha256 widgetcss/jquery-ui-timepicker-addon.css: ') !== FALSE);
 
-/* ------------------------------------------------------ jQuery UI themes */
+/* ------------------------------------------------------ temas de jQuery UI */
 $themes = array('black-tie', 'blitzer', 'cupertino', 'dark-hive', 'dot-luv', 'eggplant', 'excite-bike',
 	'flick', 'hot-sneaks', 'humanity', 'le-frog', 'mint-choc', 'overcast', 'pepper-grinder', 'redmond',
 	'smoothness', 'south-street', 'start', 'sunny', 'swanky-purse', 'trontastic', 'ui-darkness',
@@ -128,8 +128,8 @@ foreach (array('tania3', 'farsi_rtl') as $t) {
 		strpos((string)@file_get_contents("$html/themes/$t/js/joinable.js"), 'Version 2.66') === FALSE);
 	foreach (array('index.tpl', 'login.tpl') as $tpl) {
 		$src = (string)@file_get_contents("$html/themes/$t/_common/$tpl");
-		// a template that does not load Bootstrap (the tania login page is
-		// standalone) has no jQuery UI button to protect
+		// una plantilla que no carga Bootstrap (la página de login de tania es
+		// independiente) no tiene un botón de jQuery UI que proteger
 		$loadsBootstrap = strpos($src, 'bootstrap.js') !== FALSE;
 		check("themes/$t/_common/$tpl keeps the jQuery UI button after Bootstrap",
 			!$loadsBootstrap || preg_match('/bootstrap\.js"><\/script>\s*<script[^>]*>[^<]*\$\.fn\.button\.noConflict\(\)/', $src) === 1);
@@ -143,7 +143,7 @@ check('IssabelFirstBoot references local scripts/styles', count($m[1]) >= 3);
 $missing = array_filter($m[1], function ($f) use ($html) { return !is_file("$html/$f"); });
 check('IssabelFirstBoot references only existing files', count($missing) == 0, implode(', ', $missing));
 
-/* ---------------------------------- deprecated APIs in first-party JS */
+/* ---------------------------------- APIs obsoletas en JS propio */
 $vendor = '/(bootstrap\.min\.js|jquery\.validate\.min\.js|loadingoverlay\.js|sexyalertbox[^\/]*\.js|ie8-responsive-file-warning\.js)$|\/gsap\/|lottie|libs\/js\/(jquery\/(?!jquery-upl-(edwidgets|blockUI)\.js|jquery-ui-timepicker-addon\.js)|jscalendar\/|chart\.js\/)/';
 $sources = array();
 $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($html, FilesystemIterator::SKIP_DOTS));
@@ -170,7 +170,7 @@ foreach ($patterns as $label => $re) {
 	$hits = array();
 	foreach ($sources as $rel => $src) {
 		foreach (preg_split('/\n/', $src) as $n => $line) {
-			if (preg_match('/^\s*(\/\/|\*)/', $line)) continue;  // comments
+			if (preg_match('/^\s*(\/\/|\*)/', $line)) continue;  // comentarios
 			if (preg_match($re, $line)) $hits[] = "$rel:".($n + 1);
 		}
 	}

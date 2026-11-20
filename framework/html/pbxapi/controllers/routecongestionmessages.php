@@ -107,10 +107,10 @@ class routecongestionmessages extends rest {
         }
 
         if($paramid=='') {
-            // collection
+            // colección
             $this->outputSuccess($result);
         } else {
-            // record
+            // registro
             foreach($result as $idx=>$data) {
                 if($data['name']==$paramid) {
                    $this->outputSuccess(array($data));

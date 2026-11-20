@@ -1,20 +1,20 @@
 <?php
 /*
- * Issabel web passwords (acl.db acl_user) are stored as a salted slow hash
- * instead of unsalted MD5, and the MD5 is never accepted as a credential.
+ * Las contraseñas web de Issabel (acl.db acl_user) se almacenan como un hash lento con sal
+ * en lugar de MD5 sin sal, y el MD5 nunca se acepta como credencial.
  * - password_hash = "pbkdf2_sha256$<iterations>$<salt>$<derived>": iterations
- *   600000, salt 32 lowercase hex chars (the hex string is the PBKDF2 salt),
- *   derived = lowercase hex of the 32-byte PBKDF2-HMAC-SHA256 output.
- *   Verifiers accept 10000..10000000 iterations, constant-time compare.
- * - checkPassword(): password_hash when set; otherwise the legacy md5_password,
- *   and a legacy match upgrades the row.
- * - md5_password is kept (from the plaintext) only for users with a row in
- *   iptables.db portknock_user_auth; '' for everybody else.
- * - The session keeps sessionToken() = sha256("issabel-session:" . credential),
- *   re-checked with checkSessionToken(); a password change invalidates it.
- * - An old acl.db without the password_hash column gets it at runtime, and
- *   the version_sql upgrade adds it on install and on upgrade from 5.0.0-13.
- * Usage: php tests/web_password_hash_test.php
+ *   600000, salt de 32 caracteres hexadecimales en minúscula (la cadena hexadecimal es la sal de PBKDF2),
+ *   derived = hexadecimal en minúscula de la salida PBKDF2-HMAC-SHA256 de 32 bytes.
+ *   Los verificadores aceptan de 10000 a 10000000 iteraciones, con comparación en tiempo constante.
+ * - checkPassword(): password_hash cuando está definido; de lo contrario el md5_password heredado,
+ *   y una coincidencia heredada actualiza la fila.
+ * - md5_password se conserva (a partir del texto plano) solo para usuarios con una fila en
+ *   iptables.db portknock_user_auth; '' para todos los demás.
+ * - La sesión conserva sessionToken() = sha256("issabel-session:" . credential),
+ *   que se verifica de nuevo con checkSessionToken(); un cambio de contraseña lo invalida.
+ * - Un acl.db antiguo sin la columna password_hash la obtiene en tiempo de ejecución, y
+ *   la actualización version_sql la agrega en la instalación y al actualizar desde 5.0.0-13.
+ * Uso: php tests/web_password_hash_test.php
  */
 error_reporting(E_ALL);
 $failures = 0;
@@ -49,7 +49,7 @@ foreach ($api as $m) check("paloACL::$m exists", method_exists('paloACL', $m));
 check('paloACL::authenticateUser (pass-the-hash) is gone', !method_exists('paloACL', 'authenticateUser'));
 foreach ($api as $m) if (!method_exists('paloACL', $m)) finish();
 
-/* ---- S2 format and verification ---- */
+/* ---- S2 formato y verificación ---- */
 $h = paloACL::hashPassword('palosanto');
 check('default hash format pbkdf2_sha256$600000$<32 hex>$<64 hex>',
     preg_match('/^pbkdf2_sha256\$600000\$[0-9a-f]{32}\$[0-9a-f]{64}$/', $h) === 1, $h);
@@ -88,7 +88,7 @@ $tampered = array(
 foreach ($tampered as $k => $v) check("tampered value rejected: $k", !paloACL::verifyPasswordHash('secret', $v));
 check('non-string password rejected', !paloACL::verifyPasswordHash(array('secret'), "pbkdf2_sha256\$10000\$$salt\$$vector10000"));
 
-/* ---- DB behaviour: an old acl.db (no password_hash column) ---- */
+/* ---- Comportamiento de la BD: un acl.db antiguo (sin la columna password_hash) ---- */
 function old_acl_db($path, $users)
 {
     $db = new PDO("sqlite:$path");
@@ -128,7 +128,7 @@ $pdb->exec('INSERT INTO portknock_user_auth VALUES (10, 2, 1)');
 $pdb = NULL;
 file_put_contents("$scratch/notable.db", '');
 
-/* S6: lazy column add on a restored old acl.db */
+/* S6: adición diferida de la columna en un acl.db antiguo restaurado */
 old_acl_db("$scratch/lazy.db", $users);
 $acl = make_acl("$scratch/lazy.db");
 $t = $acl->sessionToken('admin');
@@ -136,7 +136,7 @@ check('sessionToken on old acl.db adds password_hash', in_array('password_hash',
 check('legacy session token = sha256("issabel-session:" . md5_password)',
     $t === hash('sha256', 'issabel-session:'.md5('palosanto')), var_export($t, true));
 
-/* S3/S5/S7: legacy MD5 row accepted once and upgraded; MD5 never a password */
+/* S3/S5/S7: fila con MD5 heredado aceptada una vez y actualizada; el MD5 nunca es una contraseña */
 old_acl_db("$scratch/acl.db", $users);
 $acl = make_acl("$scratch/acl.db", $pk);
 check('MD5 itself rejected as password (legacy row)', !$acl->checkPassword('admin', md5('palosanto')));
@@ -163,7 +163,7 @@ check('checkSessionToken rejects the stored hash', !$acl->checkSessionToken('adm
 check('checkSessionToken rejects another user', !$acl->checkSessionToken('carol', $newToken));
 check('checkSessionToken rejects empty/non-string', !$acl->checkSessionToken('admin', '') && !$acl->checkSessionToken('admin', NULL));
 
-/* S4: portknock users keep md5(password) */
+/* S4: los usuarios de portknock conservan md5(password) */
 check('portknock user: legacy password accepted', $acl->checkPassword('pkuser', 'knock'));
 $r = row("$scratch/acl.db", 'pkuser');
 check('portknock user: md5_password kept', $r['md5_password'] === md5('knock'), var_export($r['md5_password'], true));
@@ -178,7 +178,7 @@ check('hashed row: stale md5 ignored, login clears it for non-portknock user',
     !$acl->checkPassword('carol', 'stale') && $acl->checkPassword('carol', 'carolpw')
     && row("$scratch/acl.db", 'carol')['md5_password'] === '');
 
-/* missing iptables.db / missing table: nobody is a portknock user */
+/* falta iptables.db / falta la tabla: nadie es usuario de portknock */
 foreach (array('missing iptables.db' => "$scratch/none.db", 'iptables.db without table' => "$scratch/notable.db") as $k => $p) {
     $f = "$scratch/pk-".md5($k).'.db';
     old_acl_db($f, $users);
@@ -188,7 +188,7 @@ foreach (array('missing iptables.db' => "$scratch/none.db", 'iptables.db without
 }
 check('missing iptables.db is not created', !file_exists("$scratch/none.db"));
 
-/* createUser / changePassword take the plaintext */
+/* createUser / changePassword reciben el texto plano */
 check('createUser rejects an empty password', !$acl->createUser('dave', 'Dave', ''));
 check('createUser rejects a non-string password', !$acl->createUser('dave', 'Dave', array('x')));
 check('createUser stores nothing on rejection', row("$scratch/acl.db", 'dave') === FALSE);
@@ -212,7 +212,7 @@ check('token after change accepted', $acl->checkSessionToken('admin', $acl->sess
 check('changePassword on portknock user sets md5(new)',
     $acl->changePassword($acl->getIdUser('pkuser'), 'kn0ck2') && row("$scratch/acl.db", 'pkuser')['md5_password'] === md5('kn0ck2'));
 
-/* changePassword on an old acl.db adds the column */
+/* changePassword en un acl.db antiguo agrega la columna */
 old_acl_db("$scratch/old2.db", $users);
 $a = make_acl("$scratch/old2.db");
 check('changePassword on old acl.db adds the column and stores the hash',
@@ -222,7 +222,7 @@ $a = make_acl("$scratch/old3.db");
 check('createUser on old acl.db adds the column', $a->createUser('erin', '', 'erinpw')
     && paloACL::verifyPasswordHash('erinpw', row("$scratch/old3.db", 'erin')['password_hash']));
 
-/* ---- S6: schema upgrade files, applied the way issabel-dbprocess does ---- */
+/* ---- S6: archivos de actualización del esquema, aplicados como lo hace issabel-dbprocess ---- */
 $src = file_get_contents("$repo/additionals/usr/bin/issabel-dbprocess");
 $tokens = token_get_all($src);
 $want = array('sortArray', 'compareRpmVersion', 'imprimirArreglo', 'getSQLUpdateString');
@@ -273,7 +273,7 @@ try {
 check('upgrade from 5.0.0-14 applies nothing new',
     trim((string)getSQLUpdateString(array('5.0.0', '14'), $dbdir, 'update', 'acl')) === '');
 
-/* No username oracle: an unknown user costs one PBKDF2 like a known one */
+/* Sin oráculo de nombres de usuario: un usuario desconocido cuesta un PBKDF2 igual que uno conocido */
 old_acl_db("$scratch/timing.db", array(1 => array('admin', md5('palosanto'))));
 $acl = make_acl("$scratch/timing.db");
 $acl->passwordIterations = 200000;
@@ -285,7 +285,7 @@ check('unknown user refused after the same PBKDF2 work as a known one',
 check('stored value with a trailing newline rejected',
     !paloACL::verifyPasswordHash('secret', "pbkdf2_sha256\$10000\$$salt\$$vector10000\n"));
 
-/* ---- callers: no MD5 credential and no authenticateUser anywhere ---- */
+/* ---- llamadores: sin credencial MD5 y sin authenticateUser en ningún lugar ---- */
 $callers = array('index.php', 'rest.php', 'libs/SOAPhandler.class.php', 'modules/userlist/index.php',
                  'modules/_issabelutils/libs/issabelutils.lib.php');
 foreach ($callers as $c) {

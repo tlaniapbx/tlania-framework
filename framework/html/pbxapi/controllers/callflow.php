@@ -61,7 +61,7 @@ class callflow extends rest {
 
         $results = array();
         $record  = array();
-        // Get ASTDB entries
+        // Obtener las entradas de ASTDB
         $res = $ami->DatabaseShow('DAYNIGHT');
         foreach($res as $key=>$val) {
             $partes       = preg_split("/\//",$key);
@@ -110,7 +110,7 @@ class callflow extends rest {
         $saveval = array();
         $value = $ami->DatabaseGet('DAYNIGHT','C'.$slot);
         if($value<>'') { 
-            // Entry exists, update table values
+            // La entrada existe: actualizar los valores de la tabla
             $field_map_reverse = array_flip($this->field_map);
             foreach($input as $key=>$val) {
                 if(array_key_exists($key,$field_map_reverse)) {
@@ -169,7 +169,7 @@ class callflow extends rest {
 
         $value = $ami->DatabaseGet('DAYNIGHT','C'.$input['id']);
         if($value<>'') { 
-            // duplicate
+            // duplicado
             $errors[]=array('status'=>'409','detail'=>'Duplicate ID');
             die();
         }
@@ -194,7 +194,7 @@ class callflow extends rest {
         foreach($val as $field=>$value) {
             $query = "INSERT INTO daynight (ext,dmode,dest) VALUES (?,?,?)";
             if($field=='password' and $value=='') {
-                // do not insert password if empty
+                // no insertar la contraseña si está vacía
             } else {
                 $db->exec($query,array($input['id'],$field,$value));
             }
@@ -203,7 +203,7 @@ class callflow extends rest {
         $query = "INSERT INTO featurecodes (modulename,featurename,description,defaultcode,enabled,providedest) VALUES (?,?,?,?,?,?)";
         $db->exec($query,array('daynight','toggle-mode-'.$input['id'],$input['id'].": ".$input['name'],$this->featurecode.$input['id'],1,1));
 
-        // Return new entity in Location header
+        // Devolver la nueva entidad en la cabecera Location
         $loc = $f3->get('REALM');
         header("Location: $loc/".$input['id'], true, 201);
         die();
@@ -237,7 +237,7 @@ class callflow extends rest {
                 $this->dieWithErrors($errors);
             }
 
-            // Delete all relevant ASTDB entries
+            // Eliminar todas las entradas relevantes de ASTDB
             $ami->DatabaseDel('DAYNIGHT','C'.$oneid);
 
             $db->exec("DELETE FROM daynight WHERE ext=?",array($oneid));

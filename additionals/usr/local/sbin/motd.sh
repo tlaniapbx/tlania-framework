@@ -1,6 +1,6 @@
 #!/bin/sh
 
-# Check for existence of /etc/init.d/wanrouter
+# Verificar la existencia de /etc/init.d/wanrouter
 if [ ! -e /etc/init.d/wanrouter ] ; then
         if [ -e /usr/sbin/wanrouter ] ; then
                 ln -s /usr/sbin/wanrouter /etc/init.d/wanrouter
@@ -37,12 +37,12 @@ do
 		sit*)
 		;;
 				
-		# Since CentOS 7 the way of naming network interfaces change to "Consistent Network Device Naming"
-		# wich implements a change in the usual name 'ethN' to others network names of the form:
-		# en* for ethernet interfaces
-		# wl* for wireless lan interfaces
-		# ww* for wireless wan interfaces
-		# sl* for lineal serial interfaces
+		# Desde CentOS 7 la forma de nombrar las interfaces de red cambió a "Consistent Network Device Naming"
+		# que implementa un cambio del nombre habitual 'ethN' a otros nombres de red de la forma:
+		# en* para interfaces ethernet
+		# wl* para interfaces de red inalámbrica (wlan)
+		# ww* para interfaces de red inalámbrica de área amplia (wwan)
+		# sl* para interfaces seriales
 		eth*|en*|ww*|wl*|sl*)
 			IPADDR[$cont]=$(ip a s $x | awk -F"[/ ]+" '/inet / {print $3}')
 		;;

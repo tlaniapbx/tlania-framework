@@ -90,7 +90,7 @@ class bosssecretary extends rest {
 
         $input = $this->parseInputData($f3);
 
-        // die if any passed member is not a valid extension
+        // terminar si algún miembro recibido no es una extensión válida
         $check = array('bosses','secretaries','chiefs');
         foreach($check as $field) {
             if(isset($input[$field])) {
@@ -110,12 +110,12 @@ class bosssecretary extends rest {
             $this->dieWithErrors($errors);
         }
 
-        // update main table
+        // actualizar la tabla principal
         parent::put($f3,1);
 
         $bosssecretaryid = $f3->get('PARAMS.id');
 
-        // insert in group tables
+        // insertar en las tablas de grupos
         $already_inserted = array();
         $check = array('bosses'=>'bosssecretary_boss','secretaries'=>'bosssecretary_secretary','chiefs'=>'bosssecretary_chief');
         foreach($check as $field=>$table) {
@@ -147,7 +147,7 @@ class bosssecretary extends rest {
 
         $this->dieExtensionDuplicate($f3,$input['extension']);
 
-        // die if any passed member is not a valid extension
+        // terminar si algún miembro recibido no es una extensión válida
         $check = array('bosses','secretaries','chiefs');
         foreach($check as $field) {
             if(isset($input[$field])) {
@@ -167,10 +167,10 @@ class bosssecretary extends rest {
             $this->dieWithErrors($errors);
         }
 
-        // insert in main table 
+        // insertar en la tabla principal 
         $bosssecretaryid = parent::post($f3,1);
 
-        // insert in group tables
+        // insertar en las tablas de grupos
         $already_inserted = array();
         $check = array('bosses'=>'bosssecretary_boss','secretaries'=>'bosssecretary_secretary','chiefs'=>'bosssecretary_chief');
         foreach($check as $field=>$table) {
@@ -189,7 +189,7 @@ class bosssecretary extends rest {
 
         $this->applyChanges($input);
 
-        // Return new entity in Location header
+        // Devolver la nueva entidad en la cabecera Location
         $loc = $f3->get('REALM');
         header("Location: $loc/".$bosssecretaryid, true, 201);
         die();

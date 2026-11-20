@@ -45,7 +45,7 @@ class alldestinations extends rest {
             if (!in_array($controller,array(".",".."))) {
                 $controller = preg_replace("/\.php/","",$controller);
                 if(!strstr($controller,'.') && $controller<>'alldestinations' && !is_dir('controllers/'.$controller)) {
-                    if($controller==$callingClass) { continue; } // do not create a new instance of calling class, it causes and endless loop
+                    if($controller==$callingClass) { continue; } // no crear una nueva instancia de la clase que llama, provoca un bucle infinito
                     if($controller=='alldestinations' || $controller=='allextensions') { continue; }
                     if(in_array($controller,$deprecated)) { continue; }
                     $obj[$controller] = new $controller($f3);
@@ -84,7 +84,7 @@ class alldestinations extends rest {
     }
 
     public function search($f3,$from_child) {
-        // searchs only on category, not on individual items
+        // busca solo por categoría, no por elementos individuales
         $errors = array();
         if($f3->get('PARAMS.term')=='') {
             $errors[]=array('status'=>'405','detail'=>'Search term not provided');
@@ -97,12 +97,12 @@ class alldestinations extends rest {
 
         $results = array();
         foreach($res as $idx=>$data) {
-            // search only works by category in alldestinations entity
+            // la búsqueda solo funciona por categoría en la entidad alldestinations
             if(preg_match("/$term/i",$idx)) {
                 $results[]=$data;
             }
         }
-        // final json output
+        // salida JSON final
         $this->outputSuccess($results);
     }
 

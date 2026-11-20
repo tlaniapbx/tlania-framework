@@ -94,12 +94,12 @@ class classofservice extends rest {
 
         $input = $this->parseInputData($f3);
 
-        // update main table
+        // actualizar la tabla principal
         parent::put($f3,1);
 
         $cosid = $f3->get('PARAMS.id');
 
-        // insert in customcontexts_includes table 
+        // insertar en la tabla customcontexts_includes 
         if(isset($input['contexts'])) {
             if(is_array($input['contexts'])) {
                 $query = "DELETE FROM customcontexts_includes WHERE context=?";
@@ -132,10 +132,10 @@ class classofservice extends rest {
 
         $input = $this->parseInputData($f3);
 
-        // insert in main table 
+        // insertar en la tabla principal 
         $cosid = parent::post($f3,1);
 
-        // insert in customcontexts_includes table 
+        // insertar en la tabla customcontexts_includes 
         if(isset($input['contexts'])) {
             if(is_array($input['contexts'])) {
                 $query = "DELETE FROM customcontexts_includes WHERE context=?";
@@ -159,7 +159,7 @@ class classofservice extends rest {
 
         $this->applyChanges($input);
 
-        // Return new entity in Location header
+        // Devolver la nueva entidad en la cabecera Location
         $loc = $f3->get('REALM');
         header("Location: $loc/".$dialplaninjectionid, true, 201);
         die();

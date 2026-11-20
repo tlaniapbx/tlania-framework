@@ -214,7 +214,7 @@ class extensions extends rest {
             $this->extension_limit = intval(file_get_contents("/var/www/db/extlimit"));
         }
 
-        // get voicemail config
+        // obtener la configuración de voicemail
         $this->vmconf = $this->getVoicemail();
     }
 
@@ -225,7 +225,7 @@ class extensions extends rest {
 
         $rows = array();
 
-        // GET record or collection
+        // GET de un registro o de una colección
 
         // sip
         $query=  "SELECT a.extension,b.description AS name,b.tech,b.dial,c.data AS secret,d.data AS context,IFNULL(emergency_cid,'') AS emergency_cid,outboundcid,sipname,voicemail,";
@@ -259,23 +259,23 @@ class extensions extends rest {
 
         $query.= "ORDER BY 1";
 
-        // check if we have fields specified
+        // comprobar si se especificaron campos
         parse_str($f3->QUERY, $qparams);
         if(isset($qparams['fields'])) { $extrafields = $qparams['fields']; } else { $extrafields=''; }
 
         $paramid = $f3->get('PARAMS.id');
 
-        // GET record or collection
+        // GET de un registro o de una colección
         if($paramid=='' || $this->get_all==1) {
-            // collection
+            // colección
             $query = preg_replace("/{INDIVIDUAL}/","",$query);
             $rows = $db->exec($query);
         } else {
-            // individual record
+            // registro individual
             $id    = $f3->get('PARAMS.id');
             $query = preg_replace("/{INDIVIDUAL}/","AND a.extension='$id'",$query);
             $rows = $db->exec($query);
-            $extrafields='*'; // selecting one record will display all available fields always
+            $extrafields='*'; // al seleccionar un registro se muestran siempre todos los campos disponibles
         }
 
         $result=array();
@@ -313,7 +313,7 @@ class extensions extends rest {
                 $final['followme.extension_list']=$data['extension'];
             }
 
-            if($techtable<>'custom' && $techtable<>'virtual') {  // custom extension do not have a table to get extra data from
+            if($techtable<>'custom' && $techtable<>'virtual') {  // las extensiones custom no tienen una tabla de la que obtener datos adicionales
                 $query = "SELECT keyword,data FROM ".$techtable." WHERE id=:id AND keyword NOT IN ('secret','context','dial') ORDER BY flags";
                 $rews = $db->exec($query,array(':id'=>$data['extension']));
 
@@ -327,8 +327,8 @@ class extensions extends rest {
                 }
             }
 
-            $final['extension_options.pinless_dialing']='';  // if disabled it has no entry, so asume it empty
-            $final['extension_options.call_waiting']='';  // if disabled it has no entry, so asume it empty
+            $final['extension_options.pinless_dialing']='';  // si está deshabilitado no tiene entrada, así que se asume vacío
+            $final['extension_options.call_waiting']='';  // si está deshabilitado no tiene entrada, así que se asume vacío
             $final['dictation.enabled']='no';
 
             $res = $ami->DatabaseShow('AMPUSER/'.$data['extension']);
@@ -339,9 +339,9 @@ class extensions extends rest {
                 array_shift($partes);
                 $astdbkey = implode("/",$partes);
 
-                if($astdbkey=='outboundcid') { continue; } // we already have this in the users table
-                if($astdbkey=='device')      { continue; } // we wont use user and device mode in api
-                if($astdbkey=='noanswer')    { continue; } // not used anymore? 
+                if($astdbkey=='outboundcid') { continue; } // esto ya está en la tabla users
+                if($astdbkey=='device')      { continue; } // no se usa el modo user and device en la API
+                if($astdbkey=='noanswer')    { continue; } // ¿ya no se usa? 
 
                 if(array_key_exists('astdb.ampusers.'.$astdbkey, $this->field_map)) {
                     $reskey = $this->field_map['astdb.ampusers.'.$astdbkey];
@@ -354,9 +354,9 @@ class extensions extends rest {
                 $final[$this->field_map['astdb.cw']]=$val; 
             }
 
-            // voicemail configuration
+            // configuración de voicemail
 
-            // field map on users table
+            // mapa de campos de la tabla users
             foreach($rows[$idx] as $key=>$val) {
                 if(array_key_exists($key,$this->field_map)) {
                     unset($rows[$idx][$key]);
@@ -364,7 +364,7 @@ class extensions extends rest {
                 }
             }
 
-            // has voicemail enabled, populate voicemail data
+            // tiene voicemail habilitado: llenar los datos de voicemail
             if($rows[$idx]['voicemail.enabled']<>'novm') {
                 $ext = $rows[$idx]['extension'];
                 if(is_array($this->vmconf['default'][$ext])) {
@@ -387,7 +387,7 @@ class extensions extends rest {
 
             $complete_array = $this->presentationTransformValues($f3,$complete_array);
 
-            // apply dicitionary/map on field names (unflatten)
+            // aplicar el diccionario/mapa a los nombres de campo (unflatten)
             $complete_array = $this->unflatten($complete_array);
             /* 
             foreach($complete_array as $key=>$val) {
@@ -401,10 +401,10 @@ class extensions extends rest {
 
             $print_fields = array_merge($this->list_fields,$allextrafields);
 
-            // remove not asked fields from collection results
+            // quitar de los resultados de la colección los campos no solicitados
             if($f3->get('PARAMS.id')=='') {
                if($extrafields<>'*') {
-                   // final has both tech table + astdb entries, if collection filter out unless field requested
+                   // final contiene la tabla tech y las entradas de astdb; en una colección se filtran salvo que el campo se haya pedido
                    foreach($complete_array as $key=>$val) {
                        if(is_array($val)) {
                            foreach($val as $subkey=>$subval) {
@@ -458,7 +458,7 @@ class extensions extends rest {
 
         $db = $f3->get('DB');
 
-        // posted data is already flatten: 
+        // los datos enviados ya están aplanados: 
         // voicemail.email
         // voicemail.pin
         // etc
@@ -576,7 +576,7 @@ class extensions extends rest {
             "CW:$EXTEN:$CALLWAIT",
         );
 
-        // map from astdb family/key pairs to flattened input parameters
+        // mapa de pares familia/clave de astdb a parámetros de entrada aplanados
         $astdb_input_map = array(
             "AMPUSER/$EXTEN/outboundcid"              => 'callerid_override.outbound',
             "AMPUSER/$EXTEN/recording/in/external"    => 'recording.inbound_external',
@@ -635,7 +635,7 @@ class extensions extends rest {
             }
 
         } else {
-            // UPDATE, if we have passed values, update ASTDB
+            // UPDATE: si se recibieron valores, actualizar ASTDB
             foreach($astdb_defaults as &$valor) {
                 list ($family,$key,$value) = preg_split("/:/",$valor,3);
                 $modkey = preg_replace("/\//","_",$key);
@@ -865,7 +865,7 @@ class extensions extends rest {
 
         $current=array();
         if($method=='UPDATE' && $TECH<>'virtual' && $TECH<>'custom') {
-            // when updating, read stored data from DB and overwrite only supplied data in request
+            // al actualizar, leer los datos almacenados en la BD y sobrescribir solo los recibidos en la petición
             $rows = $db->exec("SELECT keyword,data FROM $techtable WHERE id=?",array(1=>$EXTEN));
             foreach($rows as $row) {
                 $current[$row['keyword']]=$row['data'];
@@ -879,7 +879,7 @@ class extensions extends rest {
         foreach($defaults as &$valor) {
 
             if(isset($current[$valor[0]])) {
-                // overwrite defaults with current data on update
+                // sobrescribir los valores por defecto con los datos actuales en una actualización
                 $valor[1]=$current[$valor[0]];
             }
 
@@ -890,10 +890,10 @@ class extensions extends rest {
             }
 
             if(isset($input[$newkey])) {
-                // we have a input with same field name, use it instead of default value for parameters techtable
+                // hay una entrada con el mismo nombre de campo: usarla en lugar del valor por defecto para los parámetros de techtable
                 $valor[1]=$input[$newkey];
             } else {
-                // secret and context are set on general settings, not device options
+                // secret y context se establecen en la configuración general, no en las opciones del dispositivo
                 if($valor[0]=='secret' && isset($input['secret'])) {
                     $valor[1] = $input['secret'];
                 } elseif($valor[0]=='context' && isset($input['context'])) {
@@ -932,7 +932,7 @@ class extensions extends rest {
         $errors = array();
         $db = $f3->get('DB');
 
-        // Expect JSON data, if its not good, fail
+        // Se espera JSON; si no es válido, fallar
         $dat = $f3->get('BODY');
         $input = json_decode($dat,true);
         if (json_last_error() !== JSON_ERROR_NONE) {
@@ -941,7 +941,7 @@ class extensions extends rest {
             $this->dieWithErrors($errors);
         }
 
-        // convert filed mapped names to real field names
+        // convertir los nombres de campo mapeados a los nombres reales de campo
         $field_map_reverse = array_flip($this->field_map);
         foreach($input as $key=>$val) {
             if(array_key_exists($key,$field_map_reverse)) {
@@ -950,19 +950,19 @@ class extensions extends rest {
             } 
         }
 
-        // Put *requires* and id resource to be SET, as it will be used to update or insert with specified id
+        // PUT *requiere* que se indique el id del recurso, ya que se usa para actualizar o insertar con el id especificado
         if($f3->get('PARAMS.id')=='') {
             $errors[]=array('status'=>'405','detail'=>'Unable to update. Missing record id');
             $this->dieWithErrors($errors);
         }
 
-        // We use the users table to track, using the Database Mapper
+        // Se usa la tabla users para el seguimiento, mediante el Database Mapper
         $EXTEN = $f3->get('PARAMS.id');
         $this->data->load(array($this->id_field.'=?',$EXTEN));
 
         if ($this->data->dry()) {
 
-            // No user with that extension/id, this is an INSERT, extension number is the one in the URL
+            // No hay usuario con esa extensión/id: es un INSERT, el número de extensión es el de la URL
 
             if(!isset($input['tech'])) {
                 $input['tech']='sip';
@@ -972,18 +972,18 @@ class extensions extends rest {
 
             $this->dieExtensionDuplicate($f3,$f3->get('PARAMS.id'));
 
-            // Default name if not supplied in data
+            // Nombre por defecto si no se envió en los datos
             if(!isset($input['name'])) {
                 $input['name'] = 'Extension';
             }
 
             $input['extension'] = $f3->get('PARAMS.id');
 
-            // validate
+            // validar
             $input = $this->transformValues($f3,$input);
             $input = $this->validateValues($f3,$input);
 
-            // Remove any stray DB entries in devices and sip tables
+            // Eliminar cualquier entrada huérfana en las tablas devices y sip
             if($TECH<>'virtual') {
                 $db->exec("DELETE FROM devices WHERE id = ?", array(1=>$EXTEN));
             }
@@ -996,7 +996,7 @@ class extensions extends rest {
                 $db->exec("DELETE FROM $techtable WHERE id = ?", array(1=>$EXTEN));
             }
 
-            // flatten
+            // aplanar
             /*
             foreach($input as $key=>$val) {
                 if(is_array($val)) {
@@ -1009,12 +1009,12 @@ class extensions extends rest {
             */
             $input = $this->flatten($input);
 
-            // Create proper entries in DB and ASTDB
+            // Crear las entradas correspondientes en la BD y en ASTDB
             $this->create_param ($f3, $input, 'INSERT');
             $this->create_user  ($f3, $input, 'INSERT');
             $this->create_vmail ($f3, $input);
 
-            // get back to real field names
+            // volver a los nombres reales de campo
             $field_map_reverse = array_flip($this->field_map);
             foreach($input as $key=>$val) {
                 if(array_key_exists($key,$field_map_reverse)) {
@@ -1025,17 +1025,17 @@ class extensions extends rest {
 
             $this->applyChanges($input);
 
-            // Return new entity in Location header
+            // Devolver la nueva entidad en la cabecera Location
             $loc    = $f3->get('REALM');
             header("Location: $loc", true, 201);
             die();
 
         } else {
 
-            // Exising user with specified extension/id, this is an UPDATE
+            // Usuario existente con esa extensión/id: es un UPDATE
 
-            // Populate variable with existing values from entry in users table
-            // and override stored values with passed ones
+            // Llenar la variable con los valores existentes de la entrada de la tabla users
+            // y sobrescribir los valores almacenados con los recibidos
             $this->data->copyTo('currentvalues');
 
             $posted_dial='';
@@ -1051,16 +1051,16 @@ class extensions extends rest {
 
             $query          = "SELECT tech,dial,emergency_cid FROM devices WHERE id=:id";
             $rews           = $db->exec($query,array(':id'=>$input['extension']));
-            $input['tech']  = $rews[0]['tech']; // we cannot modify tech on update
+            $input['tech']  = $rews[0]['tech']; // no se puede modificar tech en una actualización
             $input['dial']  = $rews[0]['dial'];
             if($input['tech']=='custom') {
                 $input['dial']=($posted_dial<>'')?$posted_dial:$rews[0]['dial'];
             }
 
-            // flatten
+            // aplanar
             $input = $this->flatten($input);
 
-            //validate
+            //validar
             $input = $this->transformValues($f3,$input);
             $input = $this->validateValues($f3,$input);
 
@@ -1068,7 +1068,7 @@ class extensions extends rest {
             $this->create_user  ($f3, $input, 'UPDATE');
             $this->create_vmail ($f3, $input);
 
-            // get back to real field names
+            // volver a los nombres reales de campo
             $field_map_reverse = array_flip($this->field_map);
             foreach($input as $key=>$val) {
                 if(array_key_exists($key,$field_map_reverse)) {
@@ -1092,13 +1092,13 @@ class extensions extends rest {
 
     public function post($f3, $from_child=0) {
 
-        // Users table is the one to track extensions, if there is a user entry asume extension is already created
-        // in related tables devices and sip
+        // La tabla users es la que lleva el control de las extensiones; si hay una entrada de usuario se asume que la extensión ya existe
+        // en las tablas relacionadas devices y sip
 
         $errors = array();
         $db = $f3->get('DB');
 
-        // Expect JSON data, if its not good, fail
+        // Se espera JSON; si no es válido, fallar
         $input = json_decode($f3->get('BODY'),true);
         if (json_last_error() !== JSON_ERROR_NONE) {
             $error = json_last_error();
@@ -1106,7 +1106,7 @@ class extensions extends rest {
             $this->dieWithErrors($errors);
         }
 
-        // If post has an ID, fail, it will create a new resource with next available id
+        // Si el POST trae un ID, fallar: se creará un nuevo recurso con el siguiente id disponible
         if($f3->get('PARAMS.id')!='') {
             $errors[]=array('status'=>'400','detail'=>'We refuse to insert a record if a resource id is passed. For update use the PUT method instead.');
             $this->dieWithErrors($errors);
@@ -1119,7 +1119,7 @@ class extensions extends rest {
         $input['tech']=strtolower($input['tech']);
 
         if(!in_array($input['tech'],$this->validations['tech'])) { 
-            // default to sip instead of givin 422 error
+            // usar sip por defecto en lugar de devolver el error 422
             $input['tech']='sip'; 
         }
 
@@ -1128,7 +1128,7 @@ class extensions extends rest {
         if(isset($input['extension'])) {
             $EXTEN = $input['extension'];
         } else {
-            // Get next extension number from the users table, including gap extensions
+            // Obtener el siguiente número de extensión de la tabla users, incluyendo los huecos
             $query = "SELECT cast(extension AS unsigned)+1 AS extension FROM users mo WHERE NOT EXISTS ";
             $query.= "(SELECT NULL FROM users mi  WHERE  cast(mi.extension AS unsigned) = CAST(mo.extension AS unsigned)+ 1) ";
             $query.= "ORDER BY CAST(extension AS unsigned) LIMIT 1";
@@ -1137,15 +1137,15 @@ class extensions extends rest {
             $input['extension'] = $EXTEN;
         }
 
-        // Check if extension number is valid and it has no collitions
+        // Comprobar que el número de extensión sea válido y no tenga colisiones
         $this->dieExtensionDuplicate($f3,$EXTEN);
 
-        // Default name if not supplied in data
+        // Nombre por defecto si no se envió en los datos
         if(!isset($input['name'])) {
             $input['name'] = 'Extension';
         }
 
-        // Remove any stray DB entries in devices and sip tables
+        // Eliminar cualquier entrada huérfana en las tablas devices y sip
         if($TECH<>'virtual') {
             $db->exec("DELETE FROM devices WHERE id = ?", array(1=>$EXTEN));
         }
@@ -1158,7 +1158,7 @@ class extensions extends rest {
             $db->exec("DELETE FROM $techtable WHERE id = ?", array(1=>$EXTEN));
         }
 
-        // flatten
+        // aplanar
         $input = $this->flatten($input);
         /*
         foreach($input as $key=>$val) {
@@ -1171,16 +1171,16 @@ class extensions extends rest {
         }*/
 
 
-        // validate
+        // validar
         $input = $this->transformValues($f3,$input);
         $input = $this->validateValues($f3,$input);
 
-        // Create proper entries in DB and ASTDB
+        // Crear las entradas correspondientes en la BD y en ASTDB
         $this->create_param ($f3, $input, 'INSERT');
         $this->create_user  ($f3, $input, 'INSERT');
         $this->create_vmail ($f3, $input);
 
-        // get back to real field names
+        // volver a los nombres reales de campo
         $field_map_reverse = array_flip($this->field_map);
         foreach($input as $key=>$val) {
             if(array_key_exists($key,$field_map_reverse)) {
@@ -1191,7 +1191,7 @@ class extensions extends rest {
 
         $this->applyChanges($input);
 
-        // Return new entity in Location header
+        // Devolver la nueva entidad en la cabecera Location
         $loc    = $f3->get('REALM');
         header("Location: $loc/".$EXTEN, true, 201);
         die();
@@ -1204,8 +1204,8 @@ class extensions extends rest {
         $db = $f3->get('DB');;
         $ami = $f3->get('AMI');;
 
-        // Because the users table in IssabelPBX does not have a primary key, we have to override
-        // the rest class DELETE method and pass the condition as a filter
+        // Como la tabla users de IssabelPBX no tiene clave primaria, hay que sobrescribir
+        // el método DELETE de la clase rest y pasar la condición como filtro
 
         if($f3->get('PARAMS.id')=='') {
             $errors[]=array('status'=>'405','detail'=>'Cannot delete if no ID is supplied');
@@ -1238,7 +1238,7 @@ class extensions extends rest {
                 $this->dieWithErrors($errors);
             }
 
-            // Delete from users table using SQL Mapper
+            // Eliminar de la tabla users mediante el SQL Mapper
             try {
                 $this->data->erase($this->id_field."=".$oneid);
             } catch(\PDOException $e) {
@@ -1248,8 +1248,8 @@ class extensions extends rest {
                 $this->dieWithErrors($errors);
             }
 
-            // Delete from tech table using SQL
-            if($tech<>'custom' && $tech<>'') {   // virtual extension do not have a devices entry so tech is empty, custom does not have a device table either
+            // Eliminar de la tabla tech mediante SQL
+            if($tech<>'custom' && $tech<>'') {   // las extensiones virtual no tienen entrada en devices, por lo que tech está vacío; las custom tampoco tienen tabla de dispositivos
                 try {
                     $db->exec("DELETE FROM $tech WHERE id=?",array(1=>$oneid));
                 } catch(\PDOException $e) {
@@ -1260,7 +1260,7 @@ class extensions extends rest {
                 }
             }
 
-            // Delete from devices table using SQL
+            // Eliminar de la tabla devices mediante SQL
             if($tech<>'') {
                 try {
                     $db->exec("DELETE FROM devices WHERE id=?",array(1=>$oneid));
@@ -1272,13 +1272,13 @@ class extensions extends rest {
                 }
             }
 
-            // Delete all relevant ASTDB entries
+            // Eliminar todas las entradas relevantes de ASTDB
             $ami->DatabaseDelTree('AMPUSER/'.$oneid);
             $ami->DatabaseDelTree('CALLTRACE/'.$oneid);
             $ami->DatabaseDelTree('CW/'.$oneid);
             $ami->DatabaseDelTree('DEVICE/'.$oneid);
 
-            // Delete voicemail
+            // Eliminar voicemail
             if(isset($this->vmconf['default'][$oneid])) {
                 unset($this->vmconf['default'][$oneid]);
                 $rewrite_voicemail=1;
@@ -1353,7 +1353,7 @@ class extensions extends rest {
         }
 
 
-        // check if we have fields specified
+        // comprobar si se especificaron campos
         parse_str($f3->QUERY, $qparams);
         if(isset($qparams['fields'])) { $extrafields = $qparams['fields']; } else { $extrafields=''; }
 
@@ -1368,7 +1368,7 @@ class extensions extends rest {
 
             $final = array();
 
-            if($tech<>'custom' && $tech<>'virtual') {  // custom extension do not have a table to get extra data from
+            if($tech<>'custom' && $tech<>'virtual') {  // las extensiones custom no tienen una tabla de la que obtener datos adicionales
                 $query = "SELECT keyword,data FROM ".$tech." WHERE id=:id AND keyword NOT IN ('secret','context','dial') ORDER BY flags";
                 $rews = $db->exec($query,array(':id'=>$data['extension']));
 
@@ -1382,8 +1382,8 @@ class extensions extends rest {
                 }
             }
 
-            $final['extension_options.pinless_dialing']='';  // if disabled it has no entry, so asume it empty
-            $final['extension_options.call_waiting']='';  // if disabled it has no entry, so asume it empty
+            $final['extension_options.pinless_dialing']='';  // si está deshabilitado no tiene entrada, así que se asume vacío
+            $final['extension_options.call_waiting']='';  // si está deshabilitado no tiene entrada, así que se asume vacío
 
             $res = $ami->DatabaseShow('AMPUSER/'.$data['extension']);
             foreach($res as $key=>$val) {
@@ -1392,9 +1392,9 @@ class extensions extends rest {
                 array_shift($partes);
                 array_shift($partes);
                 $astdbkey = implode("/",$partes);
-                if($astdbkey=='outboundcid') { continue; } // we already have this in the users table
-                if($astdbkey=='device')      { continue; } // we wont use user and device mode in api
-                if($astdbkey=='noanswer')    { continue; } // not used anymore? 
+                if($astdbkey=='outboundcid') { continue; } // esto ya está en la tabla users
+                if($astdbkey=='device')      { continue; } // no se usa el modo user and device en la API
+                if($astdbkey=='noanswer')    { continue; } // ¿ya no se usa? 
 
                 if(array_key_exists('astdb.ampusers.'.$astdbkey, $this->field_map)) {
                     $reskey = $this->field_map['astdb.ampusers.'.$astdbkey];
@@ -1407,7 +1407,7 @@ class extensions extends rest {
                 $final[$this->field_map['astdb.cw']]=$val; 
             }
 
-            // field map on users table
+            // mapa de campos de la tabla users
             foreach($rows[$idx] as $key=>$val) {
                 if(array_key_exists($key,$this->field_map)) {
                     unset($rows[$idx][$key]);
@@ -1419,7 +1419,7 @@ class extensions extends rest {
 
             $complete_array = $this->presentationTransformValues($f3,$complete_array);
 
-            // apply dicitionary/map on field names (unflatten)
+            // aplicar el diccionario/mapa a los nombres de campo (unflatten)
             $complete_array = $this->unflatten($complete_array);
             /*
             foreach($complete_array as $key=>$val) {
@@ -1433,9 +1433,9 @@ class extensions extends rest {
 
             $print_fields = array_merge($this->list_fields,$allextrafields);
 
-            // remove not asked fields from collection results
+            // quitar de los resultados de la colección los campos no solicitados
             if($extrafields<>'*') {
-                // final has both tech table + astdb entries, if collection filter out unless field requested
+                // final contiene la tabla tech y las entradas de astdb; en una colección se filtran salvo que el campo se haya pedido
                 foreach($complete_array as $key=>$val) {
                     if(is_array($val)) {
                         foreach($val as $subkey=>$subval) {
@@ -1475,7 +1475,7 @@ class extensions extends rest {
     }
 
     private function generateRandomString($length = 10) {
-        // Used for generating password if not supplied when inserting extensions
+        // Se usa para generar la contraseña si no se envía al insertar extensiones
 
         $characters = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
         $charactersLength = strlen($characters);
@@ -1486,7 +1486,7 @@ class extensions extends rest {
         return $randomString;
     }
 
-    // transformation functions 
+    // funciones de transformación 
     protected function presentationTransformPinless($data) {
         if($data=='NOPASSWD') { return 'yes'; } else { return 'no'; }
     }
@@ -1536,7 +1536,7 @@ class extensions extends rest {
         if($data=='yes') { return 'enabled'; } else { return ''; }
     }
 
-    // validation functions
+    // funciones de validación
     protected function checkDigit($data,$field,&$errors) {
         if(!preg_match("/^([0-9]*)$/",$data)) {
             $errors[]=array('status'=>'422','source'=>$field,'detail'=>'Only digits allowed');
@@ -1576,7 +1576,7 @@ class extensions extends rest {
         return $data;
     }
 
-    /* Recursively read voicemail.conf (and any included files) This function is called by getVoicemailConf() */
+    /* Lee voicemail.conf (y los archivos incluidos) de forma recursiva. Esta función es llamada por getVoicemailConf() */
     protected function parseVoicemailconf($filename, &$vmconf, &$section) {
         if (is_null($vmconf)) {
             $vmconf = array();
@@ -1590,7 +1590,7 @@ class extensions extends rest {
             while ($line = fgets($fd, 1024)) {
                 if (preg_match("/^\s*(\d+)\s*=>\s*([0-9A-D\*#]*),(.*),(.*),(.*),(.*)\s*([;#].*)?/i",$line,$matches)) {
                     // "mailbox=>password,name,email,pager,options"
-                    // this is a voicemail line    
+                    // esta es una línea de voicemail    
                     $vmconf[$section][ $matches[1] ] = array("mailbox"=>$matches[1],
                             "pin"=>$matches[2],
                             "name"=>$matches[3],
@@ -1599,7 +1599,7 @@ class extensions extends rest {
                             "options"=>array(),
                             );
     
-                    // parse options
+                    // procesar las opciones
                     //output($matches);
                     foreach (explode("|",$matches[6]) as $opt) {
                         $temp = explode("=",$opt);
@@ -1610,24 +1610,24 @@ class extensions extends rest {
                         }
                     }
                 } else if (preg_match('/^(?:\s*)#include(?:\s+)["\']{0,1}([^"\']*)["\']{0,1}(\s*[;#].*)?$/',$line,$matches)) {
-                    // include another file
+                    // incluir otro archivo
     
                     if ($matches[1][0] == "/") {
-                        // absolute path
+                        // ruta absoluta
                         $filename = trim($matches[1]);
                     } else {
-                        // relative path
+                        // ruta relativa
                         $filename =  dirname($filename)."/".trim($matches[1]);
                     }
     
                 $this->parseVoicemailconf($filename, $vmconf, $section);
     
             } else if (preg_match("/^\s*\[(.+)\]/",$line,$matches)) {
-                // section name
+                // nombre de sección
                 $section = strtolower($matches[1]);
             } else if (preg_match("/^\s*([a-zA-Z0-9-_]+)\s*=\s*(.*?)\s*([;#].*)?$/",$line,$matches)) {
                 // name = value
-                // option line
+                // línea de opción
                 $vmconf[$section][ $matches[1] ] = $matches[2];
             }
             }
@@ -1636,10 +1636,10 @@ class extensions extends rest {
     }
 
     /** Write the voicemail.conf file
-     * This is called by saveVoicemail()
-     * It's important to make a copy of $vmconf before passing it. Since this is a recursive function, has to
-     * pass by reference. At the same time, it removes entries as it writes them to the file, so if you don't have
-     * a copy, by the time it's done $vmconf will be empty.
+     * Es llamada por saveVoicemail()
+     * Es importante hacer una copia de $vmconf antes de pasarla. Como esta función es recursiva, tiene que
+     * pasarse por referencia. Al mismo tiempo, elimina las entradas a medida que las escribe en el archivo, así que si no hay
+     * una copia, al terminar $vmconf estará vacía.
      */
     protected function writeVoicemailconf($filename, &$vmconf, &$section, $iteration = 0) {
 
@@ -1649,7 +1649,7 @@ class extensions extends rest {
     
         $output = array();
     
-        // if the file does not, copy if from the template.
+        // si el archivo no existe, copiarlo desde la plantilla.
         if (!file_exists($filename)) {
             if (!copy( "/etc/asterisk/voicemail.conf.template", $filename )){
                 return;
@@ -1660,18 +1660,18 @@ class extensions extends rest {
         while ($line = fgets($fd, 1024)) {
             if (preg_match("/^(\s*)(\d+)(\s*)=>(\s*)(\d*),(.*),(.*),(.*),(.*)(\s*[;#].*)?$/",$line,$matches)) {
                 // "mailbox=>password,name,email,pager,options"
-                // this is a voicemail line
+                // esta es una línea de voicemail
     
-                // make sure we have something as a comment
+                // asegurar que haya algo como comentario
                 if (!isset($matches[10])) {
                     $matches[10] = "";
                 }
     
-                // $matches[1] [3] and [4] are to preserve indents/whitespace, we add these back in
+                // $matches[1], [3] y [4] sirven para conservar la indentación/espacios; se vuelven a agregar
     
                 if (isset($vmconf[$section][ $matches[2] ])) {    
-                    // we have this one loaded
-                    // repopulate from our version
+                    // este está cargado
+                    // volver a llenar desde nuestra versión
                     $temp = & $vmconf[$section][ $matches[2] ];
     
                     $options = array();
@@ -1681,28 +1681,28 @@ class extensions extends rest {
     
                     $output[] = $matches[1].$temp["mailbox"].$matches[3]."=>".$matches[4].$temp["pin"].",".$temp["name"].",".$temp["email"].",".$temp["pager"].",". implode("|",$options).$matches[10];
     
-                    // remove this one from $vmconf
+                    // quitar este de $vmconf
                     unset($vmconf[$section][ $matches[2] ]);
                 } else {
-                    // we don't know about this mailbox, so it must be deleted
-                    // (and hopefully not JUST added since we did read_voiceamilconf)
+                    // no conocemos este buzón, por lo que debe eliminarse
+                    // (y con suerte no recién agregado, ya que se ejecutó read_voiceamilconf)
     
-                    // do nothing
+                    // no hacer nada
                 }
     
             } else if (preg_match('/^(\s*)#include(\s+)["\']{0,1}([^"\']*)["\']{0,1}(\s*[;#].*)?$/',$line,$matches)) {
-                // include another file
+                // incluir otro archivo
     
-                // make sure we have something as a comment
+                // asegurar que haya algo como comentario
                 if (!isset($matches[4])) {
                     $matches[4] = "";
                 }
     
                 if ($matches[3][0] == "/") {
-                    // absolute path
+                    // ruta absoluta
                     $include_filename = trim($matches[3]);
                 } else {
-                    // relative path
+                    // ruta relativa
                     $include_filename =  dirname($filename)."/".trim($matches[3]);
                 }
     
@@ -1711,20 +1711,20 @@ class extensions extends rest {
     
     
             } else if (preg_match("/^(\s*)\[(.+)\](\s*[;#].*)?$/",$line,$matches)) {
-                // section name
+                // nombre de sección
     
-                // make sure we have something as a comment
+                // asegurar que haya algo como comentario
                 if (!isset($matches[3])) {
                     $matches[3] = "";
                 }
     
-                // check if this is the first run (section is null)
+                // comprobar si es la primera ejecución (la sección es null)
                 if ($section !== null) {
-                    // we need to add any new entries here, before the section changes
-                    if (isset($vmconf[$section])){  //need this, or we get an error if we unset the last items in this section - should probably automatically remove the section/context from voicemail.conf
+                    // hay que agregar aquí las entradas nuevas, antes de que cambie la sección
+                    if (isset($vmconf[$section])){  //necesario; de lo contrario hay un error al quitar los últimos elementos de esta sección; probablemente habría que eliminar automáticamente la sección/contexto de voicemail.conf
                         foreach ($vmconf[$section] as $key=>$value) {
                             if (is_array($value)) {
-                                // mailbox line
+                                // línea de buzón
         
                                 $temp = & $vmconf[$section][ $key ];
         
@@ -1735,15 +1735,15 @@ class extensions extends rest {
         
                                 $output[] = $temp["mailbox"]." => ".$temp["pin"].",".$temp["name"].",".$temp["email"].",".$temp["pager"].",". implode("|",$options);
         
-                                // remove this one from $vmconf
+                                // quitar este de $vmconf
                                 unset($vmconf[$section][ $key ]);
         
                             } else {
-                                // option line
+                                // línea de opción
         
                                 $output[] = $key."=".$vmconf[$section][ $key ];
         
-                                // remove this one from $vmconf
+                                // quitar este de $vmconf
                                 unset($vmconf[$section][ $key ]);
                             }
                         }
@@ -1752,13 +1752,13 @@ class extensions extends rest {
     
                 $section = strtolower($matches[2]);
                 $output[] = $matches[1]."[".$section."]".$matches[3];
-                $existing_sections[] = $section; //remember that this section exists
+                $existing_sections[] = $section; //recordar que esta sección existe
     
             } else if (preg_match("/^(\s*)([a-zA-Z0-9-_]+)(\s*)=(\s*)(.*?)(\s*[;#].*)?$/",$line,$matches)) {
                 // name = value
-                // option line
+                // línea de opción
     
-                // make sure we have something as a comment
+                // asegurar que haya algo como comentario
                 if (!isset($matches[6])) {
                     $matches[6] = "";
                 }
@@ -1766,26 +1766,26 @@ class extensions extends rest {
                 if (isset($vmconf[$section][ $matches[2] ])) {
                     $output[] = $matches[1].$matches[2].$matches[3]."=".$matches[4].$vmconf[$section][ $matches[2] ].$matches[6];
     
-                    // remove this one from $vmconf
+                    // quitar este de $vmconf
                     unset($vmconf[$section][ $matches[2] ]);
                 } 
-                // else it's been deleted, so we don't write it in
+                // de lo contrario fue eliminado, así que no se escribe
     
             } else {
-                // unknown other line -- probably a comment or whitespace
+                // otra línea desconocida: probablemente un comentario o espacios en blanco
     
-                $output[] = str_replace(array("\n","\r"),"",$line); // str_replace so we don't double-space
+                $output[] = str_replace(array("\n","\r"),"",$line); // str_replace para no duplicar los espacios
             }
         }
     
         if (($iteration == 0) && (is_array($vmconf))) {
-            // we need to add any new entries here, since it's the end of the file
+            // hay que agregar aquí las entradas nuevas, ya que es el final del archivo
             foreach (array_keys($vmconf) as $section) {
-                if (!in_array($section,$existing_sections))  // If this is a new section, write the context label
+                if (!in_array($section,$existing_sections))  // Si es una sección nueva, escribir la etiqueta del contexto
                     $output[] = "[".$section."]";
                 foreach ($vmconf[$section] as $key=>$value) {
                     if (is_array($value)) {
-                        // mailbox line
+                        // línea de buzón
     
                         $temp = & $vmconf[$section][ $key ];
     
@@ -1796,15 +1796,15 @@ class extensions extends rest {
     
                         $output[] = $temp["mailbox"]." => ".$temp["pin"].",".$temp["name"].",".$temp["email"].",".$temp["pager"].",". implode("|",$options);
     
-                        // remove this one from $vmconf
+                        // quitar este de $vmconf
                         unset($vmconf[$section][ $key ]);
     
                     } else {
-                        // option line
+                        // línea de opción
     
                         $output[] = $key."=".$vmconf[$section][ $key ];
     
-                        // remove this one from $vmconf
+                        // quitar este de $vmconf
                         unset($vmconf[$section][$key ]);
                     }
                 }
@@ -1820,8 +1820,8 @@ class extensions extends rest {
     }
     
     protected function checkCorrectVoicemailconf() {
-        // Asterisk install can write a voicemail.conf file with sample data, we want to replace that with 
-        // issabelPBX.template file instead
+        // La instalación de Asterisk puede escribir un voicemail.conf con datos de ejemplo; se quiere reemplazar por 
+        // el archivo issabelPBX.template
     
         $vmtemplate = "/etc/asterisk/voicemail.conf.template";
         $vmfile     = "/etc/asterisk/voicemail.conf";

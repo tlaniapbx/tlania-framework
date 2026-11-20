@@ -1,15 +1,15 @@
 <?php
 /*
- * Grid PDF export on EL10 / PHP 8.
- * - 2026-11-18: the EL10 repositories carry no php-tcpdf and the Issabel EL8
- *   package fails the GPG check (SHA1 key refused by the EL10 crypto policy),
- *   so every "PDF" export died with HTTP 500. Without TCPDF the grid answers
- *   503 with a message and the themes hide the link.
- * - TCPDF 6.11.4 is now vendored in framework/html/libs/tcpdf: the export
- *   must produce a real PDF (UTF-8 text, several pages) with no PHP notice.
- * Usage: php tests/pdf_export_test.php   (needs pdfinfo/pdftotext from
- * poppler-utils for the full check; without them only the PDF structure is
- * checked)
+ * Exportación a PDF de la grilla en EL10 / PHP 8.
+ * - 2026-11-18: los repositorios de EL10 no incluyen php-tcpdf y el paquete de Issabel para EL8
+ *   falla la verificación GPG (clave SHA1 rechazada por la política criptográfica de EL10),
+ *   por lo que toda exportación "PDF" terminaba con HTTP 500. Sin TCPDF la grilla responde
+ *   503 con un mensaje y los temas ocultan el enlace.
+ * - TCPDF 6.11.4 ahora se incluye en framework/html/libs/tcpdf: la exportación
+ *   debe producir un PDF real (texto UTF-8, varias páginas) sin avisos de PHP.
+ * Uso: php tests/pdf_export_test.php   (requiere pdfinfo/pdftotext de
+ * poppler-utils para la verificación completa; sin ellos solo se verifica
+ * la estructura del PDF)
  */
 error_reporting(E_ALL);
 $failures = 0;
@@ -21,8 +21,8 @@ function check($name, $ok, $detail = '') {
 $html = dirname(__DIR__).'/framework/html';
 $mode = $argv[1] ?? '';
 
-/* Child process: export one grid from the libs directory $argv[2] and write
- * the PDF bytes to $argv[3]; $argv[4] = 'empty' exports a grid without rows. */
+/* Proceso hijo: exporta una grilla desde el directorio libs $argv[2] y escribe
+ * los bytes del PDF en $argv[3]; $argv[4] = 'empty' exporta una grilla sin filas. */
 if ($mode === 'export') {
 	$errors = array();
 	set_error_handler(function ($no, $str, $file, $line) use (&$errors) {
@@ -70,7 +70,7 @@ function pdfPages($file) {
 $tmp = sys_get_temp_dir().'/pdf_export_test.'.getmypid();
 @mkdir($tmp, 0700);
 
-// 1. Vendored TCPDF: a real, parseable PDF with the UTF-8 data
+// 1. TCPDF incluido: un PDF real y analizable con los datos UTF-8
 $pdfFile = "$tmp/report.pdf";
 $out = runExport($html.'/libs', $pdfFile);
 check('pdfExportAvailable() is true with the vendored TCPDF', strpos($out, 'AVAILABLE=true') !== false, trim($out));
@@ -93,7 +93,7 @@ if (hasTool('pdfinfo') && hasTool('pdftotext')) {
 	echo "SKIP: pdfinfo/pdftotext (poppler-utils) not installed: PDF text not checked\n";
 }
 
-// 2. A grid without rows still yields a valid one-page PDF
+// 2. Una grilla sin filas aún produce un PDF válido de una página
 $emptyFile = "$tmp/empty.pdf";
 $out = runExport($html.'/libs', $emptyFile, 'empty');
 $pdf = (string)@file_get_contents($emptyFile);
@@ -103,7 +103,7 @@ if (hasTool('pdfinfo')) {
 	check('pdfinfo parses the PDF of an empty grid', pdfPages($emptyFile) === 1);
 }
 
-// 3. Without the library (simulated: libs copy without tcpdf/) the grid answers 503
+// 3. Sin la biblioteca (simulado: copia de libs sin tcpdf/) la grilla responde 503
 $libsNoTcpdf = "$tmp/html/libs";
 @mkdir($libsNoTcpdf, 0700, true);
 copy($html.'/libs/paloSantoGrid.class.php', "$libsNoTcpdf/paloSantoGrid.class.php");
@@ -114,7 +114,7 @@ check('fetchGridPDF() without TCPDF returns a message instead of a fatal error',
 	strpos($out, 'RETURNED=') !== false && stripos($out, 'TCPDF') !== false
 	&& strpos($out, 'Fatal error') === false && strpos($out, 'Failed opening required') === false, trim($out));
 
-// 4. Themes show the PDF link only when PDF export is available
+// 4. Los temas muestran el enlace PDF solo cuando la exportación a PDF está disponible
 foreach (glob($html.'/themes/*/_common/_list.tpl') as $tpl) {
 	$t = file_get_contents($tpl);
 	if (strpos($t, 'exportpdf=yes') === false) { continue; }

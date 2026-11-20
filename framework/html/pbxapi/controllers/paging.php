@@ -113,7 +113,7 @@ class paging extends rest {
 
         unset($input['extension']);
 
-        // die if any passed member is not a valid extension
+        // terminar si algún miembro recibido no es una extensión válida
         if(isset($input['extension_list'])) {
             if(is_array($input['extension_list'])) {
                 foreach($input['extension_list'] as $member) {
@@ -128,12 +128,12 @@ class paging extends rest {
             $this->dieWithErrors($errors);
         }
 
-        // update main table
+        // actualizar la tabla principal
         parent::put($f3,1);
 
         $pagingid = $f3->get('PARAMS.id');
 
-        // insert in member groups table 
+        // insertar en la tabla de grupos de miembros 
         if(isset($input['extension_list'])) {
             if(is_array($input['extension_list'])) {
                 $query = "DELETE FROM paging_groups WHERE page_number=?";
@@ -165,7 +165,7 @@ class paging extends rest {
 
         $this->dieExtensionDuplicate($f3,$input['extension']);
 
-        // die if any passed member is not a valid extension
+        // terminar si algún miembro recibido no es una extensión válida
         if(isset($input['extension_list'])) {
             if(is_array($input['extension_list'])) {
                 foreach($input['extension_list'] as $member) {
@@ -180,10 +180,10 @@ class paging extends rest {
             $this->dieWithErrors($errors);
         }
 
-        // insert in main table 
+        // insertar en la tabla principal 
         $pagingid = parent::post($f3,1);
 
-        // insert in member groups table 
+        // insertar en la tabla de grupos de miembros 
         if(isset($input['extension_list'])) {
             if(is_array($input['extension_list'])) {
                 $query = "DELETE FROM paging_groups WHERE page_number=?";
@@ -203,7 +203,7 @@ class paging extends rest {
 
         $this->applyChanges($input);
 
-        // Return new entity in Location header
+        // Devolver la nueva entidad en la cabecera Location
         $loc = $f3->get('REALM');
         header("Location: $loc/".$pagingid, true, 201);
         die();

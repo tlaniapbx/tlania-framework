@@ -1,20 +1,20 @@
 <?php
 /*
- * Regression tests for the defects found by the functional GUI run on
+ * Pruebas de regresión para los defectos encontrados en la ejecución funcional de la interfaz en
  * AlmaLinux 10 / PHP 8.5 (docker/tests/gui_functional_a.sh):
- *  - _issabelutils versionRPM: /etc/redhat-release lines without a fixed
- *    number of words ("AlmaLinux release 10.2 (Lavender Lion)") raised
- *    "Undefined array key" warnings;
- *  - translateDate(): an unknown month name raised "Undefined variable
- *    $numMonth" (time_config, voicemail and report date filters);
- *  - userlist: a user without the create/editany privilege got a fatal
- *    ArgumentCountError from listUsers() instead of the "not allowed" message;
- *  - group_permission: an unknown filter_group raised "Undefined array key";
- *  - registration: omitted form fields reached trim(NULL) (deprecated).
+ *  - _issabelutils versionRPM: las líneas de /etc/redhat-release sin un número fijo
+ *    de palabras ("AlmaLinux release 10.2 (Lavender Lion)") generaban
+ *    advertencias "Undefined array key";
+ *  - translateDate(): un nombre de mes desconocido generaba "Undefined variable
+ *    $numMonth" (filtros de fecha de time_config, voicemail y reportes);
+ *  - userlist: un usuario sin el privilegio create/editany obtenía un
+ *    ArgumentCountError fatal de listUsers() en lugar del mensaje "not allowed";
+ *  - group_permission: un filter_group desconocido generaba "Undefined array key";
+ *  - registration: los campos de formulario omitidos llegaban a trim(NULL) (obsoleto).
  *
- * Run: php tests/gui_functional_test.php
- * Prints PASS/FAIL per check and exits 1 when any check fails. No scratch
- * files are written.
+ * Ejecutar: php tests/gui_functional_test.php
+ * Imprime PASS/FAIL por cada verificación y termina con 1 si alguna falla. No se escriben
+ * archivos temporales.
  */
 
 error_reporting(E_ALL);
@@ -23,7 +23,7 @@ ini_set('display_errors', 'stderr');
 $HTML = dirname(__DIR__).'/framework/html';
 $failures = 0;
 
-// Every PHP warning/deprecation raised by the code under test is recorded
+// Se registra toda advertencia/obsolescencia de PHP generada por el código bajo prueba
 $phpErrors = array();
 set_error_handler(function ($no, $str, $file, $line) use (&$phpErrors) {
     $phpErrors[] = "$str at $file:$line";
@@ -37,7 +37,7 @@ function check($bCondition, $sLabel)
     if (!$bCondition) $failures++;
 }
 
-/* Calls to $function in $file: list of argument counts (top-level commas). */
+/* Llamadas a $function en $file: lista de cantidades de argumentos (comas de nivel superior). */
 function call_arities($file, $function)
 {
     $tokens = token_get_all(file_get_contents($file));
@@ -46,7 +46,7 @@ function call_arities($file, $function)
     for ($i = 0; $i < $n; $i++) {
         if (!is_array($tokens[$i]) || $tokens[$i][0] != T_STRING || $tokens[$i][1] != $function)
             continue;
-        // skip the declaration "function name("
+        // omitir la declaración "function name("
         $j = $i - 1;
         while ($j >= 0 && is_array($tokens[$j]) && $tokens[$j][0] == T_WHITESPACE) $j--;
         if ($j >= 0 && is_array($tokens[$j]) && $tokens[$j][0] == T_FUNCTION) continue;
@@ -68,7 +68,7 @@ function call_arities($file, $function)
     return $result;
 }
 
-/* 1. versionRPM: /etc/redhat-release parsing */
+/* 1. versionRPM: análisis de /etc/redhat-release */
 require_once "$HTML/modules/_issabelutils/libs/issabelutils.lib.php";
 $bParser = function_exists('issabelutils_parse_release');
 check($bParser, 'issabelutils: release parser exists (no inline fixed-word parsing)');
@@ -99,13 +99,13 @@ check(translateDate('garbage') === FALSE, 'translateDate: no date -> FALSE (unch
 check(count($phpErrors) == 0, 'translateDate: no PHP warnings'.
     (count($phpErrors) ? ' ('.$phpErrors[0].')' : ''));
 
-/* 3. userlist: every listUsers() call passes the 5 declared parameters */
+/* 3. userlist: cada llamada a listUsers() pasa los 5 parámetros declarados */
 $arities = call_arities("$HTML/modules/userlist/index.php", 'listUsers');
 check(count($arities) >= 3, 'userlist: listUsers() calls found ('.count($arities).')');
 check(count($arities) > 0 && count(array_diff($arities, array(5))) == 0,
     'userlist: every listUsers() call has 5 arguments ('.implode(',', $arities).')');
 
-/* 4. group_permission: filter_group checked against the group list */
+/* 4. group_permission: filter_group se verifica contra la lista de grupos */
 $src = file_get_contents("$HTML/modules/group_permission/index.php");
 $p1 = strpos($src, "getParameter('filter_group')");
 $p2 = strpos($src, '$sNombreGrupo = ');
@@ -113,7 +113,7 @@ $between = ($p1 !== FALSE && $p2 !== FALSE && $p2 > $p1) ? substr($src, $p1, $p2
 check($between !== '' && preg_match('/isset\(\$\w+\[.filter_group.\]\[.INPUT_EXTRA_PARAM.\]\[\$id_group\]\)/', $between) === 1,
     'group_permission: unknown filter_group falls back before the group name lookup');
 
-/* 5. registration: no trim() of a possibly NULL getParameter() */
+/* 5. registration: sin trim() de un getParameter() posiblemente NULL */
 check(preg_match('/trim\(\s*getParameter\(/', file_get_contents("$HTML/modules/registration/index.php")) === 0,
     'registration: getParameter() values are cast to string before trim()');
 

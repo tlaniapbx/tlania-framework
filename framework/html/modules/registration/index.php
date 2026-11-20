@@ -26,27 +26,27 @@ include_once "libs/paloSantoACL.class.php";
 include_once "libs/paloSantoJSON.class.php";
 
 function _moduleContent(&$smarty, $module_name) {
-    //include module files
+    //incluir los archivos del módulo
     include_once "modules/$module_name/configs/default.conf.php";
     include_once "modules/$module_name/libs/paloSantoRegistration.class.php";
 
     load_language_module($module_name);
 
-    //global variables
+    //variables globales
     global $arrConf;
     global $arrConfModule;
     $arrConf = array_merge($arrConf, $arrConfModule);
 
-    //folder path for custom templates
+    //ruta de la carpeta de plantillas personalizadas
     $base_dir = dirname($_SERVER['SCRIPT_FILENAME']);
     $templates_dir = (isset($arrConf['templates_dir'])) ? $arrConf['templates_dir'] : 'themes';
     $local_templates_dir = "$base_dir/modules/$module_name/" . $templates_dir . '/' . $arrConf['theme'];
 
-    //conexion resource
+    //recurso de conexión
     $pDB = new paloDB($arrConf['dsn_conn_database']);
     $pDBACL = new paloDB($arrConf['issabel_dsn']['acl']);
 
-    //actions
+    //acciones
     $action = getAction();
     $content = "";
 
@@ -353,7 +353,7 @@ function createFieldForm($arrConf) {
 }
 
 function getAction() {
-    if (getParameter("save_new")) //Get parameter by POST (submit)
+    if (getParameter("save_new")) //Obtener el parámetro por POST (submit)
         return "save_new";
     else if (getParameter("action") == "saveregister")
         return "save";
@@ -368,7 +368,7 @@ function getAction() {
     else if (getParameter("action") == "showRPMS_Version")
         return "showRPMS_Version";
     else
-        return "report"; //cancel
+        return "report"; //cancelar
 }
 
 ?>

@@ -1,9 +1,9 @@
 <?php
 /*
- * The asterisk user (web GUI) may only run root commands through helpers that
- * validate their arguments. A bare "/sbin/service" or "/sbin/chkconfig" lets it
- * run any file as root: "service ../../../var/tmp/x --full-restart" executes
- * /etc/init.d/../../../var/tmp/x (verified uid 0 in the lab).
+ * El usuario asterisk (interfaz web) solo puede ejecutar comandos de root mediante helpers que
+ * validan sus argumentos. Un "/sbin/service" o "/sbin/chkconfig" sin restricción le permite
+ * ejecutar cualquier archivo como root: "service ../../../var/tmp/x --full-restart" ejecuta
+ * /etc/init.d/../../../var/tmp/x (uid 0 verificado en el laboratorio).
  */
 $failures = 0;
 function check($name, $ok, $detail = '')
@@ -28,16 +28,16 @@ foreach ($rules as $r) {
     check("no bare service/chkconfig: $cmd", !preg_match('#^/sbin/(service|chkconfig)$#', $cmd));
     check("no chkconfig at all: $cmd", strpos($cmd, 'chkconfig') === FALSE);
     if (strpos($cmd, '/sbin/service') === 0) {
-        /* "service <fixed> *" is not enough: "*" matches any number of
-           arguments and service re-reads "X --full-restart" as the service
-           name, so the arguments must be pinned exactly or by an anchored regex */
+        /* "service <fixed> *" no es suficiente: "*" coincide con cualquier cantidad de
+           argumentos y service vuelve a leer "X --full-restart" como el
+           nombre del servicio, por lo que los argumentos deben fijarse exactamente o mediante una expresión regular anclada */
         check("service rule has no wildcard: $cmd", strpos($cmd, '*') === FALSE
             || preg_match('#^/sbin/service \^.*\$$#', $cmd));
         $serviceRules[] = substr($cmd, strlen('/sbin/service '));
     }
 }
 
-/* sudo matching for "/sbin/service <args>": an argument list starting with ^
+/* coincidencia de sudo para "/sbin/service <args>": una lista de argumentos que empieza con ^
    and ending with $ is an extended regex over the joined arguments, anything
    else must match literally */
 function service_allowed($args)
@@ -69,7 +69,7 @@ foreach (array('generic-cloexec ../../../var/tmp/x --full-restart',
     check("sudo refuses: service $a", !service_allowed($a));
 }
 
-/* generic-cloexec must keep refusing paths and unknown verbs */
+/* generic-cloexec debe seguir rechazando rutas y verbos desconocidos */
 $gc = dirname(__DIR__).'/additionals/etc/init.d/generic-cloexec';
 foreach (array(array('../../../var/tmp/x', 'start'), array('asterisk', '--full-restart'),
                array('a/b', 'start'), array('-x', 'start'), array('asterisk', 'link')) as $a) {

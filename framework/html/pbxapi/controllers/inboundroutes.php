@@ -35,9 +35,9 @@ class inboundroutes extends rest {
     protected $has_cidlookup = 1;
     protected $valid_cid_lookups = array('0');
 
-    // incoming table does not have a primary key, routes are identified by both extension and cidnum fields
-    // so we have to make special conditions for loading data and use a special id using ^ as a separator
-    // so the id field will be extension^cidnum
+    // la tabla incoming no tiene clave primaria; las rutas se identifican por los campos extension y cidnum
+    // por lo que hay que usar condiciones especiales para cargar los datos y un id especial con ^ como separador
+    // de modo que el campo id será extension^cidnum
  
     protected $special_unique_condition = 'extension,cidnum';
 
@@ -90,7 +90,7 @@ class inboundroutes extends rest {
 
         parent::__construct($f3,0,1);
 
-        // Check to see if callrecording module is installed
+        // Comprobar si el módulo callrecording está instalado
         $query = "DESC callrecording_module"; 
         try {
             $this->db->exec($query);
@@ -98,7 +98,7 @@ class inboundroutes extends rest {
             $this->has_callrecording = 0;
         }
 
-        // Check to see if cid lookup module is installed
+        // Comprobar si el módulo cid lookup está instalado
         $query = "DESC cidlookup_incoming"; 
         try {
             $this->db->exec($query);
@@ -118,7 +118,7 @@ class inboundroutes extends rest {
 
         $original_results = parent::get($f3,1);
 
-        // Look for fax
+        // Buscar fax
         foreach($original_results as $idx=>$mainrow) {
             //unset($original_results[$idx]['route_id']);
             $query = "SELECT detection,detectionwait,destination FROM fax_incoming WHERE extension=? AND cidnum=?";
@@ -136,7 +136,7 @@ class inboundroutes extends rest {
             $original_results[$idx]['fax_detect']=count($rows)>0?$rows[0]:array('enabled'=>'no');
         }
 
-        // Look for language
+        // Buscar idioma
         foreach($original_results as $idx=>$mainrow) {
             $query = "SELECT language FROM language_incoming WHERE extension=? AND cidnum=?";
             $rows = $db->exec($query,array($mainrow['extension'],$mainrow['callerid_number']));
@@ -147,7 +147,7 @@ class inboundroutes extends rest {
             }
         }
 
-        // Look for cidlookup
+        // Buscar cidlookup
         if($this->has_cidlookup==1) {
             foreach($original_results as $idx=>$mainrow) {
                 $query = "SELECT cidlookup_id FROM cidlookup_incoming WHERE extension=? AND cidnum=?";
@@ -160,7 +160,7 @@ class inboundroutes extends rest {
             }
         }
 
-        // Call Recording
+        // Grabación de llamadas
         if($this->has_callrecording==1) {
             foreach($original_results as $idx=>$mainrow) {
                 $query = "SELECT callrecording FROM callrecording_module WHERE extension=? AND cidnum=? AND display='did'";

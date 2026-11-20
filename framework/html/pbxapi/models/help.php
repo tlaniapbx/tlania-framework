@@ -32,10 +32,10 @@ class help {
 
         $this->db  = $f3->get('DB');
 
-        // Use always CORS header, no matter the outcome
+        // Usar siempre la cabecera CORS, sin importar el resultado
         $f3->set('CORS.origin','*');
 
-        // If not authorized it will die out with 403 Forbidden
+        // Si no está autorizado, termina con 403 Forbidden
         $localauth = new authorize();
         $localauth->authorized($f3);
     }

@@ -36,7 +36,7 @@ class blacklist extends rest {
         $ami = $f3->get('AMI');
         $results = array();
 
-        // Get ASTDB entries
+        // Obtener las entradas de ASTDB
         $res = $ami->DatabaseShow('blacklist');
         foreach($res as $key=>$val) {
             $partes = preg_split("/\//",$key);
@@ -44,12 +44,12 @@ class blacklist extends rest {
             $description  = $val;
 
             if($f3->get('PARAMS.id')<>'') {
-                // individual entry
+                // entrada individual
                 if($number==$f3->get('PARAMS.id')) {
                     $results[] = array("number"=>$number,"description"=>$description);
                 }
             } else {
-                // whole collection
+                // colección completa
                 $results[] = array("number"=>$number,"description"=>$description);
             }
         }
@@ -72,7 +72,7 @@ class blacklist extends rest {
 
         $term = $f3->get('PARAMS.term');
 
-        // Get ASTDB entries
+        // Obtener las entradas de ASTDB
         $res = $ami->DatabaseShow('blacklist');
         foreach($res as $key=>$val) {
             $partes       = preg_split("/\//",$key);
@@ -104,7 +104,7 @@ class blacklist extends rest {
         $value = $ami->DatabaseGet('blacklist',$key);
 
         if($value<>'') { 
-            // Entry exists, remove it and add it with new description
+            // La entrada existe: eliminarla y agregarla con la nueva descripción
             $ami->DatabaseDel('blacklist',$key);
             $ami->DatabasePut('blacklist',$key,$input['description']);
         }
@@ -132,14 +132,14 @@ class blacklist extends rest {
         $value = $ami->DatabaseGet('blacklist',$input['number']);
 
         if($value<>'') { 
-            // duplicate
+            // duplicado
             $errors[]=array('status'=>'409','detail'=>'Number already exist');
             $this->dieWithErrors($errors);
         }
 
         $ami->DatabasePut('blacklist',$input['number'],$input['description']);
 
-        // Return new entity in Location header
+        // Devolver la nueva entidad en la cabecera Location
         $loc = $f3->get('REALM');
         header("Location: $loc/".$input['number'], true, 201);
         die();
@@ -166,7 +166,7 @@ class blacklist extends rest {
         $allids = explode(",",$f3->get('PARAMS.id'));
 
         foreach($allids as $oneid) {
-            // Delete all relevant ASTDB entries
+            // Eliminar todas las entradas relevantes de ASTDB
             $ami->DatabaseDel('blacklist',$oneid);
         }
 

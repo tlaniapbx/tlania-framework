@@ -84,7 +84,7 @@ class conferences extends rest {
             $curopt = str_split($original_results[$idx]['options'] ?? '');
             unset($original_results[$idx]['options']);
 
-            // default all options to no/disable
+            // por defecto, todas las opciones en no/deshabilitado
             foreach($this->options as $key=>$val) {
                 $original_results[$idx]['options'][$val]='no';
             }
@@ -176,14 +176,14 @@ class conferences extends rest {
 
         $input = $this->flatten($input);
 
-        // Transform values passed if needed
+        // Transformar los valores recibidos si es necesario
         $input = $this->transformValues($f3,$input);
         $input = $this->validateValues($f3,$input);
 
-        // Set default values if not passed via request, defaults uses the mapped/human readable field name
+        // Asignar valores por defecto si no llegaron en la petición; los valores por defecto usan el nombre de campo mapeado/legible
         $input = $this->setDefaults($f3,$input);
 
-        // Set real table field names
+        // Establecer los nombres reales de los campos de la tabla
         $field_map_reverse = array_flip($this->field_map);
         foreach($input as $key=>$val) {
             if(array_key_exists($key,$field_map_reverse)) {
@@ -214,10 +214,10 @@ class conferences extends rest {
             $msg = $e->getMessage();
 
             if ($e->getCode() != 23000) {
-                // when trying to insert duplicate
+                // al intentar insertar un duplicado
                 $errors[]=array('status'=>'409','detail'=>$msg);
             } else {
-                // on other errors
+                // en otros errores
                 $errors[]=array('status'=>'400','detail'=>$msg);
             }
             $this->dieWithErrors($errors);

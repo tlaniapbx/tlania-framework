@@ -75,7 +75,7 @@ class outboundroutes extends rest {
 
         parent::__construct($f3,0,1);
 
-        // Check to see if callrecording module is installed
+        // Comprobar si el módulo callrecording está instalado
         $query = "DESC callrecording_module";
         try {
             $this->db->exec($query);
@@ -83,7 +83,7 @@ class outboundroutes extends rest {
             $this->has_callrecording = 0;
         }
 
-        // Check to see if pinset module is installed
+        // Comprobar si el módulo pinset está instalado
         $query = "DESC pinset_usage";
         try {
             $this->db->exec($query);
@@ -118,7 +118,7 @@ class outboundroutes extends rest {
             }
         }
 
-        // reject patterns that are non numeric
+        // rechazar patrones que no sean numéricos
         if(isset($input['patterns'])) {
             if(count($input['patterns'])>0) {
                 $fields = array('match_callerid', 'prepend_digits');
@@ -167,7 +167,7 @@ class outboundroutes extends rest {
 
         $original_results = parent::get($f3,1);
 
-        // Look for patterns
+        // Buscar patrones
         foreach($original_results as $idx=>$mainrow) {
             $query = "SELECT * FROM outbound_route_patterns WHERE route_id=?";
             $rows = $db->exec($query,array($mainrow['id']));
@@ -182,7 +182,7 @@ class outboundroutes extends rest {
             $original_results[$idx]['patterns']=count($rows)>0?$rows:array();
         }
 
-        // Look for trunks
+        // Buscar trunks
         foreach($original_results as $idx=>$mainrow) {
             $query = "SELECT * FROM outbound_route_trunks WHERE route_id=? ORDER BY seq";
             $rows = $db->exec($query,array($mainrow['id']));
@@ -197,7 +197,7 @@ class outboundroutes extends rest {
             $original_results[$idx]['trunks']=count($rows)>0?$rows:array();
         }
 
-        // Call Recording
+        // Grabación de llamadas
         if($this->has_callrecording==1) {
             foreach($original_results as $idx=>$mainrow) {
                 $query = "SELECT callrecording FROM callrecording_module WHERE extension=? AND display='routing'";

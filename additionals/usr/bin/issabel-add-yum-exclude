@@ -1,10 +1,10 @@
 #!/usr/bin/php
 <?php
 
-// Reject if not enough parameters
+// Rechazar si no hay suficientes parámetros
 if (count($argv) < 3) die("{$argv[0]} /path/to/repofile excludepattern [excludepattern...]\n");
 
-// Reject if destination not writable
+// Rechazar si el destino no es escribible
 if (!is_writable($argv[1])) die("FATAL: {$argv[1]} not found!\n");
 
 $repofile = array(array());

@@ -32,12 +32,12 @@ function _moduleContent(&$smarty, $module_name)
 
     load_language_module($module_name);
 
-    //global variables
+    //variables globales
     global $arrConf;
     global $arrConfModule;
     $arrConf = array_merge($arrConf, $arrConfModule);
 
-    //folder path for custom templates
+    //ruta de la carpeta de plantillas personalizadas
     $base_dir = dirname($_SERVER['SCRIPT_FILENAME']);
     $templates_dir = (isset($arrConf['templates_dir'])) ? $arrConf['templates_dir']:'themes';
     $local_templates_dir = "$base_dir/modules/$module_name/".$templates_dir.'/'.$arrConf['theme'];
@@ -182,7 +182,7 @@ function reportGroupPermission($smarty, $module_name, $local_templates_dir)
     // Seleccionar grupo a asignar permisos
     $id_admin = 1;
     $id_group = getParameter('filter_group');
-    // Unknown groups (e.g. a deleted one in an old link) fall back to admin
+    // Los grupos desconocidos (p. ej. uno eliminado en un enlace antiguo) usan admin por omisión
     $arrGroupNames = createFieldFilter();
     if (empty($id_group) || !is_scalar($id_group) ||
         !isset($arrGroupNames['filter_group']['INPUT_EXTRA_PARAM'][$id_group]))

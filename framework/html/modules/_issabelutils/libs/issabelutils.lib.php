@@ -28,9 +28,9 @@
  * @return  mixed   NULL si no se reconoce usuario, o el DNS con clave resuelta
  */
 /**
- * Split an /etc/redhat-release line into array(name, major, minor). The name
- * is the line without its version token, e.g. "AlmaLinux release 10.2
- * (Lavender Lion)" gives array("AlmaLinux release (Lavender Lion)", "10", "2").
+ * Divide una línea de /etc/redhat-release en array(name, major, minor). El nombre
+ * es la línea sin su token de versión, p. ej. "AlmaLinux release 10.2
+ * (Lavender Lion)" da array("AlmaLinux release (Lavender Lion)", "10", "2").
  */
 function issabelutils_parse_release($sRelease)
 {

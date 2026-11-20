@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# SELinux enforcing support: PHP-FPM and Asterisk run as unconfined services
-# (bin_t binaries) and the "issabel" CIL module lets Apache (httpd_t) reach the
-# PHP-FPM socket. Verified on AlmaLinux 10 with SELinux enforcing: without it
-# the web GUI answers 500 (Smarty cannot write templates_c) or 503 (connectto).
+# Soporte de SELinux en modo enforcing: PHP-FPM y Asterisk se ejecutan como servicios sin confinar
+# (binarios bin_t) y el módulo CIL "issabel" permite que Apache (httpd_t) alcance el
+# socket de PHP-FPM. Verificado en AlmaLinux 10 con SELinux enforcing: sin él
+# la interfaz web responde 500 (Smarty no puede escribir templates_c) o 503 (connectto).
 root=${1:-$(cd "$(dirname "$0")/.." && pwd)}
 spec="$root/issabel-framework.spec"
 cil="$root/additionals/usr/share/issabel/selinux/issabel.cil"

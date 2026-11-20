@@ -112,7 +112,7 @@ class ringgroups extends rest {
 
         $rows = parent::get($f3,1);
 
-        // Get ASTDB entries
+        // Obtener las entradas de ASTDB
         $res = $ami->DatabaseShow('RINGGROUP');
         foreach($res as $key=>$val) {
             $partes = preg_split("/\//",$key);
@@ -175,7 +175,7 @@ class ringgroups extends rest {
 
         $ringgroup = parent::post($f3,1);
 
-        // Set default values if not passed via request, defaults uses the mapped/human readable field name
+        // Asignar valores por defecto si no llegaron en la petición; los valores por defecto usan el nombre de campo mapeado/legible
         $input = $this->setDefaults($f3,$input);
 
         if($ringgroup<>'') {
@@ -195,7 +195,7 @@ class ringgroups extends rest {
 
         $this->applyChanges($input);
 
-        // Return new entity in Location header
+        // Devolver la nueva entidad en la cabecera Location
         $loc = $f3->get('REALM');
         header("Location: $loc/".$ringgroup, true, 201);
         die();
@@ -208,8 +208,8 @@ class ringgroups extends rest {
         $db  = $f3->get('DB');;
         $ami = $f3->get('AMI');;
 
-        // Because the users table in IssabelPBX does not have a primary key, we have to override
-        // the rest class DELETE method and pass the condition as a filter
+        // Como la tabla users de IssabelPBX no tiene clave primaria, hay que sobrescribir
+        // el método DELETE de la clase rest y pasar la condición como filtro
 
         if($f3->get('PARAMS.id')=='') {
             $errors[]=array('status'=>'405','detail'=>'Cannot delete if no ID is supplied');
@@ -234,7 +234,7 @@ class ringgroups extends rest {
                 $this->dieWithErrors($errors);
             }
 
-            // Delete from users table using SQL Mapper
+            // Eliminar de la tabla users mediante el SQL Mapper
             try {
                 $this->data->erase($this->id_field."=".$oneid);
             } catch(\PDOException $e) {
@@ -244,7 +244,7 @@ class ringgroups extends rest {
                 $this->dieWithErrors($errors);
             }
 
-            // Delete all relevant ASTDB entries
+            // Eliminar todas las entradas relevantes de ASTDB
             $ami->DatabaseDelTree('RINGGROUP/'.$oneid);
         }
 
@@ -252,7 +252,7 @@ class ringgroups extends rest {
     }
 
     private function check_required_fields($f3,$input) {
-        // Required post fields
+        // Campos obligatorios del POST
         $errors = array();
         if(!isset($input['extension_list'])) {
             $errors[]=array('status'=>'422','source'=>'extension_list','detail'=>'Required field missing');

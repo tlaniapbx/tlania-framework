@@ -1,15 +1,15 @@
 <?php
 /*
- * Charts on EL10 / PHP 8: JpGraph (php-jpgraph) is not packaged for EL10
- * and its free edition is QPL licensed and unmaintained for PHP 8, so the
- * modules draw their charts in the browser with Chart.js.
- * - libs/js/chart.js holds the shared Chart.js 4 UMD build, its MIT LICENSE
- *   and a VERSION file whose sha256 matches the vendored script.
- * - libs/paloSantoGraphImage.lib.php is a compatibility stub without JpGraph:
- *   displayGraph()/displayGraphResult() answer a 1x1 PNG and never load the
- *   module data class; no PHP notice.
- * Usage: php tests/chart_support_test.php
- *        CHART_HTML=<framework html dir> php tests/chart_support_test.php
+ * Gráficos en EL10 / PHP 8: JpGraph (php-jpgraph) no está empaquetado para EL10
+ * y su edición gratuita tiene licencia QPL y no recibe mantenimiento para PHP 8, por lo que los
+ * módulos dibujan sus gráficos en el navegador con Chart.js.
+ * - libs/js/chart.js contiene la compilación UMD compartida de Chart.js 4, su LICENSE MIT
+ *   y un archivo VERSION cuyo sha256 coincide con el script incluido.
+ * - libs/paloSantoGraphImage.lib.php es un stub de compatibilidad sin JpGraph:
+ *   displayGraph()/displayGraphResult() responden un PNG de 1x1 y nunca cargan la
+ *   clase de datos del módulo; sin avisos de PHP.
+ * Uso: php tests/chart_support_test.php
+ *        CHART_HTML=<directorio html del framework> php tests/chart_support_test.php
  */
 error_reporting(E_ALL);
 $failures = 0;
@@ -20,9 +20,9 @@ function check($name, $ok, $detail = '') {
 }
 $html = getenv('CHART_HTML') ? rtrim(getenv('CHART_HTML'), '/') : dirname(__DIR__).'/framework/html';
 
-// Child process (argv[1] = child, argv[2] = library): include the stub with
-// a jpgraph/ directory on the include path that must not be loaded, then
-// call the legacy entry points.
+// Proceso hijo (argv[1] = child, argv[2] = library): incluye el stub con
+// un directorio jpgraph/ en el include path que no debe cargarse, y luego
+// llama a los puntos de entrada heredados.
 if (($argv[1] ?? '') === 'child') {
 	$errors = array();
 	set_error_handler(function ($no, $str, $file, $line) use (&$errors) {
@@ -52,7 +52,7 @@ if (($argv[1] ?? '') === 'child') {
 	exit(0);
 }
 
-/* ------------------------------------------------------ vendored Chart.js */
+/* ------------------------------------------------------ Chart.js incluido */
 $dir = "$html/libs/js/chart.js";
 $js = @file_get_contents("$dir/chart.umd.min.js");
 check('Chart.js UMD build vendored in libs/js/chart.js', is_string($js) && strlen($js) > 100000);
@@ -67,7 +67,7 @@ $info = @file_get_contents("$dir/VERSION");
 check('VERSION names the release and the sha256 of the script', is_string($info) && is_string($js) && !is_null($ver)
 	&& strpos($info, "Chart.js $ver") !== FALSE && strpos($info, hash('sha256', $js)) !== FALSE);
 
-/* ---------------------------------------------- paloSantoGraphImage stub */
+/* ---------------------------------------------- stub de paloSantoGraphImage */
 $lib = "$html/libs/paloSantoGraphImage.lib.php";
 $src = (string)@file_get_contents($lib);
 check('paloSantoGraphImage does not load JpGraph', $src !== '' && !preg_match('/(require|include)(_once)?[^;]*jpgraph/i', $src)

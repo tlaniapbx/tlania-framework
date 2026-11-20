@@ -176,10 +176,10 @@ class Installer
             $documentRoot = $arrConf['basePath'];
         }
 
-        //STEP 1: Delete tmp templates of smarty.
+        //PASO 1: Eliminar las plantillas temporales de smarty.
         exec("rm -rf $documentRoot/var/templates_c/*",$arrConsole,$flagStatus);
 
-        //STEP 2: Update menus issabel permission.
+        //PASO 2: Actualizar los permisos de menús de issabel.
         if(isset($_SESSION['issabel_user_permission']))
           unset($_SESSION['issabel_user_permission']);
 

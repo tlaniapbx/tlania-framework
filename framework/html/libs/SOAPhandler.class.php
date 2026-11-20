@@ -31,42 +31,42 @@ require_once("$document_root/libs/WSDLcreator.class.php");
 class SOAPhandler
 {
     /**
-     * SOAP Address
+     * Dirección SOAP
      *
      * @var string
      */
     private $soapAddress;
 
     /**
-     * Name of the class that contains the functional points for SOAP
+     * Nombre de la clase que contiene los puntos de función para SOAP
      *
      * @var string
      */
     private $className;
 
     /**
-     * Description error message
+     * Mensaje de descripción del error
      *
      * @var array
      */
     private $errorMSG;
 
     /**
-     * SOAP Server Object
+     * Objeto del servidor SOAP
      *
      * @var object
      */
     private $objSOAPServer;
 
     /**
-     * Name for the WSDL
+     * Nombre del WSDL
      *
      * @var string
      */
     private $wsdlName;
 
     /**
-     * URN of namespace target WSDL.
+     * URN del espacio de nombres destino del WSDL.
      *
      * @var string
      */
@@ -75,8 +75,8 @@ class SOAPhandler
     /**
      * Constructor
      *
-     * @param  string   $className         Name of the class that contains the functional points for SOAP
-     * @param  string   $soapAddress       SOAP Address
+     * @param  string   $className         Nombre de la clase que contiene los puntos de función para SOAP
+     * @param  string   $soapAddress       Dirección SOAP
      */
     public function __construct($className, $soapAddress=null)
     {
@@ -100,11 +100,11 @@ class SOAPhandler
     }
 
     /**
-     * Function that exports the WSDL, if it has not already done so 
+     * Función que exporta el WSDL, si aún no se ha hecho 
      *
-     * @param   string     $mode           The modes are: 'download', 'file' and 'print', by default is 'print'.
-     * @param   string     $targetFile     If $mode is 'file', the $targetFile param is the path write directory
-     * @return  boolean   True if the WSDL was exported successfully, or false if an error exists
+     * @param   string     $mode           Los modos son: 'download', 'file' y 'print'; por defecto es 'print'.
+     * @param   string     $targetFile     Si $mode es 'file', el parámetro $targetFile es la ruta del directorio de escritura
+     * @return  boolean   True si el WSDL se exportó correctamente, o false si ocurrió un error
      */
     public function exportWSDL($mode="print", $targetFile=null)
     {
@@ -165,9 +165,9 @@ class SOAPhandler
     }
 
     /**
-     * Function that verifies if the user in the variable $_SERVER['PHP_AUTH_USER'] is correctly authenticated
+     * Función que verifica si el usuario de la variable $_SERVER['PHP_AUTH_USER'] está autenticado correctamente
      *
-     * @return  boolean   True if the authentication was successfully, or false if not
+     * @return  boolean   True si la autenticación fue exitosa, o false si no
      */
     public function authentication()
     {
@@ -204,20 +204,20 @@ class SOAPhandler
     }
 
     /**
-     * Procedure that starts the SOAP Server. It stores the object SoapServer in the class attribute objSOAPServer and sets the
-     * necessary parameteres.
+     * Procedimiento que inicia el servidor SOAP. Almacena el objeto SoapServer en el atributo objSOAPServer de la clase y establece los
+     * parámetros necesarios.
      *
-     * @param   boolean     $cache     if TRUE the cache will be enabled, FALSE it will be disabled
+     * @param   boolean     $cache     si es TRUE se habilitará la caché, si es FALSE se deshabilitará
      */
     public function execute($cache=false)
     {
         $cache = ($cache)? "1":"0";
         ini_set("soap.wsdl_cache_enabled", $cache);
-        // Build the WSDL locally instead of letting SoapServer fetch
-        // "<soapAddress>?WSDL" over HTTP(S): that self-request fails against
-        // the default self-signed certificate (SoapServer ignores stream
-        // contexts) and the Host header port may not be reachable from the
-        // server itself.
+        // Construir el WSDL localmente en lugar de dejar que SoapServer obtenga
+        // "<soapAddress>?WSDL" por HTTP(S): esa auto-petición falla contra
+        // el certificado autofirmado por defecto (SoapServer ignora los contextos
+        // de stream) y el puerto de la cabecera Host puede no ser accesible desde el
+        // propio servidor.
         $name = explode("_", $this->className, 2);
         $sWsdlFile = tempnam(sys_get_temp_dir(), 'issabel-wsdl-');
         if ($sWsdlFile === FALSE) {
@@ -232,8 +232,8 @@ class SOAPhandler
                 $this->wsdlFault('WSDL generation failed');
                 return;
             }
-            // SoapServer parses the WSDL in its constructor; remove the file
-            // before handle(), which may end the request without returning
+            // SoapServer analiza el WSDL en su constructor; eliminar el archivo
+            // antes de handle(), que puede terminar la petición sin retornar
             $this->objSOAPServer = new SoapServer($sWsdlFile);
         } finally {
             @unlink($sWsdlFile);
@@ -243,7 +243,7 @@ class SOAPhandler
     }
 
     /**
-     * Answer the request with a SOAP fault when no WSDL could be built.
+     * Responder la petición con un SOAP fault cuando no se pudo construir el WSDL.
      */
     private function wsdlFault($sDetail)
     {
@@ -253,9 +253,9 @@ class SOAPhandler
 
     /**
      * 
-     * Function that returns the error message as a SOAP Fault
+     * Función que devuelve el mensaje de error como un SOAP Fault
      *
-     * @return  string   Message error if had an error, or NULL if not
+     * @return  string   Mensaje de error si ocurrió alguno, o NULL si no
      */
     public function getError()
     {
@@ -270,13 +270,13 @@ class SOAPhandler
     }
 
     /**
-     * Function that creates a SOAP fault
+     * Función que crea un SOAP fault
      *
-     * @param   string     $faultcode    Code for the SOAP fault
-     * @param   string     $faultmsg     Short Message for the SOAP fault
-     * @param   string     $faultdesc    Long Description of the error for the SOAP fault
-     * @param   string     $classname    Class name where the error started
-     * @return  string     Returns the xml for the SOAP fault 
+     * @param   string     $faultcode    Código del SOAP fault
+     * @param   string     $faultmsg     Mensaje corto del SOAP fault
+     * @param   string     $faultdesc    Descripción larga del error del SOAP fault
+     * @param   string     $classname    Nombre de la clase donde se originó el error
+     * @return  string     Devuelve el xml del SOAP fault 
      */
     private function createSOAPFault($faultcode, $faultmsg, $faultdesc, $classname)
     {

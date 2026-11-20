@@ -28,133 +28,133 @@ require_once("$root/libs/misc.lib.php");
 class WSDLcreator
 {
     /**
-     * Description error message
+     * Mensaje de descripción del error
      *
      * @var string
      */
     private $errorMSG;
 
     /**
-     * Name attribute for entity wsdl:definitions.
+     * Atributo name de la entidad wsdl:definitions.
      *
      * @var string
      */
     private $nameWSDL;
 
     /**
-     * URN of namespace target WSDL.
+     * URN del espacio de nombres destino del WSDL.
      *
      * @var string
      */
     private $targetNamespace;
 
     /**
-     * Address location WSDL functions implementation.
+     * Dirección donde se implementan las funciones del WSDL.
      *
      * @var string
      */
     private $soapAddress;
 
     /**
-     * WSDL XMLObject
+     * Objeto XML del WSDL
      *
      * @var object
      */
     private $objWSDL;
 
     /**
-     * Schema type XMLNodeObject
+     * XMLNodeObject de tipo schema
      *
      * @var object
      */
     private $node_SchemaTypes;
 
     /**
-     * PortType XMLNodeObject
+     * XMLNodeObject de PortType
      *
      * @var object
      */
     private $node_PortType;
 
     /**
-     * Binding XMLNodeObject
+     * XMLNodeObject de Binding
      *
      * @var object
      */
     private $node_Binding;
 
     /**
-     * Service XMLNodeObject
+     * XMLNodeObject de Service
      *
      * @var object
      */
     private $node_Service;
 
     /**
-     * Prefix namespace for schema
+     * Prefijo del espacio de nombres para schema
      *
      * @var object
      */
     private $prefix_ns_schema;
 
     /**
-     * Prefix namespace for soap
+     * Prefijo del espacio de nombres para soap
      *
      * @var object
      */
     private $prefix_ns_soap;
 
     /**
-     * Prefix namespace for wsdl
+     * Prefijo del espacio de nombres para wsdl
      *
      * @var object
      */
     private $prefix_ns_wsdl;
 
     /**
-     * URN of namespace for XMLschema
+     * URN del espacio de nombres para XMLschema
      *
      * @var string
      */
     private $ns_schema;
 
     /**
-     * URN of namespace for soap schema 
+     * URN del espacio de nombres para el esquema soap 
      *
      * @var string
      */
     private $ns_soap;
 
     /**
-     * URN of namespace for wsdl schema
+     * URN del espacio de nombres para el esquema wsdl
      *
      * @var string
      */
     private $ns_wsdl;
 
     /**
-     * Prefix namespace for issabel
+     * Prefijo del espacio de nombres para issabel
      *
      * @var object
      */
     private $prefix_ns_elx;
 
     /**
-     * Array with internal variable types
+     * Arreglo con los tipos de variable internos
      *
      * @var array
      */
     private $schema_DataTypes;
 
     /**
-     * enable cache process
+     * habilitar el proceso de caché
      *
      * @var object
      */
     private $enableCache;
 
     /**
-     * location file cache
+     * ubicación del archivo de caché
      *
      * @var object
      */
@@ -163,9 +163,9 @@ class WSDLcreator
     /**
      * Constructor
      *
-     * @param  string   $nameWSDL          Name attribute for entity wsdl:definitions.
-     * @param  string   $targetNamespace   URN of namespace target WSDL.
-     * @param  string   $soapAddress       Address location WSDL functions implementation.
+     * @param  string   $nameWSDL          Atributo name de la entidad wsdl:definitions.
+     * @param  string   $targetNamespace   URN del espacio de nombres destino del WSDL.
+     * @param  string   $soapAddress       Dirección donde se implementan las funciones del WSDL.
      */
     public function __construct($nameWSDL, $targetNamespace, $soapAddress)
     {
@@ -222,8 +222,8 @@ class WSDLcreator
      *
      *
      *
-     * @param   array    $arrFP   Array definitions of functions points (fp)
-     * @return  bool     TRUE if WSDL was generated, FALSE if not
+     * @param   array    $arrFP   Arreglo con las definiciones de los puntos de función (fp)
+     * @return  bool     TRUE si se generó el WSDL, FALSE si no
      */
     public function generate($arrFP)
     {
@@ -255,7 +255,7 @@ class WSDLcreator
      *
      *
      *
-     * @return  bool     TRUE if was activated cache with write file sucessfull, FALSE if not.
+     * @return  bool     TRUE si se activó la caché con escritura de archivo exitosa, FALSE si no.
      */
     public function enableCache()
     {
@@ -283,8 +283,8 @@ class WSDLcreator
      * 
      *
      *
-     * @param   string    $mode         The modes are: download, file and print, by default is print.
-     * @param   string    $targetFile   If mode is file, the $targetFile param is the path write directory
+     * @param   string    $mode         Los modos son: download, file y print; por defecto es print.
+     * @param   string    $targetFile   Si el modo es file, el parámetro $targetFile es la ruta del directorio de escritura
      * @return  mixed     
      */
     public function export($mode="print", $targetFile=null)
@@ -327,9 +327,9 @@ class WSDLcreator
 
     /**
      * 
-     * Function that returns the error message
+     * Función que devuelve el mensaje de error
      *
-     * @return  string   Message error if had an error.
+     * @return  string   Mensaje de error si ocurrió un error.
      */
     public function getError()
     {
@@ -342,9 +342,9 @@ class WSDLcreator
 
     /**
      * 
-     * Function that returns the xml object as a string
+     * Función que devuelve el objeto xml como cadena
      *
-     * @return  string   The XML as text WSDL if exists, else FALSE if not exists.
+     * @return  string   El XML como texto WSDL si existe, o FALSE si no existe.
      */
     private function getWSDL()
     {
@@ -362,7 +362,7 @@ class WSDLcreator
      *
      *
      *
-     * @return  bool   TRUE if template XMLObject (with format WSDL) was created, FALSE if not.
+     * @return  bool   TRUE si se creó la plantilla XMLObject (con formato WSDL), FALSE si no.
      */
     private function createWSDL_TPL()
     {
@@ -382,10 +382,10 @@ class WSDLcreator
         }
 
 
-        // Create Document XML with namespace
-        // xsd  for namespace (schema),  http://www.w3.org/2001/XMLSchema
-        // soap for namespace (soap),    http://schemas.xmlsoap.org/wsdl/soap/
-        // elx  for namespace (issabel), ex. http://cloud.issabel.org/webservices/
+        // Crear el documento XML con espacio de nombres
+        // xsd  para el espacio de nombres (schema),  http://www.w3.org/2001/XMLSchema
+        // soap para el espacio de nombres (soap),    http://schemas.xmlsoap.org/wsdl/soap/
+        // elx  para el espacio de nombres (issabel), ej. http://cloud.issabel.org/webservices/
         try{
             $doc  = new DOMDocument("1.0","UTF-8");
             $root = $doc->createElementNS($this->ns_wsdl,"{$this->prefix_ns_wsdl}:definitions");
@@ -394,12 +394,12 @@ class WSDLcreator
             $doc->createAttributeNS($this->ns_soap, "{$this->prefix_ns_soap}:soap");
             $doc->createAttributeNS($this->targetNamespace,                  "{$this->prefix_ns_elx}:issabel");
 
-            $attrname = $doc->createAttribute('name'); //WSDL name Attribute
+            $attrname = $doc->createAttribute('name'); //Atributo name del WSDL
             $root->appendChild($attrname);
             $valname  = $doc->createTextNode($this->nameWSDL);
             $attrname->appendChild($valname);
 
-            $attrtns = $doc->createAttribute('targetNamespace');  //WSDL tns Attribute
+            $attrtns = $doc->createAttribute('targetNamespace');  //Atributo tns del WSDL
             $root->appendChild($attrtns);
             $valtns  = $doc->createTextNode($this->targetNamespace);
             $attrtns->appendChild($valtns);
@@ -457,9 +457,9 @@ class WSDLcreator
      * 
      *
      *
-     * @param   string    $function    Name function point for attribute name on entity wsdl:message.
-     * @param   array     $arrParams   Array parameters (IN/OUT) for entity wsdl:message
-     * @return  bool      TRUE if entity message was created on WSDL, FALSE if not.
+     * @param   string    $function    Nombre del punto de función para el atributo name de la entidad wsdl:message.
+     * @param   array     $arrParams   Arreglo de parámetros (IN/OUT) para la entidad wsdl:message
+     * @return  bool      TRUE si la entidad message se creó en el WSDL, FALSE si no.
      */
     private function setMessage($function, $arrParams)
     {
@@ -502,9 +502,9 @@ class WSDLcreator
      * 
      *
      *
-     * @param   string    $nameElement    Name Element for schema entity element xsd:element.
-     * @param   array     $arrParamType   Array types of parameter IN or OUT. 
-     * @return  bool      TRUE if entity element was created on WSDL, FALSE if not.
+     * @param   string    $nameElement    Nombre del elemento para la entidad de esquema xsd:element.
+     * @param   array     $arrParamType   Arreglo de tipos del parámetro IN u OUT. 
+     * @return  bool      TRUE si la entidad element se creó en el WSDL, FALSE si no.
      */
     private function setSchemaTypes($nameElement, $arrParamType)
     {
@@ -536,15 +536,15 @@ class WSDLcreator
      * 
      *
      *
-     * @param   object    $objElement     Object node type Element for recursive create complexType elements.
-     * @param   array     $arrParamType   Array types of parameter IN or OUT. 
-     * @return  bool      TRUE if entity element was created on WSDL, FALSE if not.
+     * @param   object    $objElement     Nodo de tipo Element para crear recursivamente los elementos complexType.
+     * @param   array     $arrParamType   Arreglo de tipos del parámetro IN u OUT. 
+     * @return  bool      TRUE si la entidad element se creó en el WSDL, FALSE si no.
      */
     private function addElements_SchemaTypes($objElement, $arrParamType)
     {
         $objComplex = $objElement->addChild("{$this->prefix_ns_schema}:complexType",null, $this->ns_schema);
 
-        if(is_array($arrParamType) && count($arrParamType)>0){ // if there aren't type defined, create empty element.
+        if(is_array($arrParamType) && count($arrParamType)>0){ // si no hay tipo definido, crear un elemento vacío.
             $objSequenc = $objComplex->addChild("{$this->prefix_ns_schema}:sequence",   null, $this->ns_schema);
 
             foreach($arrParamType as $param => $data){
@@ -588,9 +588,9 @@ class WSDLcreator
      * 
      *
      *
-     * @param   string    $datatype     Data type to valid.
-     * @param   string    $param        Name param of data type. 
-     * @return  mixed     String with correct name data type, FALSE if $datatype is not exists.
+     * @param   string    $datatype     Tipo de dato a validar.
+     * @param   string    $param        Nombre del parámetro del tipo de dato. 
+     * @return  mixed     Cadena con el nombre correcto del tipo de dato, FALSE si $datatype no existe.
      */
     private function isValid_DataType($datatype, $param)
     {
@@ -615,8 +615,8 @@ class WSDLcreator
      * 
      *
      *
-     * @param   string    $function     Name function point for attribute name on entity wsdl:operation section portType.
-     * @return  bool      TRUE if entity Operation/PortType was created on WSDL, FALSE if not.
+     * @param   string    $function     Nombre del punto de función para el atributo name de la entidad wsdl:operation en la sección portType.
+     * @return  bool      TRUE si la entidad Operation/PortType se creó en el WSDL, FALSE si no.
      */
     private function setPortType_Operation($function)
     {
@@ -651,8 +651,8 @@ class WSDLcreator
      * 
      *
      *
-     * @param   string    $function     Name function point for attribute name on entity wsdl:operation section Binding.
-     * @return  bool      TRUE if entity Operation/Binding was created on WSDL, FALSE if not.
+     * @param   string    $function     Nombre del punto de función para el atributo name de la entidad wsdl:operation en la sección Binding.
+     * @return  bool      TRUE si la entidad Operation/Binding se creó en el WSDL, FALSE si no.
      */
     private function setBinding_Operation($function)
     {

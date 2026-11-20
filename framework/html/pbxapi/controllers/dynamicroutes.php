@@ -136,11 +136,11 @@ class dynamicroutes extends rest {
 
         if(isset($input['destinations'])) {
 
-            // first remove all entries
+            // primero eliminar todas las entradas
             $query  = 'DELETE FROM dynroute_dests WHERE dynroute_id=?';
             $rows = $this->db->exec($query,array($dynamicroutes_id));
 
-            // then insert all passed entries
+            // luego insertar todas las entradas recibidas
             foreach($input['destinations'] as $idx=>$data) {
                 $selection    = $data['input'];
                 $dest         = $data['destination'];

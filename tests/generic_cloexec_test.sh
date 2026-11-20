@@ -1,11 +1,11 @@
 #!/bin/bash
-# generic-cloexec runs as root through sudo for the asterisk user (web GUI).
-# It may change the state (start/stop/restart/reload/enable/disable) only of the
-# services the GUI manages; any unit may be queried. Before this, the GUI user
-# could stop or disable issabel-firewall, nftables or fail2ban.
-# Refusals exit 2 before running anything; an accepted call goes on to
-# close-on-exec.pl (absent here, so it fails with another code).
-# Run: bash tests/generic_cloexec_test.sh
+# generic-cloexec se ejecuta como root mediante sudo para el usuario asterisk (interfaz web).
+# Solo puede cambiar el estado (start/stop/restart/reload/enable/disable) de los
+# servicios que gestiona la interfaz; cualquier unidad puede consultarse. Antes de esto, el usuario de la interfaz
+# podía detener o deshabilitar issabel-firewall, nftables o fail2ban.
+# Los rechazos terminan con código 2 antes de ejecutar nada; una llamada aceptada continúa hacia
+# close-on-exec.pl (ausente aquí, por lo que falla con otro código).
+# Ejecutar: bash tests/generic_cloexec_test.sh
 GC=$(cd "$(dirname "$0")/.." && pwd)/additionals/etc/init.d/generic-cloexec
 fails=0
 refused() { bash "$GC" "$@" >/dev/null 2>&1; [ $? -eq 2 ]; }

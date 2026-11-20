@@ -1,9 +1,9 @@
 <?php
 /*
- * Two-factor login step (index.php): the code is compared as a string in
- * constant time, and after 5 wrong codes the pending 2FA login is dropped so
- * the password has to be entered again (no unlimited code guessing).
- * Usage: php tests/two_factor_attempts_test.php
+ * Paso de inicio de sesión de dos factores (index.php): el código se compara como cadena en
+ * tiempo constante, y tras 5 códigos incorrectos el inicio de sesión 2FA pendiente se descarta
+ * de modo que hay que ingresar la contraseña de nuevo (sin intentos ilimitados de adivinar el código).
+ * Uso: php tests/two_factor_attempts_test.php
  */
 $failures = 0;
 function check($name, $ok) { global $failures; echo ($ok ? 'PASS' : 'FAIL').": $name\n"; if (!$ok) $failures++; }
@@ -46,8 +46,8 @@ check('locked drops the pending 2FA login', !isset($s['2fa_user']) && !isset($s[
 check('no pending login: locked even with the right code', two_factor_attempt($s, '123456', '123456') === 'locked');
 
 $idx = file_get_contents(dirname(__DIR__).'/framework/html/index.php');
-// pbxapi JWT of a 2FA login: acquired with the password, kept pending and
-// handed over only after the right code (the plaintext is gone by then)
+// JWT de pbxapi de un inicio de sesión 2FA: se obtiene con la contraseña, queda pendiente y
+// se entrega solo tras el código correcto (el texto plano ya no existe en ese momento)
 $s = array('2fa_user' => 'admin', '2fa_tokens' => array('acc', 'ref'));
 check('pending tokens are not session tokens before the code', !isset($s['access_token']));
 check('right code: ok', two_factor_attempt($s, '123456', '123456') === 'ok');

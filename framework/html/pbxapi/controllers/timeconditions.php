@@ -71,7 +71,7 @@ class timeconditions extends rest {
         $rows = parent::get($f3,1);
 
         $astdb=array();
-        // Get ASTDB entries
+        // Obtener las entradas de ASTDB
         $res = $ami->DatabaseShow('TC');
         foreach($res as $key=>$val) {
             $partes = preg_split("/\//",$key);
@@ -131,7 +131,7 @@ class timeconditions extends rest {
         $input = $this->parseInputData($f3);
         $input = $this->validateValues($f3,$input);
 
-        // we need to make sure only one record is marked as default
+        // hay que asegurar que solo un registro esté marcado como predeterminado
         $condid = $f3->get('PARAMS.id');
 
         if(isset($input['override_state'])) {

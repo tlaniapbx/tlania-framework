@@ -11,26 +11,26 @@
 */
 
 /*
- * Smarty object handed to every Issabel module through getSmarty().
+ * Objeto Smarty entregado a cada módulo de Issabel mediante getSmarty().
  *
- * The framework vendors Smarty 5 (libs/smarty/). Modules in other
- * repositories were written against Smarty 2/3 (+SmartyBC), so this
- * subclass keeps the legacy surface they use working:
+ * El framework incluye Smarty 5 (libs/smarty/). Los módulos de otros
+ * repositorios fueron escritos para Smarty 2/3 (+SmartyBC), por lo que esta
+ * subclase mantiene operativa la interfaz heredada que utilizan:
  *
- *  - get_template_vars([$name]): Smarty 2 / SmartyBC name of
+ *  - get_template_vars([$name]): nombre en Smarty 2 / SmartyBC de
  *    getTemplateVars().
- *  - $smarty->template_dir, config_dir, compile_dir and cache_dir can be
- *    read and written as properties. Smarty 5 made them protected and only
- *    exposes setters/getters.
- *  - {php}echo _tr('literal');{/php}: the only form of {php} block found in
- *    Issabel templates. Smarty 5 removed {php}; this block renders the
- *    translation without evaluating PHP code. Any other {php} content is
- *    dropped with a warning.
+ *  - $smarty->template_dir, config_dir, compile_dir y cache_dir se pueden
+ *    leer y escribir como propiedades. Smarty 5 los volvió protegidos y solo
+ *    expone setters/getters.
+ *  - {php}echo _tr('literal');{/php}: la única forma de bloque {php} encontrada en las
+ *    plantillas de Issabel. Smarty 5 eliminó {php}; este bloque muestra la
+ *    traducción sin evaluar código PHP. Cualquier otro contenido {php} se
+ *    descarta con una advertencia.
  *
- * Every modifier used by Issabel templates (escape, date_format, truncate,
- * strip_tags) and the empty()/isset() constructs are built into Smarty 5,
- * so no PHP function is registered as a modifier. Smarty 5 refuses to
- * compile a template that uses an unregistered modifier.
+ * Todos los modificadores usados por las plantillas de Issabel (escape, date_format, truncate,
+ * strip_tags) y las construcciones empty()/isset() vienen integrados en Smarty 5,
+ * por lo que no se registra ninguna función PHP como modificador. Smarty 5 se niega a
+ * compilar una plantilla que use un modificador no registrado.
  */
 
 require_once __DIR__ . '/smarty/libs/Smarty.class.php';
@@ -46,9 +46,9 @@ class IssabelSmarty extends \Smarty\Smarty
     }
 
     /**
-     * Smarty 2 / SmartyBC alias of getTemplateVars().
+     * Alias de Smarty 2 / SmartyBC para getTemplateVars().
      *
-     * @param string|null $name variable name, or NULL for every variable
+     * @param string|null $name nombre de la variable, o NULL para todas las variables
      *
      * @return mixed
      */
@@ -58,7 +58,7 @@ class IssabelSmarty extends \Smarty\Smarty
     }
 
     /**
-     * Legacy property writes such as $smarty->template_dir = '...'.
+     * Escrituras de propiedades heredadas, como $smarty->template_dir = '...'.
      */
     public function __set($name, $value)
     {
@@ -80,7 +80,7 @@ class IssabelSmarty extends \Smarty\Smarty
     }
 
     /**
-     * Legacy property reads such as $smarty->template_dir.
+     * Lecturas de propiedades heredadas, como $smarty->template_dir.
      */
     public function __get($name)
     {
@@ -104,7 +104,7 @@ class IssabelSmarty extends \Smarty\Smarty
     }
 
     /**
-     * Block handler for legacy {php}echo _tr('text');{/php} blocks.
+     * Manejador de bloque para los bloques heredados {php}echo _tr('text');{/php}.
      */
     public static function legacyPhpBlock($params, $content, $template, &$repeat)
     {

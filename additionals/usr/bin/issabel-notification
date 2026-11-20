@@ -35,10 +35,10 @@ require_once("$documentRoot/libs/paloSantoNotification.class.php");
 global $arrConf;
 
 $opt = Console_Getopt::getopt($argv, '', array(
-    'user=',        // (optional) User name or ID that receives notification
-    'level=',       // Message level
-    'resource=',    // (optional) Resource name or ID responsible for notification
-    'message=',     // Message text
+    'user=',        // (opcional) Nombre o ID del usuario que recibe la notificación
+    'level=',       // Nivel del mensaje
+    'resource=',    // (opcional) Nombre o ID del recurso responsable de la notificación
+    'message=',     // Texto del mensaje
 ));
 
 if (PEAR::isError($opt)) error_exit($opt->getMessage()."\n");

@@ -41,8 +41,8 @@ class paloSantoGrid {
     private $url;
     private $arrActions;
     private $arrControlFilters;
-    public $arrFiltersControl;   // was a dynamic (public) property
-    public $smarty;              // was a dynamic (public) property
+    public $arrFiltersControl;   // era una propiedad dinámica (pública)
+    public $smarty;              // era una propiedad dinámica (pública)
 
     private static $_whitelist_fontclass_font_awesome = array(
         "glass", "music", "search", "envelope-o", "heart", "star", "star-o",
@@ -605,9 +605,9 @@ class paloSantoGrid {
         header('Content-Disposition: attachment; filename="'."{$this->nameFile_Export}.csv".'"');
         header("Content-Type: text/csv; charset=UTF-8");
 
-        /* Built here instead of in _common/listcsv.tpl so every cell is
-         * escaped the same way whatever the theme. The layout is the legacy
-         * one (LF line ends, each cell followed by a comma). */
+        /* Se construye aquí en lugar de en _common/listcsv.tpl para que cada celda se
+         * escape de la misma forma sin importar el tema. El formato es el heredado
+         * (fines de línea LF, cada celda seguida de una coma). */
         $columns = $this->getColumns();
         $numColumns = is_array($columns) ? count($columns) : 0;
         $line = array();
@@ -627,11 +627,11 @@ class paloSantoGrid {
     }
 
     /**
-     * One CSV row: every cell quoted with inner quotes doubled (RFC 4180),
-     * and text starting with = + - @ TAB or CR prefixed with ' so that
-     * spreadsheets do not run it as a formula (OWASP CSV injection), e.g. a
-     * caller ID "=HYPERLINK(...)". Plain numbers such as -12 or +15551234567
-     * cannot be formulas and are kept unchanged.
+     * Una fila CSV: cada celda entre comillas con las comillas internas duplicadas (RFC 4180),
+     * y el texto que empieza con = + - @ TAB o CR lleva el prefijo ' para que las
+     * hojas de cálculo no lo ejecuten como fórmula (inyección CSV de OWASP), p. ej. un
+     * caller ID "=HYPERLINK(...)". Los números simples como -12 o +15551234567
+     * no pueden ser fórmulas y se conservan sin cambios.
      */
     static function csvCell($v)
     {
@@ -651,9 +651,9 @@ class paloSantoGrid {
         return $s."\n";
     }
 
-    /* TCPDF is not in the EL10 repositories (and the Issabel EL8 package
-     * fails the GPG check there), so the framework vendors it in libs/tcpdf.
-     * Without it the PDF export answers 503 and the themes hide its link. */
+    /* TCPDF no está en los repositorios de EL10 (y el paquete de Issabel para EL8
+     * falla la verificación GPG allí), por lo que el framework lo incluye en libs/tcpdf.
+     * Sin él, la exportación a PDF responde 503 y los temas ocultan su enlace. */
     static function pdfExportAvailable()
     {
         return is_file(__DIR__.'/tcpdf/tcpdf.php');
@@ -684,12 +684,12 @@ class paloSantoGrid {
         header ("Content-Type: application/vnd.ms-excel; charset=UTF-8");
 
         $tmp = $this->xlsBOF();
-        # header
+        # encabezado
         $headers = $this->getColumns();
         foreach($headers as $i => $header)
             $tmp .= $this->xlsWriteCell(0,$i,$header["name"]);
 
-        #data
+        #datos
         $data = $this->getData();
         foreach($data as $k => $row) {
             foreach($row as $i => $cell){

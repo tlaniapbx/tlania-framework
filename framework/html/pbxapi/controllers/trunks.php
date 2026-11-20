@@ -73,7 +73,7 @@ class trunks extends rest {
 
         $original_results = parent::get($f3,1);
 
-        // get ASTDB trunk dial options
+        // obtener las opciones de marcado del trunk desde ASTDB
         $res = $ami->DatabaseShow('TRUNK');
         $astdb = array();
         foreach($res as $key=>$val) {
@@ -82,13 +82,13 @@ class trunks extends rest {
         }
 
         foreach($original_results as $idx=>$data) {
-            // get sip trunk details
+            // obtener los detalles del trunk sip
             $trunkid = $data['id'];
             if(isset($astdb['dialopts'][$trunkid])) {
                 $original_results[$idx]['dial_options']=$astdb['dialopts'][$trunkid];
             }
 
-            //get dial patters
+            //obtener los patrones de marcado
             $query = "SELECT match_pattern_prefix,match_pattern_pass,prepend_digits,seq FROM trunk_dialpatterns WHERE trunkid=?";
             $rows = $db->exec($query,array($trunkid));
             foreach($rows as $idx2=>$datapattern) {
@@ -145,9 +145,9 @@ class trunks extends rest {
         $trunkid = parent::post($f3,1);
 
         if($trunkid==0) {
-            // original fpbx table is badly designed and lacks an auto increment primary key, we must
-            // change the trunkid field after default insertion to the next available number
-            // the real fix will be up update the trunks table schema settings autoincrement 
+            // la tabla original de fpbx está mal diseñada y carece de clave primaria auto incremental; hay que
+            // cambiar el campo trunkid tras la inserción por defecto al siguiente número disponible
+            // la solución real será actualizar el esquema de la tabla trunks para que use autoincrement 
             $rows = $this->db->exec("SELECT MAX(trunkid) cnt FROM trunks");
             $trunkid = $rows[0]['cnt'];
             $trunkid++;
@@ -369,7 +369,7 @@ class trunks extends rest {
             $errors[]=array('status'=>'422','source'=>'channel_name','detail'=>'Required field missing');
         }
 
-        // reject patterns that are non numeric
+        // rechazar patrones que no sean numéricos
         if(isset($input['patterns'])) {
             if(count($input['patterns'])>0) {
                 $fields = array('prepend_digits');

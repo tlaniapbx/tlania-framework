@@ -58,14 +58,14 @@ include_once "configs/default.conf.php";
 include_once "libs/paloSantoDB.class.php";
 include_once "libs/paloSantoMenu.class.php";
 include_once "libs/paloSantoNotification.class.php";
-include_once("libs/paloSantoACL.class.php");// Don activate unless you know what you are doing. Too risky!
+include_once("libs/paloSantoACL.class.php");// No activar a menos que sepa lo que hace. ¡Demasiado riesgoso!
 
 $pp = new IssabelFirstBoot();
 load_default_timezone();
 
 session_name("issabelSession");
-// session cookie: not readable by scripts, not sent cross-site, HTTPS-only
-// when the page is served over HTTPS (same flags as the pbx SSO file)
+// cookie de sesión: no legible por scripts, no se envía entre sitios, solo HTTPS
+// cuando la página se sirve por HTTPS (mismas opciones que el archivo SSO de pbx)
 session_set_cookie_params(array(
     'lifetime' => 0,
     'path'     => '/',
@@ -134,26 +134,26 @@ if(!empty($pACL->errMsg)) {
     echo "ERROR DE DB: $pACL->errMsg <br>";
 }
 
-// Load smarty
+// Cargar smarty
 $smarty = getSmarty($arrConf['mainTheme'], $arrConf['basePath']);
 
 $smarty->assign("ISSABEL_LICENSED", _tr("is licensed under"));
 $smarty->assign("LOGIN_INCORRECT",  '');
 
-// Two Factor Authentication Check
+// Verificación de autenticación de dos factores
 if(isset($_POST['input_code'])) {
     $sec  = isset($_SESSION['2fa_user']) ? $pACL->getTwoFactorSecret($_SESSION['2fa_user']) : '';
     include('modules/sec_2fa/libs/TwoFactorAuth.class.php');
     $tfa  = new TwoFactorAuth('Issabel');
     $code = ($sec != '') ? (string)$tfa->getCode($sec) : '';
-    // constant-time compare; 5 wrong codes drop the pending login
+    // comparación en tiempo constante; 5 códigos errados descartan el inicio de sesión pendiente
     $tfaResult = two_factor_attempt($_SESSION, $_POST['input_code'], $code);
     if ($tfaResult === 'locked') {
         header("Location: index.php");
         exit;
     }
     if($tfaResult === 'ok') {
-        /* pbxapi JWT acquired with the password before the code was asked */
+        /* JWT de pbxapi obtenido con la contraseña antes de pedir el código */
         list($_SESSION['access_token'], $_SESSION['refresh_token']) = two_factor_take_tokens($_SESSION);
         $_SESSION['issabel_user'] = $_SESSION['2fa_user'];
         $_SESSION['issabel_pass'] = $pACL->sessionToken($_SESSION['2fa_user']);
@@ -200,12 +200,12 @@ if(isset($_POST['submit_login']) and !empty($_POST['input_user'])) {
             $tfa_enabled=false;
         }
 
-        // two factor authentication form, if enabled for user, show it instead of login
+        // formulario de autenticación de dos factores: si está habilitado para el usuario, se muestra en lugar del login
         if(method_exists($pACL,'getTwoFactorSecret') && $tfa_enabled==true) {
             $sec = $pACL->getTwoFactorSecret($_POST['input_user']);
             if($sec<>'') {
-                /* The pbxapi JWT needs the plaintext password, which is not
-                   kept: acquire it now, hand it over only after the code. */
+                /* El JWT de pbxapi necesita la contraseña en texto plano, que no se
+                   conserva: se obtiene ahora y se entrega solo después del código. */
                 $iauth = new IssabelAuth();
                 $_SESSION['2fa_tokens'] = $iauth->acquire_jwt_token($_POST['input_user'],$_POST['input_pass']);
 
@@ -304,7 +304,7 @@ if (isset($_SESSION['issabel_user']) &&
     $smarty->assign("LBL_NO_STICKY", _tr("Click here to leave a note."));
     $smarty->assign("ABOUT_ISSABEL", _tr('About Issabel')." ".$arrConf['issabel_version']);
 
-    // notifications
+    // notificaciones
     $pNot = new paloNotification($pdbACL);
     $notis = $pNot->listPublicNotifications();
 
@@ -349,7 +349,7 @@ if (isset($_SESSION['issabel_user']) &&
 
     $sModuleContent = ($bModuleAuthorized) ? $oPn->showContent() : '';
 
-    // try to open wizard modal
+    // intentar abrir el modal del asistente
     if($selectedMenu=='pbxadmin') {
         if(is_file("/var/www/html/wizard/index.php")) {
         $pDB = new paloDB(generarDSNSistema('asteriskuser', 'asterisk'));

@@ -67,7 +67,7 @@ class classofserviceadmin extends rest {
 
     function put($f3,$from_child) {
 
-        // we need to remove contexts from put if any
+        // hay que quitar los contextos del PUT, si los hay
 
         $errors = array();
 

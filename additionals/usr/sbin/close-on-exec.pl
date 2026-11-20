@@ -20,8 +20,8 @@ foreach $s (@l) {
 }
 POSIX::setsid();
 
-# Run the program directly with its argument vector: joining the arguments
-# into one string made Perl hand it to /bin/sh, so any ";", "$( )" or quote
-# in an argument (helpers get them from the web GUI) ran as a shell command.
+# Ejecutar el programa directamente con su vector de argumentos: unir los argumentos
+# en una sola cadena hacía que Perl la pasara a /bin/sh, de modo que cualquier ";", "$( )" o comilla
+# en un argumento (los helpers los reciben de la interfaz web) se ejecutaba como comando de shell.
 $ENV{'LC_MESSAGES'} = 'C';
 exec { $ARGV[0] } @ARGV or die("cannot execute $ARGV[0]: $!\n");

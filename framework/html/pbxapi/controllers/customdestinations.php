@@ -49,8 +49,8 @@ class customdestinations extends rest {
 
     function post($f3,$from_child) {
 
-        // As the channel field is a primary key and not auto increment, we cannot use the SQL Mapper 
-        // inherited from the rest class for insertion
+        // Como el campo channel es clave primaria y no es auto incremental, no se puede usar el SQL Mapper 
+        // heredado de la clase rest para la inserción
 
         $errors = array();
 
@@ -67,14 +67,14 @@ class customdestinations extends rest {
         $input = $this->flatten($input);
         $this->checkRequiredFields($input);
 
-        // Transform values passed if needed
+        // Transformar los valores recibidos si es necesario
         $input = $this->transformValues($f3,$input);
         $input = $this->validateValues($f3,$input);
 
-        // Set default values if not passed via request, defaults uses the mapped/human readable field name
+        // Asignar valores por defecto si no llegaron en la petición; los valores por defecto usan el nombre de campo mapeado/legible
         $input = $this->setDefaults($f3,$input);
 
-        // Set real table field names
+        // Establecer los nombres reales de los campos de la tabla
         $field_map_reverse = array_flip($this->field_map);
         foreach($input as $key=>$val) {
             if(array_key_exists($key,$field_map_reverse)) {
@@ -96,10 +96,10 @@ class customdestinations extends rest {
             $msg = $e->getMessage();
 
             if ($e->getCode() != 23000) {
-                // when trying to insert duplicate
+                // al intentar insertar un duplicado
                 $errors[]=array('status'=>'409','detail'=>$msg);
             } else {
-                // on other errors
+                // en otros errores
                 $errors[]=array('status'=>'400','detail'=>$msg);
             }
             $this->dieWithErrors($errors);

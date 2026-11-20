@@ -173,11 +173,11 @@ class ivr extends rest {
 
         if(isset($input['entries'])) {
 
-            // first remove all entries
+            // primero eliminar todas las entradas
             $query  = 'DELETE FROM ivr_entries WHERE ivr_id=?';
             $rows = $this->db->exec($query,array($ivr_id));
 
-            // then insert all passed entries
+            // luego insertar todas las entradas recibidas
             foreach($input['entries'] as $idx=>$data) {
                 $digits      = $data['digits'];
                 $destination = $data['destination'];

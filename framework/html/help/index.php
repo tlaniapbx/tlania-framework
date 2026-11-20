@@ -29,7 +29,7 @@ load_default_timezone();
 session_name("issabelSession");
 session_start();
 
-// Load smarty
+// Cargar smarty
 $smarty = getSmarty($arrConf['mainTheme'], $arrConf['basePath']);
 
 $smarty->assign("THEMENAME", $arrConf['mainTheme']);

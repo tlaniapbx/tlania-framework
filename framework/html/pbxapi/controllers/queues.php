@@ -41,7 +41,7 @@ class queues extends rest {
     protected $context               = 'ext-queues';
     protected $category              = 'Queues';
 
-    // fields from queues_config table
+    // campos de la tabla queues_config
     protected $config_fields = array( 
         'alertinfo',
         'ringing',
@@ -68,7 +68,7 @@ class queues extends rest {
         'descr'
     );
 
-    // fields from queues_details table
+    // campos de la tabla queues_details
     protected $details_fields = array(
         'announce-frequency',
         'announce-holdtime',
@@ -285,7 +285,7 @@ class queues extends rest {
         $alldest = new extensions($f3);
         $this->allextensions = $alldest->getExtensions($f3);
 
-        // Static members 
+        // Miembros estáticos 
         $rows = $this->db->exec("SELECT id AS exten,GROUP_CONCAT(data separator '^') as member FROM queues_details WHERE keyword='member' GROUP BY id");
         foreach($rows as $row) {
             $this->staticmembers[$row['exten']]=$row['member'];
@@ -300,7 +300,7 @@ class queues extends rest {
 
         $EXTEN = ($method=='INSERT')?$post['extension']:$f3->get('PARAMS.id');
 
-        // check to see if static member list has valid extension numbers and bails out if one invalid is found 
+        // comprobar que la lista de miembros estáticos tenga números de extensión válidos y salir si se encuentra uno inválido 
         if(isset($post['static_members'])) {
             foreach($post['static_members'] as $thisexten) {
                 list($exten,$penalty) = preg_split("/,/",$thisexten);
@@ -314,7 +314,7 @@ class queues extends rest {
 
         $amidb=array();
 
-        // check to see if dynamic member list has valid extension numbers and bails out if one invalid is found 
+        // comprobar que la lista de miembros dinámicos tenga números de extensión válidos y salir si se encuentra uno inválido 
         if(isset($post['dynamic_members'])) {
             foreach($post['dynamic_members'] as $thisexten) {
                 list($exten,$penalty) = preg_split("/,/",$thisexten);
@@ -328,7 +328,7 @@ class queues extends rest {
             }
         }
 
-        // check cron_schedule value and remove other entires that we do not want inserted depending on its value
+        // comprobar el valor de cron_schedule y quitar otras entradas que no se quieren insertar según su valor
         if($post['cron_schedule']<>'custom') {
             unset($post['cron_dom']);
             unset($post['cron_hour']);
@@ -406,7 +406,7 @@ class queues extends rest {
 
             $allconfigfields = implode(",",$fldconfig);
 
-            // Update queues_config table
+            // Actualizar la tabla queues_config
             $query = 'UPDATE '.$this->table.' SET '.$allconfigfields.' WHERE extension=?';
             try {
                 $db->exec($query, $fldconfigval);
@@ -417,7 +417,7 @@ class queues extends rest {
                 $this->dieWithErrors($errors);
             }
 
-            // Update queues_details table
+            // Actualizar la tabla queues_details
             $db->exec("DELETE FROM queues_details WHERE id=?",array($EXTEN));
 
             foreach($flddetails as $keyword=>$data) {
@@ -433,11 +433,11 @@ class queues extends rest {
             }
         }
 
-        // Set static members on queues_details
+        // Establecer los miembros estáticos en queues_details
         $alreadyset=array();
         foreach($post['static_members'] as $data) {
             $data = $this->expand_static_member($data);
-            if(!in_array($data,$alreadyset)) {  // prevent a duplicate agent passed to trigger a 500 error
+            if(!in_array($data,$alreadyset)) {  // evitar que un agente duplicado provoque un error 500
                 $query = 'INSERT INTO queues_details (id,keyword,data) VALUES (?,?,?)';
                 try {
                     $db->exec($query,array($EXTEN,'member',$data));
@@ -461,12 +461,12 @@ class queues extends rest {
 
     public function get($f3, $from_child=0) {
 
-        // GET record or collection
+        // GET de un registro o de una colección
 
         $db = $f3->get('DB');
         $rows = array();
 
-        // Build SQL query with fields from both tables
+        // Construir la consulta SQL con los campos de ambas tablas
         $i=0;
         $addfields=array();
         $joinfields=array();
@@ -486,31 +486,31 @@ class queues extends rest {
         $astdb = $this->get_astdb_qpenalty($f3);
 
         if($f3->get('PARAMS.id')=='') {
-            // collection
-            // Get SQL data
+            // colección
+            // Obtener los datos SQL
             $rows = $db->exec($query);
 
         } else {
-            // individual record
+            // registro individual
             $id    = $f3->get('PARAMS.id');
 
-            // limit astdb to individual record
+            // limitar astdb al registro individual
             $final = array();
             $final[$id] = $astdb[$id] ?? null;
             $astdb = $final;
           
-            // Get SQL data
+            // Obtener los datos SQL
             $query.= "AND extension=:id";
             $rows = $db->exec($query,array(':id'=>$id));
         }
 
-        // Add astdb to response and reformat field results if needed
+        // Agregar astdb a la respuesta y reformatear los resultados de los campos si es necesario
         foreach($rows as $idx=>$row) {
             $agents = isset($astdb[$row['extension']]['agents'])?$astdb[$row['extension']]['agents']:array();
             $rows[$idx]['dynamic_members']=$agents;
             $rows[$idx]['restrict_dynamic_agents']=$astdb[$row['extension']]['dynmemberonly'] ?? null;
 
-            // convert static members db config to abstract config (tech)number,penalty 
+            // convertir la configuración de miembros estáticos de la BD a configuración abstracta (tech)number,penalty 
             if(isset($this->staticmembers[$row['extension']])) {
                 $el = preg_split("/\^/",$this->staticmembers[$row['extension']]);
                 foreach($el as $memb) {
@@ -531,7 +531,7 @@ class queues extends rest {
         }
 
         if($f3->get('PARAMS.id')=='') {
-            // for collection show only listed or queried fields
+            // en una colección, mostrar solo los campos listados o consultados
             parse_str($f3->QUERY, $qparams);
             if(isset($qparams['fields'])) {
                 if($qparams['fields']=='*') {
@@ -573,7 +573,7 @@ class queues extends rest {
 
     public function search($f3, $from_child=0) {
 
-        // SEARCH record or collection based on GET function
+        // SEARCH de un registro o colección, basado en la función GET
 
         if($f3->get('PARAMS.term')=='') {
             $errors[]=array('status'=>'405','detail'=>'Search term not provided');
@@ -583,7 +583,7 @@ class queues extends rest {
         $db = $f3->get('DB');
         $rows = array();
 
-        // Build SQL query with fields from both tables
+        // Construir la consulta SQL con los campos de ambas tablas
         $i=0;
         $addfields=array();
         $joinfields=array();
@@ -604,13 +604,13 @@ class queues extends rest {
 
         $rows = $db->exec($query,array("%".$f3->get('PARAMS.term')."%"));
 
-        // Add astdb to response and reformat field results if needed
+        // Agregar astdb a la respuesta y reformatear los resultados de los campos si es necesario
         foreach($rows as $idx=>$row) {
             $agents = isset($astdb[$row['extension']]['agents'])?$astdb[$row['extension']]['agents']:array();
             $rows[$idx]['dynamic_members']=$agents;
             $rows[$idx]['restrict_dynamic_agents']=$astdb[$row['extension']]['dynmemberonly'] ?? null;
 
-            // convert static members db config to abstract config (tech)number,penalty 
+            // convertir la configuración de miembros estáticos de la BD a configuración abstracta (tech)number,penalty 
             if(isset($this->staticmembers[$row['extension']])) {
                 $el = preg_split("/\^/",$this->staticmembers[$row['extension']]);
                 foreach($el as $memb) {
@@ -631,7 +631,7 @@ class queues extends rest {
         }
 
         if($f3->get('PARAMS.id')=='') {
-            // for collection show only listed or queried fields
+            // en una colección, mostrar solo los campos listados o consultados
             parse_str($f3->QUERY, $qparams);
             if(isset($qparams['fields'])) {
                 if($qparams['fields']=='*') {
@@ -672,7 +672,7 @@ class queues extends rest {
         $errors = array();
         $db = $f3->get('DB');
 
-        // Expect JSON data, if its not good, fail
+        // Se espera JSON; si no es válido, fallar
         $input = json_decode($f3->get('BODY'),true);
         if (json_last_error() !== JSON_ERROR_NONE) {
             $error = json_last_error();
@@ -680,7 +680,7 @@ class queues extends rest {
             $this->dieWithErrors($errors);
         }
 
-        // Put *requires* and id resource to be SET, as it will be used to update or insert with specified id
+        // PUT *requiere* que se indique el id del recurso, ya que se usa para actualizar o insertar con el id especificado
         if($f3->get('PARAMS.id')=='') {
             $errors[]=array('status'=>'405','detail'=>'Unable to update. Missing record id');
             $this->dieWithErrors($errors);
@@ -691,29 +691,29 @@ class queues extends rest {
 
         if ($this->data->dry()) {
 
-            // No entry with that extension/id, this is an INSERT, extension number is the one in the URL
+            // No hay entrada con esa extensión/id: es un INSERT, el número de extensión es el de la URL
 
             $this->dieExtensionDuplicate($f3,$f3->get('PARAMS.id'));
 
             $input['extension'] = $f3->get('PARAMS.id');
-            $input['descr']     = isset($input['name'])?$input['name']:$input['extension']; // set default name if not specified
+            $input['descr']     = isset($input['name'])?$input['name']:$input['extension']; // establecer el nombre por defecto si no se especificó
             unset($input['name']);
 
             $this->create_queue($f3, $input, 'INSERT');
 
             //$this->applyChanges($input);
 
-            // Return new entity in Location header
+            // Devolver la nueva entidad en la cabecera Location
             $loc    = $f3->get('REALM');
             header("Location: $loc/".$EXTEN, true, 201);
             die();
 
         } else {
 
-            // Exising queue with specified extension/id, this is aun UPDATE
+            // Cola existente con esa extensión/id: es un UPDATE
 
-            // Populate variable with existing values from entry in queues_config table
-            // and override stored values with passed ones
+            // Llenar la variable con los valores existentes de la entrada de la tabla queues_config
+            // y sobrescribir los valores almacenados con los recibidos
             $this->data->copyTo('currentvalues');
 
             $morefields=array();
@@ -733,7 +733,7 @@ class queues extends rest {
                 if($key<>$this->field_map[$key]) { unset($input[$this->field_map[$key]]); }
             }
 
-            // if no static member is set, populate with current
+            // si no se indica ningún miembro estático, llenar con los actuales
             if(!isset($input['static_members'])) {
                 if(isset($this->staticmembers[$f3->get('PARAMS.id')])) {
                     $member_string = $this->staticmembers[$f3->get('PARAMS.id')];
@@ -743,9 +743,9 @@ class queues extends rest {
                     $input['static_members']=array();
                 }
             } 
-            unset($input['member']);  // discard table entry as it will be processed specially in create_queue
+            unset($input['member']);  // descartar la entrada de tabla, ya que create_queue la procesa de forma especial
 
-            // if not dynamic members are specified, pass stored ones
+            // si no se especifican miembros dinámicos, pasar los almacenados
             $astdb = $this->get_astdb_qpenalty($f3);
             if(!isset($input['dynamic_members'])) {
                 if(isset($astdb[$f3->get('PARAMS.id')]['agents'])) {
@@ -768,7 +768,7 @@ class queues extends rest {
         $errors = array();
         $db = $f3->get('DB');
 
-        // Expect JSON data, if its not good, fail
+        // Se espera JSON; si no es válido, fallar
         $input = json_decode($f3->get('BODY'),true);
         if (json_last_error() !== JSON_ERROR_NONE) {
             $error = json_last_error();
@@ -776,13 +776,13 @@ class queues extends rest {
             $this->dieWithErrors($errors);
         }
 
-        // If post has an ID, fail, it will create a new resource with next available id
+        // Si el POST trae un ID, fallar: se creará un nuevo recurso con el siguiente id disponible
         if($f3->get('PARAMS.id')!='') {
             $errors[]=array('status'=>'400','detail'=>'We refuse to insert a record if a resource id is passed. For update use the PUT method instead.');
             $this->dieWithErrors($errors);
         }
 
-        // Get next queue number from queues_config table, filling gaps if any
+        // Obtener el siguiente número de cola de la tabla queues_config, rellenando huecos si los hay
         $idfield = $this->id_field;
         $query = "SELECT cast($idfield AS unsigned)+1 AS extension FROM queues_config mo WHERE NOT EXISTS ";
         $query.= "(SELECT NULL FROM queues_config mi WHERE cast(mi.$idfield AS unsigned) = CAST(mo.$idfield AS unsigned)+ 1) ";
@@ -792,19 +792,19 @@ class queues extends rest {
         if($EXTEN=='') { $EXTEN=$this->initial_exten_n; }
         $input['extension'] = $EXTEN;
 
-        // Check if extension number is valid and it has no collitions
+        // Comprobar que el número de extensión sea válido y no tenga colisiones
         $this->dieExtensionDuplicate($f3,$EXTEN);
 
-        // Set default name if not specified
+        // Establecer el nombre por defecto si no se especificó
         $input['descr'] = isset($input['name'])?$input['name']:$input['extension'];
         unset($input['name']);
 
-        // Create proper entries in DB and ASTDB
+        // Crear las entradas correspondientes en la BD y en ASTDB
         $this->create_queue($f3, $input, 'INSERT');
 
         $this->applyChanges($input);
 
-        // Return new entity in Location header
+        // Devolver la nueva entidad en la cabecera Location
         $loc    = $f3->get('REALM');
         header("Location: $loc/".$EXTEN, true, 201);
         die();
@@ -817,10 +817,10 @@ class queues extends rest {
         $db  = $f3->get('DB');;
         $ami = $f3->get('AMI');;
 
-        // for queues we have two tables, queues_config and queues_details so we cannot rely only
-        // on f3 abastraction classes
+        // para las colas hay dos tablas, queues_config y queues_details, por lo que no se puede depender solo
+        // de las clases de abstracción de f3
 
-        // Delete requires and ID to be passed
+        // DELETE requiere que se envíe un ID
         if($f3->get('PARAMS.id')=='') {
             $errors[]=array('status'=>'405','detail'=>'Cannot delete if no ID is supplied');
             $this->dieWithErrors($errors);
@@ -844,7 +844,7 @@ class queues extends rest {
                 $this->dieWithErrors($errors);
             }
 
-            // Delete from queues table using SQL Mapper
+            // Eliminar de la tabla queues mediante el SQL Mapper
             try {
                 $this->data->erase($this->id_field."=".$oneid);
             } catch(\PDOException $e) {
@@ -854,11 +854,11 @@ class queues extends rest {
                 $this->dieWithErrors($errors);
             }
 
-            // Delete all relevant ASTDB entries
+            // Eliminar todas las entradas relevantes de ASTDB
             $ami->DatabaseDelTree('QPENALTY/'.$oneid);
         }
 
-        // Delete data from queues_details table
+        // Eliminar datos de la tabla queues_details
         try {
             $db->exec("DELETE FROM queues_details WHERE id IN (?)",array(1=>$allids));
         } catch(\PDOException $e) {
@@ -872,8 +872,8 @@ class queues extends rest {
     }
 
     private function get_astdb_qpenalty($f3) {
-        // Get ASTDB entries frokm QPENALTY and populate an array
-        // (Used for dynamic member configuration)
+        // Obtener las entradas de ASTDB de QPENALTY y llenar un array
+        // (Se usa para la configuración de miembros dinámicos)
         $ami  = $f3->get('AMI');;
         $astdb = array();
         $res = $ami->DatabaseShow('QPENALTY');
@@ -889,8 +889,8 @@ class queues extends rest {
     }
 
     private function expand_static_member($memb) {
-        // Given a short member of type (prefix)number,penalty return the full channel/member
-        // that will be used in the member table entry
+        // Dado un miembro corto del tipo (prefijo)número,penalty, devuelve el canal/miembro completo
+        // que se usará en la entrada de la tabla de miembros
         $member=$memb;
         if(preg_match("/^S([^,]*),(.*)/i",$memb, $matches)) {
             $member = 'SIP/'.$matches[1].",".$matches[2];
@@ -909,8 +909,8 @@ class queues extends rest {
     }
 
     private function reduce_static_member($memb) {
-        // Given the full queue member name stored in the member field in queues_details
-        // return the short notation for IssabelPBX
+        // Dado el nombre completo del miembro de la cola almacenado en el campo member de queues_details
+        // devuelve la notación corta de IssabelPBX
         $member=$memb;
         if(preg_match("/^Local\/([^@]*)[^,]*,(.*)/i",$memb, $matches)) {
             $member = $matches[1].",".$matches[2];

@@ -209,13 +209,13 @@ function construirURL($arrVars=array(), $arrExcluir=array())
 
     $keyval = array();
     foreach ($listaVars as $k => $v) {
-        if (is_null($v)) continue; // urlencode(null) is deprecated
+        if (is_null($v)) continue; // urlencode(null) está obsoleto
         $keyval[] = urlencode($k).'='.urlencode($v);
     }
     return '?'.implode('&amp;', $keyval);
 }
 
-// Translate a date in format 9 Dec 2006
+// Traducir una fecha en formato 9 Dec 2006
 function translateDate($dateOrig)
 {
     if(preg_match("/([[:digit:]]{1,2})[[:space:]]+([[:alnum:]]{3})[[:space:]]+([[:digit:]]{4})/", $dateOrig, $arrReg)) {
@@ -231,7 +231,7 @@ function translateDate($dateOrig)
         else if($arrReg[2]=="Oct") $numMonth = "10";
         else if($arrReg[2]=="Nov") $numMonth = "11";
         else if($arrReg[2]=="Dec") $numMonth = "12";
-        else return false;  // unknown month name
+        else return false;  // nombre de mes desconocido
         return $arrReg[3] . "-" . $numMonth . "-" . $arrReg[1];
     } else {
         return false;
@@ -572,7 +572,7 @@ function obtenerClaveAMIAdmin($ruta_base='')
 {
     require_once $ruta_base.'libs/paloSantoConfig.class.php';
 
-    // historic default when the key (or the whole file) is missing
+    // valor histórico por omisión cuando falta la clave (o todo el archivo)
     $ret = "issabel789";
     if(is_file('/etc/issabel.conf')) {
         $pConfig = new paloConfig("/etc", "issabel.conf", "=", "[[:space:]]*=[[:space:]]*");
@@ -604,7 +604,7 @@ function generarDSNSistema($sNombreUsuario, $sNombreDB, $ruta_base='')
     case 'root':
         $sClave = obtenerClaveConocidaMySQL($sNombreUsuario, $ruta_base);
         if (is_null($sClave)) return NULL;
-        // paloDB::parseDSN() rawurldecodes user and password
+        // paloDB::parseDSN() aplica rawurldecode al usuario y a la clave
         return 'mysql://root:'.rawurlencode($sClave).'@localhost/'.$sNombreDB;
     case 'asteriskuser':
         if(is_file("/etc/issabelpbx.conf")) {
@@ -641,10 +641,10 @@ function isPostfixToIssabel2(){
     $contents = fread($handle, filesize($pathImap));
     fclose($handle);
     if(strstr($contents,$vitualDomain)){
-        $band = TRUE; // if the conf postfix is for Elastix 2.0
+        $band = TRUE; // si la configuración de postfix es para Elastix 2.0
     }
     else{
-        $band = FALSE;// if the conf postfix is for Elastix 1.6
+        $band = FALSE;// si la configuración de postfix es para Elastix 1.6
     }
     return $band;
 }
@@ -883,16 +883,16 @@ function get_default_timezone()
     return $sDefaultTimezone;
 }
 
-// Set default timezone from /etc/sysconfig/clock for PHP 5.3+ compatibility
+// Establecer la zona horaria por omisión desde /etc/sysconfig/clock por compatibilidad con PHP 5.3+
 function load_default_timezone()
 {
     date_default_timezone_set(get_default_timezone());
 }
 
-// Create a new Smarty object and initialize template directories
+// Crear un nuevo objeto Smarty e inicializar los directorios de plantillas
 function getSmarty($mainTheme, $basedir = '/var/www/html')
 {
-    // Vendored Smarty 5 wrapped in the legacy-compatible subclass
+    // Smarty 5 incluido en el proyecto, envuelto en la subclase compatible con el código heredado
     require_once(__DIR__ . '/IssabelSmarty.class.php');
 
     $smarty = new IssabelSmarty();
@@ -902,8 +902,8 @@ function getSmarty($mainTheme, $basedir = '/var/www/html')
     $smarty->setCompileDir("$basedir/var/templates_c/");
     $smarty->setCacheDir("$basedir/var/cache/");
     $smarty->error_reporting = E_ALL & ~E_NOTICE;
-    // Smarty 3 reported undefined template variables as notices, which the
-    // line above hid; Smarty 5 raises warnings unless they are muted.
+    // Smarty 3 reportaba las variables de plantilla no definidas como avisos, que la
+    // línea anterior ocultaba; Smarty 5 genera advertencias a menos que se silencien.
     $smarty->muteUndefinedOrNullWarnings();
 
     return $smarty;
@@ -954,17 +954,17 @@ function getTemplatesDirModule($module_name)
 {
     global $arrConf;
 
-    //folder path for custom templates
+    //ruta de la carpeta de plantillas personalizadas
     $base_dir = dirname($_SERVER['SCRIPT_FILENAME']);
     $templates_dir = (isset($arrConf['templates_dir'])) ? $arrConf['templates_dir'] : 'themes';
     return "$base_dir/modules/$module_name/$templates_dir/{$arrConf['theme']}";
 }
 
 /**
- * One code submitted at the two-factor login step. $session is the PHP session
- * holding the pending '2fa_user'. The code is compared as a string in constant
- * time; after $max wrong codes the pending login is dropped, so the password
- * has to be entered again. Returns 'ok', 'retry' or 'locked'.
+ * Un código enviado en el paso de inicio de sesión de dos factores. $session es la sesión PHP
+ * que contiene el '2fa_user' pendiente. El código se compara como cadena en tiempo
+ * constante; tras $max códigos errados el inicio de sesión pendiente se descarta, por lo
+ * que hay que ingresar la contraseña de nuevo. Devuelve 'ok', 'retry' o 'locked'.
  */
 function two_factor_attempt(array &$session, $submitted, $expected, $max = 5)
 {
@@ -983,9 +983,9 @@ function two_factor_attempt(array &$session, $submitted, $expected, $max = 5)
 }
 
 /**
- * pbxapi tokens (access, refresh) of a two-factor login: acquired with the
- * password before the code is asked (the plaintext is not kept) and stored as
- * '2fa_tokens'; taken once the code is right. Returns array('', '') if none.
+ * Tokens de pbxapi (access, refresh) de un inicio de sesión de dos factores: se obtienen con la
+ * contraseña antes de pedir el código (el texto plano no se conserva) y se guardan como
+ * '2fa_tokens'; se toman una vez que el código es correcto. Devuelve array('', '') si no hay.
  */
 function two_factor_take_tokens(array &$session)
 {

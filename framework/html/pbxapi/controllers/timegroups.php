@@ -99,7 +99,7 @@ class timegroups extends rest {
 
         $input = $this->parseInputData($f3);
 
-        // convert variable array to flat string for db storage
+        // convertir el array de variables en una cadena plana para guardarla en la BD
         $alltimestrings=array();
         if(isset($input['times'])) {
             foreach($input['times'] as $idx=>$val) {
@@ -111,14 +111,14 @@ class timegroups extends rest {
         $input = $this->flatten($input);
         $this->checkRequiredFields($input);
 
-        // Transform values passed if needed
+        // Transformar los valores recibidos si es necesario
         $input = $this->transformValues($f3,$input);
         $input = $this->validateValues($f3,$input);
 
-        // Set default values if not passed via request, defaults uses the mapped/human readable field name
+        // Asignar valores por defecto si no llegaron en la petición; los valores por defecto usan el nombre de campo mapeado/legible
         $input = $this->setDefaults($f3,$input);
 
-        // Set real table field names
+        // Establecer los nombres reales de los campos de la tabla
         $field_map_reverse = array_flip($this->field_map);
         foreach($input as $key=>$val) {
             if(array_key_exists($key,$field_map_reverse)) {
@@ -161,11 +161,11 @@ class timegroups extends rest {
             $msg = $e->getMessage();
 
             if ($e->getCode() != 23000) {
-                // when trying to insert duplicate
+                // al intentar insertar un duplicado
                 $errors[]=array('status'=>'409','detail'=>$msg);
 
             } else {
-                // on other errors
+                // en otros errores
                 $errors[]=array('status'=>'400','detail'=>$msg);
             }
             $this->dieWithErrors($errors);
@@ -181,7 +181,7 @@ class timegroups extends rest {
 
         $input = $this->parseInputData($f3);
 
-        // convert variable array to flat string for db storage
+        // convertir el array de variables en una cadena plana para guardarla en la BD
         $alltimestrings=array();
         if(isset($input['times'])) {
             foreach($input['times'] as $idx=>$val) {

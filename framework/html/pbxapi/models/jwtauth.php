@@ -39,7 +39,7 @@ class jwtauth {
 
         // $this->db  = new DB\SQL( 'sqlite:/var/www/db/acl.db' );
 
-        // Use always CORS header, no matter the outcome
+        // Usar siempre la cabecera CORS, sin importar el resultado
         $f3->set('CORS.origin','*');
 
         /*
@@ -70,13 +70,13 @@ class jwtauth {
 
     function get($f3) {
         //
-        // Retrieve access and refresh tokens from PHP session, or refresh tokens if authenticate/refresh is called
+        // Obtener los tokens de acceso y de refresco de la sesión PHP, o refrescarlos si se llama a authenticate/refresh
         //
         session_name("issabelSession");
         session_start();
 
         if($f3->get('PARAMS.id')=='') {
-            // returns tokens from php session
+            // devuelve los tokens de la sesión php
             header('Content-Type: application/json');
             if(isset($_SESSION['access_token']) && $_SESSION['access_token']<>'') {
                 $jwt        = $_SESSION['access_token'];
@@ -89,7 +89,7 @@ class jwtauth {
 
         } else {
             //
-            // try to refresh tokens
+            // intentar refrescar los tokens
             //
             $key = $f3->get('JWT_KEY');
 
@@ -108,7 +108,7 @@ class jwtauth {
                 }
             }
 
-            // refresh token is ok, extract payload from expired token to generate a new one with new expiration
+            // el token de refresco es válido: extraer el payload del token expirado para generar uno nuevo con nueva expiración
             //
             try {
                 JWT::$leeway = 720000;
@@ -149,7 +149,7 @@ class jwtauth {
 
     function post($f3) {
         //
-        // authenticate user and return a set of access and refresh tokens
+        // autenticar al usuario y devolver un par de tokens de acceso y de refresco
         //
         $input = json_decode($f3->get('BODY'),true);
         $user = isset($input['user'])?$input['user']:$f3->get('POST.user');

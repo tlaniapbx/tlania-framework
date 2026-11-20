@@ -1,13 +1,13 @@
 <?php
 /*
- * obtenerClaveCyrusAdmin() (libs/misc.lib.php) reads the Cyrus admin password
- * (cyrususerpwd) from /etc/issabel.conf for the email modules.
- * - 2026-11-18: when the key was missing it returned the well-known default
- *   "palosanto", and without the file it returned an undefined variable.
- *   It now returns NULL in both cases (and when the file is unreadable), and
- *   the callers (configs/email.conf.php, email_admin cyradm and vacations)
- *   report "not configured" instead of logging in with a guessable password.
- * Usage: php tests/cyrus_admin_password_test.php
+ * obtenerClaveCyrusAdmin() (libs/misc.lib.php) lee la contraseña de administrador de Cyrus
+ * (cyrususerpwd) de /etc/issabel.conf para los módulos de correo.
+ * - 2026-11-18: cuando faltaba la clave devolvía el valor por defecto conocido
+ *   "palosanto", y sin el archivo devolvía una variable indefinida.
+ *   Ahora devuelve NULL en ambos casos (y cuando el archivo no es legible), y
+ *   los llamadores (configs/email.conf.php, email_admin cyradm y vacations)
+ *   informan "not configured" en lugar de iniciar sesión con una contraseña adivinable.
+ * Uso: php tests/cyrus_admin_password_test.php
  */
 error_reporting(E_ALL);
 $failures = 0;

@@ -1,7 +1,7 @@
 <?php
-/* TCPDF 6.11.4 is vendored in libs/tcpdf (php-tcpdf has no EL10 package).
- * TCPDF 6.x raises an E_USER_DEPRECATED notice ("migrate to tc-lib-pdf") on
- * every first instance; the upstream switch below silences it. */
+/* TCPDF 6.11.4 se incluye en libs/tcpdf (php-tcpdf no tiene paquete para EL10).
+ * TCPDF 6.x emite un aviso E_USER_DEPRECATED ("migrate to tc-lib-pdf") en
+ * cada primera instancia; el interruptor upstream de abajo lo silencia. */
 if (!defined('TCPDF_SILENCE_DEPRECATION')) define('TCPDF_SILENCE_DEPRECATION', true);
 require_once __DIR__.'/tcpdf/tcpdf.php';
 

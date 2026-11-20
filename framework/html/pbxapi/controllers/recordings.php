@@ -72,7 +72,7 @@ class recordings extends rest {
     }
 
     function put($f3,$from_child) {
-        // UPDATE Record
+        // UPDATE de un registro
         $errors = array();
         $db = $f3->get('DB');
 
@@ -90,7 +90,7 @@ class recordings extends rest {
 
         $input = $this->parseInputData($f3);
 
-        // process audio files array and flatten into filename string concatenated with & symbol
+        // procesar el array de archivos de audio y aplanarlo en una cadena de nombres de archivo concatenados con el símbolo &
         if(isset($input['audiofiles'])) {
             if(!is_array($input['audiofiles'])) {
                 $errors[]=array('status'=>'422','source'=>'audiofiles','detail'=>'Incorrect format');
@@ -105,7 +105,7 @@ class recordings extends rest {
             $input['filename']=implode('&',$files);
         }
 
-        // insert or remove feature code
+        // insertar o quitar el feature code
         if(isset($input['feature_code_enabled'])) {
             $recid = $f3->get('PARAMS.id');
             $name = isset($input['name'])?$input['name']:$this->data->name;
@@ -160,7 +160,7 @@ class recordings extends rest {
 
         $files = $f3->get('FILES');
 
-        // post is special as it will accept a file to be uploaded
+        // POST es especial: acepta un archivo para subir
         if(count($files)>0) {
             $recid = $this->handleUpload($f3);
             if($recid>0) {
@@ -195,7 +195,7 @@ class recordings extends rest {
     }
 
     private function handleUpload($f3) {
-        // audio recording upload from web control
+        // subida de grabaciones de audio desde el control web
         $errors = array();
         $db     = $f3->get('DB');
         $post   = $f3->get('POST');
@@ -217,12 +217,12 @@ class recordings extends rest {
                 $basefname      = pathinfo($actualfilename, PATHINFO_FILENAME);
                 $fname          = isset($post['filename'])?$post['filename']:$FILES['file']['name'];
 
-                // only allow letters/digits and dot on filenames
+                // solo se permiten letras/dígitos y punto en los nombres de archivo
                 $fname = preg_replace("/[^a-zA-Z0-9\.]+/", "", $fname);
                 $basefname = preg_replace("/[^a-zA-Z0-9\.]+/", "", $basefname);
 
                 if($fname=='00000000.wav') {
-                    // use numbered filenames using last insert id
+                    // usar nombres de archivo numerados con el último id insertado
                     $fname = sprintf('%08d', $insertid).".wav"; 
                     $basefname = sprintf('%08d', $insertid);
                 }

@@ -71,18 +71,18 @@ class parkinglots extends rest {
 
         $input = $this->parseInputData($f3);
 
-        // we need to make sure only one record is marked as default
+        // hay que asegurar que solo un registro esté marcado como predeterminado
         $parkid = $f3->get('PARAMS.id');
 
         if(isset($input['default'])) {
             $default = ($input['default']=='yes')?1:0;
 
             if($default==1) {
-                // marked as default, make all as not default and update to default this very one
+                // marcado como predeterminado: marcar todos como no predeterminados y dejar solo este como predeterminado
                 $db->exec("UPDATE parkplus SET defaultlot='no'");
                 $db->exec("UPDATE parkplus SET defaultlot='yes' WHERE id=?",array($parkid));
             } else {
-                // if no record is marked as default, mark the first one
+                // si ningún registro está marcado como predeterminado, marcar el primero
                 $rows = $db->exec("SELECT id FROM parkplus WHERE defaultlot='yes'");
                 if($db->count()==0) {
                     $db->exec("UPDATE parkplus SET defaultlot='yes' ORDER by id LIMIT 1");
@@ -105,11 +105,11 @@ class parkinglots extends rest {
             $default = ($input['default']=='yes')?1:0;
 
             if($default==1) {
-                // marked as default, make all as not default and update to default this very one
+                // marcado como predeterminado: marcar todos como no predeterminados y dejar solo este como predeterminado
                 $db->exec("UPDATE parkplus SET defaultlot='no'");
                 $db->exec("UPDATE parkplus SET defaultlot='yes' WHERE id=?",array($parkid));
             } else {
-                // if no record is marked as default, mark the first one
+                // si ningún registro está marcado como predeterminado, marcar el primero
                 $db->exec("SELECT id FROM parkplus WHERE defaultlot='yes'");
                 if($db->count()==0) {
                     $db->exec("UPDATE parkplus SET defaultlot='yes' ORDER by id LIMIT 1");
@@ -137,7 +137,7 @@ class parkinglots extends rest {
         foreach($arrids as $oneid) {
             $db->exec("SELECT defaultlot FROM parkplus WHERE id=? AND defaultlot='yes'",array($oneid));
             if($db->count()>0) {
-                // cannot delete default lot, die
+                // no se puede eliminar el parking lot predeterminado, terminar
                 $errors[]=array('status'=>'400','detail'=>'Default parking lot cannot be removed');
                 $this->dieWithErrors($errors);
                 die();

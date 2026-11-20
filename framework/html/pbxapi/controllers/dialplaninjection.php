@@ -33,7 +33,7 @@ class dialplaninjection extends rest {
     protected $list_fields     = array('destination');
     protected $search_field    = 'description';
     protected $required_fields = array('destination');
-    // Never populated here (unlike paging/bosssecretary); declared so in_array() gets an array on PHP 8
+    // Nunca se llena aquí (a diferencia de paging/bosssecretary); se declara para que in_array() reciba un array en PHP 8
     protected $allextensions   = array();
 
     protected $provides_destinations = true;
@@ -90,19 +90,19 @@ class dialplaninjection extends rest {
 
         $input = $this->parseInputData($f3);
 
-        // die if invalid type
+        // terminar si el tipo no es válido
         if(isset($input['commands'])) {
             if(!is_array($input['commmands'])) {
                 $errors[]=array('status'=>'422','source'=>'commands', 'detail'=>'Invalid type');
             }
         }
 
-        // update main table
+        // actualizar la tabla principal
         parent::put($f3,1);
 
         $dialplaninjectionid = $f3->get('PARAMS.id');
 
-        // insert in commands table 
+        // insertar en la tabla commands 
         if(isset($input['commands'])) {
             if(is_array($input['commands'])) {
                 $query = "DELETE FROM dialplaninjection_commands WHERE injectionid=?";
@@ -131,7 +131,7 @@ class dialplaninjection extends rest {
             $this->dieExtensionDuplicate($f3,$input['extension']);
         }
 
-        // die if any passed member is not a valid extension
+        // terminar si algún miembro recibido no es una extensión válida
         if(isset($input['extension_list'])) {
             if(is_array($input['extension_list'])) {
                 foreach($input['extension_list'] as $member) {
@@ -145,10 +145,10 @@ class dialplaninjection extends rest {
             }
         }
 
-        // insert in main table 
+        // insertar en la tabla principal 
         $dialplaninjectionid = parent::post($f3,1);
 
-        // insert in commands table 
+        // insertar en la tabla commands 
         if(isset($input['commands'])) {
             if(is_array($input['commands'])) {
                 $query = "DELETE FROM dialplaninjection_commands WHERE injectionid=?";
@@ -163,7 +163,7 @@ class dialplaninjection extends rest {
 
         $this->applyChanges($input);
 
-        // Return new entity in Location header
+        // Devolver la nueva entidad en la cabecera Location
         $loc = $f3->get('REALM');
         header("Location: $loc/".$dialplaninjectionid, true, 201);
         die();

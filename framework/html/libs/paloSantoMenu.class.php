@@ -329,20 +329,20 @@ INFO_AUTH_MODULO;
     }
 
     /**
-     * Delete the menu node from the menu database, as well as all its children.
-     * If the just-deleted node was the last child of its parent, the parent is
-     * also deleted.
+     * Elimina el nodo de menú de la base de datos de menús, junto con todos sus hijos.
+     * Si el nodo recién eliminado era el último hijo de su padre, el padre
+     * también se elimina.
      *
-     * @param string    $menu_name   The name of the menu node
-     * @param object    $acl   		 The class object ACL
+     * @param string    $menu_name   El nombre del nodo de menú
+     * @param object    $acl   		 El objeto de la clase ACL
      *
-     * @return $menu_name   The menu which will be removed
+     * @return $menu_name   El menú que será eliminado
      */
 
     function deleteMenu($menu_name, &$acl)
     {
-        /* Climb up the menu tree as long as the examined item is the only child
-         * node of its parent. */
+        /* Subir por el árbol de menús mientras el elemento examinado sea el único hijo
+         * de su padre. */
         $sql_siblings = <<<SQL_SIBLINGS
 SELECT COUNT(*) AS N, IdParent FROM menu
 WHERE IdParent = (SELECT IdParent FROM menu WHERE id = ?)
@@ -355,7 +355,7 @@ SQL_SIBLINGS;
                 return FALSE;
             }
             if (count($tuple) <= 0) {
-                // Treat nonexistent menu node as success
+                // Tratar un nodo de menú inexistente como éxito
                 return TRUE;
             }
             $siblings = $tuple['N'];
@@ -369,7 +369,7 @@ SQL_SIBLINGS;
         while (count($nodesToRemove) > 0) {
             $n = array_pop($nodesToRemove);
             if ($n[1]) {
-                // Child nodes need to be loaded into delete list
+                // Los nodos hijos deben cargarse en la lista de eliminación
                 $rs = $this->_DB->fetchTable('SELECT id FROM menu where IdParent = ?', TRUE, array($n[0]));
                 if (!is_array($rs)) {
                     $this->errMsg = $this->_DB->errMsg;
@@ -378,7 +378,7 @@ SQL_SIBLINGS;
                 array_push($nodesToRemove, array($n[0], FALSE));
                 foreach ($rs as $tuple) array_push($nodesToRemove, array($tuple['id'], TRUE));
             } else {
-                // Child nodes already deleted
+                // Nodos hijos ya eliminados
                 $id_resource = $acl->getIdResource($n[0]);
                 if (!$acl->deleteIdResource($id_resource)) {
                     $this->errMsg = $acl->errMsg;

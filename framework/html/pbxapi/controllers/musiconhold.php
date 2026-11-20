@@ -90,7 +90,7 @@ class musiconhold extends rest {
             asort($files);
             if(in_array('.random',$files)) {
                 unset($files['.random']);
-                $files = array_diff($files,array('.random')); // remove .random file
+                $files = array_diff($files,array('.random')); // quitar el archivo .random
                 $finalmoh[]=array('name'=>$category,'category'=>$category,'files'=>$files,'random'=>'yes');
             } else {
                 $finalmoh[]=array('name'=>$category,'category'=>$category,'files'=>$files,'random'=>'no');
@@ -145,7 +145,7 @@ class musiconhold extends rest {
 
         $files = $f3->get('FILES');
 
-        // post is special as it will accept a file to be uploaded for existing category.. for new categories no files are uploaded firsthand
+        // POST es especial: acepta un archivo para subir a una categoría existente; en categorías nuevas no se suben archivos de entrada
         if(count($files)>0) {
 
             $recid = $this->handleUpload($f3);
@@ -211,7 +211,7 @@ class musiconhold extends rest {
     }
 
     private function handleUpload($f3) {
-        // audio recording upload from web control
+        // subida de grabaciones de audio desde el control web
         $errors = array();
         $db     = $f3->get('DB');
         $input  = $f3->get('POST');
@@ -236,7 +236,7 @@ class musiconhold extends rest {
                 $basefname      = pathinfo($actualfilename, PATHINFO_FILENAME);
                 $fname          = isset($post['filename'])?$post['filename']:$FILES['file']['name'];
 
-                // only allow letters/digits and dot on filenames
+                // solo se permiten letras/dígitos y punto en los nombres de archivo
                 $fname = preg_replace("/[^a-zA-Z0-9\.]+/", "", $fname);
                 $basefname = preg_replace("/[^a-zA-Z0-9\.]+/", "", $basefname);
 
@@ -272,7 +272,7 @@ class musiconhold extends rest {
         $id = $f3->get('PARAMS.id');
 
         if(preg_match("/^file\^/",$id)) {
-           // format for removing an individual wav file from disk is file ^ category ^ index
+           // el formato para eliminar un archivo wav individual del disco es archivo ^ categoría ^ índice
            list ($nada,$category,$id_to_delete) = preg_split("/\^/",$id);
 
            if($category=='default') { $dircategory=''; } else { $dircategory=$category."/"; }

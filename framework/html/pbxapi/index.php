@@ -46,13 +46,13 @@ if($jwtKey === false || strlen($jwtKey) < 32) {
     throw new RuntimeException('pbxapijwtsecret must contain at least 32 random bytes encoded as Base64');
 }
 
-// PDO::MYSQL_ATTR_* constants are deprecated since PHP 8.5; Pdo\Mysql exists since PHP 8.4
+// Las constantes PDO::MYSQL_ATTR_* están obsoletas desde PHP 8.5; Pdo\Mysql existe desde PHP 8.4
 $mysqlAttrCompress = class_exists('Pdo\Mysql') ? \Pdo\Mysql::ATTR_COMPRESS : \PDO::MYSQL_ATTR_COMPRESS;
 
 $options = array(
-    \PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION, // generic attribute
-    \PDO::ATTR_PERSISTENT => TRUE,  // we want to use persistent connections
-    $mysqlAttrCompress => TRUE, // MySQL-specific attribute
+    \PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION, // atributo genérico
+    \PDO::ATTR_PERSISTENT => TRUE,  // se quieren usar conexiones persistentes
+    $mysqlAttrCompress => TRUE, // atributo específico de MySQL
 );
 
 $f3->set('MGRPASS',$mgrpass);

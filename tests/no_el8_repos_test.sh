@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# The framework package must not install the Issabel EL8 yum repositories:
-# their packages are built for EL8 and their GPG key is SHA1-signed (EL10
-# rejects it), and dnf would pull EL8 packages such as issabel-portknock 4.0.
+# El paquete del framework no debe instalar los repositorios yum de Issabel para EL8:
+# sus paquetes están compilados para EL8 y su clave GPG está firmada con SHA1 (EL10
+# la rechaza), y dnf traería paquetes de EL8 como issabel-portknock 4.0.
 root=${1:-$(cd "$(dirname "$0")/.." && pwd)}
 spec="$root/issabel-framework.spec"
 fail=0

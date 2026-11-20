@@ -46,7 +46,7 @@ if (!in_array($_SERVER['REQUEST_METHOD'],
 $json = new paloSantoJSON();
 header('Content-Type: application/json');
 
-/***********************User authentication********************************/
+/***********************Autenticación de usuario********************************/
 $pACL = new paloACL($arrConf['issabel_dsn']['acl']);
 if(!empty($pACL->errMsg)){
     header("HTTP/1.1 500 Internal Server Error");
@@ -83,7 +83,7 @@ if(!$auth_ok){
     echo $json->createJSON();
     exit;
 }
-/*************End of authentication*******************************************/
+/*************Fin de la autenticación*******************************************/
 
 //Verifico si se ha pasado una ruta hacia un recurso
 if(!isset($_SERVER["PATH_INFO"])){

@@ -68,18 +68,18 @@ class rest {
 
     function __construct($f3, $ami_connect=0, $sql_mapper=1) {
 
-        // When Fat-Free instantiates a controller for a route it passes
-        // ($f3, $params, $handler); keep the defaults in that case.
+        // Cuando Fat-Free instancia un controlador para una ruta le pasa
+        // ($f3, $params, $handler); en ese caso se conservan los valores por defecto.
         if(!is_int($ami_connect)) { $ami_connect = 0; }
         if(!is_int($sql_mapper))  { $sql_mapper  = 1; }
 
         $errors = array();
         $this->db = $f3->get('DB');
 
-        // Use always CORS header, no matter the outcome
+        // Usar siempre la cabecera CORS, sin importar el resultado
         $f3->set('CORS.origin','*');
 
-        // If not authorized it will die out with 403 Forbidden
+        // Si no está autorizado, termina con 403 Forbidden
         $localauth = new authorize();
         $localauth->authorized($f3);
 
@@ -95,15 +95,15 @@ class rest {
         }
 
         if($sql_mapper==1 && $this->module_installed == true) {
-            // some tables needs to be modified, prepared before SQL mapper will work
-            // like adding a primary key or an index
+            // algunas tablas deben modificarse o prepararse antes de que el SQL mapper funcione
+            // por ejemplo, agregar una clave primaria o un índice
             if(isset($this->sql_preparation_queries)) {
                 if(is_array($this->sql_preparation_queries)) { 
                     foreach($this->sql_preparation_queries as $query) {
                         try {
                             $this->db->exec($query);
                         } catch(Exception $e) {
-                            // Ignore error 
+                            // Ignorar el error 
                         }
                     }
                 }
@@ -142,7 +142,7 @@ class rest {
     }
 
     /**
-     * Returns a single record or a collection from a REST GET request
+     * Devuelve un registro individual o una colección a partir de una petición REST GET
      */
     function get($f3, $from_child) {
 
@@ -154,10 +154,10 @@ class rest {
 
         $paramid = $f3->get('PARAMS.id');
 
-        // GET record or collection
+        // GET de un registro o de una colección
         if($paramid=='' || $this->get_all==1) {
-            // whole collection
-            // we would never have a too big of collection, so store in memory for simplicity?
+            // colección completa
+            // nunca habrá una colección demasiado grande, así que ¿guardarla en memoria por simplicidad?
 
             $list = $this->data->find($this->condition);
             $results = array();
@@ -196,7 +196,7 @@ class rest {
                     }
                 }
 
-                // Consider QUERY url fields as comma separated list of fields to show (besides default ones in controller)
+                // Considerar los campos de la URL QUERY como una lista separada por comas de campos a mostrar (además de los de por defecto del controlador)
                 parse_str($f3->QUERY, $qparams);
                 if(isset($qparams['fields'])) {
 
@@ -204,7 +204,7 @@ class rest {
                     if($qparams['fields']=='*') {
                         $allfields = $this->data->cast();
                         foreach($allfields as $key=>$val) {
-                            $otherfields[]=isset($this->field_map[$key])?$this->field_map[$key]:$key; // stores human readable field name
+                            $otherfields[]=isset($this->field_map[$key])?$this->field_map[$key]:$key; // guarda el nombre de campo legible
                         }
                     } else {
                         $otherfields = $f3->split($qparams['fields']);
@@ -228,19 +228,19 @@ class rest {
 
             }
 
-            // for security reasons we wrap results array into one object
+            // por razones de seguridad se envuelve el array de resultados en un objeto
             // https://www.owasp.org/index.php/AJAX_Security_Cheat_Sheet#Always_return_JSON_with_an_Object_on_the_outside
 
             if(is_array($from_child)) {
                 $this->outputSuccess($results);
             } else {
-               // return data to child class
+               // devolver los datos a la clase hija
                return $results;
             }
 
         } else {
 
-            // individual record
+            // registro individual
             if($this->special_unique_condition <> '') {
                 $strcond=array();
                 $conditionfields = preg_split("/,/",$this->special_unique_condition);
@@ -251,7 +251,7 @@ class rest {
                 $condparameters = preg_split("/\^/",$f3->get('PARAMS.id'));
 
                 if(count($conditionfields)<>count($condparameters)) {
-                    // if special condition id does not match the fields defined, return not found
+                    // si el id de condición especial no coincide con los campos definidos, devolver not found
                     $errors[]=array('status'=>'404','detail'=>'Combined ID count does not match resource definition. Required: '.count($conditionfields).', passed: '.count($condparameters));
                     $this->dieWithErrors($errors);
                 }
@@ -304,7 +304,7 @@ class rest {
                 $record = $this->presentationTransformValues($f3,$final['results']);
                 $record = $this->unflatten($record);
 
-                // even with 1 entry, we return an array for consistency
+                // incluso con una sola entrada se devuelve un array, por consistencia
                 $results = array($record);
 
                 if(is_array($from_child)) {
@@ -318,7 +318,7 @@ class rest {
     }
 
     /**
-     * Inserts a new record into DB from a REST POST request
+     * Inserta un nuevo registro en la BD a partir de una petición REST POST
      */
     function post($f3,$from_child) {
 
@@ -337,7 +337,7 @@ class rest {
         $input = $this->flatten($input);
         $this->checkRequiredFields($input);
 
-        // Get next extension number from proper table, filling gaps if any and only if extension was not specified
+        // Obtener el siguiente número de extensión de la tabla correspondiente, rellenando huecos si los hay y solo si no se especificó la extensión
         $extenfield = $this->extension_field;
         if($extenfield<>'' && !isset($input['extension'])) {
             $query = "SELECT cast($extenfield AS unsigned)+1 AS extension FROM ".$this->table." mo WHERE NOT EXISTS ";
@@ -349,14 +349,14 @@ class rest {
             $input['extension'] = $EXTEN;
         }
 
-        // Transform values passed if needed
+        // Transformar los valores recibidos si es necesario
         $input = $this->transformValues($f3,$input);
         $input = $this->validateValues($f3,$input);
 
-        // Set default values if not passed via request, defaults uses the mapped/human readable field name
+        // Asignar valores por defecto si no llegaron en la petición; los valores por defecto usan el nombre de campo mapeado/legible
         $input = $this->setDefaults($f3,$input);
 
-        // Set real table field names
+        // Establecer los nombres reales de los campos de la tabla
         $field_map_reverse = array_flip($this->field_map);
         foreach($input as $key=>$val) {
             if(array_key_exists($key,$field_map_reverse)) {
@@ -395,10 +395,10 @@ class rest {
             $msg = $e->getMessage();
 
             if ($e->getCode() != 23000) {
-                // when trying to insert duplicate
+                // al intentar insertar un duplicado
                 $errors[]=array('status'=>'409','detail'=>$msg);
             } else {
-                // on other errors
+                // en otros errores
                 $errors[]=array('status'=>'400','detail'=>$msg);
             }
             $this->dieWithErrors($errors);
@@ -406,7 +406,7 @@ class rest {
     }
 
     /**
-     * Updates an existing record on DB from a REST PUT request
+     * Actualiza un registro existente en la BD a partir de una petición REST PUT
      */
     function put($f3,$from_child) {
 
@@ -427,7 +427,7 @@ class rest {
             $condparameters = preg_split("/\^/",$f3->get('PARAMS.id'));
 
             if(count($conditionfields)<>count($condparameters)) {
-                // if special condition id does not match the fields defined, return not found
+                // si el id de condición especial no coincide con los campos definidos, devolver not found
                 $errors[]=array('status'=>'404','detail'=>'Combined ID count does not match resource definition. Required: '.count($conditionfields).', passed: '.count($condparameters));
                 $this->dieWithErrors($errors);
             }
@@ -475,7 +475,7 @@ class rest {
     }
 
     /**
-     * Delete one or more records from DB from a REST DELETE request
+     * Elimina uno o más registros de la BD a partir de una petición REST DELETE
      */
     function delete($f3,$from_child) {
 
@@ -500,7 +500,7 @@ class rest {
                 $condparameters = preg_split("/\^/",$oneid);
 
                 if(count($conditionfields)<>count($condparameters)) {
-                    // if special condition id does not match the fields defined, return not found
+                    // si el id de condición especial no coincide con los campos definidos, devolver not found
                     $errors[]=array('status'=>'404','detail'=>'Combined ID count does not match resource definition. Required: '.count($conditionfields).', passed: '.count($condparameters));
                     $this->dieWithErrors($errors);
                 }
@@ -559,7 +559,7 @@ class rest {
             $ffield = implode(" OR ",$sfields);
             $list = $this->data->find(array($ffield,$sterms));
         } else {
-            // search on one field only
+            // buscar en un solo campo
             $list = $this->data->find(array($this->search_field.' LIKE ?',"%".$f3->get('PARAMS.term')."%"));
         }
 
@@ -581,7 +581,7 @@ class rest {
                 $record['destination'] = $obj->destination;
             }
 
-            // Consider QUERY url fields as comma separated list of fields to show (besides default ones in controller)
+            // Considerar los campos de la URL QUERY como una lista separada por comas de campos a mostrar (además de los de por defecto del controlador)
 
             parse_str($f3->QUERY, $qparams);
             if(isset($qparams['fields'])) {
@@ -590,7 +590,7 @@ class rest {
                 if($qparams['fields']=='*') {
                     $allfields = $this->data->cast();
                     foreach($allfields as $key=>$val) {
-                        $otherfields[]=isset($this->field_map[$key])?$this->field_map[$key]:$key; // stores human readable field name
+                        $otherfields[]=isset($this->field_map[$key])?$this->field_map[$key]:$key; // guarda el nombre de campo legible
                     }
                 } else {
                     $otherfields = $f3->split($qparams['fields']);
@@ -613,7 +613,7 @@ class rest {
             $results[]=$record;
         }
 
-        // for security reasons we wrap results array into one object
+        // por razones de seguridad se envuelve el array de resultados en un objeto
         // https://www.owasp.org/index.php/AJAX_Security_Cheat_Sheet#Always_return_JSON_with_an_Object_on_the_outside
 
         if(is_array($from_child)) {
@@ -624,8 +624,8 @@ class rest {
     }
 
     /**
-     * Returns an array with all possible destinations (context,extension,priority)
-     * including name and extension number if appropriate
+     * Devuelve un array con todos los destinos posibles (context,extension,priority)
+     * incluyendo el nombre y el número de extensión cuando corresponda
      */
     public function getDestinations($f3) {
         $ret = array();
@@ -653,7 +653,7 @@ class rest {
     }
 
     /**
-     * Returns all existing extension numbers  used by the entity/class
+     * Devuelve todos los números de extensión existentes usados por la entidad/clase
      */
     public function getExtensions($f3) {
         $ret = array();
@@ -671,7 +671,7 @@ class rest {
     }
 
     /**
-     * Fills fields with default values if they were not provided in input request
+     * Llena los campos con valores por defecto si no se enviaron en la petición de entrada
      */
     public function setDefaults($f3,$input) {
         foreach($this->defaults as $key=>$val) {
@@ -683,14 +683,14 @@ class rest {
     }
 
     /**
-     * Transform input values before they are submitted to DB,
-     * like imploding an array into a comma separated list.
-     * The transform array should be set with callbacks to functions to preform
-     * the transformation.
+     * Transforma los valores de entrada antes de enviarlos a la BD,
+     * por ejemplo, uniendo un array en una lista separada por comas.
+     * El array de transformación debe definirse con callbacks a las funciones que realizan
+     * la transformación.
      */
     public function transformValues($f3,$input) {
-        // Transform passed values if there are any transform callbacks defined
-        // like imploding an array into a comma separated list
+        // Transformar los valores recibidos si hay callbacks de transformación definidos
+        // por ejemplo, unir un array en una lista separada por comas
 
         foreach($input as $key=>$val) {
             if(preg_match("/([^\.]*)\.(\d+)/",$key,$matches)) {
@@ -698,7 +698,7 @@ class rest {
                 array_pop($parts);
                 array_pop($parts);
                 $root = implode(".",$parts);
-                // is a flattened array, need to convert to one input value with array instead of individual field.x values for transformations
+                // es un array aplanado: hay que convertirlo en un único valor de entrada con array en lugar de valores individuales field.x para las transformaciones
                 unset($input[$key]);
                 if($root<>'') {
                     $arrkey = $root.".".$matches[1];
@@ -719,8 +719,8 @@ class rest {
     }
 
     /**
-     * Transform values retrieved from DB to present them modified,
-     * like exploding a comma separated string into an array.
+     * Transforma los valores obtenidos de la BD para presentarlos modificados,
+     * por ejemplo, dividiendo una cadena separada por comas en un array.
      */
     public function presentationTransformValues($f3,$input) {
         foreach($this->presentationTransforms as $key=>$val) {
@@ -732,9 +732,9 @@ class rest {
     }
 
     /**
-     * Validates passed values. Ends with error in case of failure
-     * Validation callback can modfiy/transform the returned value
-     * or perform type casting
+     * Valida los valores recibidos. Termina con error en caso de fallo.
+     * El callback de validación puede modificar/transformar el valor devuelto
+     * o realizar una conversión de tipo
      */
     public function validateValues($f3,$input) {
         $errors=array();
@@ -758,8 +758,8 @@ class rest {
     }
 
     /**
-     * Gets post data either via headers or in request body in case
-     * of JSON format
+     * Obtiene los datos del POST, ya sea por cabeceras o en el cuerpo de la petición en caso
+     * de formato JSON
      */
     public function parseInputData($f3) {
         $errors=array();
@@ -777,11 +777,11 @@ class rest {
     }
 
     /**
-     * If reload is set to true, run the apply changs method for IssabelPBX
-     * to regenerate the dialplan and config files
+     * Si reload es true, ejecuta el método apply changes de IssabelPBX
+     * para regenerar el dialplan y los archivos de configuración
      */
     public function applyChanges($input) {
-        // run privileged apply changes
+        // ejecutar apply changes con privilegios
         $reload=1;
         if(isset($input['reload'])) {
             if($input['reload']!=1 && $input['reload']!='true') {
@@ -789,7 +789,7 @@ class rest {
             }
         }
         if($reload==1) {
-            // do reload!
+            // ¡hacer reload!
             if(is_file("/usr/share/issabel/privileged/applychanges")) {
                 $sComando = '/usr/bin/issabel-helper applychanges';
                 $output = $ret = NULL;
@@ -799,7 +799,7 @@ class rest {
     }
 
     /**
-     * Flatten multi dimensional associate arraya by concatenating keys
+     * Aplana arrays asociativos multidimensionales concatenando las claves
      */
     protected function flatten($array, $prefix = '') {
 
@@ -823,7 +823,7 @@ class rest {
     }
 
     /**
-     * Unflatten dotted variables into array
+     * Convierte variables con puntos en un array
      */
     protected function unflatten( $collection ) {
         $collection = (array) $collection;
@@ -842,7 +842,7 @@ class rest {
     }
 
     /**
-     * Helper function used by unflatten
+     * Función auxiliar usada por unflatten
      */
     protected function arraySet( &$array, $key, $value ) {
 
@@ -862,16 +862,16 @@ class rest {
     }
 
     /**
-     * Returns the calling class name
+     * Devuelve el nombre de la clase que llama
      */
     protected function getCallingClass() {
 
        $trace = debug_backtrace();
 
-        // Get the class that is asking for who awoke it
+        // Obtener la clase que está preguntando quién la invocó
         $class = $trace[1]['class'];
 
-        // +1 to i cos we have to account for calling this function
+        // +1 a i porque hay que contar la llamada a esta función
         for ( $i=1; $i<count( $trace ); $i++ ) {
             if ( isset( $trace[$i] ) ) {
                  if ( $class != $trace[$i]['class'] ) {
@@ -905,7 +905,7 @@ class rest {
         if(count($allstatuses)>1) {
             $error_status='400';
         } else {
-            // only one error code, die with actual error code
+            // un solo código de error: terminar con el código de error real
             $error_status=key($allstatuses);
         }
 

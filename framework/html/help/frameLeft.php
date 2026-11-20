@@ -106,7 +106,7 @@ $nodeserial = isset($_GET['nodeserial'])?$_GET['nodeserial']:'';
 
 $oPt->actualizarNodosAbiertos($_GET['id_nodo'], explode(',',urldecode($nodeserial)));
 
-// Just to make sure that the parent node is open
+// Solo para asegurarse de que el nodo padre esté abierto
 $idParent=$oPt->obtenerParent($_GET['id_nodo']);
 $oPt->tocarNodo($idParent, 1);
 
