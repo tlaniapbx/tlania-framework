@@ -1,0 +1,116 @@
+/* TLANIA "tania" theme helpers — vanilla JS, no dependencies. */
+(function () {
+  'use strict';
+
+  var KEY = 'tlania-theme';
+  var root = document.documentElement;
+
+  function store(value) {
+    try { localStorage.setItem(KEY, value); } catch (e) { /* storage blocked: keep in-memory only */ }
+  }
+
+  function toggleTheme() {
+    var next = root.getAttribute('data-tlania-theme') === 'light' ? 'dark' : 'light';
+    root.setAttribute('data-tlania-theme', next);
+    store(next);
+    forEachPbxFrame(function (doc) { doc.documentElement.setAttribute('data-tlania-theme', next); });
+  }
+
+  /* ---------- IssabelPBX (/admin/) iframe skin: inject tania CSS, never modify IssabelPBX files ---------- */
+  function themeBase() {
+    var input = document.getElementById('issabel_theme_name');
+    var name = input && /^\w+$/.test(input.value) ? input.value : 'tania';
+    return new URL('themes/' + name + '/css/', window.location.href).href;
+  }
+
+  function pbxDoc(frame) {
+    try {
+      var doc = frame.contentDocument;                       // throws / null if cross-origin
+      if (!doc || !doc.documentElement) { return null; }
+      return /(^|\/)admin(\/|$)/.test(frame.contentWindow.location.pathname) ? doc : null;   // works under any install path
+    } catch (e) { return null; }
+  }
+
+  function forEachPbxFrame(fn) {
+    Array.prototype.forEach.call(document.querySelectorAll('iframe'), function (f) {
+      var doc = pbxDoc(f); if (doc) { fn(doc, f); }
+    });
+  }
+
+  function skinFrame(frame) {
+    var doc = pbxDoc(frame);
+    if (!doc) { frame.style.opacity = ''; return; }
+    doc.documentElement.setAttribute('data-tlania-theme', root.getAttribute('data-tlania-theme') || 'dark');
+    if (!doc.getElementById('tania-pbx-css')) {
+      var base = themeBase(), head = doc.head || doc.documentElement;
+      ['tania-fonts.css', 'tania-tokens.css', 'tania-pbx.css'].forEach(function (file, i) {
+        var link = doc.createElement('link');
+        link.rel = 'stylesheet'; link.href = base + file;
+        if (i === 2) { link.id = 'tania-pbx-css'; }
+        head.appendChild(link);
+      });
+    }
+    if (window.TaniaBrand) { window.TaniaBrand.rebrand(doc); }
+    frame.style.opacity = '1';
+    // hide the frame while it navigates away, to avoid a white flash before the next injection
+    try {
+      frame.contentWindow.addEventListener('pagehide', function () {
+        frame.style.opacity = '0';
+        // safety net: downloads or aborted navigations fire no load event
+        setTimeout(function () { frame.style.opacity = '1'; }, 4000);
+      });
+    } catch (e) { /* cross-origin: ignore */ }
+  }
+
+  function watchFrames() {
+    Array.prototype.forEach.call(document.querySelectorAll('iframe'), function (frame) {
+      if (frame.getAttribute('data-tl-skin')) { return; }
+      frame.setAttribute('data-tl-skin', '1');
+      frame.style.transition = 'opacity 160ms ease';
+      frame.style.background = 'var(--tl-canvas)';
+      frame.addEventListener('load', function () { skinFrame(frame); });
+      skinFrame(frame);                                       // already loaded (cached) case
+    });
+  }
+
+  function onReady(fn) {
+    if (document.readyState !== 'loading') { fn(); } else { document.addEventListener('DOMContentLoaded', fn); }
+  }
+
+  onReady(function () {
+    watchFrames();
+
+    // Light/dark toggle (any element with .tl-theme-toggle)
+    Array.prototype.forEach.call(document.querySelectorAll('.tl-theme-toggle'), function (btn) {
+      btn.addEventListener('click', function (e) { e.preventDefault(); toggleTheme(); });
+    });
+
+    // Password reveal on login
+    Array.prototype.forEach.call(document.querySelectorAll('.tl-reveal'), function (btn) {
+      btn.addEventListener('click', function () {
+        var input = btn.parentNode.querySelector('input');
+        if (!input) { return; }
+        var show = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        btn.setAttribute('aria-pressed', show ? 'true' : 'false');
+        input.focus();
+      });
+    });
+
+    // Ctrl/Cmd+K focuses the real Issabel module search (if present)
+    document.addEventListener('keydown', function (e) {
+      if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')) {
+        var search = document.getElementById('search_module_issabel');
+        if (search) {
+          e.preventDefault();
+          if (document.querySelector('.page-container.sidebar-collapsed')) {
+            var collapse = document.querySelector('.sidebar-collapse-icon');
+            if (collapse) { collapse.click(); }
+          }
+          search.focus();
+          search.select();
+        }
+      }
+    });
+  });
+})();

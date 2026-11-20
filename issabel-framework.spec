@@ -2,7 +2,7 @@
 Summary: Issabel is a Web based software to administrate a PBX based in open source programs, forked from Elastix
 Name:    issabel-framework
 Version: 5.0.0
-Release: 23
+Release: 24
 License: GPL
 Vendor: Issabel Foundation
 Group: Applications/System
@@ -461,6 +461,9 @@ rm -rf $RPM_BUILD_ROOT
 /var/www/html/libs
 /var/www/html/modules
 /var/www/html/themes/tenant
+/var/www/html/themes/tania
+/var/www/html/themes/tania2
+/var/www/html/themes/tania3
 /var/www/html/*.php
 /var/www/html/robots.txt
 /usr/share/issabel/selinux/issabel.cil
@@ -504,8 +507,16 @@ rm -rf $RPM_BUILD_ROOT
 %defattr(-, root, root)
 /var/www/html/themes/*
 %exclude /var/www/html/themes/tenant
+%exclude /var/www/html/themes/tania
+%exclude /var/www/html/themes/tania2
+%exclude /var/www/html/themes/tania3
 
 %changelog
+* Thu Nov 19 2026 Issabel modernization <noreply@localhost> - 5.0.0-24
+- New GUI themes tania, tania2 and tania3 (based on tenant, with local
+  Inter, Space Grotesk and IBM Plex Mono fonts under the SIL OFL 1.1),
+  shipped in the main package like tenant.
+
 * Thu Nov 19 2026 Issabel modernization <noreply@localhost> - 5.0.0-23
 - generic-cloexec: only the services the GUI manages may be started, stopped,
   enabled or disabled (the GUI user could stop issabel-firewall, nftables,

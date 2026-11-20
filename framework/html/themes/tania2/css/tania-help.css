@@ -1,0 +1,24 @@
+/* TLANIA "tania" — help window frames (help/frameLeft.php, help/frameRight.php). Injected by _common/help.tpl. */
+html[data-tlania-theme], html[data-tlania-theme] body {
+  background: var(--tl-canvas) !important; color: var(--tl-text) !important;
+  font: 400 14px/1.6 var(--tl-font-ui) !important;
+}
+html[data-tlania-theme] body { padding: 14px 16px !important; margin: 0 !important; }
+html[data-tlania-theme] body:has(a.link_ayuda) { background: var(--tl-sidebar) !important; border-right: 1px solid var(--tl-border); }
+html[data-tlania-theme] :is(font, .letra_11, td, p, li, span) { color: inherit !important; font-family: var(--tl-font-ui) !important; }
+html[data-tlania-theme] a, html[data-tlania-theme] a.link_ayuda { color: var(--tl-text-muted) !important; text-decoration: none !important; }
+html[data-tlania-theme] a:hover, html[data-tlania-theme] a.link_ayuda:hover { color: var(--tl-gold) !important; }
+html[data-tlania-theme] a.link_ayuda font { padding: 1px 4px; border-radius: 4px; }
+html[data-tlania-theme] a.link_ayuda:hover font { background: var(--tl-surface); }
+html[data-tlania-theme] img[src$=".gif"] { filter: invert(.85) sepia(.4) hue-rotate(220deg) saturate(2.2); vertical-align: middle; }
+html[data-tlania-theme] :is(h1, h2, h3, h4) { color: var(--tl-text) !important; font-family: var(--tl-font-display) !important; border-bottom: 1px solid var(--tl-border-soft); padding-bottom: 6px; }
+html[data-tlania-theme] :is(h1, h2) { border-bottom: 2px solid var(--tl-gold); }
+html[data-tlania-theme] table { border-color: var(--tl-border) !important; background: transparent !important; }
+html[data-tlania-theme] :is(th, td) { border-color: var(--tl-border-soft) !important; background: transparent !important; color: var(--tl-text) !important; }
+html[data-tlania-theme] th { background: var(--tl-surface-raised) !important; }
+html[data-tlania-theme] :is(code, pre) { background: var(--tl-obsidian) !important; color: var(--tl-gold) !important; border-radius: 6px; padding: 1px 5px; font-family: var(--tl-font-mono) !important; }
+html[data-tlania-theme] ::selection { background: var(--tl-neon); color: var(--tl-on-neon); }
+/* selected tree node is highlighted by the framework with an inline background (e.g. yellow) */
+html[data-tlania-theme] :is([style*="background"], [bgcolor]) {
+  background: color-mix(in srgb, var(--tl-solar) 16%, transparent) !important; color: var(--tl-gold) !important; border-radius: 4px; padding: 0 4px;
+}

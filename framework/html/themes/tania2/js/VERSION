@@ -1,0 +1,22 @@
+Bootstrap 3.4.1 (MIT) - npm bootstrap@3.4.1 dist/js/bootstrap.js and
+  dist/js/bootstrap.min.js (npm integrity verified; identical to cdnjs
+  twitter-bootstrap/3.4.1). bootstrap.min.js is unchanged (only the first-boot
+  wizard loads it). bootstrap.js (upstream sha256
+  dbd2a35e72edc7d6bde483481a912f1c38aa57fab2747d9b071d317339ee03a2) carries an Issabel patch because Bootstrap 3 is end of life: $.proxy ->
+  a local proxy() helper per plugin, $.camelCase/$.isFunction/$.isWindow ->
+  plain JavaScript, data hasOwnProperty -> Object.prototype.hasOwnProperty.call,
+  '.active:last a' -> .find('.active').last().find('a'),
+  so no deprecated jQuery API is used. The templates call $.fn.button.noConflict()
+  right after bootstrap.js so $.fn.button stays the jQuery UI widget.
+  css/bootstrap.css is the Neon theme build (Bootstrap 3.1 based) and is
+  kept: stock 3.4.1 CSS would change the theme layout.
+jQuery Validation 1.22.1 (MIT) - npm jquery-validation@1.22.1
+  dist/jquery.validate.min.js (identical to cdnjs jquery-validate/1.22.1)
+joinable.js is the Neon theme plugin bundle; its blockUI 2.66 copy was
+removed (the framework loads blockUI 2.70) and its jQuery calls use .on/.off
+and jQuery.expr.pseudos.
+Licenses in licenses/.
+
+sha256 bootstrap.js: d2477577ec1b3fcaa17db453d260220db42422091e4c00423dafd1cab348f43d
+sha256 bootstrap.min.js: 9ee2fcff6709e4d0d24b09ca0fc56aade12b4961ed9c43fd13b03248bfb57afe
+sha256 jquery.validate.min.js: d48b8fee4fe0f9df7cfebe7e0f52365f6c3ec61055249fac853ec3d645d7898b

@@ -1,0 +1,217 @@
+/* TLANIA login — expressiveness 5/5 (DESIGN v2 §12.3). Tokens: tania-tokens.css */
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+
+body.tl-login {
+  min-height: 100vh;
+  background: var(--tl-hero-shine), var(--tl-obsidian-grad);
+  background-color: var(--tl-canvas);
+  color: var(--tl-text);
+  font: 400 15px/1.5 var(--tl-font-ui);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+/* faint greca field at the bottom edge — brand zone only */
+body.tl-login::after {
+  content: ""; position: fixed; left: 0; right: 0; bottom: 0; height: 16px;
+  background: var(--tl-greca) repeat-x left center / 48px 16px;
+  opacity: .14; pointer-events: none;
+}
+
+.tl-login__stage {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(360px, 460px);
+  align-items: center;
+  gap: clamp(24px, 5vw, 80px);
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 32px clamp(16px, 4vw, 56px);
+}
+
+/* ---------- hero: emblem in orbit ---------- */
+.tl-login__hero {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 560px;
+}
+.tl-login__halo {
+  position: absolute; width: 620px; height: 620px; border-radius: 50%;
+  background: var(--tl-halo); pointer-events: none;
+}
+.tl-orbit {
+  position: absolute; border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--tl-solar) 22%, transparent);
+  pointer-events: none;
+}
+.tl-orbit--outer { width: 600px; height: 600px; opacity: .45; }
+.tl-orbit--inner {
+  width: 470px; height: 470px; opacity: .8;
+  border-color: color-mix(in srgb, var(--tl-solar) 32%, transparent);
+  animation: tl-spin 48s linear infinite;
+}
+.tl-orbit__node {
+  position: absolute; top: 50%; right: -7px; width: 14px; height: 14px; border-radius: 50%;
+  background: var(--tl-solar); box-shadow: 0 0 14px var(--tl-solar), 0 0 32px color-mix(in srgb, var(--tl-solar) 50%, transparent);
+}
+.tl-login__emblem {
+  position: relative; z-index: 1;
+  width: auto; height: min(620px, 74vh); max-width: 100%; margin-top: 56px;
+  filter: drop-shadow(0 18px 40px rgba(0, 0, 0, .55));
+  animation: tl-rise .9s var(--tl-ease) both;
+}
+.tl-login__tagline {
+  position: absolute; left: 0; top: 8px; margin: 0; z-index: 2;
+  font: 700 clamp(26px, 3vw, 40px)/1.1 var(--tl-font-display);
+  letter-spacing: -.02em; color: var(--tl-text);
+  animation: tl-fade 1.2s .3s var(--tl-ease) both;
+}
+.tl-login__tagline span {
+  background: var(--tl-orbit-gold); -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+
+/* ---------- glass card with talud-tablero chamfers ---------- */
+.tl-card-glass {
+  position: relative;
+  background: var(--tl-glass);
+  border: 1px solid var(--tl-border);
+  padding: 36px 32px 24px;
+  box-shadow: var(--tl-shadow-2), var(--tl-shadow-brand);
+  clip-path: polygon(
+    var(--tl-step) 0, calc(100% - 2 * var(--tl-step)) 0, calc(100% - 2 * var(--tl-step)) var(--tl-step),
+    calc(100% - var(--tl-step)) var(--tl-step), calc(100% - var(--tl-step)) calc(2 * var(--tl-step)),
+    100% calc(2 * var(--tl-step)), 100% calc(100% - var(--tl-step)), calc(100% - var(--tl-step)) 100%,
+    calc(2 * var(--tl-step)) 100%, calc(2 * var(--tl-step)) calc(100% - var(--tl-step)),
+    var(--tl-step) calc(100% - var(--tl-step)), var(--tl-step) calc(100% - 2 * var(--tl-step)),
+    0 calc(100% - 2 * var(--tl-step)), 0 var(--tl-step));
+  animation: tl-rise .7s .1s var(--tl-ease) both;
+}
+@supports (backdrop-filter: blur(1px)) {
+  .tl-card-glass { backdrop-filter: blur(14px) saturate(1.2); }
+}
+.tl-greca-line {
+  position: absolute; top: 0; left: 24px; right: 24px; height: 3px;
+  background: var(--tl-solar-line);
+}
+.tl-login__head { display: flex; align-items: center; gap: 14px; margin-bottom: 6px; }
+.tl-login__mark { width: 56px; height: 56px; border-radius: 50%; filter: drop-shadow(0 0 12px color-mix(in srgb, var(--tl-solar) 25%, transparent)); }
+.tl-kicker {
+  margin: 0; font: 500 11px/1.4 var(--tl-font-mono);
+  letter-spacing: .18em; text-transform: uppercase; color: var(--tl-gold);
+}
+.tl-login__title {
+  margin: 2px 0 0; font: 700 28px/1.2 var(--tl-font-display); letter-spacing: -.01em;
+}
+.tl-login__lead { margin: 4px 0 22px; color: var(--tl-text-muted); font-size: 14px; }
+
+/* ---------- form ---------- */
+.tl-form { display: grid; gap: 16px; }
+.tl-field { display: grid; gap: 6px; }
+.tl-label { font: 600 13px/1.4 var(--tl-font-ui); color: var(--tl-text-muted); }
+.tl-input-wrap { position: relative; }
+.tl-input {
+  width: 100%; height: 44px; padding: 0 14px;
+  background: var(--tl-sidebar); color: var(--tl-text);
+  border: 1px solid var(--tl-border); border-radius: var(--tl-radius-field);
+  font: 500 15px/1 var(--tl-font-ui);
+  transition: border-color var(--tl-motion-fast), box-shadow var(--tl-motion-fast);
+}
+.tl-input-wrap .tl-input { padding-right: 46px; }
+.tl-input:hover { border-color: var(--tl-primary-hover); }
+.tl-input:focus { outline: none; border-color: var(--tl-focus); box-shadow: 0 0 0 3px color-mix(in srgb, var(--tl-glow) 25%, transparent); }
+.tl-reveal {
+  position: absolute; right: 4px; top: 4px; width: 36px; height: 36px;
+  display: grid; place-items: center; border: 0; border-radius: 6px;
+  background: transparent; color: var(--tl-text-muted); cursor: pointer;
+}
+.tl-reveal:hover, .tl-reveal[aria-pressed="true"] { color: var(--tl-gold); }
+
+.tl-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 44px; padding: 10px 18px; border: 1px solid transparent; border-radius: var(--tl-radius-field);
+  font: 700 15px/1 var(--tl-font-ui); letter-spacing: .01em; cursor: pointer;
+  transition: transform var(--tl-motion-fast) var(--tl-ease), box-shadow var(--tl-motion-fast), filter var(--tl-motion-fast);
+}
+.tl-btn--block { width: 100%; margin-top: 6px; }
+.tl-btn--accent { background: var(--tl-orbit-gold); color: var(--tl-on-gold); box-shadow: 0 4px 18px color-mix(in srgb, var(--tl-solar) 25%, transparent); }
+.tl-btn--accent:hover { filter: brightness(1.06); box-shadow: 0 6px 24px color-mix(in srgb, var(--tl-solar) 38%, transparent); }
+.tl-btn--accent:active { transform: translateY(1px); }
+
+:is(a, button, input):focus-visible { outline: 2px solid var(--tl-focus); outline-offset: 2px; }
+
+.tl-alert {
+  display: flex; align-items: center; gap: 10px; margin-bottom: 16px; padding: 10px 12px;
+  border: 1px solid rgba(239, 68, 68, .55); border-left-width: 4px; border-radius: var(--tl-radius-field);
+  background: rgba(239, 68, 68, .1); font-size: 14px;
+}
+.tl-alert__icon {
+  display: grid; place-items: center; width: 22px; height: 22px; flex: none; border-radius: 50%;
+  background: var(--tl-danger-fill); color: #fff; font-weight: 700; font-size: 13px;
+}
+
+.tl-login__foot {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  margin-top: 24px; padding-top: 14px; border-top: 1px solid var(--tl-border-soft);
+  font: 500 11.5px/1.5 var(--tl-font-mono); color: var(--tl-text-muted);
+}
+.tl-login__foot a { color: var(--tl-link); text-decoration: none; }
+.tl-login__foot a:hover { text-decoration: underline; }
+.tl-theme-toggle {
+  flex: none; width: 36px; height: 36px; display: grid; place-items: center;
+  border: 1px solid var(--tl-border); border-radius: var(--tl-radius-field);
+  background: transparent; color: var(--tl-text-muted); cursor: pointer;
+}
+.tl-theme-toggle:hover { color: var(--tl-gold); border-color: var(--tl-gold); }
+
+/* ---------- extra motion (progressive) ---------- */
+@property --tl-glow-x { syntax: "<percentage>"; inherits: false; initial-value: 78%; }
+@view-transition { navigation: auto; }
+body.tl-login {
+  background: radial-gradient(ellipse at var(--tl-glow-x) 10%, color-mix(in srgb, var(--tl-aura) 34%, transparent), transparent 55%),
+              radial-gradient(ellipse at 15% 90%, color-mix(in srgb, var(--tl-solar) 8%, transparent), transparent 50%),
+              var(--tl-obsidian-grad);
+  animation: tl-aurora-login 16s ease-in-out infinite alternate;
+}
+@keyframes tl-aurora-login { to { --tl-glow-x: 40%; } }
+.tl-orbit--outer { animation: tl-spin 80s linear infinite reverse; border-style: dashed; }
+.tl-login__emblem { animation: tl-rise .9s var(--tl-ease) both, tl-float 7s 1s ease-in-out infinite; }
+@keyframes tl-float { 50% { transform: translateY(-10px); } }
+.tl-login__halo { animation: tl-pulse 6s ease-in-out infinite; }
+@keyframes tl-pulse { 50% { transform: scale(1.06); opacity: .8; } }
+.tl-greca-line { background-size: 200% 100%; animation: tl-shine 4s linear infinite; }
+@keyframes tl-shine { from { background-position: 200% 0; } to { background-position: 0 0; } }
+.tl-field, .tl-btn--block, .tl-login__head, .tl-login__lead { animation: tl-rise .6s var(--tl-ease) both; }
+.tl-login__head { animation-delay: .15s; }
+.tl-login__lead { animation-delay: .22s; }
+.tl-field:nth-of-type(1) { animation-delay: .28s; }
+.tl-field:nth-of-type(2) { animation-delay: .34s; }
+.tl-btn--block { animation-delay: .40s; }
+.tl-btn--accent { background-size: 200% 100%; }
+.tl-btn--accent:hover { background-position: 100% 0; }
+.tl-input:focus { box-shadow: 0 0 0 3px color-mix(in srgb, var(--tl-glow) 25%, transparent), 0 0 22px color-mix(in srgb, var(--tl-glow-2) 28%, transparent); }
+
+/* ---------- motion ---------- */
+@keyframes tl-spin { to { transform: rotate(360deg); } }
+@keyframes tl-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes tl-fade { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* ---------- responsive ---------- */
+@media (max-width: 960px) {
+  .tl-login__stage { grid-template-columns: 1fr; justify-items: center; padding-top: 24px; }
+  .tl-login__hero { min-height: 260px; width: 100%; }
+  .tl-login__halo { width: 340px; height: 340px; }
+  .tl-orbit--outer { width: 320px; height: 320px; }
+  .tl-orbit--inner { width: 250px; height: 250px; }
+  .tl-login__emblem { height: 240px; margin-top: 0; }
+  .tl-login__tagline { display: none; }
+  .tl-login__panel { width: 100%; max-width: 460px; }
+}
+@media (max-width: 420px) {
+  .tl-card-glass { padding: 30px 20px 20px; }
+  .tl-login__foot { flex-direction: column; align-items: flex-start; }
+}
