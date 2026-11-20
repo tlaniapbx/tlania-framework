@@ -37,6 +37,10 @@ class paloConfig
     var $usuario_proceso = "asterisk";
     var $usuario_sistema = "root";
     var $grupo_sistema ="root";
+    // Dueño y grupo del DIRECTORIO, que pueden diferir de los del archivo (/etc es de root y
+    // /etc/amportal.conf de asterisk): al terminar se restaura cada uno con el suyo.
+    var $usuario_directorio = NULL;
+    var $grupo_directorio = NULL;
 
     function __construct($directorio, $archivo, $separador="", $separador_regexp="", $usuario_proceso=NULL)
     {
@@ -51,6 +55,18 @@ class paloConfig
             $arr_user=posix_getpwuid(posix_getuid());
             if(is_array($arr_user) && array_key_exists("name",$arr_user)) {
                 $this->usuario_proceso=$arr_user['name'];
+            }
+        }
+
+        // Dueño y grupo originales del directorio, para devolvérselos tal cual
+        if (is_dir($directorio)) {
+            $arr_usuario_dir=posix_getpwuid(fileowner($directorio));
+            if(is_array($arr_usuario_dir)) {
+                $this->usuario_directorio=$arr_usuario_dir['name'];
+            }
+            $arr_grupo_dir=posix_getgrgid(filegroup($directorio));
+            if(is_array($arr_grupo_dir)) {
+                $this->grupo_directorio=$arr_grupo_dir['name'];
             }
         }
 
@@ -116,6 +132,9 @@ class paloConfig
 		// Construir los usuarios y grupos de los archivos a modificar
 		$usuario_grupo = $this->usuario_proceso.".".$this->usuario_proceso;
 		$usuario_viejo = $this->usuario_sistema.".".$this->grupo_sistema;
+		// El directorio vuelve a SU dueño, no al del archivo (si no, /etc quedaba de asterisk)
+		$usuario_dir_viejo = (is_null($this->usuario_directorio) || is_null($this->grupo_directorio))
+		    ? $usuario_viejo : $this->usuario_directorio.".".$this->grupo_directorio;
 
 		// Contenidos de los archivos modificados
 		$contenido_archivo = null;
@@ -133,7 +152,7 @@ class paloConfig
 		    $mensaje = $this->errMsg;
 
 		    // Deshacer los cambios que hayan alcanzado a suceder
-		    $this->privado_chown($usuario_viejo, $this->directorio);
+		    $this->privado_chown($usuario_dir_viejo, $this->directorio);
 		    $this->errMsg = "Al cambiar permisos de directorio ".$this->directorio .": $mensaje";
 		    $continuar = false;
 		}
@@ -268,7 +287,7 @@ class paloConfig
 
 			if ($cambio_permisos_directorios) {
 			    // Restaurar los permisos de los directorios a su valor original
-				$this->privado_chown($usuario_viejo, $this->directorio);
+				$this->privado_chown($usuario_dir_viejo, $this->directorio);
 				$cambio_permisos_directorios = false;
 			}
 

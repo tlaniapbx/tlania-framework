@@ -2,7 +2,7 @@
 Summary: Tlania, a web based software to administrate a PBX based in open source programs, based on Issabel
 Name:    issabel-framework
 Version: 5.0.0
-Release: 25
+Release: 26
 License: GPL
 Vendor: Issabel Foundation
 Group: Applications/System
@@ -510,6 +510,12 @@ rm -rf $RPM_BUILD_ROOT
 %exclude /var/www/html/themes/tania3
 
 %changelog
+* Thu Nov 19 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-26
+- paloConfig gave the DIRECTORY the owner of the FILE when it finished writing: the
+  %post (search_ami_admin_pwd rewriting /etc/amportal.conf, owned by asterisk) left /etc
+  owned by asterisk:asterisk, so that user could replace any file in /etc (passwd,
+  sudoers). The directory now gets its own original owner back.
+
 * Thu Nov 19 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-25
 - The original tenant GUI theme is removed: tania3 is now the default and
   fallback theme (login, two-factor page, first boot wizard, dashboard
