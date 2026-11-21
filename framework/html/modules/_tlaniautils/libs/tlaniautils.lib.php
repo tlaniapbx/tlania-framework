@@ -58,7 +58,7 @@ function obtenerDetallesRPMS()
         'RoundCubeMail' =>  array('RoundCubeMail'),
         'Mail'          =>  array('postfix', 'cyrus-imapd'),
         'IM'            =>  array('prosody'),
-        'IssablPBX'     =>  array('tlaniaPBX'),
+        'TlaniaPBX'     =>  array('tlaniaPBX'),
         'Asterisk'      =>  array('asterisk*'),
         'FAX'           =>  array('hylafax', 'iaxmodem'),
         'DRIVERS'       =>  array('dahdi', 'rhino', 'wanpipe-util'),
@@ -93,7 +93,7 @@ function obtenerDetallesRPMS()
             if (isset($packageVersions['tlania']))
                 $result[$sTag][] = $packageVersions['tlania'];
             foreach ($packageVersions as $packageName => $fields) {
-            	if (substr($packageName, 0, 8) == 'tlania-')
+            	if (str_starts_with($packageName, 'tlania-'))
                     $result[$sTag][] = $fields;
             }
         } elseif ($sTag == 'Asterisk') {
