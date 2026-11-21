@@ -385,7 +385,7 @@ class WSDLcreator
         // Crear el documento XML con espacio de nombres
         // xsd  para el espacio de nombres (schema),  http://www.w3.org/2001/XMLSchema
         // soap para el espacio de nombres (soap),    http://schemas.xmlsoap.org/wsdl/soap/
-        // elx  para el espacio de nombres (issabel), ej. http://cloud.issabel.org/webservices/
+        // elx  para el espacio de nombres propio, ej. urn:tlania:webservices
         try{
             $doc  = new DOMDocument("1.0","UTF-8");
             $root = $doc->createElementNS($this->ns_wsdl,"{$this->prefix_ns_wsdl}:definitions");

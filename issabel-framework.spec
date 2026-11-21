@@ -520,6 +520,9 @@ rm -rf $RPM_BUILD_ROOT
   cloud.issabel.org/my.issabel.com, Patreon button), its header link and the
   issabelkey/renamekey root helpers. register.db and /etc/issabel.key stay on
   upgraded systems as data and are no longer read or deleted.
+- BREAKING (SOAP): the WSDL target namespace of the SOAP web services is
+  urn:tlania:webservices instead of http://cloud.issabel.org/webservices
+  (also the soapAction prefix); clients that pin the namespace must update.
 
 * Thu Nov 19 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-26
 - paloConfig gave the DIRECTORY the owner of the FILE when it finished writing: the
