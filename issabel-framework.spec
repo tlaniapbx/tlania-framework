@@ -2,7 +2,7 @@
 Summary: Tlania, a web based software to administrate a PBX based in open source programs, based on Issabel
 Name:    issabel-framework
 Version: 5.0.0
-Release: 26
+Release: 27
 License: GPL
 Vendor: Issabel Foundation
 Group: Applications/System
@@ -128,7 +128,7 @@ mv $RPM_BUILD_DIR/%{name}-%{version}/framework/html/*                           
 
 # ** Instalación de los módulos web de issabel ** #
 
-chmod 777 $RPM_BUILD_ROOT/var/www/db/
+# /var/www/db: 0755 (en %files); nunca escribible por todos (acl.db, settings.db, email.db)
 chmod 755 $RPM_BUILD_ROOT/usr/share/issabel/privileged
 
 # ** Configuración de Httpd y Php ** #
@@ -447,7 +447,7 @@ rm -rf $RPM_BUILD_ROOT
 # basic contiene algunos tiles básicos razonables
 %files
 %defattr(-, asterisk, asterisk)
-/var/www/db
+%dir %attr(0755, asterisk, asterisk) /var/www/db
 /var/www/backup
 /var/log/issabel/audit.log
 /var/log/issabel/postfix_stats.log
@@ -510,6 +510,11 @@ rm -rf $RPM_BUILD_ROOT
 %exclude /var/www/html/themes/tania3
 
 %changelog
+* Sat Nov 21 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-27
+- /var/www/db is packaged 0755 asterisk:asterisk instead of 0777: any local
+  account could replace acl.db (web users), settings.db or email.db.
+  prosody keeps reading acl.db (read-only, world-readable file).
+
 * Thu Nov 19 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-26
 - paloConfig gave the DIRECTORY the owner of the FILE when it finished writing: the
   %post (search_ami_admin_pwd rewriting /etc/amportal.conf, owned by asterisk) left /etc
