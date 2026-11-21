@@ -18,7 +18,7 @@ Framework principal de la interfaz gráfica de Tlania.
 Modernización (este fork)
 ----
 
-Este fork ([tlaniapbx/framework](https://github.com/tlaniapbx/framework)) lleva el
+Este repositorio ([tlaniapbx/tlania-framework](https://github.com/tlaniapbx/tlania-framework)) lleva el
 framework a una plataforma actual. La rama `main` contiene el trabajo; `master` es una copia
 sin cambios del original (IssabelFoundation, commit `8f0a6f3`).
 
@@ -78,9 +78,21 @@ tar --exclude=.git --exclude=framework/build --transform "s,^framework,tlania-fr
 rpmbuild -bb framework/tlania-framework.spec
 ```
 
-Se instala con `dnf` junto con `tlania-firstboot` e `tlania-config_helpers`, de
-[tlaniapbx/firstboot](https://github.com/tlaniapbx/firstboot) y
-[tlaniapbx/config_helpers](https://github.com/tlaniapbx/config_helpers).
+Se instala con `dnf` junto con `tlania-firstboot` y `tlania-config_helpers`, de
+[tlaniapbx/tlania-firstboot](https://github.com/tlaniapbx/tlania-firstboot) y
+[tlaniapbx/tlania-config_helpers](https://github.com/tlaniapbx/tlania-config_helpers).
+Desde 5.0.0-28 el paquete se llama `tlania-framework` (subpaquete `tlania-framework-themes-extra`)
+y reemplaza al paquete del nombre anterior al actualizar (`Obsoletes`/`Provides`).
+
+**Comandos que instala:**
+
+- `tlania-helper` (`/usr/bin`, envoltorio de sudo para `/usr/sbin/tlania-helper`): ejecuta como root
+  los programas de `/usr/share/tlania/privileged`.
+- `tlania-dbprocess {install|update|delete} carpeta [versión-previa]`: aplica los esquemas SQL de un módulo.
+- `tlania-menumerge menu.xml` y `tlania-menuremove menú`: agregan o quitan menús de la interfaz.
+- `tlania-notification`, `tlania-add-yum-exclude archivo.repo patrón...`, `compareVersion` y
+  `search_ami_admin_pwd` (usados por los scriptlets de los paquetes).
+- La configuración del sistema está en `/etc/tlania.conf`; el log de auditoría en `/var/log/tlania/`.
 
 **Verificación:**
 
@@ -169,7 +181,7 @@ archivo, y las licencias en `licenses/`.
 **Temas.** El paquete principal trae `tania`, `tania2` y `tania3` (`tania3` es el tema por defecto y
 el de respaldo). Tienen sus propias plantillas, CSS, JS e imágenes, y fuentes locales (Inter, Space
 Grotesk e IBM Plex Mono, SIL Open Font License 1.1, ver `themes/tania*/fonts/tania/LICENSE.md`),
-así que no necesitan URLs externas. El tema original `tenant` de Tlania se eliminó. Los temas de
+así que no necesitan URLs externas. El tema original `tenant` se eliminó. Los temas de
 Issabel 2.4 van en `tlania-framework-themes-extra`.
 
 El framework incluye en cada página todos los `*.js` de `libs/js/jquery/` en
@@ -225,7 +237,7 @@ inyecta Migrate y agrupa cada aviso `JQMIGRATE` con el archivo y la línea que
 lo causa.
 - El paquete ya no instala los repositorios yum de Issabel EL8 (`Issabel.repo`, `Issabel5.repo`):
   sus paquetes son de EL8 y su clave GPG (SHA1) la rechaza EL10; `dnf` intentaba bajar
-  `tlania-portknock` 4.0 de ahí.
+  `portknock` 4.0 de ahí.
 - SELinux en `enforcing`: PHP-FPM y Asterisk corren como servicios no confinados (binarios `bin_t`)
   y el módulo CIL `tlania` deja que Apache (confinado en `httpd_t`) llegue al socket de PHP-FPM.
   Verificado en AlmaLinux 10 con todas las páginas del menú.
