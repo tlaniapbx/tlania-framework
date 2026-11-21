@@ -6,7 +6,7 @@
 # la actualización). El paquete del framework recarga php-fpm una vez por transacción
 # siempre que algún paquete instale archivos bajo /var/www/html.
 root=${1:-$(cd "$(dirname "$0")/.." && pwd)}
-spec="$root/issabel-framework.spec"
+spec="$root/tlania-framework.spec"
 fail=0
 check() { if eval "$2"; then echo "PASS: $1"; else echo "FAIL: $1"; fail=1; fi; }
 trig=$(sed -n '/^%transfiletriggerin -- \/var\/www\/html/,/^%/p' "$spec")

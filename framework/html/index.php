@@ -22,7 +22,7 @@
   $Id: index.php, Thu 14 Mar 2024 05:42:23 PM EDT, nicolas@issabel.com
 */
 
-function spl_issabel_class_autoload($sNombreClase)
+function spl_tlania_class_autoload($sNombreClase)
 {
     if (!preg_match('/^\w+$/', $sNombreClase)) return;
 
@@ -34,7 +34,7 @@ function spl_issabel_class_autoload($sNombreClase)
         }
     }
 }
-spl_autoload_register('spl_issabel_class_autoload');
+spl_autoload_register('spl_tlania_class_autoload');
 
 function get_post_login_redirect($pACL, $sUsername)
 {
@@ -60,10 +60,10 @@ include_once "libs/paloSantoMenu.class.php";
 include_once "libs/paloSantoNotification.class.php";
 include_once("libs/paloSantoACL.class.php");// No activar a menos que sepa lo que hace. ¡Demasiado riesgoso!
 
-$pp = new IssabelFirstBoot();
+$pp = new TlaniaFirstBoot();
 load_default_timezone();
 
-session_name("issabelSession");
+session_name("tlaniaSession");
 // cookie de sesión: no legible por scripts, no se envía entre sitios, solo HTTPS
 // cuando la página se sirve por HTTPS (mismas opciones que el archivo SSO de pbx)
 session_set_cookie_params(array(
@@ -80,10 +80,10 @@ if (isset($_GET['rd']) && $_GET['rd'] === 'phone') {
 }
 
 if(isset($_GET['logout']) && $_GET['logout']=='yes') {
-    $user = isset($_SESSION['issabel_user'])?$_SESSION['issabel_user']:"unknown";
+    $user = isset($_SESSION['tlania_user'])?$_SESSION['tlania_user']:"unknown";
     writeLOG("audit.log", "LOGOUT $user: Web Interface logout successful. Accepted logout for $user from $_SERVER[REMOTE_ADDR].");
     session_destroy();
-    session_name("issabelSession");
+    session_name("tlaniaSession");
     session_start();
     header("Location: index.php");
     exit;
@@ -113,7 +113,7 @@ if(file_exists("langmenus/$lang.lang")){
 }
 
 if(file_exists("admin/modules")) {
-// cargar traducciones de modulos issabelPBX para menu
+// cargar traducciones de modulos tlaniaPBX para menu
 $it = new RecursiveDirectoryIterator("admin/modules/");
 foreach(new RecursiveIteratorIterator($it) as $file) {
     if(preg_match("/titlelang\.php$/ui",$file)) {
@@ -127,7 +127,7 @@ foreach(new RecursiveIteratorIterator($it) as $file) {
 }
 }
 
-$pdbACL = new paloDB($arrConf['issabel_dsn']['acl']);
+$pdbACL = new paloDB($arrConf['tlania_dsn']['acl']);
 $pACL = new paloACL($pdbACL);
 
 if(!empty($pACL->errMsg)) {
@@ -137,7 +137,7 @@ if(!empty($pACL->errMsg)) {
 // Cargar smarty
 $smarty = getSmarty($arrConf['mainTheme'], $arrConf['basePath']);
 
-$smarty->assign("ISSABEL_LICENSED", _tr("is licensed under"));
+$smarty->assign("TLANIA_LICENSED", _tr("is licensed under"));
 $smarty->assign("PRODUCT_URL", PRODUCT_URL);
 $smarty->assign("PRODUCT_DOCS_URL", PRODUCT_DOCS_URL);
 $smarty->assign("LOGIN_INCORRECT",  '');
@@ -157,8 +157,8 @@ if(isset($_POST['input_code'])) {
     if($tfaResult === 'ok') {
         /* JWT de pbxapi obtenido con la contraseña antes de pedir el código */
         list($_SESSION['access_token'], $_SESSION['refresh_token']) = two_factor_take_tokens($_SESSION);
-        $_SESSION['issabel_user'] = $_SESSION['2fa_user'];
-        $_SESSION['issabel_pass'] = $pACL->sessionToken($_SESSION['2fa_user']);
+        $_SESSION['tlania_user'] = $_SESSION['2fa_user'];
+        $_SESSION['tlania_pass'] = $pACL->sessionToken($_SESSION['2fa_user']);
         header("Location: ".get_post_login_redirect($pACL, $_SESSION['2fa_user']));
         $user = urlencode(substr($_SESSION['2fa_user'],0,20));
         writeLOG("audit.log", "LOGIN $user: Web Interface login successful. Accepted password for $user from $_SERVER[REMOTE_ADDR] using two factor authentication.");
@@ -175,9 +175,9 @@ if(isset($_POST['input_code'])) {
         $smarty->assign("WEBPATH", '');
         $smarty->assign("SUBMIT", _tr('Submit'));
         $smarty->assign("PAGE_NAME", _tr('Two Factor Authentication'));
-        $smarty->assign("WELCOME", _tr('Welcome to Issabel'));
+        $smarty->assign("WELCOME", _tr('Welcome to Tlania'));
         $smarty->assign("CODE", _tr('Code'));
-        $smarty->assign("ISSABEL_LICENSED", _tr("is licensed under"));
+        $smarty->assign("TLANIA_LICENSED", _tr("is licensed under"));
         $smarty->assign("LOGIN_COLOR_1", $color1);
         $smarty->assign("LOGIN_COLOR_2", $color2);
         $smarty->display("modules/sec_2fa/templates/default/2fa.tpl");
@@ -208,7 +208,7 @@ if(isset($_POST['submit_login']) and !empty($_POST['input_user'])) {
             if($sec<>'') {
                 /* El JWT de pbxapi necesita la contraseña en texto plano, que no se
                    conserva: se obtiene ahora y se entrega solo después del código. */
-                $iauth = new IssabelAuth();
+                $iauth = new TlaniaAuth();
                 $_SESSION['2fa_tokens'] = $iauth->acquire_jwt_token($_POST['input_user'],$_POST['input_pass']);
 
                 list ($color1,$color2) = $tfa->get_theme_colors();
@@ -223,9 +223,9 @@ if(isset($_POST['submit_login']) and !empty($_POST['input_user'])) {
                 $smarty->assign("WEBPATH", '');
                 $smarty->assign("SUBMIT", _tr('Submit'));
                 $smarty->assign("PAGE_NAME", _tr('Two Factor Authentication'));
-                $smarty->assign("WELCOME", _tr('Welcome to Issabel'));
+                $smarty->assign("WELCOME", _tr('Welcome to Tlania'));
                 $smarty->assign("CODE", _tr('Code'));
-                $smarty->assign("ISSABEL_LICENSED", _tr("is licensed under"));
+                $smarty->assign("TLANIA_LICENSED", _tr("is licensed under"));
                 $smarty->assign("LOGIN_COLOR_1", $color1);
                 $smarty->assign("LOGIN_COLOR_2", $color2);
                 $smarty->display("modules/sec_2fa/templates/default/2fa.tpl");
@@ -233,13 +233,13 @@ if(isset($_POST['submit_login']) and !empty($_POST['input_user'])) {
             }
         }
 
-        $iauth = new IssabelAuth();
+        $iauth = new TlaniaAuth();
         list($access_token,$refresh_token) = $iauth->acquire_jwt_token($_POST['input_user'],$_POST['input_pass']);
         $_SESSION['access_token']  = $access_token;
         $_SESSION['refresh_token'] = $refresh_token;
     
-        $_SESSION['issabel_user'] = $_POST['input_user'];
-        $_SESSION['issabel_pass'] = $pACL->sessionToken($_POST['input_user']);
+        $_SESSION['tlania_user'] = $_POST['input_user'];
+        $_SESSION['tlania_pass'] = $pACL->sessionToken($_POST['input_user']);
         header("Location: ".get_post_login_redirect($pACL, $_POST['input_user']));
         writeLOG("audit.log", "LOGIN $_POST[input_user]: Web Interface login successful. Accepted password for $_POST[input_user] from $_SERVER[REMOTE_ADDR].");
         exit;
@@ -255,19 +255,19 @@ if(isset($_POST['submit_login']) and !empty($_POST['input_user'])) {
 }
 
 // 2) Autentico usuario
-if (isset($_SESSION['issabel_user']) &&
-    isset($_SESSION['issabel_pass']) &&
-    $pACL->checkSessionToken($_SESSION['issabel_user'], $_SESSION['issabel_pass'])) {
+if (isset($_SESSION['tlania_user']) &&
+    isset($_SESSION['tlania_pass']) &&
+    $pACL->checkSessionToken($_SESSION['tlania_user'], $_SESSION['tlania_pass'])) {
 
-    $postLogin = get_post_login_redirect($pACL, $_SESSION['issabel_user']);
+    $postLogin = get_post_login_redirect($pACL, $_SESSION['tlania_user']);
     if ($postLogin !== 'index.php') {
         header("Location: ".$postLogin);
         exit;
     }
 
-    setcookie('issaUser',$_SESSION['issabel_user']);
-    $idUser = $pACL->getIdUser($_SESSION['issabel_user']);
-    $pMenu = new paloMenu($arrConf['issabel_dsn']['menu']);
+    setcookie('issaUser',$_SESSION['tlania_user']);
+    $idUser = $pACL->getIdUser($_SESSION['tlania_user']);
+    $pMenu = new paloMenu($arrConf['tlania_dsn']['menu']);
     $arrMenuFiltered = $pMenu->filterAuthorizedMenus($idUser);
     if (!is_array($arrMenuFiltered)) {
         die("FATAL: unable to filter module list for user: ".$pMenu->errMsg);
@@ -291,14 +291,14 @@ if (isset($_SESSION['issabel_user']) &&
     $smarty->assign("LOGOUT", _tr('Logout'));
     $smarty->assign("VersionDetails", _tr('VersionDetails'));
     $smarty->assign("VersionPackage", _tr('VersionPackage'));
-    $smarty->assign("IssabelWebsite", _tr('Issabel Website'));
+    $smarty->assign("TlaniaWebsite", _tr('Tlania Website'));
     $smarty->assign("DOCUMENTATION", _tr('Documentation'));
     $smarty->assign("AMOUNT_CHARACTERS", _tr("characters left"));
     $smarty->assign("SAVE_NOTE", _tr("Save Note"));
     $smarty->assign("MSG_SAVE_NOTE", _tr("Saving Note"));
     $smarty->assign("MSG_GET_NOTE", _tr("Loading Note"));
     $smarty->assign("LBL_NO_STICKY", _tr("Click here to leave a note."));
-    $smarty->assign("ABOUT_ISSABEL", _tr('About Issabel')." ".$arrConf['issabel_version']);
+    $smarty->assign("ABOUT_TLANIA", _tr('About Tlania')." ".$arrConf['tlania_version']);
 
     // notificaciones
     $pNot = new paloNotification($pdbACL);
@@ -321,9 +321,9 @@ if (isset($_SESSION['issabel_user']) &&
         return;
     }
 
-    /* El módulo pbxadmin que integra a IssabelPBX no construye enlaces con
+    /* El módulo pbxadmin que integra a TlaniaPBX no construye enlaces con
      * parámetros menu, ni con config.php en todos los casos. Por lo tanto, los
-     * usos sucesivos de enlaces en IssabelPBX embebido requiren recordar que se
+     * usos sucesivos de enlaces en TlaniaPBX embebido requiren recordar que se
      * sirven a través de pbxadmin. */
     if (empty($selectedMenu) && !empty($_SESSION['menu']))
         $selectedMenu = $_SESSION['menu'];
@@ -355,7 +355,7 @@ if (isset($_SESSION['issabel_user']) &&
                 $sModuleContent.="<script>";
                 $sModuleContent.="\$(document).ready( function() { \n";
                 $sModuleContent.="ShowModalPopUP('"._tr('Initial Configuration Wizard')."','900',800,'<iframe src=\"/wizard/index.php\" frameborder=\"0\" style=\"overflow:hidden;height:100%;width:100%\" height=\"100%\" width=\"100%\" ></iframe>');\n";
-                $sModuleContent.="$('.neo-modal-issabel-popup-content').css('left','0');$('.neo-modal-issabel-popup-content').css('right','0');$('.neo-modal-issabel-popup-content').css('bottom','0');\n";
+                $sModuleContent.="$('.neo-modal-tlania-popup-content').css('left','0');$('.neo-modal-tlania-popup-content').css('right','0');$('.neo-modal-tlania-popup-content').css('bottom','0');\n";
                 $sModuleContent.="});</script>";
             }
         }
@@ -391,8 +391,8 @@ if (isset($_SESSION['issabel_user']) &&
             }
         }
         $smarty->assign(array(
-            'LBL_ISSABEL_PANELS_SIDEBAR'    =>  _tr('Panels'),
-            'ISSABEL_PANELS'                =>  $panels,
+            'LBL_TLANIA_PANELS_SIDEBAR'    =>  _tr('Panels'),
+            'TLANIA_PANELS'                =>  $panels,
         ));
 
         if (file_exists('themes/'.$arrConf['mainTheme'].'/themesetup.php')) {
@@ -436,7 +436,7 @@ if (isset($_SESSION['issabel_user']) &&
         $smarty->assign("THEMENAME", $arrConf['mainTheme']);
         $smarty->assign("currentyear",date("Y"));
         $smarty->assign("PAGE_NAME", _tr('Login page'));
-        $smarty->assign("WELCOME", _tr('Welcome to Issabel'));
+        $smarty->assign("WELCOME", _tr('Welcome to Tlania'));
         $smarty->assign("ENTER_USER_PASSWORD", _tr('Please enter your username and password'));
         $smarty->assign("USERNAME", _tr('Username'));
         $smarty->assign("PASSWORD", _tr('Password'));

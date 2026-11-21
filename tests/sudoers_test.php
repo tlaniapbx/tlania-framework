@@ -55,16 +55,16 @@ function service_allowed($args)
     }
     return FALSE;
 }
-foreach (array('generic-cloexec asterisk status', 'generic-cloexec issabeldialer start',
+foreach (array('generic-cloexec asterisk status', 'generic-cloexec tlaniadialer start',
                'generic-cloexec fail2ban restart', 'generic-cloexec sshd is-active',
-               'issabeldialer start', 'issabeldialer stop') as $a) {
+               'tlaniadialer start', 'tlaniadialer stop') as $a) {
     check("sudo allows: service $a", service_allowed($a));
 }
 foreach (array('generic-cloexec ../../../var/tmp/x --full-restart',
                'generic-cloexec x ../../../var/tmp/x --full-restart',
                'generic-cloexec asterisk status --full-restart', 'generic-cloexec asterisk ../x',
                'generic-cloexec -x status', 'generic-cloexec a/b status',
-               'issabeldialer ../../x --full-restart', 'issabeldialer start --full-restart',
+               'tlaniadialer ../../x --full-restart', 'tlaniadialer start --full-restart',
                '../../../var/tmp/x --full-restart') as $a) {
     check("sudo refuses: service $a", !service_allowed($a));
 }

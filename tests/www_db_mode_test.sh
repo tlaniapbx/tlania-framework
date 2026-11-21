@@ -5,8 +5,8 @@
 # traversable (0755), never world-writable.
 # Usage: tests/www_db_mode_test.sh [repo] [built-rpm]
 root=${1:-$(cd "$(dirname "$0")/.." && pwd)}
-rpm=${2:-$(ls "$root"/ci-out/issabel-framework-[0-9]*.noarch.rpm 2>/dev/null | head -1)}
-spec="$root/issabel-framework.spec"
+rpm=${2:-$(ls "$root"/ci-out/tlania-framework-[0-9]*.noarch.rpm 2>/dev/null | head -1)}
+spec="$root/tlania-framework.spec"
 fail=0
 check() { if eval "$2"; then echo "PASS: $1"; else echo "FAIL: $1"; fail=1; fi; }
 check "spec never makes /var/www/db world-writable" "! grep -qE 'chmod +0?7[0-7]7 +[^ ]*/var/www/db' \"$spec\""

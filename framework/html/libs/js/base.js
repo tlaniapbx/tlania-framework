@@ -108,16 +108,16 @@ function hide_message_error(){
 
 function ShowModalPopUP(title, width, height, html)
 {
-    $('.neo-modal-issabel-popup-content').html(html);
-    $('.neo-modal-issabel-popup-title').text(title);
+    $('.neo-modal-tlania-popup-content').html(html);
+    $('.neo-modal-tlania-popup-title').text(title);
 
     var maskHeight = $(document).height();
     var maskWidth = $(window).width();
 
-    $('.neo-modal-issabel-popup-blockmask').css({'width':maskWidth,'height':maskHeight});
+    $('.neo-modal-tlania-popup-blockmask').css({'width':maskWidth,'height':maskHeight});
 
-    $('.neo-modal-issabel-popup-blockmask').fadeIn(600);
-    $('.neo-modal-issabel-popup-blockmask').fadeTo("fast",0.8);
+    $('.neo-modal-tlania-popup-blockmask').fadeIn(600);
+    $('.neo-modal-tlania-popup-blockmask').fadeTo("fast",0.8);
 
     var winH = $(window).height();
     var winW = $(window).width();
@@ -129,7 +129,7 @@ function ShowModalPopUP(title, width, height, html)
     var hpad = (winW - width) / 2 - boxpadx;
     if (vpad < minpad) vpad = minpad;
     if (hpad < minpad) hpad = minpad;
-    $('.neo-modal-issabel-popup-content').css({
+    $('.neo-modal-tlania-popup-content').css({
         'position':     'absolute',
         'top':          '40px',
         'bottom':       '20px',
@@ -137,38 +137,38 @@ function ShowModalPopUP(title, width, height, html)
         'right':        '20px'
     });
 //    if (vpad == minpad || hpad == minpad) {
-        $('.neo-modal-issabel-popup-content').css({
+        $('.neo-modal-tlania-popup-content').css({
             'overflow-y':   'auto',
             'overflow-x':   'auto'
         });
 /*    } else {
-        $('.neo-modal-issabel-popup-content').css({
+        $('.neo-modal-tlania-popup-content').css({
             'overflow-y':   'visible',
             'overflow-x':   'visible'
         });
     }
 */
-    $('.neo-modal-issabel-popup-box').css({
+    $('.neo-modal-tlania-popup-box').css({
         'height': winH - 2 * vpad - 2 * boxpady,
         'top': vpad,
         'width': winW - 2 * hpad - 2 * boxpadx,
         'left': hpad,
         'box-sizing': 'content-box' // para los temas tania
         });
-    $('.neo-modal-issabel-popup-box').fadeIn(2000);
-    $('.neo-modal-issabel-popup-close').on('click', function() {
+    $('.neo-modal-tlania-popup-box').fadeIn(2000);
+    $('.neo-modal-tlania-popup-close').on('click', function() {
         hideModalPopUP();
     });
 }
 
 function hideModalPopUP()
 {
-    $('.neo-modal-issabel-popup-box').fadeOut(10);
-    $('.neo-modal-issabel-popup-blockmask').fadeOut(20);
-    $('.neo-modal-issabel-popup-content').html("");
+    $('.neo-modal-tlania-popup-box').fadeOut(10);
+    $('.neo-modal-tlania-popup-blockmask').fadeOut(20);
+    $('.neo-modal-tlania-popup-content').html("");
 }
 
-function issabel_blockUI(msg)
+function tlania_blockUI(msg)
 {
 	$.blockUI({
 		message:	"<div style='margin: 10px;'><div align='center'><img src='images/loading2.gif' /></div><div align='center'><span style='font-size: 14px; '>"+msg+"</span></div></div>"
@@ -186,7 +186,7 @@ $(document).ready(function(){
 
     $('#viewDetailsRPMs').on('click', function() {
         $.get('index.php', {
-            menu:       '_issabelutils',
+            menu:       '_tlaniautils',
             action:     'dialogRPM',
             rawmode:    'yes'
         }, function(response) {
@@ -201,8 +201,8 @@ $(document).ready(function(){
     });
     $('a.setadminpassword').on('click', function () {
         $.get('index.php', {
-            menu:       '_issabelutils',
-            action:     'dialogPasswordIssabel',
+            menu:       '_tlaniautils',
+            action:     'dialogPasswordTlania',
             rawmode:    'yes'
         }, function(response) {
             var arrData = response.message;
@@ -211,12 +211,12 @@ $(document).ready(function(){
 
             ShowModalPopUP(arrData['title'], 380, 160, arrData['html']);
 
-            // La plantilla tiene una referencia a script que llama a changePasswordIssabel
+            // La plantilla tiene una referencia a script que llama a changePasswordTlania
        });
     });
-    $('#dialogaboutissabel').on('click', function() {
+    $('#dialogabouttlania').on('click', function() {
         $.get("index.php", {
-            menu:       '_issabelutils',
+            menu:       '_tlaniautils',
             action:     'showAboutUs',
             rawmode:    'yes'
         }, function(response) {
@@ -228,11 +228,11 @@ $(document).ready(function(){
         });
     });
 
-    $('#search_module_issabel').autocomplete({
+    $('#search_module_tlania').autocomplete({
     	autoFocus:	true,
     	delay:		0,
     	minLength:	1,
-    	source:		'index.php?menu=_issabelutils&action=search_module&rawmode=yes',
+    	source:		'index.php?menu=_tlaniautils&action=search_module&rawmode=yes',
     	focus:		function() { return false; },
     	select:		function(event, ui) { window.open('?menu='+ui.item.value, '_self'); },
 
@@ -284,10 +284,10 @@ function getParameterByName(name) {
 
 }
 
-// Recoger el valor del módulo activo a partir de issabel_framework_module_id
-function getCurrentIssabelModule()
+// Recoger el valor del módulo activo a partir de tlania_framework_module_id
+function getCurrentTlaniaModule()
 {
-	return $('#issabel_framework_module_id').val();
+	return $('#tlania_framework_module_id').val();
 }
 
 //modificado por hgmnetwork.com para poder marcar y desmarcar todas las grabaciones , faxes y voicemail a la vez. o cualquier pagina que use checkbox

@@ -49,7 +49,7 @@ $arrLang=array(
 "Cancel"=>"キャンセル",
 
 
-"Welcome to Issabel"=>"ようこそIssabelへ",
+"Welcome to Tlania"=>"ようこそTlaniaへ",
 "Please enter your username and password"=>"usernameとpasswordを入力してください",
 "Username"=>"ユーザ名",
 "Password"=>"パスワード",
@@ -112,7 +112,7 @@ $arrLang=array(
 
 
 
-// Issabel 0.9 
+// Tlania 0.9 
 
 //Inicio SubModule Themes
 "Themes" => "テーマ",
@@ -139,23 +139,23 @@ $arrLang=array(
 /* Preferences*/
 "Preferences" => "プリファレンス",
 
-/* Start About Issabel */
-"About Issabel" => "Issabelについて",
-"About Issabel2"=>"About us",
+/* Start About Tlania */
+"About Tlania" => "Tlaniaについて",
+"About Tlania2"=>"About us",
 "HELP"=>"Help",
-"About Issabel Content" => "Issabelは、IPコミュニケーション管理のための信頼でき、使いやすい、
+"About Tlania Content" => "Tlaniaは、IPコミュニケーション管理のための信頼でき、使いやすい、
 ウェブベースシステムを目指して開発されました。エクアドルで始まったこのオープンソース
 ソフトウェアは、世界中におけるVoIP実装ソリューションに選択されつつあります。",
-"About Issabel Closed" => "閉じる",
-/* End About Issabel */
+"About Tlania Closed" => "閉じる",
+/* End About Tlania */
 
-//Issabel 0.9.1
+//Tlania 0.9.1
 /*Start module Group List*/
 "Groups" => "グループ",
 "Group List" => "グループ一覧",
 /*End module Group List*/
 
-/* Issabel 1.0 */
+/* Tlania 1.0 */
 /*Grouplist*/
 "administrator" => "管理者",
 "operator" => "オペレータ",
@@ -178,11 +178,11 @@ $arrLang=array(
 "Unauthorized" => "Unauthorized",
 "You are not authorized to access to this page" => "You are not authorized to access to this page",
 "You need administrator privileges" => "You need administrator privileges",
-"Issabel Authentication" => "Issabel Authentication",
+"Tlania Authentication" => "Tlania Authentication",
 "Unauthorized" => "Unauthorized",
 "You are not authorized to access this page." => "You are not authorized to access this page.",
 "You have not permissions to access to Flash Operator Panel. Please contact your administrator." => "You have not permissions to access to Flash Operator Panel. Please contact your administrator.",
-"Issabel Website" => "イザベルのウェブサイト",
+"Tlania Website" => "イザベルのウェブサイト",
 "Advice" => "Advice",
 'Beta Channel'=>'Beta Channel'
 );

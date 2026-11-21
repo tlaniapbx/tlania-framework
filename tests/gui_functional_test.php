@@ -2,7 +2,7 @@
 /*
  * Pruebas de regresión para los defectos encontrados en la ejecución funcional de la interfaz en
  * AlmaLinux 10 / PHP 8.5 (docker/tests/gui_functional_a.sh):
- *  - _issabelutils versionRPM: las líneas de /etc/redhat-release sin un número fijo
+ *  - _tlaniautils versionRPM: las líneas de /etc/redhat-release sin un número fijo
  *    de palabras ("AlmaLinux release 10.2 (Lavender Lion)") generaban
  *    advertencias "Undefined array key";
  *  - translateDate(): un nombre de mes desconocido generaba "Undefined variable
@@ -69,9 +69,9 @@ function call_arities($file, $function)
 }
 
 /* 1. versionRPM: análisis de /etc/redhat-release */
-require_once "$HTML/modules/_issabelutils/libs/issabelutils.lib.php";
-$bParser = function_exists('issabelutils_parse_release');
-check($bParser, 'issabelutils: release parser exists (no inline fixed-word parsing)');
+require_once "$HTML/modules/_tlaniautils/libs/tlaniautils.lib.php";
+$bParser = function_exists('tlaniautils_parse_release');
+check($bParser, 'tlaniautils: release parser exists (no inline fixed-word parsing)');
 if ($bParser) {
     $phpErrors = array();
     $cases = array(
@@ -82,10 +82,10 @@ if ($bParser) {
         ''                                          => array('', '', ''),
     );
     foreach ($cases as $line => $expected) {
-        check(issabelutils_parse_release($line) === $expected,
-            'issabelutils: "'.trim($line).'" -> '.json_encode($expected));
+        check(tlaniautils_parse_release($line) === $expected,
+            'tlaniautils: "'.trim($line).'" -> '.json_encode($expected));
     }
-    check(count($phpErrors) == 0, 'issabelutils: no PHP warnings while parsing'.
+    check(count($phpErrors) == 0, 'tlaniautils: no PHP warnings while parsing'.
         (count($phpErrors) ? ' ('.$phpErrors[0].')' : ''));
 }
 

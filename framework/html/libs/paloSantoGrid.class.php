@@ -273,7 +273,7 @@ class paloSantoGrid {
      * los valores indicados en $arrFilter.
      *
      * La presentación exacta del control de desactivación de filtro puede variar
-     * con el tema de Issabel, pero los temas estándar muestran el control como
+     * con el tema de Tlania, pero los temas estándar muestran el control como
      * un rectángulo rosado con bordes redondeados, un mensaje indicado por el
      * parámetro $msg, y una equis correspondiente al hipervínculo en sí.
      *
@@ -651,7 +651,7 @@ class paloSantoGrid {
         return $s."\n";
     }
 
-    /* TCPDF no está en los repositorios de EL10 (y el paquete de Issabel para EL8
+    /* TCPDF no está en los repositorios de EL10 (y el paquete de Tlania para EL8
      * falla la verificación GPG allí), por lo que el framework lo incluye en libs/tcpdf.
      * Sin él, la exportación a PDF responde 503 y los temas ocultan su enlace. */
     static function pdfExportAvailable()

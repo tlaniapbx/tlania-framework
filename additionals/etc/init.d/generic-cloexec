@@ -3,7 +3,7 @@
 SERVICE=$1
 shift 
 # Se ejecuta como root mediante sudo para el usuario asterisk: solo nombres de unidad simples y
-# los verbos que usa la interfaz de Issabel (systemctl link/edit/... daría acceso root)
+# los verbos que usa la interfaz de Tlania (systemctl link/edit/... daría acceso root)
 case "$SERVICE" in
     ''|*[!A-Za-z0-9_.@-]*|-*) echo "generic-cloexec: invalid service name" >&2; exit 2 ;;
 esac
@@ -11,10 +11,10 @@ case "$1" in
     status|is-active|is-enabled) ;;
     start|stop|restart|reload|enable|disable)
         # Solo los servicios que gestiona la interfaz pueden cambiar de estado: el usuario de la interfaz no
-        # debe poder detener ni deshabilitar issabel-firewall, nftables, fail2ban...
+        # debe poder detener ni deshabilitar tlania-firewall, nftables, fail2ban...
         case "$SERVICE" in
-            asterisk|httpd|postfix|mariadb|mysqld|prosody|openfire|hylafax|issabeldialer|issabel-portknock) ;;
-            *) echo "generic-cloexec: service not managed by Issabel: $SERVICE" >&2; exit 2 ;;
+            asterisk|httpd|postfix|mariadb|mysqld|prosody|openfire|hylafax|tlaniadialer|tlania-portknock) ;;
+            *) echo "generic-cloexec: service not managed by Tlania: $SERVICE" >&2; exit 2 ;;
         esac ;;
     *) echo "generic-cloexec: action not allowed: $1" >&2; exit 2 ;;
 esac

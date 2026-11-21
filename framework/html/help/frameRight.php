@@ -25,7 +25,7 @@ include_once "../configs/default.conf.php";
 
 load_default_timezone();
 
-session_name("issabelSession");
+session_name("tlaniaSession");
 session_start();
 
 // Cargar smarty
@@ -63,8 +63,8 @@ if(!empty($_GET['id_nodo'])){
 function menuHijoPorOmision($idMenu)
 {
     $arrMenu = array();
-    if(isset($_SESSION['issabel_user_permission']))
-        $arrMenu = $_SESSION['issabel_user_permission'];
+    if(isset($_SESSION['tlania_user_permission']))
+        $arrMenu = $_SESSION['tlania_user_permission'];
     if(is_array($arrMenu))
     {
         foreach($arrMenu as $k => $menu) {
@@ -80,7 +80,7 @@ function menuHijoPorOmision($idMenu)
 
 function obtenerMenuPadre($idMenu)
 {
-    $arrMenu = $_SESSION['issabel_user_permission'];
+    $arrMenu = $_SESSION['tlania_user_permission'];
     return $arrMenu[$idMenu]['IdParent'];
 }
 

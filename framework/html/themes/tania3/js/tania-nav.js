@@ -184,7 +184,7 @@
       contentbox.parentNode.insertBefore(sec, contentbox);
 
       /* dashboard hero */
-      var moduleId = (document.getElementById('issabel_framework_module_id') || {}).value || (currentSub && currentSub.id) || '';
+      var moduleId = (document.getElementById('tlania_framework_module_id') || {}).value || (currentSub && currentSub.id) || '';
       if (moduleId === 'dashboard') {
         var pbx = menu.filter(function (m) { return m.id === 'pbxconfig'; })[0];
         var hero = el('section', 'tl-hero', { 'aria-label': 'Bienvenida' });

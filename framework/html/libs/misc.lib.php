@@ -259,20 +259,20 @@ function set_key_settings($pDB,$key,$value)
     return $r ? TRUE : FALSE;
 }
 
-function load_version_issabel($ruta_base='')
+function load_version_tlania($ruta_base='')
 {
     require_once $ruta_base."configs/default.conf.php";
     global $arrConf;
     include_once $ruta_base."libs/paloSantoDB.class.php";
 
     //conectarse a la base de settings para obtener la version y release del sistema elastix
-    $pDB = new paloDB($arrConf['issabel_dsn']['settings']);
+    $pDB = new paloDB($arrConf['tlania_dsn']['settings']);
     if(empty($pDB->errMsg)) {
-        $theme=get_key_settings($pDB,'issabel_version_release');
+        $theme=get_key_settings($pDB,'tlania_version_release');
     }
 //si no se encuentra setear solo ?
     if (empty($theme)){
-        set_key_settings($pDB,'issabel_version_release','?');
+        set_key_settings($pDB,'tlania_version_release','?');
         return "?";
     }
     else return $theme;
@@ -301,7 +301,7 @@ function load_theme($ruta_base='')
 
     // Leer el tema de la base de datos settings
     $settings_theme = NULL;
-    $pDB = new paloDB($arrConf['issabel_dsn']['settings']);
+    $pDB = new paloDB($arrConf['tlania_dsn']['settings']);
     if (empty($pDB->errMsg)) {
         $settings_theme = get_key_settings($pDB, 'theme');
         if (!preg_match('/^\w+$/', $settings_theme))
@@ -339,7 +339,7 @@ function load_theme($ruta_base='')
     }
 
     if (is_null($chosen_theme)) {
-        die('No themes found under '.$ruta_base.'themes/. At least one theme must exist for Issabel GUI.');
+        die('No themes found under '.$ruta_base.'themes/. At least one theme must exist for Tlania GUI.');
     }
 
     // Guardar nuevo tema elegido, si es distinto del leído
@@ -400,7 +400,7 @@ function get_language($ruta_base='')
     $lang="";
 
     //conectarse a la base de settings para obtener el idioma actual
-    $pDB = new paloDB($arrConf['issabel_dsn']['settings']);
+    $pDB = new paloDB($arrConf['tlania_dsn']['settings']);
     if(empty($pDB->errMsg)) {
         $lang=get_key_settings($pDB,'language');
     }
@@ -493,8 +493,8 @@ function getParameter($parameter)
 }
 
 /**
- * Función para obtener la clave del Cyrus Admin de Issabel.
- * La clave es obtenida de /etc/issabel.conf
+ * Función para obtener la clave del Cyrus Admin de Tlania.
+ * La clave es obtenida de /etc/tlania.conf
  *
  * @param   string  $ruta_base          Ruta base para inclusión de librerías
  * @param   string  $archivo            Archivo de configuración (pruebas)
@@ -504,7 +504,7 @@ function getParameter($parameter)
  *                  hay clave por omisión: los llamadores deben tratar NULL
  *                  como "no configurada".
  */
-function obtenerClaveCyrusAdmin($ruta_base='', $archivo='/etc/issabel.conf')
+function obtenerClaveCyrusAdmin($ruta_base='', $archivo='/etc/tlania.conf')
 {
     require_once $ruta_base.'libs/paloSantoConfig.class.php';
 
@@ -518,8 +518,8 @@ function obtenerClaveCyrusAdmin($ruta_base='', $archivo='/etc/issabel.conf')
 }
 
 /**
- * Función para obtener la clave MySQL de usuarios bien conocidos de Issabel.
- * Los usuarios conocidos hasta ahora son 'root' (sacada de /etc/issabel.conf)
+ * Función para obtener la clave MySQL de usuarios bien conocidos de Tlania.
+ * Los usuarios conocidos hasta ahora son 'root' (sacada de /etc/tlania.conf)
  * y 'asteriskuser' (sacada de /etc/amportal.conf)
  *
  * @param   string  $sNombreUsuario     Nombre de usuario para interrogar
@@ -539,8 +539,8 @@ function obtenerClaveConocidaMySQL($sNombreUsuario, $ruta_base='')
 
     switch ($sNombreUsuario) {
     case 'root':
-        if(is_file("/etc/issabel.conf")) {
-            $pConfig = new paloConfig("/etc", "issabel.conf", "=", "[[:space:]]*=[[:space:]]*");
+        if(is_file("/etc/tlania.conf")) {
+            $pConfig = new paloConfig("/etc", "tlania.conf", "=", "[[:space:]]*=[[:space:]]*");
             $listaParam = $pConfig->leer_configuracion(FALSE);
             if (isset($listaParam['mysqlrootpwd'])) {
                 $ret = $listaParam['mysqlrootpwd']['valor'];
@@ -561,7 +561,7 @@ function obtenerClaveConocidaMySQL($sNombreUsuario, $ruta_base='')
 };
 
 /**
- * Función para obtener la clave AMI del usuario admin, obtenida del archivo /etc/issabel.conf
+ * Función para obtener la clave AMI del usuario admin, obtenida del archivo /etc/tlania.conf
  *
  * @param   string  $ruta_base          Ruta base para inclusión de librerías
  *
@@ -574,8 +574,8 @@ function obtenerClaveAMIAdmin($ruta_base='')
 
     // valor histórico por omisión cuando falta la clave (o todo el archivo)
     $ret = "issabel789";
-    if(is_file('/etc/issabel.conf')) {
-        $pConfig = new paloConfig("/etc", "issabel.conf", "=", "[[:space:]]*=[[:space:]]*");
+    if(is_file('/etc/tlania.conf')) {
+        $pConfig = new paloConfig("/etc", "tlania.conf", "=", "[[:space:]]*=[[:space:]]*");
         $listaParam = $pConfig->leer_configuracion(FALSE);
         if(isset($listaParam["amiadminpwd"])) {
             $ret = $listaParam["amiadminpwd"]['valor'];
@@ -588,8 +588,8 @@ function obtenerClaveAMIAdmin($ruta_base='')
 
 /**
  * Función para construir un DSN para conectarse a varias bases de datos
- * frecuentemente utilizadas en Issabel. Para cada base de datos reconocida, se
- * busca la clave en /etc/issabel.conf o en /etc/amportal.conf según corresponda.
+ * frecuentemente utilizadas en Tlania. Para cada base de datos reconocida, se
+ * busca la clave en /etc/tlania.conf o en /etc/amportal.conf según corresponda.
  *
  * @param   string  $sNombreUsuario     Nombre de usuario para interrogar
  * @param   string  $sNombreDB          Nombre de base de datos para DNS
@@ -607,8 +607,8 @@ function generarDSNSistema($sNombreUsuario, $sNombreDB, $ruta_base='')
         // paloDB::parseDSN() aplica rawurldecode al usuario y a la clave
         return 'mysql://root:'.rawurlencode($sClave).'@localhost/'.$sNombreDB;
     case 'asteriskuser':
-        if(is_file("/etc/issabelpbx.conf")) {
-            $pConfig = new paloConfig("/etc", "issabelpbx.conf", "=", "[[:space:]]*=[[:space:]]*");
+        if(is_file("/etc/tlaniapbx.conf")) {
+            $pConfig = new paloConfig("/etc", "tlaniapbx.conf", "=", "[[:space:]]*=[[:space:]]*");
             $listaParam = $pConfig->leer_configuracion(FALSE);
             return $listaParam['$amp_conf[\'AMPDBENGINE\']']['valor']."://".
                    rawurlencode($listaParam['$amp_conf[\'AMPDBUSER\']']['valor']). ":".
@@ -633,7 +633,7 @@ function generarDSNSistema($sNombreUsuario, $sNombreDB, $ruta_base='')
     return NULL;
 }
 
-function isPostfixToIssabel2(){
+function isPostfixToTlania2(){
     $pathImap    = "/etc/imapd.conf";
     $vitualDomain = "virtdomains: yes";
     $band = TRUE;
@@ -664,7 +664,7 @@ function checkFrameworkDatabases($dbdir)
 
 function writeLOG($logFILE, $log)
 {
-    $logPATH = "/var/log/issabel";
+    $logPATH = "/var/log/tlania";
     $path_of_file = "$logPATH/".$logFILE;
 
     $fp = fopen($path_of_file, 'a+');
@@ -749,10 +749,10 @@ function putMenuAsHistory($pdbACL, $pACL, $uid, $menu)
 {
     global $arrConf;
 
-    $pDB = new paloDB($arrConf['issabel_dsn']['settings']);
+    $pDB = new paloDB($arrConf['tlania_dsn']['settings']);
     if (empty($pDB->errMsg)) {
-        $uissabel = get_key_settings($pDB, 'uissabel');
-        if ((int)$uissabel != 0) return TRUE;
+        $utlania = get_key_settings($pDB, 'utlania');
+        if ((int)$utlania != 0) return TRUE;
     }
 
 	$id_resource = $pACL->getResourceId($menu);
@@ -893,9 +893,9 @@ function load_default_timezone()
 function getSmarty($mainTheme, $basedir = '/var/www/html')
 {
     // Smarty 5 incluido en el proyecto, envuelto en la subclase compatible con el código heredado
-    require_once(__DIR__ . '/IssabelSmarty.class.php');
+    require_once(__DIR__ . '/TlaniaSmarty.class.php');
 
-    $smarty = new IssabelSmarty();
+    $smarty = new TlaniaSmarty();
 
     $smarty->setTemplateDir("$basedir/themes/$mainTheme");
     $smarty->setConfigDir("$basedir/configs/");
@@ -913,10 +913,10 @@ function loadShortcut($pdbACL, $uid, &$smarty)
 {
     global $arrConf;
 
-    $pDB = new paloDB($arrConf['issabel_dsn']['settings']);
+    $pDB = new paloDB($arrConf['tlania_dsn']['settings']);
     if (empty($pDB->errMsg)) {
-        $uissabel = get_key_settings($pDB, 'uissabel');
-        if ((int)$uissabel != 0) return '';
+        $utlania = get_key_settings($pDB, 'utlania');
+        if ((int)$utlania != 0) return '';
     }
 
     if($uid === FALSE) return '';

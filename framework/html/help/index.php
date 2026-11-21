@@ -26,7 +26,7 @@ include_once "../configs/default.conf.php";
 
 load_default_timezone();
 
-session_name("issabelSession");
+session_name("tlaniaSession");
 session_start();
 
 // Cargar smarty

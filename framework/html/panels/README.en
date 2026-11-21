@@ -1,12 +1,12 @@
-Panel support for Issabel sidebar
+Panel support for Tlania sidebar
 -----------------------------------------------------------
 
-The Issabel framework supports displaying a sidebar in the web interface since
+The Tlania framework supports displaying a sidebar in the web interface since
 elastix-framework-2.5.0-15 and elastix-framework-4.0.0-13 (for themes tenant,
 blackmin, elastixneo, elastixwave, giox). This sidebar can display one or more
 panels with content and controls for custom actions. These panels are always
 available (if the panel code chooses to display it) regardless of the logged-in
-user or the displayed Issabel module. The following is the implemented API model
+user or the displayed Tlania module. The following is the implemented API model
 for these custom panels.
 
 File organization
@@ -21,12 +21,12 @@ js/
 Javascript functions to be included for the panel implementation. These files
 must be referenced manually with a <script> tag in the initial HTML content for
 the panel. Under jQuery, the panel content can be found inside the <div> tag
-selected with: 'div#issabel-panel-{MODULE_NAME} > div.panel-body' .
+selected with: 'div#tlania-panel-{MODULE_NAME} > div.panel-body' .
 
 lang/
 Language translations for the texts to use in the panel. The translation file
 format is identical to the files used by the standard modules. These files will
-be automatically loaded by the Issabel framework, and therefore it is not
+be automatically loaded by the Tlania framework, and therefore it is not
 required to call load_language_module() in the panel code.
 
 tpl/
@@ -62,7 +62,7 @@ array('title' => "...", 'content' => "...", 'iconclass' => "...", 'icon' => "...
 
 The values for title and content are mandatory. Either icon or iconclass can be
 specified, but if both are specified, iconclass takes precedence. The value of
-icon is a path to an icon file, relative from the base URL of the Issabel
+icon is a path to an icon file, relative from the base URL of the Tlania
 framework. The value of iconclass is a CSS class definition to be applied to an
 <i> tag in order to use a fonticon, either one of the supplied ones (Font Awesome
 or Entypo) or a custom one (to be manually included by the panel). For example,
@@ -77,15 +77,15 @@ operation. To build an AJAX request that invokes the action, the following shoul
 be specified (either GET or POST):
 
 $.post('index.php', {
-    menu: '_issabelpanel',
-    issabelpanel: {MODULE_NAME},
+    menu: '_tlaniapanel',
+    tlaniapanel: {MODULE_NAME},
     action: {ACTION},
     param1: {...},
     param2: {...},
     param3: {...}
 }, function(data) {});
 
-The value of menu is always '_issabelpanel'. The issabelpanel parameter is
+The value of menu is always '_tlaniapanel'. The tlaniapanel parameter is
 mandatory and is used to choose the panel to use. The action panel is mandatory
 and is used to invoke the function handleJSON_ACTION in the panel class. The
 additional parameters param1..paramN are panel-specific.

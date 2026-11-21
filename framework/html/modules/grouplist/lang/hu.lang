@@ -32,6 +32,6 @@ $arrLangModule=array(
 "View Group" => "Csoport nézet",
 "Edit Group" => "Csoport szerkesztése",
 "The Group have users assigned. You can delete any group that does not have any users assigned in it." => "A csoporthoz felhasználók vannak rendelve. Másik csoport törölhető, melyhez nincsenek felhasználók rendelve.",
-"The administrator group cannot be deleted because is the default Issabel Group. You can delete any other group." => "Az adminisztrátori csoport nem törölhető, mert alapértelmezett Issabel Csoport. Másik csoport törölhető.",
+"The administrator group cannot be deleted because is the default Tlania Group. You can delete any other group." => "Az adminisztrátori csoport nem törölhető, mert alapértelmezett Tlania Csoport. Másik csoport törölhető.",
 );
 ?>

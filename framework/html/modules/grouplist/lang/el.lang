@@ -32,7 +32,7 @@ $arrLangModule=array(
 "extension user" => "Extension User",
 "Edit Group" => "Επεξεργασία ομάδας",
 "The Group have users assigned. You can delete any group that does not have any users assigned in it." => "The Group have users assigned. You can delete any group that does not have any users assigned in it.",
-"The administrator group cannot be deleted because is the default Issabel Group. You can delete any other group." => "The administrator group cannot be deleted because is the default Issabel Group. You can delete any other group.",
+"The administrator group cannot be deleted because is the default Tlania Group. You can delete any other group." => "The administrator group cannot be deleted because is the default Tlania Group. You can delete any other group.",
 "Create New Group" => "Δημιουργία νέας ομάδας",
 "View Group" => "Εμφάνιση ομάδας",
 );

@@ -1,4 +1,4 @@
-<form class="issabel-standard-formgrid" id="idformgrid" method="POST" style="margin-bottom:0;" action="{$url}">
+<form class="tlania-standard-formgrid" id="idformgrid" method="POST" style="margin-bottom:0;" action="{$url}">
 {* Botón invisible al inicio del form que impide que el primer botón visible del filtro, frecuentemente Borrar, sea default *}
 <input type="submit" name="" value="" style="height: 0; min-height: 0; font-size: 0; width: 0; border: none; outline: none; padding: 0px; margin: 0px; box-sizing: border-box; float: left;" />
     <div class="neo-table-header-row">
@@ -135,7 +135,7 @@
     {/if}
 
     {*<div class="neo-table-ref-table">*}
-        <table class="issabel-standard-table" align="center" width="100%" >
+        <table class="tlania-standard-table" align="center" width="100%" >
         <thead>
             <tr>
                 {section name=columnNum loop=$numColumns start=0 step=1}
@@ -267,7 +267,7 @@ $(document).ready(function() {
         }
     });
 
-    $('form.issabel-standard-formgrid>table.issabel-standard-table').each(function() {
+    $('form.tlania-standard-formgrid>table.tlania-standard-table').each(function() {
         var wt = $(this).find('thead>tr').width();
         $(this).find('thead>tr>th').each(function () {
             var wc = $(this).width();

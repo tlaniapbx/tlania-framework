@@ -3,4 +3,4 @@ Source: npm chart.js@4.6.1, dist/chart.umd.min.js (GitHub release v4.6.1)
 npm integrity: sha512-hJyniucsFmq//EvXYvJ6c6mahPoI3kaxdjVH8awTaJ/fDNWeSqqqArixMJWkWNN6fcYvPU3HneSANFNYtRi61g==
 sha256 chart.umd.min.js: 87364cc2b2a76a6684929e7d6b80b18a897794db38400caff1fcf1791c6925d2
 (identical to cdn.jsdelivr.net/npm/chart.js@4.6.1 and cdnjs Chart.js/4.6.1)
-Shared copy for the Issabel modules: load libs/js/chart.js/chart.umd.min.js.
+Shared copy for the Tlania modules: load libs/js/chart.js/chart.umd.min.js.

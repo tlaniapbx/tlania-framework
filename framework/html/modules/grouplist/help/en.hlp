@@ -6,7 +6,7 @@
 <body>
 <h1>{$node_name}</h1>
 
-<p>The option “Groups” allows you to create and modify all groups that will have access to the Issabel Web Interface. There are 3 default groups of users as follows:</p>
+<p>The option “Groups” allows you to create and modify all groups that will have access to the Tlania Web Interface. There are 3 default groups of users as follows:</p>
 
   <ul>
       <li>Administrator</li>
@@ -18,7 +18,7 @@
 <p>Figure 1</p></div>
 <br />
 
-<p>Each one of these groups represents different levels of access to the Issabel Web Interface. These levels are associated with a set of menus to which a given user will have access. The various access permissions to the menus are better illustrated in the following table:</p>
+<p>Each one of these groups represents different levels of access to the Tlania Web Interface. These levels are associated with a set of menus to which a given user will have access. The various access permissions to the menus are better illustrated in the following table:</p>
 
 <table class="inline">
 	<tr>

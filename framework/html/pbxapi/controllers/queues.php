@@ -910,7 +910,7 @@ class queues extends rest {
 
     private function reduce_static_member($memb) {
         // Dado el nombre completo del miembro de la cola almacenado en el campo member de queues_details
-        // devuelve la notación corta de IssabelPBX
+        // devuelve la notación corta de TlaniaPBX
         $member=$memb;
         if(preg_match("/^Local\/([^@]*)[^,]*,(.*)/i",$memb, $matches)) {
             $member = $matches[1].",".$matches[2];

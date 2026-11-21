@@ -44,14 +44,14 @@ $arrLang=array(
 "Apply changes"=>"改变生效",
 "Cancel"=>"取消",
 
-/*Login to Issabel*/
-"Welcome to Issabel"=>"欢迎使用Issabel!",
+/*Login to Tlania*/
+"Welcome to Tlania"=>"欢迎使用Tlania!",
 "Please enter your username and password"=>"请输入用户名及密码",
 "Username"=>"用户名",
 "Password"=>"密码",
 "Submit"=>"提交",
 "Login page"=>"登录页",
-/*end Login to Issabel*/
+/*end Login to Tlania*/
 
 /*start User Management*/
 "Group"=>"用户组",
@@ -111,7 +111,7 @@ $arrLang=array(
 "File install.php doesn't exist in module file"  =>  "File install.php doesn't exist in module file",
 //end load module
 
-// Issabel 0.9 
+// Tlania 0.9 
 
 //Inicio SubModule Themes
 "Themes" => "主题",
@@ -137,21 +137,21 @@ $arrLang=array(
 /* Preferences*/
 "Preferences" => "偏好",
 
-/* Start About Issabel */
-"About Issabel"=>"关于 Issabel",
-"About Issabel2"=>"关于 us",
+/* Start About Tlania */
+"About Tlania"=>"关于 Tlania",
+"About Tlania2"=>"关于 us",
 "HELP"=>"Help",
-"About Issabel Content"=>"Issabel was created under the premise of becoming a reliable, easy-to-use, web-based system for the management of communications over IP. This open source software started in Ecuador has become the solution of choice for implementations of Voice over IP around the globe.",
-"About Issabel Closed"=>"关闭",
-/* End About Issabel */
+"About Tlania Content"=>"Tlania was created under the premise of becoming a reliable, easy-to-use, web-based system for the management of communications over IP. This open source software started in Ecuador has become the solution of choice for implementations of Voice over IP around the globe.",
+"About Tlania Closed"=>"关闭",
+/* End About Tlania */
 
-//Issabel 0.9.1
+//Tlania 0.9.1
 /*Start module Group List*/
 "Groups"=>"组",
 "Group List"=>"组列表",
 /*End module Group List*/
 
-/** Issabel 1.0 **/
+/** Tlania 1.0 **/
 
 /*Grouplist*/
 "administrator" => "管理员",
@@ -175,11 +175,11 @@ $arrLang=array(
 "Unauthorized" => "Unauthorized",
 "You are not authorized to access to this page" => "You are not authorized to access to this page",
 "You need administrator privileges" => "You need administrator privileges",
-"Issabel Authentication" => "Issabel Authentication",
+"Tlania Authentication" => "Tlania Authentication",
 "Unauthorized" => "Unauthorized",
 "You are not authorized to access this page." => "You are not authorized to access this page.",
 "You have not permissions to access to Flash Operator Panel. Please contact your administrator." => "You have not permissions to access to Flash Operator Panel. Please contact your administrator.",
-"Issabel Website" => "伊莎贝尔网站",
+"Tlania Website" => "伊莎贝尔网站",
 "Advice" => "Advice",
 'Beta Channel'=>'Beta Channel'
 );

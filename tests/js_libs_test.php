@@ -1,6 +1,6 @@
 <?php
 /*
- * Bibliotecas JavaScript incluidas en el proyecto para la GUI de Issabel (migración a jQuery 3).
+ * Bibliotecas JavaScript incluidas en el proyecto para la GUI de Tlania (migración a jQuery 3).
  * - libs/js/jquery contiene jQuery 3.7.1, jQuery UI 1.14.2
  *   y los plugins, cada uno con su licencia y un archivo VERSION cuyas líneas sha256
  *   coinciden con los archivos incluidos; no queda ninguna copia de jQuery 1.x / UI 1.11.
@@ -11,9 +11,9 @@
  * - Los temas tania3 y farsi_rtl incluyen el JS de Bootstrap 3.4.1 y jQuery
  *   Validation 1.22.1; el módulo de registro ya no lleva su propio
  *   blockUI 2.33.
- * - IssabelFirstBoot referencia solo archivos que existen.
+ * - TlaniaFirstBoot referencia solo archivos que existen.
  * - El JavaScript propio del framework (libs, temas, módulos, plantillas y
- *   el script en línea de IssabelFirstBoot) no usa ninguna API que jQuery 3
+ *   el script en línea de TlaniaFirstBoot) no usa ninguna API que jQuery 3
  *   haya eliminado o que jQuery Migrate 3 reporte como obsoleta.
  * Uso: php tests/js_libs_test.php
  *        JS_HTML=<directorio html del framework> php tests/js_libs_test.php
@@ -136,12 +136,12 @@ foreach (array('tania3', 'farsi_rtl') as $t) {
 	}
 }
 
-/* -------------------------------------------------------- IssabelFirstBoot */
-$fb = (string)@file_get_contents("$html/libs/IssabelFirstBoot.class.php");
+/* -------------------------------------------------------- TlaniaFirstBoot */
+$fb = (string)@file_get_contents("$html/libs/TlaniaFirstBoot.class.php");
 preg_match_all("/(?:src|href)='((?:libs|themes)\/[^']+\.(?:js|css))'/", $fb, $m);
-check('IssabelFirstBoot references local scripts/styles', count($m[1]) >= 3);
+check('TlaniaFirstBoot references local scripts/styles', count($m[1]) >= 3);
 $missing = array_filter($m[1], function ($f) use ($html) { return !is_file("$html/$f"); });
-check('IssabelFirstBoot references only existing files', count($missing) == 0, implode(', ', $missing));
+check('TlaniaFirstBoot references only existing files', count($missing) == 0, implode(', ', $missing));
 
 /* ---------------------------------- APIs obsoletas en JS propio */
 $vendor = '/(bootstrap\.min\.js|jquery\.validate\.min\.js|loadingoverlay\.js|sexyalertbox[^\/]*\.js|ie8-responsive-file-warning\.js)$|\/gsap\/|lottie|libs\/js\/(jquery\/(?!jquery-upl-(edwidgets|blockUI)\.js|jquery-ui-timepicker-addon\.js)|jscalendar\/|chart\.js\/)/';
@@ -153,7 +153,7 @@ foreach ($it as $f) {
 	if (!preg_match('/^(libs\/js|themes|modules)\//', $rel) || preg_match($vendor, $rel)) continue;
 	if (preg_match('/\.(js|tpl)$/', $rel)) $sources[$rel] = file_get_contents($path);
 }
-$sources['libs/IssabelFirstBoot.class.php'] = $fb;
+$sources['libs/TlaniaFirstBoot.class.php'] = $fb;
 ksort($sources);
 $patterns = array(
 	'.bind/.unbind/.delegate/.undelegate/.live/.die' => '/(\)|\$\w*|\bjQuery)\.(bind|unbind|delegate|undelegate|live|die)\(/',

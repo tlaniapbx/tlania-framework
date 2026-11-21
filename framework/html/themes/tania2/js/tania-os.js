@@ -55,7 +55,7 @@
     var menu = readMenu();
     if (!menu.length || document.querySelector('.tl-dock')) { return; }
 
-    /* menu bar: brand + current app name + spotlight + clock + Issabel search */
+    /* menu bar: brand + current app name + spotlight + clock + Tlania search */
     var bar = document.querySelector('.tl-topbar');
     var current = menu.filter(function (m) { return m.active; })[0];
     if (bar) {

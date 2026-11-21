@@ -32,6 +32,6 @@ $arrLangModule=array(
 "View Group"=>"Pregled grupe",
 "Edit Group"=>"Uredi grupu",
 "The Group have users assigned. You can delete any group that does not have any users assigned in it."=>"Grupi su pridruženi korisnici. Može se obrisati bilo koju grupu koja nema pridruženih korisnika.",
-"The administrator group cannot be deleted because is the default Issabel Group. You can delete any other group."=>"Administratorska grupa nemože biti obrisana jer je to pretpostavljena Issabel grupa. Može se obrisati bilo koja druga.",
+"The administrator group cannot be deleted because is the default Tlania Group. You can delete any other group."=>"Administratorska grupa nemože biti obrisana jer je to pretpostavljena Tlania grupa. Može se obrisati bilo koja druga.",
 );
 ?>

@@ -67,14 +67,14 @@ $arrLang=array(
 "Validation Error" => "خطاي اعتبار",
 
 
-/*Login to Issabel*/
+/*Login to Tlania*/
 "Welcome to Elastix"=>"به voiz خوش آمدید",
 "Please enter your username and password"=>"لطفا شناسه کاربري و رمز عبور خود را وارد نماييد",
 "Username"=>"شناسه کاربري",
 "Password"=>"رمز عبور",
 "Submit"=>"ورود",
 "Login page"=>"صفحه ورود",
-/*end Login to Issabel*/
+/*end Login to Tlania*/
 
 
 
@@ -146,13 +146,13 @@ $arrLang=array(
 "Preferences" => "تنظیمات",
 
 
-/* Start About Issabel */
-"About Issabel"=>"درباره voiz",
-"About Issabel2"=>"درباره ویپ ایران",
+/* Start About Tlania */
+"About Tlania"=>"درباره voiz",
+"About Tlania2"=>"درباره ویپ ایران",
 "HELP"=>"کمک",
-"About Issabel Content"=>" voiz محبوب ترین سیستم تلفنی ویپ فارسی زبان است که توسط گروه ویپ ایران ارائه و پشتیبانی می گردد.",
-"About Issabel Closed"=>"بستن",
-/* End About Issabel */
+"About Tlania Content"=>" voiz محبوب ترین سیستم تلفنی ویپ فارسی زبان است که توسط گروه ویپ ایران ارائه و پشتیبانی می گردد.",
+"About Tlania Closed"=>"بستن",
+/* End About Tlania */
 
 "Search" => "جستجو",
 "Show"   => "نمايش",
@@ -247,7 +247,7 @@ $arrLang=array(
 "Asterisk User" => "کاربر مدیریت استریسک",
 "License" => "لایسنس",
 "About SmartFink" => "درباره اسمارت فینک",
-"Issabel Meet" => "ویدئو کنفرانس",
+"Tlania Meet" => "ویدئو کنفرانس",
 "End Date" => "تاریخ پایان",
 "Start Date" => "تاریخ شروع",
 "Filter applied: " => "فیلتر شده بر اساس:  ",
@@ -321,20 +321,20 @@ $arrLang=array(
 "Callback Extensions" => "اپراتور کال بک",
 
 
-"Change Issabel Password" => "تغییر رمز voiz",
+"Change Tlania Password" => "تغییر رمز voiz",
 "You are not authorized to access to this page" => "شما اجازه دسترسی به این صفحه را ندارید.",
 "You need administrator privileges" => "شما به مجوز مدیریت احتیاج دارید",
-"Issabel Authentication" => "احراز هویت voiz",
+"Tlania Authentication" => "احراز هویت voiz",
 "Unauthorized" => "بدون اهزار هویت",
 "You are not authorized to access this page." => "شما اجازه دسترسی به این صفحه را ندارید",
 "You have not permissions to access to Flash Operator Panel. Please contact your administrator." => "اجازه دسترسی به پنل نظارتی را ندارید لطفا با مدیریت تماس بگیرید.",
 "Advice" => "فعال",
 /*new*/
 "History" => "تاریخچه",
-"Change Issabel Password" => "تغییر رمز ورود voiz",
+"Change Tlania Password" => "تغییر رمز ورود voiz",
 "Current Password" => "رمز جاری",
 "New Password" => "رمز جدید",
-"Issabel Website" => "رمز جدید",
+"Tlania Website" => "رمز جدید",
 "Retype New Password" => "ورود دوباره رمز",
 "Search modules" => "جستجوی منو",
 
@@ -344,7 +344,7 @@ $arrLang=array(
 "VI CRM" => "CRM ویپ ایران",
 "VI Lookup" => "جستجوی تماس گیرنده",
 
-"Unembedded IssabelPBX" => "تنظیمات",
+"Unembedded TlaniaPBX" => "تنظیمات",
 'Beta Channel'=>'کانال بتا'
 
 

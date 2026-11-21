@@ -7,7 +7,7 @@
 
 <h1>{$node_name}</h1>
 
-<p>La opción "Webmail" del menú "Correo Electrónico" permite revisar el buzón de entrada de las cuentas de correo de los dominios creados en Issabel.</p>
+<p>La opción "Webmail" del menú "Correo Electrónico" permite revisar el buzón de entrada de las cuentas de correo de los dominios creados en Tlania.</p>
 <br />
 <div class="hlp_figures"><img src="../images/help/email/es_hlp_email_webmail.png" border="0" />
 <p>Figura 1</p></div>

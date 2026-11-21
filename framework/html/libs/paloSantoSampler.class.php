@@ -53,7 +53,7 @@ class paloSampler {
     function __construct()
     {
         global $arrConf;
-        $this->rutaDB = $arrConf['issabel_dsn']['samples'];
+        $this->rutaDB = $arrConf['tlania_dsn']['samples'];
         //instanciar clase paloDB
         $pDB = new paloDB($this->rutaDB);
         if(!empty($pDB->errMsg)) {

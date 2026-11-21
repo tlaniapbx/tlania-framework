@@ -49,14 +49,14 @@ $arrLang=array(
 "Apply changes" => "Застосувати Зміни",
 "Cancel" => "Скасувати",
 
-/*Login to Issabel*/
-"Welcome to Issabel" => "Ласкаво Просимо до Issabel",
+/*Login to Tlania*/
+"Welcome to Tlania" => "Ласкаво Просимо до Tlania",
 "Please enter your username and password" => "Будь ласка введіть ім'я користувача та пароль",
 "Username" => "Ім'я Користувача",
 "Password" => "Пароль",
 "Submit" => "Увійти",
 "Login page" => "Сторінка входу",
-/*end Login to Issabel*/
+/*end Login to Tlania*/
 
 /*start User Management*/
 "Group" => "Група",
@@ -172,15 +172,15 @@ $arrLang=array(
 /*Preferences*/
 "Preferences" => "Налаштування",
 
-/* Start About Issabel */
-"About Issabel" => "Про Issabel",
-"About Issabel2"=>"Про Issabel",
+/* Start About Tlania */
+"About Tlania" => "Про Tlania",
+"About Tlania2"=>"Про Tlania",
 "HELP"=>"Допомога",
-"About Issabel Content" => "Issabel було створено з передумовою стати надійною, простою у використанні веб-системою для керування зв’язком через IP. Це програмне забезпечення з відкритим вихідним кодом, створене в Еквадорі, стало кращим рішенням для впровадження голосу через IP по всьому світу.",
-"About Issabel Closed" => "Закрити",
-/* end About Issabel */
+"About Tlania Content" => "Tlania було створено з передумовою стати надійною, простою у використанні веб-системою для керування зв’язком через IP. Це програмне забезпечення з відкритим вихідним кодом, створене в Еквадорі, стало кращим рішенням для впровадження голосу через IP по всьому світу.",
+"About Tlania Closed" => "Закрити",
+/* end About Tlania */
 
-//Issabel 0.9.1
+//Tlania 0.9.1
 /*Start module Group List*/
 "Group List"=>"Список Груп",
 /*End module Group List*/
@@ -207,7 +207,7 @@ $arrLang=array(
 "Unauthorized" => "Неавторизований",
 "You are not authorized to access to this page" => "Ви неавторизовані для доступу до цієї сторінки",
 "You need administrator privileges" => "Вам потрібні права адміністратора",
-"Issabel Authentication" => "Автентифікація Issabel",
+"Tlania Authentication" => "Автентифікація Tlania",
 "You have not permissions to access to Flash Operator Panel. Please contact your administrator." => "Вам не дозволено доступ до Flash Панелі Оператора. Будь ласка, зв'яжіться з адміністратором.",
 "Advice" => "Порада",
 
@@ -225,9 +225,9 @@ $arrLang=array(
 "Load left panel" => "Показати ліву панель",
 "Add Bookmark" => "Додати Закладку",
 "Search modules" => "Пошук модулів",
-"Change Issabel Password" => "Змінити Пароль Issabel",
+"Change Tlania Password" => "Змінити Пароль Tlania",
 "Billing" => "Білінг",
-"Issabel Website" => "Сайт Issabel",
+"Tlania Website" => "Сайт Tlania",
 "FOP2 Manager" => "Менеджер FOP2",
 "Developer" => "Розробник",
 "Fail2Ban" => "Налаштування Безпеки",
@@ -240,9 +240,9 @@ $arrLang=array(
 "Please write the new password and confirm the new password." => "Будь ласка напишіть новий пароль та підтвердьте новий пароль.",
 "The new password doesn't match with retype new password." => "Новий пароль не збігається з повторно введеним паролем.",
 "Please your session id does not exist. Refresh the browser and try again." => "Ваш ID сеансу не існує. Будь ласка оновіть веб-переглядач і повторіть спробу.",
-"Issabel password has been changed." => "Пароль Issabel було успішно змінено.",
-"Impossible to change your Issabel password." => "Помилка! Неможливо змінити пароль Issabel.",
-"Impossible to change your Issabel password. User does not exist or password is wrong" => "Помилка! Неможливо змінити пароль Issabel. Користувач не існує або пароль неправильний",
+"Tlania password has been changed." => "Пароль Tlania було успішно змінено.",
+"Impossible to change your Tlania password." => "Помилка! Неможливо змінити пароль Tlania.",
+"Impossible to change your Tlania password. User does not exist or password is wrong" => "Помилка! Неможливо змінити пароль Tlania. Користувач не існує або пароль неправильний",
 "Current Password" => "Поточний Пароль",
 "New Password" => "Новий Пароль",
 "Retype New Password" => "Повторно Введіть Новий Пароль",
@@ -250,11 +250,11 @@ $arrLang=array(
 "Bookmarks" => "Закладки",
 "The maximum of bookmarks is 5. Please uncheck one in order to add this bookmark" => "Максимальна кількість закладок 5. Зніміть прапорець з однієї з них, щоб додати закладку",
 "Bookmark has been added." => "Закладку було успішно додано.",
-"Bookmark cannot be added. Please try again or contact with your Issabel administrator and notify the next error: " => "Неможливо додати закладку. Спробуйте ще раз або зверніться до свого адміністратора Issabel і повідомте про наступну помилку: ",
+"Bookmark cannot be added. Please try again or contact with your Tlania administrator and notify the next error: " => "Неможливо додати закладку. Спробуйте ще раз або зверніться до свого адміністратора Tlania і повідомте про наступну помилку: ",
 "Bookmark has been removed." => "Закладку було успішно видалено.",
-"Bookmark cannot be removed. Please try again or contact with your Issabel administrator and notify the next error: " => "Закладку неможливо видалити. Спробуйте ще раз або зверніться до свого адміністратора Issabel і повідомте про наступну помилку: ",
+"Bookmark cannot be removed. Please try again or contact with your Tlania administrator and notify the next error: " => "Закладку неможливо видалити. Спробуйте ще раз або зверніться до свого адміністратора Tlania і повідомте про наступну помилку: ",
 "Sending Request" => "Надсилання Запиту",
-"Request cannot be completed. Please try again or contact with your Issabel administrator and notify the next error: " => "Неможливо виконати запит. Спробуйте ще раз або зверніться до свого адміністратора Issabel і повідомте про наступну помилку: ",
+"Request cannot be completed. Please try again or contact with your Tlania administrator and notify the next error: " => "Неможливо виконати запит. Спробуйте ще раз або зверніться до свого адміністратора Tlania і повідомте про наступну помилку: ",
 "Request has been sent." => "Запит було успішно надіслано.",
 "Remove Bookmark" => "Видалити Закладку",
 "Adding Bookmark" => "Додавання Закладки",

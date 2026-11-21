@@ -179,9 +179,9 @@ class Installer
         //PASO 1: Eliminar las plantillas temporales de smarty.
         exec("rm -rf $documentRoot/var/templates_c/*",$arrConsole,$flagStatus);
 
-        //PASO 2: Actualizar los permisos de menús de issabel.
-        if(isset($_SESSION['issabel_user_permission']))
-          unset($_SESSION['issabel_user_permission']);
+        //PASO 2: Actualizar los permisos de menús de tlania.
+        if(isset($_SESSION['tlania_user_permission']))
+          unset($_SESSION['tlania_user_permission']);
 
         return $flagStatus;
     }

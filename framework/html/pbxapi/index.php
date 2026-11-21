@@ -28,19 +28,19 @@
 $f3=require('lib/base.php');
 $f3->set('AUTOLOAD','models/; controllers/');
 
-if(!is_file("/etc/issabel.conf")) {
-    throw new RuntimeException('/etc/issabel.conf not found');
+if(!is_file("/etc/tlania.conf")) {
+    throw new RuntimeException('/etc/tlania.conf not found');
 }
 
-$data    = parse_conf("/etc/issabel.conf");
+$data    = parse_conf("/etc/tlania.conf");
 // DEBUG > 0 makes Fat-Free send stack traces (paths, code) to the client: off unless
-// /etc/issabel.conf sets pbxapidebug=1..3 for troubleshooting.
+// /etc/tlania.conf sets pbxapidebug=1..3 for troubleshooting.
 $f3->set('DEBUG', isset($data['pbxapidebug']) ? max(0, min(3, (int)$data['pbxapidebug'])) : 0);
 $dbpass  = $data['mysqlrootpwd'];
 $mgrpass = $data['amiadminpwd'];
 
 if(empty($data['pbxapijwtsecret'])) {
-    throw new RuntimeException('Missing pbxapijwtsecret in /etc/issabel.conf');
+    throw new RuntimeException('Missing pbxapijwtsecret in /etc/tlania.conf');
 }
 
 $jwtKey = base64_decode($data['pbxapijwtsecret'], true);

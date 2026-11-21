@@ -23,9 +23,9 @@
 <a name='installation'></a>
 ## INSTALLATION 
 
->**Issabel Framework 4.0.0-6, released on October 2018 has the API already installed, you do not need to follow this instructions if you have this version.**
+>**Tlania Framework 4.0.0-6, released on October 2018 has the API already installed, you do not need to follow this instructions if you have this version.**
 
-Edit /etc/httpd/conf.d/issabel-htaccess.conf and add at the end (if not already there):
+Edit /etc/httpd/conf.d/tlania-htaccess.conf and add at the end (if not already there):
 
 ```
 <Directory "/var/www/html/pbxapi">
@@ -49,7 +49,7 @@ Some tables need to be updated:
 
 Create the file:
 
-/usr/share/issabel/privileged/applychanges
+/usr/share/tlania/privileged/applychanges
 
 with the following content:
 
@@ -117,7 +117,7 @@ to renew your access token is */pbxapi/authenticate/renewtoken?refresh_token={re
 <a name='extensions'></a>
 ### Extensions
 
-This resource lets you access extensions on your Issabel PBX system
+This resource lets you access extensions on your Tlania PBX system
 
 <a name='extensions_retrieve_all'></a>
 #### RETRIEVE ALL EXTENSIONS
@@ -304,7 +304,7 @@ There is no response body
 <a name='ringgroups'></a>
 ### Ring Groups
 
-This resource lets you access ring groups on your Issabel PBX system:
+This resource lets you access ring groups on your Tlania PBX system:
 
 
 <a name='ringgroups_retrieve_all'></a>

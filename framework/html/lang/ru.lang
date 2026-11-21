@@ -45,14 +45,14 @@ $arrLang=array(
 "Apply changes" => "Применить изменения",
 "Cancel" => "Отменить",
 
-/*Login to Issabel*/
-"Welcome to Issabel" => "Добро Пожаловать в Issabel",
+/*Login to Tlania*/
+"Welcome to Tlania" => "Добро Пожаловать в Tlania",
 "Please enter your username and password" => "Пожалуйста, введите имя пользователя и пароль",
 "Username" => "Имя пользователя",
 "Password" => "Пароль",
 "Submit" => "Отправить",
 "Login page" => "Вход в систему",
-/*end Login to Issabel*/
+/*end Login to Tlania*/
 
 /*start User Management*/
 "Group" => "Группа",
@@ -118,7 +118,7 @@ $arrLang=array(
 "File install.php doesn't exist in module file" => "Файл install.php не существует в файле модуля",
 /*end load module*/
 
-// Issabel 0.9
+// Tlania 0.9
 /*Start SubModule Themes*/
 "Themes" => "Темы",
 "Change Theme" => "Изменить Тему",
@@ -227,15 +227,15 @@ $arrLang=array(
 "Preferences" => "Предпочтения",
 "Currency" => "Валюта",
 
-/* Start About Issabel */
-"About Issabel" => "Об Issabel",
-"About Issabel2"=>"Об Issabel",
+/* Start About Tlania */
+"About Tlania" => "Об Tlania",
+"About Tlania2"=>"Об Tlania",
 "HELP"=>"Помощь",
-"About Issabel Content" => "Issabel was created under the premise of becoming a reliable, easy-to-use,web-based system for the management of communications over IP. This open source software started in Ecuador has become the solution of choice for implementations of Voice over IP around the globe.",
-"About Issabel Closed" => "Закрыть",
-/* end About Issabel */
+"About Tlania Content" => "Tlania was created under the premise of becoming a reliable, easy-to-use,web-based system for the management of communications over IP. This open source software started in Ecuador has become the solution of choice for implementations of Voice over IP around the globe.",
+"About Tlania Closed" => "Закрыть",
+/* end About Tlania */
 
-//Issabel 0.9.1
+//Tlania 0.9.1
 /*Start module Group List*/
 "Groups"=>"Группы",
 "Group List"=>"Список Групп",
@@ -263,7 +263,7 @@ $arrLang=array(
 "Unauthorized" => "Неавторизованный",
 "You are not authorized to access to this page" => "Вы неавторизованны для доступа к этой странице",
 "You need administrator privileges" => "Вам нужны права администратора",
-"Issabel Authentication" => "Issabel Authentication",
+"Tlania Authentication" => "Tlania Authentication",
 "You have not permissions to access to Flash Operator Panel. Please contact your administrator." => "Вам не разрешен доступ к Flash Панели Оператора. Пожалуйста, свяжитесь с администратором.",
 "Advice" => "Advice",
 
@@ -307,7 +307,7 @@ $arrLang=array(
 "Load left panel" => "Показать левую панель",
 "Add Bookmark" => "Добавить Закладку",
 "Search modules" => "Поиск модулей",
-"Change Issabel Password" => "Изменить Пароль Issabel",
+"Change Tlania Password" => "Изменить Пароль Tlania",
 "CDR Report" => "Отчёт CDR",
 "Channels Usage" => "Использование Каналов",
 "Billing" => "Биллинг",
@@ -318,7 +318,7 @@ $arrLang=array(
 "Asterisk Logs" => "Журнал Asterisk",
 "Graphic Report"  => "Графический Отчёт",
 "Summary"  => "Сводка",
-"Issabel Website" => "Сайт Изабель",
+"Tlania Website" => "Сайт Изабель",
 "Missed Calls"  => "Пропущенные Вызовы",
 'Beta Channel'=>'Beta Channel'
 

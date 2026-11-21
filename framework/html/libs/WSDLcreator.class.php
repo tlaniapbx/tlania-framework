@@ -133,7 +133,7 @@ class WSDLcreator
     private $ns_wsdl;
 
     /**
-     * Prefijo del espacio de nombres para issabel
+     * Prefijo del espacio de nombres para tlania
      *
      * @var object
      */
@@ -392,7 +392,7 @@ class WSDLcreator
             $doc->appendChild($root);
             $doc->createAttributeNS($this->ns_schema,      "{$this->prefix_ns_schema}:schema");
             $doc->createAttributeNS($this->ns_soap, "{$this->prefix_ns_soap}:soap");
-            $doc->createAttributeNS($this->targetNamespace,                  "{$this->prefix_ns_elx}:issabel");
+            $doc->createAttributeNS($this->targetNamespace,                  "{$this->prefix_ns_elx}:tlania");
 
             $attrname = $doc->createAttribute('name'); //Atributo name del WSDL
             $root->appendChild($attrname);

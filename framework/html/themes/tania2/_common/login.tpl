@@ -66,7 +66,7 @@
             </form>
 
             <footer class="tl-login__foot">
-                <span data-tl-keep>TLANIA · basado en <a href="http://www.issabel.org" target="_blank" rel="noopener">Issabel</a> {$ISSABEL_LICENSED} <a href="http://www.opensource.org/licenses/gpl-license.php" target="_blank" rel="noopener">GPL</a> · 2006 - {$currentyear}</span>
+                <span data-tl-keep>TLANIA · basado en <a href="http://www.issabel.org" target="_blank" rel="noopener">Issabel</a> {$TLANIA_LICENSED} <a href="http://www.opensource.org/licenses/gpl-license.php" target="_blank" rel="noopener">GPL</a> · 2006 - {$currentyear}</span>
                 <button type="button" class="tl-theme-toggle" aria-label="Cambiar tema claro u oscuro">
                     <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" stroke="currentColor" stroke-width="1.8"/></svg>
                 </button>

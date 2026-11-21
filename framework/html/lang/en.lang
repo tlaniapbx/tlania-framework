@@ -68,14 +68,14 @@ $arrLang=array(
 
 
 
-/*Login to Issabel*/
-"Welcome to Issabel"=>"Welcome to Issabel",
+/*Login to Tlania*/
+"Welcome to Tlania"=>"Welcome to Tlania",
 "Please enter your username and password"=>"Please enter your username and password",
 "Username"=>"Username",
 "Password"=>"Password",
 "Submit"=>"Submit",
 "Login page"=>"Login page",
-/*end Login to Issabel*/
+/*end Login to Tlania*/
 
 /*start menu*/
 "System"=>"System",
@@ -120,7 +120,7 @@ $arrLang=array(
 "File install.php doesn't exist in module file" => "File install.php doesn't exist in module file",
 /*end load module*/
 
-// Issabel 0.9
+// Tlania 0.9
 /*Start SubModule Themes*/
 "Themes" => "Themes",
 "Change Theme" => "Change Theme",
@@ -146,13 +146,13 @@ $arrLang=array(
 /* Preferences*/
 "Preferences" => "Preferences",
 
-/* Start About Issabel */
-"About Issabel"=>"About Issabel",
-"About Issabel2"=>"About us",
+/* Start About Tlania */
+"About Tlania"=>"About Tlania",
+"About Tlania2"=>"About us",
 "HELP"=>"Help",
-"About Issabel Content"=>"Issabel is a reliable and easy-to-use Unified Communications Solution. This web-based open source software has become the solution of choice for implementations of communications over IP around the globe.",
-"About Issabel Closed"=>"Close",
-/* End About Issabel */
+"About Tlania Content"=>"Tlania is a reliable and easy-to-use Unified Communications Solution. This web-based open source software has become the solution of choice for implementations of communications over IP around the globe.",
+"About Tlania Closed"=>"Close",
+/* End About Tlania */
 
 "Search" => "Search",
 "Show"   => "Show",
@@ -173,17 +173,17 @@ $arrLang=array(
 "Unauthorized" => "Unauthorized",
 "You are not authorized to access to this page" => "You are not authorized to access to this page",
 "You need administrator privileges" => "You need administrator privileges",
-"Issabel Authentication" => "Issabel Authentication",
+"Tlania Authentication" => "Tlania Authentication",
 
 /*new*/
 "Please write your current password." => "Please write your current password.",
 "Please write the new password and confirm the new password." => "Please write the new password and confirm the new password.",
 "The new password doesn't match with retype new password." => "The new password doesn't match with retype new password.",
 "Please your session id does not exist. Refresh the browser and try again." => "Please your session id does not exist. Refresh the browser and try again.",
-"Issabel password has been changed." => "Issabel password has been changed.",
-"Impossible to change your Issabel password." => "Impossible to change your Issabel password.",
-"Impossible to change your Issabel password. User does not exist or password is wrong" => "Impossible to change your Issabel password. User does not exist or password is wrong",
-"Change Issabel Password" => "Change Issabel Password",
+"Tlania password has been changed." => "Tlania password has been changed.",
+"Impossible to change your Tlania password." => "Impossible to change your Tlania password.",
+"Impossible to change your Tlania password. User does not exist or password is wrong" => "Impossible to change your Tlania password. User does not exist or password is wrong",
+"Change Tlania Password" => "Change Tlania Password",
 "Current Password" => "Current Password",
 "New Password" => "New Password",
 "Retype New Password" => "Retype New Password",
@@ -197,11 +197,11 @@ $arrLang=array(
 "History" => "History",
 "The maximum of bookmarks is 5. Please uncheck one in order to add this bookmark" => "The maximum of bookmarks is 5. Please uncheck one in order to add this bookmark",
 "Bookmark has been added." => "Bookmark has been added.",
-"Bookmark cannot be added. Please try again or contact with your Issabel administrator and notify the next error: " => "Bookmark cannot be added. Please try again or contact with your Issabel administrator and notify the next error: ",
+"Bookmark cannot be added. Please try again or contact with your Tlania administrator and notify the next error: " => "Bookmark cannot be added. Please try again or contact with your Tlania administrator and notify the next error: ",
 "Bookmark has been removed." => "Bookmark has been removed.",
-"Bookmark cannot be removed. Please try again or contact with your Issabel administrator and notify the next error: " => "Bookmark cannot be removed. Please try again or contact with your Issabel administrator and notify the next error: ",
+"Bookmark cannot be removed. Please try again or contact with your Tlania administrator and notify the next error: " => "Bookmark cannot be removed. Please try again or contact with your Tlania administrator and notify the next error: ",
 "Sending Request" => "Sending Request",
-"Request cannot be completed. Please try again or contact with your Issabel administrator and notify the next error: " => "Request cannot be completed. Please try again or contact with your Issabel administrator and notify the next error: ",
+"Request cannot be completed. Please try again or contact with your Tlania administrator and notify the next error: " => "Request cannot be completed. Please try again or contact with your Tlania administrator and notify the next error: ",
 "Request has been sent." => "Request has been sent.",
 "Add Bookmark" => "Add Bookmark",
 "Remove Bookmark" => "Remove Bookmark",
@@ -237,7 +237,7 @@ $arrLang=array(
 'Panels' => 'Panels',
 'Storage' => 'Storage',
 'is licensed under' => 'is licensed under',
-"Issabel Website" => "Issabel Website",
+"Tlania Website" => "Tlania Website",
 "Documentation" => "Documentation",
 'Incorrect username or password. Please try again.'=>'Incorrect username or password. Please try again.',
 'Beta Channel'=>'Beta Channel'

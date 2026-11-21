@@ -1204,7 +1204,7 @@ class extensions extends rest {
         $db = $f3->get('DB');;
         $ami = $f3->get('AMI');;
 
-        // Como la tabla users de IssabelPBX no tiene clave primaria, hay que sobrescribir
+        // Como la tabla users de TlaniaPBX no tiene clave primaria, hay que sobrescribir
         // el método DELETE de la clase rest y pasar la condición como filtro
 
         if($f3->get('PARAMS.id')=='') {
@@ -1821,7 +1821,7 @@ class extensions extends rest {
     
     protected function checkCorrectVoicemailconf() {
         // La instalación de Asterisk puede escribir un voicemail.conf con datos de ejemplo; se quiere reemplazar por 
-        // el archivo issabelPBX.template
+        // el archivo tlaniaPBX.template
     
         $vmtemplate = "/etc/asterisk/voicemail.conf.template";
         $vmfile     = "/etc/asterisk/voicemail.conf";

@@ -49,14 +49,14 @@ $arrLang=array(
 "Apply changes" => "Applica le modifiche",
 "Cancel" => "Annulla",
 
-/*Login to Issabel*/
-"Welcome to Issabel" => "Benvenuto in Issabel",
+/*Login to Tlania*/
+"Welcome to Tlania" => "Benvenuto in Tlania",
 "Please enter your username and password" => "Perfavore inserisci il tuo utente e password",
 "Username" => "Utente",
 "Password" => "Password",
 "Submit" => "Invia",
 "Login page" => "Pagina di Connessione",
-/*end Login to Issabel*/
+/*end Login to Tlania*/
 
 /*start User Management*/
 "Group" => "Gruppo",
@@ -143,15 +143,15 @@ $arrLang=array(
 /* Preferences*/
 "Preferences" => "Preferenze",
 
-/* Start About Issabel */
-"About Issabel" => "Riguardo Issabel",
-"About Issabel2"=>"About us",
+/* Start About Tlania */
+"About Tlania" => "Riguardo Tlania",
+"About Tlania2"=>"About us",
 "HELP"=>"Help",
-"About Issabel Content" => "Issabel è stato creato sotto la premessa di essere un Sistema di comunicazione Voice over IP basato su Web stabile e semplice da usare. Questo software open source è nato in Equador ed è diventato la soluzione di scelta per implementazioni di Voice over IP in tutto il mondo.",
-"About Issabel Closed" => "Chiuso",
-/* end About Issabel */
+"About Tlania Content" => "Tlania è stato creato sotto la premessa di essere un Sistema di comunicazione Voice over IP basato su Web stabile e semplice da usare. Questo software open source è nato in Equador ed è diventato la soluzione di scelta per implementazioni di Voice over IP in tutto il mondo.",
+"About Tlania Closed" => "Chiuso",
+/* end About Tlania */
 
-//Issabel 0.9.1
+//Tlania 0.9.1
 /*Start module Group List*/
 "Groups" => "Gruppi",
 "Group List" => "Lista Gruppi",
@@ -179,11 +179,11 @@ $arrLang=array(
 "Unauthorized" => "Unauthorized",
 "You are not authorized to access to this page" => "You are not authorized to access to this page",
 "You need administrator privileges" => "You need administrator privileges",
-"Issabel Authentication" => "Issabel Authentication",
+"Tlania Authentication" => "Tlania Authentication",
 "Unauthorized" => "Unauthorized",
 "You are not authorized to access this page." => "You are not authorized to access this page.",
 "You have not permissions to access to Flash Operator Panel. Please contact your administrator." => "You have not permissions to access to Flash Operator Panel. Please contact your administrator.",
-"Issabel Website" => "Sito web di Issabel",
+"Tlania Website" => "Sito web di Tlania",
 "Advice" => "Advice",
 'Beta Channel'=>'Beta Channel'
 );

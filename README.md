@@ -13,7 +13,7 @@ Usa como núcleo el software de PBX de código abierto [Asterisk©](http://www.a
 Framework
 ----
 
-Framework principal de la interfaz gráfica de Issabel.
+Framework principal de la interfaz gráfica de Tlania.
 
 Modernización (este fork)
 ----
@@ -38,20 +38,20 @@ Asterisk 24.
     argumentos `null` y claves de array indefinidas.
 - **Smarty 5:** Smarty 5.8.5 viene incluido en `framework/html/libs/smarty/`. El Smarty 3 del
   sistema no está empaquetado para EL10, y Smarty 4 eliminó SmartyBC.
-  - `getSmarty()` devuelve `IssabelSmarty` (`libs/IssabelSmarty.class.php`), que mantiene
+  - `getSmarty()` devuelve `TlaniaSmarty` (`libs/TlaniaSmarty.class.php`), que mantiene
     funcionando los módulos de los otros repositorios:
     - `get_template_vars()`;
     - las propiedades heredadas `template_dir`, `config_dir`, `compile_dir` y `cache_dir`;
     - los bloques `{php}` de la forma `{php}echo _tr('texto');{/php}`, que se muestran sin
       evaluar código PHP. No se admite ninguna otra forma.
   - Las plantillas solo pueden usar modificadores propios de Smarty. Cualquier función de PHP
-    que se quiera usar como modificador hay que registrarla en `IssabelSmarty`.
+    que se quiera usar como modificador hay que registrarla en `TlaniaSmarty`.
 - **API REST (`pbxapi`):**
   - Fat-Free Framework pasa de 3.6.1 a 3.9.3; la 3.6.1 fallaba en todas las peticiones con
     PHP 8.1 o superior;
   - firebase/php-jwt pasa a 7.2.1 y Parsedown a 1.8.0;
   - los tokens mantienen el mismo formato HS256 y los mismos datos.
-- **`issabel-dbprocess`:** detecta MariaDB 10.5 o superior, cuyo proceso se llama `mariadbd`.
+- **`tlania-dbprocess`:** detecta MariaDB 10.5 o superior, cuyo proceso se llama `mariadbd`.
 - **Contraseñas web:** `acl_user.password_hash` guarda
   `pbkdf2_sha256$600000$<sal>$<derivada>` (PBKDF2-HMAC-SHA256 con sal) en lugar del MD5 sin
   sal. Las filas con solo MD5 siguen entrando y se convierten en el primer inicio de sesión;
@@ -72,13 +72,13 @@ Asterisk 24.
 **Compilar el RPM** (desde el directorio que contiene el repositorio `framework`):
 
 ```bash
-ver=$(rpmspec -q --srpm --qf '%{version}' framework/issabel-framework.spec)
-tar --exclude=.git --exclude=framework/build --transform "s,^framework,issabel-framework-$ver," \
-    -czf ~/rpmbuild/SOURCES/issabel-framework-$ver.tar.gz framework
-rpmbuild -bb framework/issabel-framework.spec
+ver=$(rpmspec -q --srpm --qf '%{version}' framework/tlania-framework.spec)
+tar --exclude=.git --exclude=framework/build --transform "s,^framework,tlania-framework-$ver," \
+    -czf ~/rpmbuild/SOURCES/tlania-framework-$ver.tar.gz framework
+rpmbuild -bb framework/tlania-framework.spec
 ```
 
-Se instala con `dnf` junto con `issabel-firstboot` e `issabel-config_helpers`, de
+Se instala con `dnf` junto con `tlania-firstboot` e `tlania-config_helpers`, de
 [tlaniapbx/firstboot](https://github.com/tlaniapbx/firstboot) y
 [tlaniapbx/config_helpers](https://github.com/tlaniapbx/config_helpers).
 
@@ -93,13 +93,13 @@ Se instala con `dnf` junto con `issabel-firstboot` e `issabel-config_helpers`, d
 
 **Limitaciones conocidas:**
 
-- `pbxapi` necesita la base de datos `asterisk`, que crea issabelPBX (todavía no portado).
+- `pbxapi` necesita la base de datos `asterisk`, que crea tlaniaPBX (todavía no portado).
 - Problemas de `pbxapi` que ya existían y no cambiaron con este trabajo:
   - si falla el inicio de sesión en el Asterisk Manager, devuelve la contraseña de AMI en el
     campo `verbose` del JSON;
   - `JWT::$leeway` vale 720000 segundos (200 horas);
   - la salida de depuración de Fat-Free muestra trazas de error al cliente.
-- Sin issabelPBX instalado, `issabel-admin-passwords --cli init` no fija la contraseña del
+- Sin tlaniaPBX instalado, `tlania-admin-passwords --cli init` no fija la contraseña del
   administrador web (ver el README de firstboot).
 
 Licencia
@@ -134,7 +134,7 @@ ruta, sin `include_path`; el spec ya no recomienda `php-tcpdf`. Los reportes usa
 la fuente DejaVu Sans, que cubre acentos, eñes, cirílico, griego y árabe (la
 helvetica base solo cubre Latin-1). Del paquete original se quitaron los
 ejemplos, `tools/`, los códigos de barras y las fuentes que no se usan (de 27 MB
-a 2,2 MB); el detalle está en `libs/tcpdf/README.issabel`. Si falta la
+a 2,2 MB); el detalle está en `libs/tcpdf/README.tlania`. Si falta la
 biblioteca, la grilla oculta el enlace "PDF" y una exportación PDF directa
 responde HTTP 503 con un mensaje. Prueba: `php tests/pdf_export_test.php`.
 
@@ -169,8 +169,8 @@ archivo, y las licencias en `licenses/`.
 **Temas.** El paquete principal trae `tania`, `tania2` y `tania3` (`tania3` es el tema por defecto y
 el de respaldo). Tienen sus propias plantillas, CSS, JS e imágenes, y fuentes locales (Inter, Space
 Grotesk e IBM Plex Mono, SIL Open Font License 1.1, ver `themes/tania*/fonts/tania/LICENSE.md`),
-así que no necesitan URLs externas. El tema original `tenant` de Issabel se eliminó. Los temas de
-Issabel 2.4 van en `issabel-framework-themes-extra`.
+así que no necesitan URLs externas. El tema original `tenant` de Tlania se eliminó. Los temas de
+Issabel 2.4 van en `tlania-framework-themes-extra`.
 
 El framework incluye en cada página todos los `*.js` de `libs/js/jquery/` en
 orden alfabético, así que el núcleo carga primero, después jQuery UI y al
@@ -225,17 +225,17 @@ inyecta Migrate y agrupa cada aviso `JQMIGRATE` con el archivo y la línea que
 lo causa.
 - El paquete ya no instala los repositorios yum de Issabel EL8 (`Issabel.repo`, `Issabel5.repo`):
   sus paquetes son de EL8 y su clave GPG (SHA1) la rechaza EL10; `dnf` intentaba bajar
-  `issabel-portknock` 4.0 de ahí.
+  `tlania-portknock` 4.0 de ahí.
 - SELinux en `enforcing`: PHP-FPM y Asterisk corren como servicios no confinados (binarios `bin_t`)
-  y el módulo CIL `issabel` deja que Apache (confinado en `httpd_t`) llegue al socket de PHP-FPM.
+  y el módulo CIL `tlania` deja que Apache (confinado en `httpd_t`) llegue al socket de PHP-FPM.
   Verificado en AlmaLinux 10 con todas las páginas del menú.
 - Doble factor: el código se compara en tiempo constante y tras 5 códigos erróneos hay que volver
   a ingresar la contraseña.
-- Zona horaria de PHP: al instalar se crea `/etc/php.d/timezone.ini` con la zona del sistema; antes, todo lo que corre fuera de la web (install_amp, crons, AGI, log de issabelPBX) usaba UTC.
-- SELinux: el módulo `issabel` deja que prosody lea la base de usuarios web (solo lectura); con enforcing el login XMPP fallaba siempre.
+- Zona horaria de PHP: al instalar se crea `/etc/php.d/timezone.ini` con la zona del sistema; antes, todo lo que corre fuera de la web (install_amp, crons, AGI, log de tlaniaPBX) usaba UTC.
+- SELinux: el módulo `tlania` deja que prosody lea la base de usuarios web (solo lectura); con enforcing el login XMPP fallaba siempre.
 - Tras actualizar cualquier paquete que instala archivos web se recarga PHP-FPM: `rpmbuild` fija las fechas de los archivos a la del changelog y el opcache seguía ejecutando el código anterior.
 - Login con doble factor: el token JWT de pbxapi se pide con la contraseña, queda pendiente y se entrega al validar el código (antes los usuarios con doble factor no tenían token).
-- `generic-cloexec` (servicios vía sudo para la interfaz): solo puede arrancar, detener, habilitar o deshabilitar los servicios que administra Issabel; antes el usuario de la web podía detener el firewall, nftables o fail2ban.
+- `generic-cloexec` (servicios vía sudo para la interfaz): solo puede arrancar, detener, habilitar o deshabilitar los servicios que administra Tlania; antes el usuario de la web podía detener el firewall, nftables o fail2ban.
 
 Créditos y licencia
 ----

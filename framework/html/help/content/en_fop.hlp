@@ -22,7 +22,7 @@
 
 <p>When placing the mouse over a phone line in the Operator Panel, the line is highlighted as well as the extension that is currently using it <i>(Figure 2)</i>.</p>
  
-<p>The Panel also allows users to execute actions by previously authenticating via password. This password is the same one that was configured initially for Issabel.</p>
+<p>The Panel also allows users to execute actions by previously authenticating via password. This password is the same one that was configured initially for Tlania.</p>
  
 <div class="hlp_figures"><img src="../images/help/pbx/fop_2.png" border="0" />
 <p>Figure 2</p></div>

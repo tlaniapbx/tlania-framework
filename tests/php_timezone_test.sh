@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # PHP fuera de la interfaz web (install_amp, crons, AGI, helpers, el
-# log de issabelPBX) usaba UTC: el PHP de EL10 no tiene date.timezone y solo
+# log de tlaniaPBX) usaba UTC: el PHP de EL10 no tiene date.timezone y solo
 # index.php/rest.php lo derivan de /etc/localtime. El %post del framework escribe
 # /etc/php.d/timezone.ini (el archivo que mantiene system/dateconfig) a partir de la
 # zona horaria del sistema cuando aún no existe. Ejecuta el fragmento de %post
 # contra una raíz falsa.
 root=${1:-$(cd "$(dirname "$0")/.." && pwd)}
-spec="$root/issabel-framework.spec"
+spec="$root/tlania-framework.spec"
 frag=$(sed -n '/^# Zona horaria de PHP para todo proceso PHP/,/^fi$/p' "$spec" | sed 's/%%/%/g')
 fail=0
 check() { if eval "$2"; then echo "PASS: $1"; else echo "FAIL: $1"; fail=1; fi; }

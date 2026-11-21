@@ -7,5 +7,5 @@ asterisk ALL = NOPASSWD: /sbin/shutdown
 # fijan con una expresión regular anclada (sudo >= 1.9.10) o se listan de forma literal.
 asterisk ALL = NOPASSWD: /sbin/service ^generic-cloexec [A-Za-z0-9_.@][A-Za-z0-9_.@-]* (start|stop|restart|reload|status|enable|disable|is-active|is-enabled)$
 # Marcador de call center (repositorio callcenter): nombre de servicio y verbos fijos
-asterisk ALL = NOPASSWD: /sbin/service issabeldialer start, /sbin/service issabeldialer stop, /sbin/service issabeldialer restart, /sbin/service issabeldialer status
-asterisk ALL = NOPASSWD: /usr/sbin/issabel-helper
+asterisk ALL = NOPASSWD: /sbin/service tlaniadialer start, /sbin/service tlaniadialer stop, /sbin/service tlaniadialer restart, /sbin/service tlaniadialer status
+asterisk ALL = NOPASSWD: /usr/sbin/tlania-helper

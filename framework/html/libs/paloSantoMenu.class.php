@@ -75,23 +75,23 @@ class paloMenu {
     {
     	global $arrConf;
 
-        $uissabel = FALSE;
+        $utlania = FALSE;
         if (isset($_SESSION)) {
-            $pDB = new paloDB($arrConf['issabel_dsn']['settings']);
+            $pDB = new paloDB($arrConf['tlania_dsn']['settings']);
             if (empty($pDB->errMsg)) {
-                $uissabel = get_key_settings($pDB, 'uissabel');
-                $uissabel = ((int)$uissabel != 0);
+                $utlania = get_key_settings($pDB, 'utlania');
+                $utlania = ((int)$utlania != 0);
             }
             unset($pDB);
         }
 
-        if ($uissabel && isset($_SESSION['issabel_user_permission']))
-            return $_SESSION['issabel_user_permission'];
+        if ($utlania && isset($_SESSION['tlania_user_permission']))
+            return $_SESSION['tlania_user_permission'];
 
-        if (strpos($arrConf['issabel_dsn']['acl'], 'sqlite3:////') === 0) {
+        if (strpos($arrConf['tlania_dsn']['acl'], 'sqlite3:////') === 0) {
             // Adjuntar base de datos de ACL para acelerar búsqueda
             $bExito = $this->_DB->genQuery('ATTACH DATABASE ? AS acl',
-                array(str_replace('sqlite3:////', '/', $arrConf['issabel_dsn']['acl'])));
+                array(str_replace('sqlite3:////', '/', $arrConf['tlania_dsn']['acl'])));
             if (!$bExito) {
                 $this->errMsg = $this->_DB->errMsg;
                 return NULL;
@@ -122,7 +122,7 @@ INFO_AUTH_MODULO;
             $this->errMsg = $this->_DB->errMsg;
         	return NULL;
         }
-        if (strpos($arrConf['issabel_dsn']['acl'], 'sqlite3:////') === 0) {
+        if (strpos($arrConf['tlania_dsn']['acl'], 'sqlite3:////') === 0) {
             $this->_DB->genQuery('DETACH DATABASE acl');
         }
         foreach ($r as $tupla) {
@@ -163,7 +163,7 @@ INFO_AUTH_MODULO;
             $arrMenuFiltered,
             array_intersect_key($menuPrimerNivel, $menuSuperior));
 
-        if ($uissabel) $_SESSION['issabel_user_permission'] = $arrMenuFiltered;
+        if ($utlania) $_SESSION['tlania_user_permission'] = $arrMenuFiltered;
         return $arrMenuFiltered;
     }
 

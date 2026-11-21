@@ -69,14 +69,14 @@ $arrLang=array(
  
  
  
-/*Login to Issabel*/
-"Welcome to Issabel"=>"Issabel'e hoş geldiniz",
+/*Login to Tlania*/
+"Welcome to Tlania"=>"Tlania'e hoş geldiniz",
 "Please enter your username and password"=>"Lütfen kullanıcı adınızı ve şifrenizi giriniz",
 "Username"=>"Kullanıcı Adı",
 "Password"=>"Kullanıcı Parola",
 "Submit"=>"Giriş",
 "Login page"=>"Giriş sayfası",
-/*end Login to Issabel*/
+/*end Login to Tlania*/
  
 /*start menu*/
 "System Info"=>"Sistem bilgisi",
@@ -120,7 +120,7 @@ $arrLang=array(
 "File install.php doesn't exist in module file" => "Modül dosyasında install.php yok",
 /*end load module*/
  
-// Issabel 0.9 
+// Tlania 0.9 
 /*Start SubModule Themes*/
 "Themes" => "Sistem Teması",
 "Currency" => "Sistem Para Birimi",
@@ -235,13 +235,13 @@ $arrLang=array(
 "UNINSTALL" => "KALDIR",
 "INSTALL" => "YÜKLE",
  
-/* Start About Issabel */
-"About Issabel"=>"Issabel Hakkında",
-"About Issabel2"=>"Bizim hakkımızda",
+/* Start About Tlania */
+"About Tlania"=>"Tlania Hakkında",
+"About Tlania2"=>"Bizim hakkımızda",
 "HELP"=>"Yardım",
-"About Issabel Content"=>"Issabel was created under the premise of becoming a reliable, easy-to-use,web-based system for the management of communications over IP. This open source software started in Ecuador has become the solution of choice for implementations of Voice over IP around the globe.",
-"About Issabel Closed"=>"Kapat",
-/* End About Issabel */
+"About Tlania Content"=>"Tlania was created under the premise of becoming a reliable, easy-to-use,web-based system for the management of communications over IP. This open source software started in Ecuador has become the solution of choice for implementations of Voice over IP around the globe.",
+"About Tlania Closed"=>"Kapat",
+/* End About Tlania */
  
 "Search" => "Ara",
 "Show"   => "Göster",
@@ -262,17 +262,17 @@ $arrLang=array(
 "Unauthorized" => "Yetkisiz",
 "You are not authorized to access to this page" => "You are not authorized to access to this page",
 "You need administrator privileges" => "You need administrator privileges",
-"Issabel Authentication" => "Issabel Yetkilendirme",
+"Tlania Authentication" => "Tlania Yetkilendirme",
 
 /*new*/
 "Please write your current password." => "Kullandığınız parolayı yazın.",
 "Please write the new password and confirm the new password." => "Lütfen yeni parolanızı iki kere girin.",
 "The new password doesn't match with retype new password." => "Girdiğiniz parolalar birbirinden farklı.",
 "Please your session id does not exist. Refresh the browser and try again." => "Please your session id does not exist. Refresh the browser and try again.",
-"Issabel password has been changed." => "Issabel parolası değiştirildi.",
-"Impossible to change your Issabel password." => "Issabel parolanız değiştirilemiyor.",
-"Impossible to change your Issabel password. User does not exist or password is wrong" => "Impossible to change your Issabel password. User does not exist or password is wrong",
-"Change Issabel Password" => "Issabel Parolarını Değiştir",
+"Tlania password has been changed." => "Tlania parolası değiştirildi.",
+"Impossible to change your Tlania password." => "Tlania parolanız değiştirilemiyor.",
+"Impossible to change your Tlania password. User does not exist or password is wrong" => "Impossible to change your Tlania password. User does not exist or password is wrong",
+"Change Tlania Password" => "Tlania Parolarını Değiştir",
 "Current Password" => "Geçerli Parola",
 "New Password" => "Yeni Parola",
 "Retype New Password" => "Yeni Parola Tekrar",
@@ -286,11 +286,11 @@ $arrLang=array(
 "History" => "Tarihçe",
 "The maximum of bookmarks is 5. Please uncheck one in order to add this bookmark" => "The maximum of bookmarks is 5. Please uncheck one in order to add this bookmark",
 "Bookmark has been added." => "Favori eklendi.",
-"Bookmark cannot be added. Please try again or contact with your Issabel administrator and notify the next error: " => "Bookmark cannot be added. Please try again or contact with your Issabel administrator and notify the next error: ",
+"Bookmark cannot be added. Please try again or contact with your Tlania administrator and notify the next error: " => "Bookmark cannot be added. Please try again or contact with your Tlania administrator and notify the next error: ",
 "Bookmark has been removed." => "Favori kaldırıldı.",
-"Bookmark cannot be removed. Please try again or contact with your Issabel administrator and notify the next error: " => "Bookmark cannot be removed. Please try again or contact with your Issabel administrator and notify the next error: ",
+"Bookmark cannot be removed. Please try again or contact with your Tlania administrator and notify the next error: " => "Bookmark cannot be removed. Please try again or contact with your Tlania administrator and notify the next error: ",
 "Sending Request" => "Talep Gönderiliyor",
-"Request cannot be completed. Please try again or contact with your Issabel administrator and notify the next error: " => "Request cannot be completed. Please try again or contact with your Issabel administrator and notify the next error: ",
+"Request cannot be completed. Please try again or contact with your Tlania administrator and notify the next error: " => "Request cannot be completed. Please try again or contact with your Tlania administrator and notify the next error: ",
 "Request has been sent." => "Talep gönderildi.",
 "Add Bookmark" => "Favori Ekle",
 "Remove Bookmark" => "Favori Kaldır",
@@ -329,7 +329,7 @@ $arrLang=array(
 "Conference" => "Konferans",
 "Operator Panel" => "Operatör Paneli",
 "Flash Operator Panel" => "Anlık İzleme",
-"Issabel Website" => "Issabel'in web sitesi",
+"Tlania Website" => "Tlania'in web sitesi",
 "My Extension" => "Dahilim",
 'Beta Channel'=>'Beta Channel'
 

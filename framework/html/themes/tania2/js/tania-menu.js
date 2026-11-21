@@ -1,6 +1,6 @@
 /*
  * TLANIA shared menu model (tania2, tania3): reads the framework menu (#main-menu, rendered by _menu.tpl)
- * and maps Issabel menu ids/names to TLANIA v3 icon slugs. Exposes window.TaniaMenu.
+ * and maps Tlania menu ids/names to TLANIA v3 icon slugs. Exposes window.TaniaMenu.
  */
 (function () {
   'use strict';

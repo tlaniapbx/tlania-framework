@@ -6,7 +6,7 @@
 <body>
 <h1>{$node_name}</h1>
 
-<p>La opción "Grupos" en Issabel permite crear y modificar grupos que cuentan con privilegios de acceso a la interfaz web de Issabel. Existen tres grupos que vienen incluidos por defecto en la instalcación de Issabel:</p>
+<p>La opción "Grupos" en Tlania permite crear y modificar grupos que cuentan con privilegios de acceso a la interfaz web de Tlania. Existen tres grupos que vienen incluidos por defecto en la instalcación de Tlania:</p>
 
   <ul>
       <li>Administrador</li>
@@ -18,7 +18,7 @@
 <p>Figura 1</p></div>
 <br />
 
-<p>Cada uno de estos grupos representan un nivel de acceso diferente a la interfaz web de Issabel. Estos niveles de acceso están asociados con un conjunto de menús a los cuales el grupo tiene acceso. A continuación se lista algunos de los menús a los cuales los grupos por defecto tienen acceso:</p>
+<p>Cada uno de estos grupos representan un nivel de acceso diferente a la interfaz web de Tlania. Estos niveles de acceso están asociados con un conjunto de menús a los cuales el grupo tiene acceso. A continuación se lista algunos de los menús a los cuales los grupos por defecto tienen acceso:</p>
 
 <table class="inline">
 	<tr>

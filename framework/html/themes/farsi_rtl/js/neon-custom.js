@@ -2192,7 +2192,7 @@ function hide_loading_bar()
 function readNoti(id)
 {
     $.get("index.php", {
-            menu:       '_issabelutils',
+            menu:       '_tlaniautils',
             action:     'readNoti',
             rawmode:    'yes',
             id_noti:     id

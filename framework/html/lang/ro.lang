@@ -49,14 +49,14 @@ $arrLang=array(
 "Apply changes"=>"Aplica Modificarile",
 "Cancel"=>"Anuleaza",
 
-/*Login to Issabel*/
-"Welcome to Issabel"=>"Bine ati venit in Issabel",
+/*Login to Tlania*/
+"Welcome to Tlania"=>"Bine ati venit in Tlania",
 "Please enter your username and password"=>"Introduceti numele si passwordul",
 "Username"=>"Nome Utilizator",
 "Password"=>"Password",
 "Submit"=>"Trimite",
 "Login page"=>"Pagina de access",
-/*Login to Issabel*/
+/*Login to Tlania*/
 
 /*start User Management*/
 "Group"=>"Grup",
@@ -120,7 +120,7 @@ $arrLang=array(
 
 /*end load module*/
 
-// Issabel 0.9 
+// Tlania 0.9 
 /*Start SubModule Themes*/
 "Themes" => "Teme",
 "Change Theme" => "Schimba Tema",
@@ -145,13 +145,13 @@ $arrLang=array(
 /* Preferences*/
 "Preferences" => "Preferinte",
 
-/* Start About Issabel */
-"About Issabel"=>"Despre Issabel",
-"About Issabel2"=>"About us",
+/* Start About Tlania */
+"About Tlania"=>"Despre Tlania",
+"About Tlania2"=>"About us",
 "HELP"=>"Help",
-"About Issabel Content"=>"Issabel a fost creat cu premizele de a deveni un sistem stabil, usor de folosit, bazat pe web, pentru managementul comunicatiilor de voce pe suport IP. Aceasta implementare open source inceputa in Ecuador a devenit o solutie aleasa pentru voip in intreaga lume.",
-"About Issabel Closed"=>"Inchide",
-/* End About Issabel */
+"About Tlania Content"=>"Tlania a fost creat cu premizele de a deveni un sistem stabil, usor de folosit, bazat pe web, pentru managementul comunicatiilor de voce pe suport IP. Aceasta implementare open source inceputa in Ecuador a devenit o solutie aleasa pentru voip in intreaga lume.",
+"About Tlania Closed"=>"Inchide",
+/* End About Tlania */
 
 /*Start module Group List*/
 "Groups"=>"Grupuri",
@@ -160,7 +160,7 @@ $arrLang=array(
 /*End module Group List*/
 
 
-/** Issabel 1.0 **/
+/** Tlania 1.0 **/
 /*Grouplist*/
 "administrator" => "Administrator",
 "operator" => "Operator",
@@ -183,11 +183,11 @@ $arrLang=array(
 "Unauthorized" => "Unauthorized",
 "You are not authorized to access to this page" => "You are not authorized to access to this page",
 "You need administrator privileges" => "You need administrator privileges",
-"Issabel Authentication" => "Issabel Authentication",
+"Tlania Authentication" => "Tlania Authentication",
 "Unauthorized" => "Unauthorized",
 "You are not authorized to access this page." => "You are not authorized to access this page.",
 "You have not permissions to access to Flash Operator Panel. Please contact your administrator." => "You have not permissions to access to Flash Operator Panel. Please contact your administrator.",
-"Issabel Website" => "Issabel Website",
+"Tlania Website" => "Tlania Website",
 "Advice" => "Advice",
 'Beta Channel'=>'Beta Channel'
 );

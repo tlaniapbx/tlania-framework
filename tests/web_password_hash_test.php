@@ -1,6 +1,6 @@
 <?php
 /*
- * Las contraseñas web de Issabel (acl.db acl_user) se almacenan como un hash lento con sal
+ * Las contraseñas web de Tlania (acl.db acl_user) se almacenan como un hash lento con sal
  * en lugar de MD5 sin sal, y el MD5 nunca se acepta como credencial.
  * - password_hash = "pbkdf2_sha256$<iterations>$<salt>$<derived>": iterations
  *   600000, salt de 32 caracteres hexadecimales en minúscula (la cadena hexadecimal es la sal de PBKDF2),
@@ -10,7 +10,7 @@
  *   y una coincidencia heredada actualiza la fila.
  * - md5_password se conserva (a partir del texto plano) solo para usuarios con una fila en
  *   iptables.db portknock_user_auth; '' para todos los demás.
- * - La sesión conserva sessionToken() = sha256("issabel-session:" . credential),
+ * - La sesión conserva sessionToken() = sha256("tlania-session:" . credential),
  *   que se verifica de nuevo con checkSessionToken(); un cambio de contraseña lo invalida.
  * - Un acl.db antiguo sin la columna password_hash la obtiene en tiempo de ejecución, y
  *   la actualización version_sql la agrega en la instalación y al actualizar desde 5.0.0-13.
@@ -133,8 +133,8 @@ old_acl_db("$scratch/lazy.db", $users);
 $acl = make_acl("$scratch/lazy.db");
 $t = $acl->sessionToken('admin');
 check('sessionToken on old acl.db adds password_hash', in_array('password_hash', columns("$scratch/lazy.db")));
-check('legacy session token = sha256("issabel-session:" . md5_password)',
-    $t === hash('sha256', 'issabel-session:'.md5('palosanto')), var_export($t, true));
+check('legacy session token = sha256("tlania-session:" . md5_password)',
+    $t === hash('sha256', 'tlania-session:'.md5('palosanto')), var_export($t, true));
 
 /* S3/S5/S7: fila con MD5 heredado aceptada una vez y actualizada; el MD5 nunca es una contraseña */
 old_acl_db("$scratch/acl.db", $users);
@@ -155,7 +155,7 @@ check('upgraded row: MD5 rejected', !$acl->checkPassword('admin', md5('palosanto
 check('upgraded row: stored hash rejected as password', !$acl->checkPassword('admin', $r['password_hash']));
 $newToken = $acl->sessionToken('admin');
 check('session token derives from password_hash after upgrade',
-    $newToken === hash('sha256', 'issabel-session:'.$r['password_hash']));
+    $newToken === hash('sha256', 'tlania-session:'.$r['password_hash']));
 check('checkSessionToken accepts the current token', $acl->checkSessionToken('admin', $newToken));
 check('checkSessionToken rejects the pre-upgrade token', !$acl->checkSessionToken('admin', $oldToken));
 check('checkSessionToken rejects the MD5', !$acl->checkSessionToken('admin', md5('palosanto')));
@@ -222,8 +222,8 @@ $a = make_acl("$scratch/old3.db");
 check('createUser on old acl.db adds the column', $a->createUser('erin', '', 'erinpw')
     && paloACL::verifyPasswordHash('erinpw', row("$scratch/old3.db", 'erin')['password_hash']));
 
-/* ---- S6: archivos de actualización del esquema, aplicados como lo hace issabel-dbprocess ---- */
-$src = file_get_contents("$repo/additionals/usr/bin/issabel-dbprocess");
+/* ---- S6: archivos de actualización del esquema, aplicados como lo hace tlania-dbprocess ---- */
+$src = file_get_contents("$repo/additionals/usr/bin/tlania-dbprocess");
 $tokens = token_get_all($src);
 $want = array('sortArray', 'compareRpmVersion', 'imprimirArreglo', 'getSQLUpdateString');
 $code = '';
@@ -287,7 +287,7 @@ check('stored value with a trailing newline rejected',
 
 /* ---- llamadores: sin credencial MD5 y sin authenticateUser en ningún lugar ---- */
 $callers = array('index.php', 'rest.php', 'libs/SOAPhandler.class.php', 'modules/userlist/index.php',
-                 'modules/_issabelutils/libs/issabelutils.lib.php');
+                 'modules/_tlaniautils/libs/tlaniautils.lib.php');
 foreach ($callers as $c) {
     $s = file_get_contents("$html/$c");
     check("$c: no authenticateUser", strpos($s, 'authenticateUser') === FALSE);
@@ -297,16 +297,16 @@ $out = array();
 exec('grep -rln --include=*.php authenticateUser '.escapeshellarg($html), $out);
 check('no authenticateUser caller left in framework/html', count($out) == 0, implode(' ', $out));
 $s = file_get_contents("$html/index.php");
-check('index.php: session stores sessionToken()', preg_match_all('/\$_SESSION\[\'issabel_pass\'\]\s*=\s*\$pACL->sessionToken\(/', $s) >= 2);
-check('index.php: per-request check uses checkSessionToken', strpos($s, 'checkSessionToken($_SESSION[\'issabel_user\'], $_SESSION[\'issabel_pass\'])') !== FALSE);
+check('index.php: session stores sessionToken()', preg_match_all('/\$_SESSION\[\'tlania_pass\'\]\s*=\s*\$pACL->sessionToken\(/', $s) >= 2);
+check('index.php: per-request check uses checkSessionToken', strpos($s, 'checkSessionToken($_SESSION[\'tlania_user\'], $_SESSION[\'tlania_pass\'])') !== FALSE);
 check('index.php: 2FA pending login keeps no password in the session', strpos($s, "'2fa_pass'") === FALSE);
 $s = file_get_contents("$html/rest.php");
 check('rest.php: session via checkSessionToken, Basic via checkPassword',
     strpos($s, 'checkSessionToken(') !== FALSE && strpos($s, "checkPassword(\$auth_user, \$_SERVER['PHP_AUTH_PW'])") !== FALSE);
 check('SOAPhandler: checkPassword', strpos(file_get_contents("$html/libs/SOAPhandler.class.php"), 'checkPassword(') !== FALSE);
-foreach (array('modules/userlist/index.php', 'modules/_issabelutils/libs/issabelutils.lib.php') as $c) {
+foreach (array('modules/userlist/index.php', 'modules/_tlaniautils/libs/tlaniautils.lib.php') as $c) {
     check("$c: own password change refreshes the session token",
-        strpos(file_get_contents("$html/$c"), "\$_SESSION['issabel_pass'] = \$pACL->sessionToken(") !== FALSE);
+        strpos(file_get_contents("$html/$c"), "\$_SESSION['tlania_pass'] = \$pACL->sessionToken(") !== FALSE);
 }
 
 finish();

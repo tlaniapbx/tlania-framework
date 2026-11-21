@@ -51,8 +51,8 @@ class jwtauth {
         }
         */
 
-        if(is_file("/etc/issabel.conf")) {
-            $data      = parse_conf("/etc/issabel.conf");
+        if(is_file("/etc/tlania.conf")) {
+            $data      = parse_conf("/etc/tlania.conf");
             $this->pwd = $data['amiadminpwd'];
         }
 
@@ -72,7 +72,7 @@ class jwtauth {
         //
         // Obtener los tokens de acceso y de refresco de la sesión PHP, o refrescarlos si se llama a authenticate/refresh
         //
-        session_name("issabelSession");
+        session_name("tlaniaSession");
         session_start();
 
         if($f3->get('PARAMS.id')=='') {

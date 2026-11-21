@@ -37,10 +37,10 @@ function sticky_note_show() { $("#neo-sticky-note").show(); }
 
 function sticky_note_load()
 {
-	issabel_blockUI($('#get_note_label').val());
+	tlania_blockUI($('#get_note_label').val());
 	request('index.php', {
-		menu:		'_issabelutils',
-		id_menu:	getCurrentIssabelModule(),
+		menu:		'_tlaniautils',
+		id_menu:	getCurrentTlaniaModule(),
 		action:		'get_sticky_note',
 		rawmode:	'yes'
 	}, false, function(description, statusResponse, error) {
@@ -72,10 +72,10 @@ function sticky_note_count_chars()
 function sticky_note_send()
 {
 	var description = $('#neo-sticky-note-textarea').val();
-	issabel_blockUI($('#save_note_label').val());
+	tlania_blockUI($('#save_note_label').val());
     request('index.php', {
-        menu:           '_issabelutils',
-        id_menu:        getCurrentIssabelModule(),
+        menu:           '_tlaniautils',
+        id_menu:        getCurrentTlaniaModule(),
         action:         'save_sticky_note',
         description:    description,
         popup:          $('#neo-sticky-note-auto-popup').is(':checked') ? 1 : 0,
@@ -89,7 +89,7 @@ function sticky_note_send()
     	$("#neo-sticky-note-text-edit").hide();
     	$("#neo-sticky-note-text").show();
         sticky_note_hide();
-        $('#togglestickynote1').attr('src', 'themes/'+$('#issabel_theme_name').val()+'/images/' 
+        $('#togglestickynote1').attr('src', 'themes/'+$('#tlania_theme_name').val()+'/images/' 
             + ((description != '') ? 'tab_notes_on.png' : 'tab_notes.png'));
     });
 }

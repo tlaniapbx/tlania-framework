@@ -9,10 +9,10 @@
 
 <p>Openfire (anteriormente conocido como Wildfire) es un servidor Jabber/XMPP escrito en lenguaje Java bajo licencias GNU y comercial. Openfire implementa la mayoría de características de las de jabber.org</p>
 
-<p>Antes de iniciar la configuración de Openfire necesita crear una base de datos y configurar algunos privilegios. Para hacer esto usted debe ejecutar los siguientes comandos en el terminal Linux de su servidor Issabel:</p>
+<p>Antes de iniciar la configuración de Openfire necesita crear una base de datos y configurar algunos privilegios. Para hacer esto usted debe ejecutar los siguientes comandos en el terminal Linux de su servidor Tlania:</p>
 <br />
 <p><i>mysqladmin create openfire -p</i></br>
-(Ingrese la contraseña de mysql configurada durante la instalación de Issabel)</p>
+(Ingrese la contraseña de mysql configurada durante la instalación de Tlania)</p>
 <p><i>cat /opt/openfire/resources/database/openfire_mysql.sql | mysql openfire -p</i></br>
 (Ingrese contraseña)</p>
 <p><i>mysql -u root -p</i></br>

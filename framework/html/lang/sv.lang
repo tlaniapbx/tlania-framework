@@ -44,14 +44,14 @@ $arrLang=array(
 "Apply changes"=>"Tillämpa ändringar",
 "Cancel"=>"Avbryt",
 
-/*Login to Issabel*/
-"Welcome to Issabel"=>"Välkommen till Issabel",
+/*Login to Tlania*/
+"Welcome to Tlania"=>"Välkommen till Tlania",
 "Please enter your username and password"=>"Vänligen skriv in ditt användarnamn och lösenord",
 "Username"=>"Användarnamn",
 "Password"=>"Lösenord",
 "Submit"=>"Tillämpa",
 "Login page"=>"Inloggningssidan",
-/*end Login to Issabel*/
+/*end Login to Tlania*/
 
 /*start User Management*/
 "Group"=>"Grupp",
@@ -114,7 +114,7 @@ $arrLang=array(
 "File install.php doesn't exist in module file" => "Filen install.php existerar inte i modul filen",
 /*end load module*/
 
-// Issabel 0.9 
+// Tlania 0.9 
 /*Start SubModule Themes*/"Themes" => "Teman",
 "Change Theme" => "Byt Tema",
 /*end SubModule Themes*/
@@ -138,21 +138,21 @@ $arrLang=array(
 /* Preferences*/
 "Preferences" => "Preferenser",
 
-/* Start About Issabel */
-"About Issabel"=>"Om Issabel",
-"About Issabel2"=>"About us",
+/* Start About Tlania */
+"About Tlania"=>"Om Tlania",
+"About Tlania2"=>"About us",
 "HELP"=>"Help",
-"About Issabel Content"=>"Issabel skapades under premisserna för att bli ett pålitligt, enkelt att använda web-baserat system,för hantering av kommunikation över IP. Detta Open source programvara startades i Ekuador, och har blivit en lösning för implentering av Röst över IP(VoIP) runt världen.",
-"About Issabel Closed"=>"Avsluta",
-/* End About Issabel */
+"About Tlania Content"=>"Tlania skapades under premisserna för att bli ett pålitligt, enkelt att använda web-baserat system,för hantering av kommunikation över IP. Detta Open source programvara startades i Ekuador, och har blivit en lösning för implentering av Röst över IP(VoIP) runt världen.",
+"About Tlania Closed"=>"Avsluta",
+/* End About Tlania */
 
-//Issabel 0.9.1
+//Tlania 0.9.1
 /*Start module Group List*/
 "Groups"=>"Grupper",
 "Group List"=>"Grupp Lista",
 /*End module Group List*/
 
-/** Issabel 1.0 **/
+/** Tlania 1.0 **/
 /*Start UserList*/
 "administrator" => "Administrator",
 "operator" => "Operator",
@@ -175,11 +175,11 @@ $arrLang=array(
 "Unauthorized" => "Unauthorized",
 "You are not authorized to access to this page" => "You are not authorized to access to this page",
 "You need administrator privileges" => "You need administrator privileges",
-"Issabel Authentication" => "Issabel Authentication",
+"Tlania Authentication" => "Tlania Authentication",
 "Unauthorized" => "Unauthorized",
 "You are not authorized to access this page." => "You are not authorized to access this page.",
 "You have not permissions to access to Flash Operator Panel. Please contact your administrator." => "You have not permissions to access to Flash Operator Panel. Please contact your administrator.",
-"Issabel Website" => "Issabel Website",
+"Tlania Website" => "Tlania Website",
 "Advice" => "Advice",
 'Beta Channel'=>'Beta Channel'
 );

@@ -28,6 +28,6 @@ $arrLangModule=array(
 "View Group"=>"Ver Grupo",
 "Edit Group"=>"Editar Grupo",
 "The Group have users assigned. You can delete any group that does not have any users assigned in it."=>"El Grupo tiene usuarios asignados. Puede eliminar cualquier grupo que no tenga usuarios asignados.",
-"The administrator group cannot be deleted because is the default Issabel Group. You can delete any other group."=>"El Grupo administrador no puede ser eliminado porque es el Grupo Issabel por defecto. Puede eliminar cualquier otro grupo.",
+"The administrator group cannot be deleted because is the default Tlania Group. You can delete any other group."=>"El Grupo administrador no puede ser eliminado porque es el Grupo Tlania por defecto. Puede eliminar cualquier otro grupo.",
 );
 ?>

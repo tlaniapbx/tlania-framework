@@ -52,7 +52,7 @@ class modules extends rest {
 
         $query = "SELECT data FROM module_xml WHERE id='mod_serialized'";
         $rows = $this->db->exec($query);
-        // module_xml no tiene la fila mod_serialized hasta que issabelPBX registra sus módulos
+        // module_xml no tiene la fila mod_serialized hasta que tlaniaPBX registra sus módulos
         $this->moduleInfo = isset($rows[0]['data']) ? unserialize($rows[0]['data']) : array();
     }
 

@@ -63,14 +63,14 @@ $arrLang=array(
 "Apply changes"=>"Guardar els canvis",
 "Cancel"=>"Cancel·lar",
 
-/*Login to Issabel*/
-"Welcome to Issabel"=>"Benvingut a Issabel",
+/*Login to Tlania*/
+"Welcome to Tlania"=>"Benvingut a Tlania",
 "Please enter your username and password"=>"Si us plau, entra l'usuari i la clau d'accés",
 "Username"=>"Nom d'usuari",
 "Password"=>"Clau d'accés",
 "Submit"=>"Enviar",
 "Login page"=>"Pàgina d'entrada",
-/*end Login to Issabel*/
+/*end Login to Tlania*/
 
 /*start User Management*/
 "Login"=>"Entrar",
@@ -150,19 +150,19 @@ $arrLang=array(
 /* Preferences*/
 "Preferences" => "Preferències",
 
-/* Start About Issabel */
-"About Issabel"=>"Sobre Issabel",
-"About Issabel2"=>"About us",
+/* Start About Tlania */
+"About Tlania"=>"Sobre Tlania",
+"About Tlania2"=>"About us",
 "HELP"=>"Help",
-"About Issabel Content"=>"Issabel va ser creat sota la premisa de ser un sistema d'us per
+"About Tlania Content"=>"Tlania va ser creat sota la premisa de ser un sistema d'us per
 comunicacions basades en IP que sigui accesible des del Web, confiable y
 fàcil d'usar. Aquest software de còdi obert iniciat a l'Ecuador s'ha
 convertit en la solució preferida per implementacions de Veu sobre IP
 a tot el mon.",
-"About Issabel Closed"=>"Tancar",
-/* End About Issabel */
+"About Tlania Closed"=>"Tancar",
+/* End About Tlania */
 
-//Issabel 0.9.1
+//Tlania 0.9.1
 /*Start module Group List*/
 "Groups"=>"Grups",
 /*End module Group List*/
@@ -182,11 +182,11 @@ a tot el mon.",
 "Unauthorized" => "Unauthorized",
 "You are not authorized to access to this page" => "You are not authorized to access to this page",
 "You need administrator privileges" => "You need administrator privileges",
-"Issabel Authentication" => "Issabel Authentication",
+"Tlania Authentication" => "Tlania Authentication",
 "Unauthorized" => "Unauthorized",
 "You are not authorized to access this page." => "You are not authorized to access this page.",
 "You have not permissions to access to Flash Operator Panel. Please contact your administrator." => "You have not permissions to access to Flash Operator Panel. Please contact your administrator.",
-"Issabel Website" => "Web d'Issabel",
+"Tlania Website" => "Web d'Tlania",
 "Advice" => "Advice",
 'Beta Channel'=>'Beta Channel'
 );

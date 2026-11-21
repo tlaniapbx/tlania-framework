@@ -28,6 +28,6 @@ $arrLangModule=array(
 "View Group"=>"Förhandsgranska Grupp",
 "Edit Group"=>"Redigera Grupp",
 "The Group have users assigned. You can delete any group that does not have any users assigned in it."=>"Gruppen har tilldelade användare. Du kan ta bort alla grupper som saknar tilldelade användare.",
-"The administrator group cannot be deleted because is the default Issabel Group. You can delete any other group."=>"Administratörs grupen kan inte raderas, för att den är Standard Issabel Grupp. Du kan ta bort alla andra grupper.",
+"The administrator group cannot be deleted because is the default Tlania Group. You can delete any other group."=>"Administratörs grupen kan inte raderas, för att den är Standard Tlania Grupp. Du kan ta bort alla andra grupper.",
 );
 ?>

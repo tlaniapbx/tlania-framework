@@ -47,7 +47,7 @@ $json = new paloSantoJSON();
 header('Content-Type: application/json');
 
 /***********************Autenticación de usuario********************************/
-$pACL = new paloACL($arrConf['issabel_dsn']['acl']);
+$pACL = new paloACL($arrConf['tlania_dsn']['acl']);
 if(!empty($pACL->errMsg)){
     header("HTTP/1.1 500 Internal Server Error");
     $json->set_status("ERROR");
@@ -56,19 +56,19 @@ if(!empty($pACL->errMsg)){
     exit;
 }
 
-session_name("issabelSession");
+session_name("tlaniaSession");
 session_start();
-if (isset($_SESSION['issabel_user']) && isset($_SESSION['issabel_pass'])) {
-    $auth_user = $_SESSION['issabel_user'];
-    $auth_ok = $pACL->checkSessionToken($auth_user, $_SESSION['issabel_pass']);
-    $_SERVER['PHP_AUTH_USER'] = $_SESSION['issabel_user'];
+if (isset($_SESSION['tlania_user']) && isset($_SESSION['tlania_pass'])) {
+    $auth_user = $_SESSION['tlania_user'];
+    $auth_ok = $pACL->checkSessionToken($auth_user, $_SESSION['tlania_pass']);
+    $_SERVER['PHP_AUTH_USER'] = $_SESSION['tlania_user'];
 } elseif (isset($_SERVER['PHP_AUTH_USER']) && $_SERVER['PHP_AUTH_USER'] != '') {
     $auth_user = $_SERVER['PHP_AUTH_USER'];
     $auth_ok = isset($_SERVER['PHP_AUTH_PW']) &&
         $pACL->checkPassword($auth_user, $_SERVER['PHP_AUTH_PW']);
 } else {
     header('HTTP/1.1 401 Unauthorized');
-    header('WWW-Authenticate: Basic realm="IssabelWebService"');
+    header('WWW-Authenticate: Basic realm="TlaniaWebService"');
     $json->set_status("ERROR");
     $json->set_error("This method requires authentication");
     echo $json->createJSON();
@@ -77,7 +77,7 @@ if (isset($_SESSION['issabel_user']) && isset($_SESSION['issabel_pass'])) {
 
 if(!$auth_ok){
     header('HTTP/1.1 401 Unauthorized');
-    header('WWW-Authenticate: Basic realm="IssabelWebService"');
+    header('WWW-Authenticate: Basic realm="TlaniaWebService"');
     $json->set_status("ERROR");
     $json->set_error("Invalid username or password");
     echo $json->createJSON();

@@ -307,12 +307,12 @@ body.page-body .alert-danger  { background: rgba(239, 68, 68, .1); border-color:
 body.page-body .alert-info    { background: rgba(56, 189, 248, .1); border-color: var(--tl-info); color: var(--tl-text); }
 
 /* ===================================================================== overlays: neo popup, sticky note, panels sidebar */
-.neo-modal-issabel-popup-box {
+.neo-modal-tlania-popup-box {
   background: var(--tl-surface) !important; color: var(--tl-text);
   border: 1px solid var(--tl-border) !important; border-radius: 16px !important; box-shadow: var(--tl-shadow-2) !important;
 }
-.neo-modal-issabel-popup-title { color: var(--tl-text) !important; font-family: var(--tl-font-display); border-bottom: 1px solid var(--tl-border-soft); }
-.neo-modal-issabel-popup-blockmask { background: rgba(0, 0, 0, .55) !important; }
+.neo-modal-tlania-popup-title { color: var(--tl-text) !important; font-family: var(--tl-font-display); border-bottom: 1px solid var(--tl-border-soft); }
+.neo-modal-tlania-popup-blockmask { background: rgba(0, 0, 0, .55) !important; }
 #neo-sticky-note { background: var(--tl-surface-raised) !important; border: 1px solid var(--tl-gold) !important; color: var(--tl-text); border-radius: var(--tl-radius-card); }
 #neo-sticky-note textarea { background: var(--tl-sidebar); color: var(--tl-text); border: 1px solid var(--tl-border); }
 #chat, #chat .chat-inner { background: var(--tl-sidebar) !important; border-left: 1px solid var(--tl-border); }
@@ -446,12 +446,12 @@ body.page-body .main-content pre {
 body .page-container .sidebar-menu #main-menu li ul > li ul > li > a { background: transparent !important; font-size: 13px; }
 body .page-container .sidebar-menu #main-menu li ul > li ul > li > a:hover { background: var(--tl-surface) !important; }
 
-/* ===================================================================== brand replacement (Issabel logos -> TLANIA), CSS only */
-/* el indicador de carga lo fija dashboard/appletgrid.tpl en /themes/tania2/images/issabel_logo_pattern.png */
+/* ===================================================================== brand replacement (Tlania logos -> TLANIA), CSS only */
+/* el indicador de carga lo fija dashboard/appletgrid.tpl en /themes/tania2/images/tlania_logo_pattern.png */
 img.imageSpin { content: url(../images/tania/tania-mark.webp); border-radius: 50%; filter: drop-shadow(0 0 10px color-mix(in srgb, var(--tl-solar) 45%, transparent)); }
-/* About / Registration dialogs draw the Issabel lottie logo inside #animIssabel */
-#animIssabel { background: url(../images/tania/tania-logo.webp) center / contain no-repeat; }
-#animIssabel > svg { display: none !important; }
+/* About / Registration dialogs draw the Tlania lottie logo inside #animTlania */
+#animTlania { background: url(../images/tania/tania-logo.webp) center / contain no-repeat; }
+#animTlania > svg { display: none !important; }
 
 /* ===================================================================== audit fixes (tools/theme-audit, 2026-11-19) */
 /* dashboard */
@@ -506,42 +506,42 @@ body.page-body .main-content .ember-application { background: transparent !impor
 body.page-body .main-content td.neo-table-data-row { color: var(--tl-text) !important; }
 
 /* ===================================================================== neo modal popups (Registration, About, change password, versions) */
-.neo-modal-issabel-popup-content { color: var(--tl-text) !important; }
-.neo-modal-issabel-popup-content :is(p, span, div, td, label, b, strong, font) { color: inherit !important; }
-.neo-modal-issabel-popup-content a { color: var(--tl-link) !important; }
-.neo-modal-issabel-popup-content a:hover { color: var(--tl-gold-text) !important; }
-.neo-modal-issabel-popup-content :is(input[type=text], input[type=password], input[type=email], input:not([type]), select, textarea) {
+.neo-modal-tlania-popup-content { color: var(--tl-text) !important; }
+.neo-modal-tlania-popup-content :is(p, span, div, td, label, b, strong, font) { color: inherit !important; }
+.neo-modal-tlania-popup-content a { color: var(--tl-link) !important; }
+.neo-modal-tlania-popup-content a:hover { color: var(--tl-gold-text) !important; }
+.neo-modal-tlania-popup-content :is(input[type=text], input[type=password], input[type=email], input:not([type]), select, textarea) {
   background: var(--tl-sidebar) !important; color: var(--tl-text) !important; border: 1px solid var(--tl-border) !important; border-radius: 8px !important;
 }
-.neo-modal-issabel-popup-content :is(input, select, textarea):focus { border-color: var(--tl-focus) !important; box-shadow: 0 0 0 3px color-mix(in srgb, var(--tl-glow) 22%, transparent) !important; outline: none; }
-.neo-modal-issabel-popup-content :is(.input-group-addon, .input-group-text) { background: var(--tl-surface-raised) !important; color: var(--tl-gold-text) !important; border-color: var(--tl-border) !important; }
-.neo-modal-issabel-popup-content :is(button, input[type=button], input[type=submit], .btn) {
+.neo-modal-tlania-popup-content :is(input, select, textarea):focus { border-color: var(--tl-focus) !important; box-shadow: 0 0 0 3px color-mix(in srgb, var(--tl-glow) 22%, transparent) !important; outline: none; }
+.neo-modal-tlania-popup-content :is(.input-group-addon, .input-group-text) { background: var(--tl-surface-raised) !important; color: var(--tl-gold-text) !important; border-color: var(--tl-border) !important; }
+.neo-modal-tlania-popup-content :is(button, input[type=button], input[type=submit], .btn) {
   background: var(--tl-surface-raised) !important; color: var(--tl-text) !important; border: 1px solid var(--tl-border) !important; border-radius: 8px !important; text-shadow: none !important;
 }
-.neo-modal-issabel-popup-content :is(button, input[type=button], input[type=submit], .btn):hover { border-color: var(--tl-gold-text) !important; color: var(--tl-gold-text) !important; }
-.neo-modal-issabel-popup-content :is(.btn-primary, .btn-warning, .btn-success, #register_button, .register) {
+.neo-modal-tlania-popup-content :is(button, input[type=button], input[type=submit], .btn):hover { border-color: var(--tl-gold-text) !important; color: var(--tl-gold-text) !important; }
+.neo-modal-tlania-popup-content :is(.btn-primary, .btn-warning, .btn-success, #register_button, .register) {
   background: var(--tl-orbit-gold) !important; color: var(--tl-on-gold) !important; border-color: transparent !important; font-weight: 700;
 }
-.neo-modal-issabel-popup-content table { background: transparent !important; color: var(--tl-text) !important; }
-.neo-modal-issabel-popup-content :is(th, td) { border-color: var(--tl-border-soft) !important; background: transparent !important; }
-.neo-modal-issabel-popup-content th { background: var(--tl-surface-raised) !important; }
-.neo-modal-issabel-popup-close { filter: invert(1) brightness(1.4); opacity: .8; }
+.neo-modal-tlania-popup-content table { background: transparent !important; color: var(--tl-text) !important; }
+.neo-modal-tlania-popup-content :is(th, td) { border-color: var(--tl-border-soft) !important; background: transparent !important; }
+.neo-modal-tlania-popup-content th { background: var(--tl-surface-raised) !important; }
+.neo-modal-tlania-popup-close { filter: invert(1) brightness(1.4); opacity: .8; }
 /* Registration popup: animated shine text + black PNG input icons */
-.neo-modal-issabel-popup-content .btn-shine {
+.neo-modal-tlania-popup-content .btn-shine {
   background: linear-gradient(to right, var(--tl-shine) 0, var(--tl-shine-hot) 10%, var(--tl-shine) 20%) 0 0 / 200% 100% !important;
   -webkit-background-clip: text !important; background-clip: text !important; -webkit-text-fill-color: transparent !important;
 }
-.neo-modal-issabel-popup-content :is(.cloud-login-img-in, .cloud-login-img-input, img[src*="icon_user"], img[src*="icon_password"]) {
+.neo-modal-tlania-popup-content :is(.cloud-login-img-in, .cloud-login-img-input, img[src*="icon_user"], img[src*="icon_password"]) {
   filter: invert(1) sepia(.5) saturate(3) hue-rotate(5deg) brightness(1.1);
 }
 
 /* ===================================================================== legacy inline colors -> palette states (AA on Lavanda profunda) */
-/* Issabel modules hardcode <font color="green">, style="color:red", etc. tuned for white pages. */
-body.page-body :is(.main-content, .neo-modal-issabel-popup-content) :is(font[color="green" i], font[color="#008000" i], font[color="#00ff00" i], font[color="lime" i], [style*="color: green" i], [style*="color:green" i], [style*="color: #008000" i], [style*="color:#008000" i]) { color: var(--tl-success) !important; }
-body.page-body :is(.main-content, .neo-modal-issabel-popup-content) :is(font[color="red" i], font[color="#ff0000" i], font[color="#f00" i], font[color="#cc0000" i], [style*="color: red" i], [style*="color:red" i], [style*="color: #ff0000" i], [style*="color:#ff0000" i]) { color: var(--tl-danger) !important; }
-body.page-body :is(.main-content, .neo-modal-issabel-popup-content) :is(font[color="blue" i], font[color="#0000ff" i], [style*="color: blue" i], [style*="color:blue" i]) { color: var(--tl-info) !important; }
-body.page-body :is(.main-content, .neo-modal-issabel-popup-content) :is(font[color="orange" i], font[color="#ff9900" i], [style*="color: orange" i], [style*="color:orange" i]) { color: var(--tl-warning) !important; }
-body.page-body :is(.main-content, .neo-modal-issabel-popup-content) :is(font[color], [style*="color"]) :is(b, strong, span) { color: inherit !important; }
+/* Tlania modules hardcode <font color="green">, style="color:red", etc. tuned for white pages. */
+body.page-body :is(.main-content, .neo-modal-tlania-popup-content) :is(font[color="green" i], font[color="#008000" i], font[color="#00ff00" i], font[color="lime" i], [style*="color: green" i], [style*="color:green" i], [style*="color: #008000" i], [style*="color:#008000" i]) { color: var(--tl-success) !important; }
+body.page-body :is(.main-content, .neo-modal-tlania-popup-content) :is(font[color="red" i], font[color="#ff0000" i], font[color="#f00" i], font[color="#cc0000" i], [style*="color: red" i], [style*="color:red" i], [style*="color: #ff0000" i], [style*="color:#ff0000" i]) { color: var(--tl-danger) !important; }
+body.page-body :is(.main-content, .neo-modal-tlania-popup-content) :is(font[color="blue" i], font[color="#0000ff" i], [style*="color: blue" i], [style*="color:blue" i]) { color: var(--tl-info) !important; }
+body.page-body :is(.main-content, .neo-modal-tlania-popup-content) :is(font[color="orange" i], font[color="#ff9900" i], [style*="color: orange" i], [style*="color:orange" i]) { color: var(--tl-warning) !important; }
+body.page-body :is(.main-content, .neo-modal-tlania-popup-content) :is(font[color], [style*="color"]) :is(b, strong, span) { color: inherit !important; }
 /* chart axes (flot) */
 body.page-body .main-content :is(.flot-x-axis, .flot-y-axis, .flot-text, .legendLabel) { color: var(--tl-text) !important; }
 /* destructive grid toolbar buttons (framework paints them #ec6459 with white text = 3.2:1) */
@@ -549,7 +549,7 @@ body.page-body .main-content .neo-table-toolbar-button:is([name*="delete" i], [o
   background: var(--tl-danger-fill) !important; color: #fff !important; border-color: transparent !important;
 }
 body.page-body .main-content .neo-table-toolbar-button:is([name*="delete" i], [onclick*="confirm" i]):hover { filter: brightness(1.1); }
-body.page-body :is(.main-content, .neo-modal-issabel-popup-content) :is(font[color="gray" i], font[color="grey" i], font[color="#808080" i], font[color="#999999" i], [style*="color: gray" i], [style*="color:gray" i]) { color: var(--tl-text-3) !important; }
+body.page-body :is(.main-content, .neo-modal-tlania-popup-content) :is(font[color="gray" i], font[color="grey" i], font[color="#808080" i], font[color="#999999" i], [style*="color: gray" i], [style*="color:gray" i]) { color: var(--tl-text-3) !important; }
 /* flot colours secondary-axis ticks like their series (blue): keep the hue, use the palette's light blue */
 body.page-body .main-content .flot-y2-axis div[style*="color"] { color: var(--tl-info) !important; }
 body.page-body .main-content .flot-y1-axis div[style*="color"] { color: var(--tl-danger) !important; }

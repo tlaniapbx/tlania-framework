@@ -1,7 +1,7 @@
 <?php
 /*
  * Tlania T3.10: the TOTP issuer of the two-factor login comes from one constant,
- * PRODUCT_NAME (configs/default.conf.php; "Issabel" until the Phase 6 rename sets
+ * PRODUCT_NAME (configs/default.conf.php; "Tlania" until the Phase 6 rename sets
  * "Tlania"). The issuer is only the label of the otpauth:// enrolment URI: the login
  * check compares the code computed from the stored secret alone, so a TOTP enrolled
  * before the change keeps validating.
@@ -13,7 +13,7 @@ $html = dirname(__DIR__).'/framework/html';
 
 preg_match_all('/^defined\(\'PRODUCT_\w+\'\) \|\| define\(.*\);$/m', file_get_contents("$html/configs/default.conf.php"), $m);
 foreach ($m[0] as $line) eval($line);
-check('PRODUCT_NAME is defined once in default.conf.php', defined('PRODUCT_NAME') && PRODUCT_NAME === 'Issabel');
+check('PRODUCT_NAME is defined once in default.conf.php', defined('PRODUCT_NAME') && PRODUCT_NAME === 'Tlania');
 
 $index = file_get_contents("$html/index.php");
 preg_match_all('/new TwoFactorAuth\(([^)]*)\)/', $index, $calls);

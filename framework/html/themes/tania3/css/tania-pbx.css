@@ -1,6 +1,6 @@
 /*
- * TLANIA "tania" — IssabelPBX (/admin/) skin.
- * Injected by tania.js into the same-origin #myframe iframe; IssabelPBX files are never modified.
+ * TLANIA "tania" — TlaniaPBX (/admin/) skin.
+ * Injected by tania.js into the same-origin #myframe iframe; TlaniaPBX files are never modified.
  * Stack inside the frame: Bulma + jQuery UI + chosen + sweetalert2 + mainstyle.css. Requires tania-tokens.css.
  * Expressiveness 2/5 (DESIGN v2 §12.3): forms first; brand only in navbar line and section seals.
  */
@@ -178,7 +178,7 @@ html[data-tlania-theme] .tabs a:hover { color: var(--tl-text) !important; }
 html[data-tlania-theme] .tabs li.is-active a { color: var(--tl-gold-text) !important; border-bottom-color: var(--tl-gold-text) !important; }
 html[data-tlania-theme] .tabs.is-boxed li.is-active a { background: var(--tl-surface) !important; border-color: var(--tl-border) !important; }
 
-/* ------------------------------------------------ IssabelPBX dashboard (display=index) */
+/* ------------------------------------------------ TlaniaPBX dashboard (display=index) */
 html[data-tlania-theme] :is(.ui-widget-content, .infobox) {
   background: var(--tl-surface) !important; color: var(--tl-text) !important; border: 1px solid var(--tl-border) !important; border-radius: 12px !important;
 }
@@ -238,7 +238,7 @@ html[data-tlania-theme] :is(.menu_icon, .action_menu_icon, #collapsemenuicon) {
 }
 html[data-tlania-theme] :is(.menu_icon, .action_menu_icon, #collapsemenuicon):hover { color: var(--tl-text) !important; background: var(--tl-surface-raised) !important; }
 
-/* ------------------------------------------------ brand replacement inside IssabelPBX */
+/* ------------------------------------------------ brand replacement inside TlaniaPBX */
 html[data-tlania-theme] #MENU_BRAND_IMAGE_TANGO_LEFT {
   content: url(../images/tania/tania-mark.webp); width: 34px !important; height: 34px !important; max-height: none !important;
   border-radius: 50%; filter: drop-shadow(0 0 8px color-mix(in srgb, var(--tl-solar) 35%, transparent));

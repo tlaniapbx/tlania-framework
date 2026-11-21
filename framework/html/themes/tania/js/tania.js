@@ -16,9 +16,9 @@
     forEachPbxFrame(function (doc) { doc.documentElement.setAttribute('data-tlania-theme', next); });
   }
 
-  /* ---------- IssabelPBX (/admin/) iframe skin: inject tania CSS, never modify IssabelPBX files ---------- */
+  /* ---------- TlaniaPBX (/admin/) iframe skin: inject tania CSS, never modify TlaniaPBX files ---------- */
   function themeBase() {
-    var input = document.getElementById('issabel_theme_name');
+    var input = document.getElementById('tlania_theme_name');
     var name = input && /^\w+$/.test(input.value) ? input.value : 'tania';
     return new URL('themes/' + name + '/css/', window.location.href).href;
   }
@@ -97,10 +97,10 @@
       });
     });
 
-    // Ctrl/Cmd+K focuses the real Issabel module search (if present)
+    // Ctrl/Cmd+K focuses the real Tlania module search (if present)
     document.addEventListener('keydown', function (e) {
       if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')) {
-        var search = document.getElementById('search_module_issabel');
+        var search = document.getElementById('search_module_tlania');
         if (search) {
           e.preventDefault();
           if (document.querySelector('.page-container.sidebar-collapsed')) {

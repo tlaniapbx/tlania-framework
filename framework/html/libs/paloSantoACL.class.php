@@ -254,8 +254,8 @@ class paloACL {
                     if ($id_user !== FALSE && $this->isPortknockUser($id_user)) {
                         $bExito = $this->_storePassword($id_user, $password, $sHash);
                     }
-                    if(is_file("/usr/share/issabel/privileged/prosodygroup")) {
-                        $sComando = '/usr/bin/issabel-helper prosodygroup';
+                    if(is_file("/usr/share/tlania/privileged/prosodygroup")) {
+                        $sComando = '/usr/bin/tlania-helper prosodygroup';
                         $output = $ret = NULL;
                         exec($sComando, $output, $ret);
                     }
@@ -384,8 +384,8 @@ class paloACL {
                 }
             }
 
-            if(is_file("/usr/share/issabel/privileged/prosodygroup")) {
-                $sComando = '/usr/bin/issabel-helper prosodygroup';
+            if(is_file("/usr/share/tlania/privileged/prosodygroup")) {
+                $sComando = '/usr/bin/tlania-helper prosodygroup';
                 $output = $ret = NULL;
                 exec($sComando, $output, $ret);
             }
@@ -956,7 +956,7 @@ class paloACL {
     }
 
     /**
-     * Credencial de sesión guardada en $_SESSION['issabel_pass']: derivada de la
+     * Credencial de sesión guardada en $_SESSION['tlania_pass']: derivada de la
      * credencial almacenada, por lo que nunca sirve como contraseña y cambia
      * cada vez que cambia la contraseña. FALSE si el usuario no tiene credencial.
      */
@@ -966,7 +966,7 @@ class paloACL {
         if (!is_array($cred)) return FALSE;
         $sStored = ($cred[2] != '') ? $cred[2] : $cred[1];
         if ($sStored == '') return FALSE;
-        return hash('sha256', 'issabel-session:'.$sStored);
+        return hash('sha256', 'tlania-session:'.$sStored);
     }
 
     function checkSessionToken($user, $token)

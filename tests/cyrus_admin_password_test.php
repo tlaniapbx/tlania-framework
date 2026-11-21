@@ -1,7 +1,7 @@
 <?php
 /*
  * obtenerClaveCyrusAdmin() (libs/misc.lib.php) lee la contraseña de administrador de Cyrus
- * (cyrususerpwd) de /etc/issabel.conf para los módulos de correo.
+ * (cyrususerpwd) de /etc/tlania.conf para los módulos de correo.
  * - 2026-11-18: cuando faltaba la clave devolvía el valor por defecto conocido
  *   "palosanto", y sin el archivo devolvía una variable indefinida.
  *   Ahora devuelve NULL en ambos casos (y cuando el archivo no es legible), y

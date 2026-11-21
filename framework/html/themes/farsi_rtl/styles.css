@@ -1287,7 +1287,7 @@ TABLE.table_data {
 }
 /* Nuevo estilo */
 
-.neo-modal-issabel-popup-blockmask {
+.neo-modal-tlania-popup-blockmask {
     position:absolute;
     z-index:10100;
     background-color:#000;
@@ -1295,7 +1295,7 @@ TABLE.table_data {
     left:0px;
     display:none;
 }
-.neo-modal-issabel-popup-box {
+.neo-modal-tlania-popup-box {
     position:fixed;
     width:440px;
     height:150px;
@@ -1316,7 +1316,7 @@ scrollbar-face-color: #6685CA;
     scrollbar-track-color:#E5E5E5;
     scrollbar-drakshadow-color:#000000;
 }
-.neo-modal-issabel-popup-title {
+.neo-modal-tlania-popup-title {
     position: absolute;
     top:0px;
     left:0px;
@@ -1327,7 +1327,7 @@ scrollbar-face-color: #6685CA;
     font: 13px Verdana, Arial,Helvetica,sans-serif;
     color: #333;
 }
-.neo-modal-issabel-popup-close {
+.neo-modal-tlania-popup-close {
     position: absolute;
     top:12px;
     right:10px;
@@ -1336,7 +1336,7 @@ scrollbar-face-color: #6685CA;
     background:url(../../images/bookmarks_equis.png) no-repeat;
     cursor: pointer;
 }
-.neo-modal-issabel-popup-content {
+.neo-modal-tlania-popup-content {
     position: relative;
     top: 20px;
 }

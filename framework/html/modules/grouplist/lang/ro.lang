@@ -32,6 +32,6 @@ $arrLangModule=array(
 "View Group"=>"Vizualizare Grup",
 "Edit Group"=>"Modificare Grup",
 "The Group have users assigned. You can delete any group that does not have any users assigned in it."=>"Grupul are utilizatori activi. Puteti sterge numai grupuri fara utilizatori.",
-"The administrator group cannot be deleted because is the default Issabel Group. You can delete any other group."=>"Grupul Admin nu poate fi sters pentru ca este din Grupul implicit Issabelp. Puteti sterge oricare alt grup.",
+"The administrator group cannot be deleted because is the default Tlania Group. You can delete any other group."=>"Grupul Admin nu poate fi sters pentru ca este din Grupul implicit Tlaniap. Puteti sterge oricare alt grup.",
 );
 ?>

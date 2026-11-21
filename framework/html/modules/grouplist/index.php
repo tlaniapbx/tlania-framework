@@ -37,7 +37,7 @@ function _moduleContent(&$smarty, $module_name)
 
 
     /////conexion a php
-    $pDB = new paloDB($arrConf['issabel_dsn']['acl']);
+    $pDB = new paloDB($arrConf['tlania_dsn']['acl']);
 
     //ruta de la carpeta de plantillas personalizadas
     $base_dir=dirname($_SERVER['SCRIPT_FILENAME']);
@@ -243,7 +243,7 @@ function _moduleContent(&$smarty, $module_name)
            //- TODO: Validar el id de group
             if(isset($_POST['id_group']) && $_POST['id_group']=='1') {
                 // No se puede eliminar al grupo admin
-                $smarty->assign("mb_message", _tr("The administrator group cannot be deleted because is the default Issabel Group. You can delete any other group."));
+                $smarty->assign("mb_message", _tr("The administrator group cannot be deleted because is the default Tlania Group. You can delete any other group."));
             } else if ($pACL->HaveUsersTheGroup($_POST['id_group'])==TRUE){
                 $smarty->assign("mb_message", _tr("The Group have users assigned. You can delete any group that does not have any users assigned in it."));
             } else {

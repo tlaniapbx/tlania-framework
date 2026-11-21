@@ -48,14 +48,14 @@ $arrLang=array(
 "Apply changes"=>"Opdater systemet med de tilføjede ændringer",
 "Cancel"=>"Annuller",
 
-/*Login to Issabel*/
-"Welcome to Issabel"=>"Velkommen til Issabel",
+/*Login to Tlania*/
+"Welcome to Tlania"=>"Velkommen til Tlania",
 "Please enter your username and password"=>"Indtast Deres brugernavn og adgangskode",
 "Username"=>"Brugernavn",
 "Password"=>"Adgangskode",
 "Submit"=>"Tilføj",
 "Login page"=>"Loginside",
-/*end Login to Issabel*/
+/*end Login to Tlania*/
 
 /*start User Management*/
 "Group"=>"Gruppe",
@@ -138,15 +138,15 @@ $arrLang=array(
 /* Preferences*/
 "Preferences" => "Preferences",
 
-/* Start About Issabel */
-"About Issabel"=>"About Issabel",
-"About Issabel2"=>"About us",
+/* Start About Tlania */
+"About Tlania"=>"About Tlania",
+"About Tlania2"=>"About us",
 "HELP"=>"Help",
-"About Issabel Content"=>"Issabel was created under the premise of becoming a reliable, easy-to-use, web-based system for the management of communications over IP. This open source software started in Ecuador has become the solution of choice for implementations of Voice over IP around the globe.",
-"About Issabel Closed"=>"Close",
-/* End About Issabel */
+"About Tlania Content"=>"Tlania was created under the premise of becoming a reliable, easy-to-use, web-based system for the management of communications over IP. This open source software started in Ecuador has become the solution of choice for implementations of Voice over IP around the globe.",
+"About Tlania Closed"=>"Close",
+/* End About Tlania */
 
-/** Issabel 1.0 **/
+/** Tlania 1.0 **/
 
 /*Grouplist*/
 "administrator" => "Administrator",
@@ -168,11 +168,11 @@ $arrLang=array(
 "Unauthorized" => "Unauthorized",
 "You are not authorized to access to this page" => "You are not authorized to access to this page",
 "You need administrator privileges" => "You need administrator privileges",
-"Issabel Authentication" => "Issabel Authentication",
+"Tlania Authentication" => "Tlania Authentication",
 "Unauthorized" => "Unauthorized",
 "You are not authorized to access this page." => "You are not authorized to access this page.",
 "You have not permissions to access to Flash Operator Panel. Please contact your administrator." => "You have not permissions to access to Flash Operator Panel. Please contact your administrator.",
-"Issabel Website" => "Issabelis hjemmeside",
+"Tlania Website" => "Tlaniais hjemmeside",
 "Advice" => "Advice",
 'Beta Channel'=>'Beta Channel'
 );

@@ -90,17 +90,17 @@ ol.breadcrumb > li#tenant-sticky{
     float:left;
 }
 
-table.issabel-standard-table>thead>tr, table.issabel-standard-table>tfoot>tr{
+table.tlania-standard-table>thead>tr, table.tlania-standard-table>tfoot>tr{
     text-align:right;
 }
 
-table.issabel-standard-table>thead>tr>th:first-child{
+table.tlania-standard-table>thead>tr>th:first-child{
     border-radius: 0 6px 0 0 ;
 }
-table.issabel-standard-table>thead>tr>th:last-child{
+table.tlania-standard-table>thead>tr>th:last-child{
     border-radius: 6px 0 0 0 ;
 }
-table.issabel-standard-table>tbody>tr>td{
+table.tlania-standard-table>tbody>tr>td{
     text-align: right;
     font-family: 'irsns' , 'tahoma';
 }
@@ -140,11 +140,11 @@ div.neo-module-content *, div.neo-module-content *::before, div.neo-module-conte
     text-align: right;
 }
 
-table.issabel-standard-table>tfoot>tr>th:first-child{
+table.tlania-standard-table>tfoot>tr>th:first-child{
     border-radius: 0 0 6px 0;
 }
 
-table.issabel-standard-table>tfoot>tr>th:last-child{
+table.tlania-standard-table>tfoot>tr>th:last-child{
     border-radius: 0 0 0 6px;
 }
 

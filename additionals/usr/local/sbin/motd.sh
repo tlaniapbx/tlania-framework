@@ -17,13 +17,13 @@ MSJ_NO_IP_DHCP="If you could not get a DHCP IP address please type setup and sel
 INTFCNET=`ls -A /sys/class/net/`
 
 echo -e "\e[1m" 
-echo -e "  O \e[96m@ \e[91m@    \e[0mIssabel is a product meant to be configured through a web browser."
+echo -e "  O \e[96m@ \e[91m@    \e[0mTlania is a product meant to be configured through a web browser."
 echo -e "  \e[31;1m@ \e[35m@ \e[39mO    \e[0mAny changes made from within the command line may corrupt the system"
 echo -e "  \e[33;1m@ \e[39mO O    \e[0mconfiguration and produce unexpected behavior; in addition, changes"
 echo -e "\e[1m    O      \e[0mmade to system files through here may be lost when doing an update."
-#echo -e " \e[1mIssabel \e[0m "
+#echo -e " \e[1mTlania \e[0m "
 echo ""
-echo "To access your Issabel System, using a separate workstation (PC/MAC/Linux)"
+echo "To access your Tlania System, using a separate workstation (PC/MAC/Linux)"
 echo "Open the Internet Browser using the following URL:"
 echo -e "\e[4m"
 

@@ -52,14 +52,14 @@ $arrLang=array(
 "Apply changes" => "Módosítások alkalmazása",
 "Cancel" => "Mégsem",
 
-/*Login to Issabel*/
-"Welcome to Issabel" => "Üdvözli az Issabel",
+/*Login to Tlania*/
+"Welcome to Tlania" => "Üdvözli az Tlania",
 "Please enter your username and password" => "Adja meg a felhasználónevét és jelszavát",
 "Username" => "Felhasználónév",
 "Password" => "Jelszó",
 "Submit" => "Elküld",
 "Login page" => "Bejelentkező oldal",
-/*end Login to Issabel*/
+/*end Login to Tlania*/
 
 /*start User Management*/
 "Group" => "Csoport",
@@ -148,15 +148,15 @@ $arrLang=array(
 /* Preferences*/
 "Preferences" => "Kedvezmények",
 
-/* Start About Issabel */
-"About Issabel" => "Issabel Névjegye",
-"About Issabel2"=>"About us",
+/* Start About Tlania */
+"About Tlania" => "Tlania Névjegye",
+"About Tlania2"=>"About us",
 "HELP"=>"Help",
-"About Issabel Content" => "Issabel was created under the premise of becoming a reliable, easy-to-use, web-based system for the management of communications over IP. This open source software started in Ecuador has become the solution of choice for implementations of Voice over IP around the globe.",
-"About Issabel Closed" => "Issabel Névjegye bezárva",
-/* end About Issabel */
+"About Tlania Content" => "Tlania was created under the premise of becoming a reliable, easy-to-use, web-based system for the management of communications over IP. This open source software started in Ecuador has become the solution of choice for implementations of Voice over IP around the globe.",
+"About Tlania Closed" => "Tlania Névjegye bezárva",
+/* end About Tlania */
 
-//Issabel 0.9.1
+//Tlania 0.9.1
 /*Start module Group List*/
 "Groups" => "Csoportok",
 "Group List" => "Csoport lista",
@@ -184,11 +184,11 @@ $arrLang=array(
 "Unauthorized" => "Unauthorized",
 "You are not authorized to access to this page" => "You are not authorized to access to this page",
 "You need administrator privileges" => "You need administrator privileges",
-"Issabel Authentication" => "Issabel Authentication",
+"Tlania Authentication" => "Tlania Authentication",
 "Unauthorized" => "Unauthorized",
 "You are not authorized to access this page." => "You are not authorized to access this page.",
 "You have not permissions to access to Flash Operator Panel. Please contact your administrator." => "You have not permissions to access to Flash Operator Panel. Please contact your administrator.",
-"Issabel Website" => "Issabel Website",
+"Tlania Website" => "Tlania Website",
 "Advice" => "Advice",
 'Beta Channel'=>'Beta Channel'
 );

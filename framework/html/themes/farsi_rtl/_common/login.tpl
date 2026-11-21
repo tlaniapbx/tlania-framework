@@ -5,10 +5,10 @@
 	<meta http-equiv="X-UA-Compatible" content="IE=edge">
 
 	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-	<meta name="description" content="Issabel Admin" />
+	<meta name="description" content="Tlania Admin" />
 	<meta name="author" content="" />
 
-	<title>Issabel - {$PAGE_NAME}</title>
+	<title>Tlania - {$PAGE_NAME}</title>
 
 
 	<link rel="stylesheet" href="{$WEBPATH}themes/{$THEMENAME}/css/bootstrap.css">
@@ -40,14 +40,14 @@ var baseurl = '';
 $(document).ready(function() {
     var anim;
     var animData = {
-        container: document.getElementById('animIssabel'),
+        container: document.getElementById('animTlania'),
         renderer: 'svg',
         loop: false,
         autoplay: true,
         rendererSettings: {
             progressiveLoad: false
         },
-        path: '{$WEBPATH}themes/{$THEMENAME}/images/animIssabel.json'
+        path: '{$WEBPATH}themes/{$THEMENAME}/images/animTlania.json'
     };
     anim = bodymovin.loadAnimation(animData);
     anim.setSpeed(1.5);
@@ -60,8 +60,8 @@ $(document).ready(function() {
 
 		<div class="login-content">
 
-			<!--img src="{$WEBPATH}themes/{$THEMENAME}/images/issabel_logo_mini.png" width="200" height="62" alt="Issabel logo" /-->
-            <div id="animIssabel" style='width:200px; height:200px; margin:auto;'></div>
+			<!--img src="{$WEBPATH}themes/{$THEMENAME}/images/tlania_logo_mini.png" width="200" height="62" alt="Tlania logo" /-->
+            <div id="animTlania" style='width:200px; height:200px; margin:auto;'></div>
 
 			<p class="description"></p>
 
@@ -125,7 +125,7 @@ $(document).ready(function() {
 
 			<div class="login-bottom-links">
 
-				<a href="{$PRODUCT_URL}" style="text-decoration: none;" target='_blank'>Issabel</a> {$ISSABEL_LICENSED} <a href="http://www.opensource.org/licenses/gpl-license.php" style="text-decoration: none;" target='_blank'>GPL</a>. 2006 - {$currentyear}.
+				<a href="{$PRODUCT_URL}" style="text-decoration: none;" target='_blank'>Tlania</a> {$TLANIA_LICENSED} <a href="http://www.opensource.org/licenses/gpl-license.php" style="text-decoration: none;" target='_blank'>GPL</a>. 2006 - {$currentyear}.
 
 			</div>
 

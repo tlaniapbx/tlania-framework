@@ -28,7 +28,7 @@ $arrLangModule=array(
 "View Group"=>"Просмотр Группы",
 "Edit Group"=>"Редактировать Группу",
 "The Group have users assigned. You can delete any group that does not have any users assigned in it."=>"Группа имеет связанных с ней пользователей. Вы можете удалить любую группу, в которой нет пользователей.",
-"The administrator group cannot be deleted because is the default Issabel Group. You can delete any other group."=>"Группа 'Administrator' не может быть удалена так как является группой по умолчанию в Issabel. Вы можете удалить любую другую группу.",
+"The administrator group cannot be deleted because is the default Tlania Group. You can delete any other group."=>"Группа 'Administrator' не может быть удалена так как является группой по умолчанию в Tlania. Вы можете удалить любую другую группу.",
 "Page" => "Страница",
 );
 ?>

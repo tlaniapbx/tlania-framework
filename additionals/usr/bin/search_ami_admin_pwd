@@ -29,13 +29,13 @@
 
 $dosearch = true;
 $doReload = false;
-if(file_exists("/etc/issabel.conf")){
+if(file_exists("/etc/tlania.conf")){
     $content = array();
     $rewrite_file = false;
-    $file = file("/etc/issabel.conf");
+    $file = file("/etc/tlania.conf");
     foreach($file as $line){
 	if(preg_match("/^\s*amiadminpwd\s*=\s*(.+)$/",rtrim($line),$matches)){
-	    echo "The key amiadminpwd already exist in /etc/issabel.conf... Nothing to do\n";
+	    echo "The key amiadminpwd already exist in /etc/tlania.conf... Nothing to do\n";
 	    $secret = $matches[1];
 	    $dosearch = false;
 	}
@@ -47,19 +47,19 @@ if(file_exists("/etc/issabel.conf")){
             $content[] = $line;
     }
     if($rewrite_file){
-        file_put_contents("/etc/issabel.conf",implode("",$content));
-	chown("/etc/issabel.conf","asterisk");
-	chgrp("/etc/issabel.conf","asterisk");
+        file_put_contents("/etc/tlania.conf",implode("",$content));
+	chown("/etc/tlania.conf","asterisk");
+	chgrp("/etc/tlania.conf","asterisk");
     }
 }
 
-if(file_exists("/etc/issabel.conf")){
+if(file_exists("/etc/tlania.conf")){
     $content = array();
     $rewrite_file = false;
-    $file = file("/etc/issabel.conf");
+    $file = file("/etc/tlania.conf");
     foreach($file as $line){
 	if(preg_match("/^\s*amiadminpwd\s*=\s*(.+)$/",rtrim($line),$matches)){
-	    echo "The key amiadminpwd already exist in /etc/issabel.conf... Nothing to do\n";
+	    echo "The key amiadminpwd already exist in /etc/tlania.conf... Nothing to do\n";
 	    $secret = $matches[1];
 	    $dosearch = false;
 	}
@@ -71,9 +71,9 @@ if(file_exists("/etc/issabel.conf")){
             $content[] = $line;
     }
     if($rewrite_file){
-        file_put_contents("/etc/issabel.conf",implode("",$content));
-	chown("/etc/issabel.conf","asterisk");
-	chgrp("/etc/issabel.conf","asterisk");
+        file_put_contents("/etc/tlania.conf",implode("",$content));
+	chown("/etc/tlania.conf","asterisk");
+	chgrp("/etc/tlania.conf","asterisk");
     }
 }
 
@@ -105,12 +105,12 @@ TEMP;
         }
     }
 
-    $fhandler = fopen("/etc/issabel.conf","a");
-    echo "Writing the key amiadminpwd in /etc/issabel.conf\n";
+    $fhandler = fopen("/etc/tlania.conf","a");
+    echo "Writing the key amiadminpwd in /etc/tlania.conf\n";
     fwrite($fhandler,"amiadminpwd=$secret\n"); 
     fclose($fhandler);
-    chown("/etc/issabel.conf","asterisk");
-    chgrp("/etc/issabel.conf","asterisk");
+    chown("/etc/tlania.conf","asterisk");
+    chgrp("/etc/tlania.conf","asterisk");
 
 }
 

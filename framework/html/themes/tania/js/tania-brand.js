@@ -1,10 +1,10 @@
-/* TLANIA "tania" — UI rebranding: "IssabelPBX" -> "TlaniaPBX", "Issabel" -> "Tlania" on visible text only.
- * Runtime, theme-scoped, reversible: no Issabel/IssabelPBX language files are modified.
- * Lower-case "issabel" (URLs, domains, ids) is never touched; elements inside [data-tl-keep] are left as-is. */
+/* TLANIA "tania" — UI rebranding: "TlaniaPBX" -> "TlaniaPBX", "Tlania" -> "Tlania" on visible text only.
+ * Runtime, theme-scoped, reversible: no Tlania/TlaniaPBX language files are modified.
+ * Lower-case "tlania" (URLs, domains, ids) is never touched; elements inside [data-tl-keep] are left as-is. */
 (function (global) {
   'use strict';
-  var RULES = [[/IssabelPBX/g, 'TlaniaPBX'], [/ISSABELPBX/g, 'TLANIAPBX'], [/Issabel/g, 'Tlania'], [/ISSABEL/g, 'TLANIA']];
-  var TEST = /Issabel|ISSABEL/;
+  var RULES = [[/TlaniaPBX/g, 'TlaniaPBX'], [/TLANIAPBX/g, 'TLANIAPBX'], [/Tlania/g, 'Tlania'], [/TLANIA/g, 'TLANIA']];
+  var TEST = /Tlania|TLANIA/;
   var SKIP = { SCRIPT: 1, STYLE: 1, TEXTAREA: 1, CODE: 1, PRE: 1, NOSCRIPT: 1, TEMPLATE: 1 };
   var ATTRS = ['title', 'placeholder', 'alt', 'aria-label'];
 

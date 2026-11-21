@@ -69,14 +69,14 @@ function themeSetup(&$smarty, $selectedMenu, $pdbACL, $pACL, $idUser)
 
     $smarty->assign('arrMainMenu', $arrMainMenu);
     $smarty->assign("LANG", $lang);
-    $extension = $pACL->getUserExtension($_SESSION['issabel_user']);
+    $extension = $pACL->getUserExtension($_SESSION['tlania_user']);
     $smarty->assign(array(
-        "ABOUT_ISSABEL2"            =>  _tr('About Issabel'),
+        "ABOUT_TLANIA2"            =>  _tr('About Tlania'),
         "HELP"                      =>  _tr('HELP'),
-        "USER_LOGIN"                =>  $_SESSION['issabel_user'],
+        "USER_LOGIN"                =>  $_SESSION['tlania_user'],
         "USER_ID"                   =>  $idUser,
         "EXTENSION"                 =>  $extension,
-        "CHANGE_PASSWORD"           =>  _tr("Change Issabel Password"),
+        "CHANGE_PASSWORD"           =>  _tr("Change Tlania Password"),
         "MODULES_SEARCH"            =>  _tr("Search modules"),
         "ADD_BOOKMARK"              =>  _tr("Add Bookmark"),
         "REMOVE_BOOKMARK"           =>  _tr("Remove Bookmark"),

@@ -777,7 +777,7 @@ class rest {
     }
 
     /**
-     * Si reload es true, ejecuta el método apply changes de IssabelPBX
+     * Si reload es true, ejecuta el método apply changes de TlaniaPBX
      * para regenerar el dialplan y los archivos de configuración
      */
     public function applyChanges($input) {
@@ -790,8 +790,8 @@ class rest {
         }
         if($reload==1) {
             // ¡hacer reload!
-            if(is_file("/usr/share/issabel/privileged/applychanges")) {
-                $sComando = '/usr/bin/issabel-helper applychanges';
+            if(is_file("/usr/share/tlania/privileged/applychanges")) {
+                $sComando = '/usr/bin/tlania-helper applychanges';
                 $output = $ret = NULL;
                 exec($sComando, $output, $ret);
             }

@@ -51,14 +51,14 @@ $arrLang=array(
 "Cancel" => "Ακύρωση",
 
 
-/*Login to Issabel*/
-"Welcome to Issabel" => "Καλωσορίσατε στο Issabel",
+/*Login to Tlania*/
+"Welcome to Tlania" => "Καλωσορίσατε στο Tlania",
 "Please enter your username and password" => "Παρακαλώ Πληκτρολογείστε Κωδικό και Όνομα Χρήστη",
 "Username" => "Όνομα Χρήστη",
 "Password" => "Κωδικός",
 "Submit" => "Καταχώρηση",
 "Login page" => "Σελίδα Εισόδου",
-/*end Login to Issabel*/
+/*end Login to Tlania*/
 
 /*start User Management*/
 "Groups" => "Ομάδες",
@@ -146,13 +146,13 @@ $arrLang=array(
 /* Preferences*/
 "Preferences" => "Επιλογές",
 
-/* Start About Issabel */
-"About Issabel" => "Σχετικά με το Issabel",
-"About Issabel2"=>"About us",
+/* Start About Tlania */
+"About Tlania" => "Σχετικά με το Tlania",
+"About Tlania2"=>"About us",
 "HELP"=>"Help",
-"About Issabel Content" => "Issabel was created under the premise of becoming a reliable, easy-to-use,web-based system for the management of communications over IP. This open source software started in Ecuador has become the solution of choice for implementations of Voice over IP around the globe.",
-"About Issabel Closed" => "Close",
-/* end About Issabel */
+"About Tlania Content" => "Tlania was created under the premise of becoming a reliable, easy-to-use,web-based system for the management of communications over IP. This open source software started in Ecuador has become the solution of choice for implementations of Voice over IP around the globe.",
+"About Tlania Closed" => "Close",
+/* end About Tlania */
 
 /*Start module Group List*/
 "Group List" => "Λίστα ομάδων",
@@ -178,11 +178,11 @@ $arrLang=array(
 "Unauthorized" => "Unauthorized",
 "You are not authorized to access to this page" => "You are not authorized to access to this page",
 "You need administrator privileges" => "You need administrator privileges",
-"Issabel Authentication" => "Issabel Authentication",
+"Tlania Authentication" => "Tlania Authentication",
 "Unauthorized" => "Unauthorized",
 "You are not authorized to access this page." => "You are not authorized to access this page.",
 "You have not permissions to access to Flash Operator Panel. Please contact your administrator." => "You have not permissions to access to Flash Operator Panel. Please contact your administrator.",
-"Issabel Website" => "Ιστοσελίδα Issabel",
+"Tlania Website" => "Ιστοσελίδα Tlania",
 "Advice" => "Advice",
 'Beta Channel'=>'Beta Channel'
 );

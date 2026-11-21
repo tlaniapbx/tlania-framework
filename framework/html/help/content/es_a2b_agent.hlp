@@ -13,7 +13,7 @@
 <h2>Administrador</h2>
 <p>Las credenciales de administración son:<br />
 <b>Usuario:</b> admin<br />
-<b>Contraseña:</b>La misma contraseña de administración de la interfaz web de Issabel.</p>
+<b>Contraseña:</b>La misma contraseña de administración de la interfaz web de Tlania.</p>
 <h2>Agente</h2>
 <p>El agente tiene ciertos privilegios para realizar acciones y es creado por el administrador.</p>
 <h2>Cliente</h2>

@@ -3,7 +3,7 @@
 <html>
     <head>
         <meta http-equiv="Content-Type" content="text/html; charset=UTF8" />
-        <title>Issabel</title>
+        <title>Tlania</title>
     <link rel="stylesheet" href="{$WEBPATH}themes/{$THEMENAME}/css/bootstrap.css">
     <link rel="stylesheet" href="{$WEBPATH}themes/{$THEMENAME}/css/neon-core.css">
     <link rel="stylesheet" href="{$WEBPATH}themes/{$THEMENAME}/css/neon-theme.css">
@@ -56,7 +56,7 @@
 
         <!-- Footer -->
         <footer class="main" style="margin-left:16px;">
-            <a href="{$PRODUCT_URL}" style="color: #444; text-decoration: none;" target='_blank'>Issabel</a> is licensed under <a href="http://www.opensource.org/licenses/gpl-license.php" target='_blank' style="color: #445; text-decoration: none;" >GPL</a>. 2006 - {$currentyear}.
+            <a href="{$PRODUCT_URL}" style="color: #444; text-decoration: none;" target='_blank'>Tlania</a> is licensed under <a href="http://www.opensource.org/licenses/gpl-license.php" target='_blank' style="color: #445; text-decoration: none;" >GPL</a>. 2006 - {$currentyear}.
         </footer>
 
         {*<br />*}
@@ -83,27 +83,27 @@ $(document).ready(function(e) {
 {/literal}{/if}
 
         <!-- Neo Progress Bar -->
-        <div class="neo-modal-issabel-popup-box">
-            <div class="neo-modal-issabel-popup-title"></div>
-            <div class="neo-modal-issabel-popup-close"></div>
-            <div class="neo-modal-issabel-popup-content"></div>
+        <div class="neo-modal-tlania-popup-box">
+            <div class="neo-modal-tlania-popup-title"></div>
+            <div class="neo-modal-tlania-popup-close"></div>
+            <div class="neo-modal-tlania-popup-content"></div>
         </div>
-        <div class="neo-modal-issabel-popup-blockmask"></div>
-{if $ISSABEL_PANELS}
+        <div class="neo-modal-tlania-popup-blockmask"></div>
+{if $TLANIA_PANELS}
         <div id="chat" class="fixed">
             <div class="chat-inner">
                 <h2 class="chat-header">
                     <a href="#" class="chat-close"><i class="entypo-cancel"></i></a>
                     <i class="entypo-users"></i>
                     {* TODO: i18n *}
-                    <span id="panel-header-text">{$LBL_ISSABEL_PANELS_SIDEBAR|escape:html}</span>
+                    <span id="panel-header-text">{$LBL_TLANIA_PANELS_SIDEBAR|escape:html}</span>
                 </h2>
-                <div id="issabel-panels" class="panel-group joined">
-                    {foreach from=$ISSABEL_PANELS key=panelname item=paneldata name=issabelpanel}
+                <div id="tlania-panels" class="panel-group joined">
+                    {foreach from=$TLANIA_PANELS key=panelname item=paneldata name=tlaniapanel}
                     <div class="panel">
                         <div class="panel-heading">
                             <h4 class="panel-title">
-                                <a data-toggle="collapse" data-parent="#issabel-panels" href="#issabel-panel-{$panelname}">
+                                <a data-toggle="collapse" data-parent="#tlania-panels" href="#tlania-panel-{$panelname}">
                                     {if $paneldata.iconclass}
                                     <i class="{$paneldata.iconclass}"></i>
                                     {elseif $paneldata.icon}
@@ -117,7 +117,7 @@ $(document).ready(function(e) {
                                 </a>
                             </h4>
                         </div>
-                        <div id="issabel-panel-{$panelname}" class="panel-collapse collapse{if $smarty.foreach.issabelpanel.first} in{/if}">
+                        <div id="tlania-panel-{$panelname}" class="panel-collapse collapse{if $smarty.foreach.tlaniapanel.first} in{/if}">
                             <div class="panel-body">{$paneldata.content}</div>
                         </div>
                     </div>

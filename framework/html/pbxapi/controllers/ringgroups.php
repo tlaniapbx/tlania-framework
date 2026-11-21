@@ -208,7 +208,7 @@ class ringgroups extends rest {
         $db  = $f3->get('DB');;
         $ami = $f3->get('AMI');;
 
-        // Como la tabla users de IssabelPBX no tiene clave primaria, hay que sobrescribir
+        // Como la tabla users de TlaniaPBX no tiene clave primaria, hay que sobrescribir
         // el método DELETE de la clase rest y pasar la condición como filtro
 
         if($f3->get('PARAMS.id')=='') {

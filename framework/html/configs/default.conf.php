@@ -24,15 +24,15 @@
 global $arrConf;
 
 $arrConf['basePath'] = realpath(dirname(__FILE__).'/..');
-$arrConf['issabel_dbdir'] = '/var/www/db';
-$arrConf['issabel_dsn'] = array(
-                                "acl"       =>  "sqlite3:///$arrConf[issabel_dbdir]/acl.db",
-                                "settings"  =>  "sqlite3:///$arrConf[issabel_dbdir]/settings.db",
-                                "menu"      =>  "sqlite3:///$arrConf[issabel_dbdir]/menu.db",
-                                "samples"   =>  "sqlite3:///$arrConf[issabel_dbdir]/samples.db",
+$arrConf['tlania_dbdir'] = '/var/www/db';
+$arrConf['tlania_dsn'] = array(
+                                "acl"       =>  "sqlite3:///$arrConf[tlania_dbdir]/acl.db",
+                                "settings"  =>  "sqlite3:///$arrConf[tlania_dbdir]/settings.db",
+                                "menu"      =>  "sqlite3:///$arrConf[tlania_dbdir]/menu.db",
+                                "samples"   =>  "sqlite3:///$arrConf[tlania_dbdir]/samples.db",
                             );
 // Nombre del producto (emisor TOTP del inicio de sesión de dos factores): lo fija la fase 6.
-defined('PRODUCT_NAME') || define('PRODUCT_NAME', 'Issabel');
+defined('PRODUCT_NAME') || define('PRODUCT_NAME', 'Tlania');
 // Enlaces públicos del producto (encabezado, Acerca de): un solo lugar, los fija T11.
 defined('PRODUCT_URL') || define('PRODUCT_URL', 'https://github.com/tlaniapbx/tlania-distro');
 defined('PRODUCT_DOCS_URL') || define('PRODUCT_DOCS_URL', PRODUCT_URL.'/tree/main/docs');
@@ -40,10 +40,10 @@ defined('PRODUCT_DOCS_URL') || define('PRODUCT_DOCS_URL', PRODUCT_URL.'/tree/mai
 $arrConf['theme'] = 'default'; //theme personal para los modulos esencialmente
 
 // Verifico si las bases del framework están, debido a la migración de dichas bases como archivos .db a archivos .sql
-checkFrameworkDatabases($arrConf['issabel_dbdir']);
+checkFrameworkDatabases($arrConf['tlania_dbdir']);
 
-$arrConf['mainTheme'] = load_theme($arrConf['basePath']."/"); //theme para la parte plantilla principal de Issabel (se usa para la inclusion de los css)
-$arrConf['issabel_version'] = load_version_issabel($arrConf['basePath']."/"); //la version y le release del sistema Issabel
+$arrConf['mainTheme'] = load_theme($arrConf['basePath']."/"); //theme para la parte plantilla principal de Tlania (se usa para la inclusion de los css)
+$arrConf['tlania_version'] = load_version_tlania($arrConf['basePath']."/"); //la version y le release del sistema Tlania
 $arrConf['defaultMenu'] = 'config';
 $arrConf['language'] = 'en';
 
@@ -51,11 +51,11 @@ $arrConf['language'] = 'en';
  * estar siempre disponibles sin importar el estado del menú. Estos módulos deben
  * funcionar únicamente con requerimientos AJAX, y para consistencia, todo
  * requerimiento a un módulo listado aquí debe usar rawmode=yes.
- * El módulo _issabelutils sirve para contener las utilidades json que
- * atienden requerimientos de varios widgets de la interfaz Issabel. Todo
- * requerimiento nuevo que no sea un módulo debe de agregarse en _issabelutils.
- * El módulo _issabelpanel redirige la petición al panel indicado por el parámetro panel.*/
-$arrConf['elx_framework_globalmodules'] = array('_issabelutils', '_issabelpanel');
+ * El módulo _tlaniautils sirve para contener las utilidades json que
+ * atienden requerimientos de varios widgets de la interfaz Tlania. Todo
+ * requerimiento nuevo que no sea un módulo debe de agregarse en _tlaniautils.
+ * El módulo _tlaniapanel redirige la petición al panel indicado por el parámetro panel.*/
+$arrConf['elx_framework_globalmodules'] = array('_tlaniautils', '_tlaniapanel');
 
 // cadena_dsn es sólo para compatibilidad con versiones de elastix-callcenter < 2.2.0-6 (Elastix bug #1795)
 $arrConf['cadena_dsn'] = "mysql://asterisk:asterisk@localhost/call_center";

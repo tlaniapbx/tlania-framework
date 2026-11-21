@@ -46,14 +46,14 @@ $arrLang=array(
 "Apply changes"=>"Aplicar cambios",
 "Cancel"=>"Cancelar",
 
-/*Login to Issabel*/
-"Welcome to Issabel"=>"Bienvenido a Issabel",
+/*Login to Tlania*/
+"Welcome to Tlania"=>"Bienvenido a Tlania",
 "Please enter your username and password"=>"Por favor ingrese su usuario y contraseña",
 "Username"=>"Nombre de Usuario",
 "Password"=>"Contraseña",
 "Submit"=>"Ingresar",
 "Login page"=>"Página de Ingreso",
-/*end Login to Issabel*/
+/*end Login to Tlania*/
 
 /*start User Management*/
 "Group"=>"Grupo",
@@ -123,7 +123,7 @@ $arrLang=array(
 /*end load module*/
 
 
-// Issabel 0.9
+// Tlania 0.9
 
 /*Start SubModule Themes*/
 "Themes" => "Temas",
@@ -150,20 +150,20 @@ $arrLang=array(
 /* Preferences*/
 "Preferences" => "Preferencias",
 
-/* Start About Issabel */
-"About Issabel"=>"Acerca de Issabel",
-"About Issabel2"=>"About us",
+/* Start About Tlania */
+"About Tlania"=>"Acerca de Tlania",
+"About Tlania2"=>"About us",
 "HELP"=>"Help",
-"About Issabel Content"=>"Issabel es una Solución de Comunicaciones Unificadas confiable y fácil de utilizar. Este software de código abierto basado en web se ha convertido en la solución predilecta para las implementaciones de Comunicaciones sobre IP en todo el mundo.",
-"About Issabel Closed"=>"Cerrar",
-/* End About Issabel */
+"About Tlania Content"=>"Tlania es una Solución de Comunicaciones Unificadas confiable y fácil de utilizar. Este software de código abierto basado en web se ha convertido en la solución predilecta para las implementaciones de Comunicaciones sobre IP en todo el mundo.",
+"About Tlania Closed"=>"Cerrar",
+/* End About Tlania */
 
-//Issabel 0.9.1
+//Tlania 0.9.1
 /*Start module Group List*/
 "Groups"=>"Grupos",
 /*End module Group List*/
 
-/** Issabel 1.0 **/
+/** Tlania 1.0 **/
 /*Start UserList*/
 "administrator" => "Administrador",
 "operator" => "Operador",
@@ -186,17 +186,17 @@ $arrLang=array(
 "Unauthorized" => "No Autorizado",
 "You are not authorized to access to this page" => "Usted no está autorizado a acceder a esta página",
 "You need administrator privileges" => "Usted necesita privilegios de administrador",
-"Issabel Authentication" => "Autenticación de Issabel",
+"Tlania Authentication" => "Autenticación de Tlania",
 
 /*new*/
 "Please write your current password." => "Por favor escriba su clave actual.",
 "Please write the new password and confirm the new password." => "Por favor escriba la nueva clave y confirme la misma.",
 "The new password doesn't match with retype new password." => "La clave nueva no es igual con la confirmación de la nueva clave.",
 "Please your session id does not exist. Refresh the browser and try again." => "Por favor su id de session no existe. Refresque el navegador y vuelva a intentar.",
-"Issabel password has been changed." => "Clave de usuario Issabel ha sido cambiada.",
-"Impossible to change your Issabel password." => "Imposible cambiar su clave de usuario Issabel.",
-"Impossible to change your Issabel password. User does not exits or password is wrong" => "Imposible cambiar su clave de usaurio Issabel. Nombre de usuario no existe o la clave es incorrecta",
-"Change Issabel Password" => "Cambiar clave de Issabel",
+"Tlania password has been changed." => "Clave de usuario Tlania ha sido cambiada.",
+"Impossible to change your Tlania password." => "Imposible cambiar su clave de usuario Tlania.",
+"Impossible to change your Tlania password. User does not exits or password is wrong" => "Imposible cambiar su clave de usaurio Tlania. Nombre de usuario no existe o la clave es incorrecta",
+"Change Tlania Password" => "Cambiar clave de Tlania",
 "Current Password" => "Clave Actual",
 "New Password" => "Nueva Clave",
 "Retype New Password" => "Confirme la nueva clave",
@@ -210,11 +210,11 @@ $arrLang=array(
 "History" => "Historia",
 "The maximum of bookmarks is 5. Please uncheck one in order to add this bookmark" => "El máximo número de marcador es 5. Por favor deseleccione uno para agregar este como marcador",
 "Bookmark has been added." => "Marcador ha sido agregado.",
-"Bookmark cannot be added. Please try again or contact with your Issabel administrator and notify the next error: " => "Marcador no pudo se agregado. Por favor intente otra vez o contacte con el administrador de su Issabel y notifique el siguiente error: ",
+"Bookmark cannot be added. Please try again or contact with your Tlania administrator and notify the next error: " => "Marcador no pudo se agregado. Por favor intente otra vez o contacte con el administrador de su Tlania y notifique el siguiente error: ",
 "Bookmark has been removed." => "Marcador ha sido removido.",
-"Bookmark cannot be removed. Please try again or contact with your Issabel administrator and notify the next error: " => "Marcador no puede ser removido. Por favor intente otra vez o contacte con el administrador de su Issabel y notifique el siguiente error: ",
+"Bookmark cannot be removed. Please try again or contact with your Tlania administrator and notify the next error: " => "Marcador no puede ser removido. Por favor intente otra vez o contacte con el administrador de su Tlania y notifique el siguiente error: ",
 "Sending Request" => "Enviando Petición",
-"Request cannot be completed. Please try again or contact with your Issabel administrator and notify the next error: " => "Requerimiento no pudo ser completado. Por favor intente otra vez o contacte con el administrador de Issabel y notifique el siguiente error: ",
+"Request cannot be completed. Please try again or contact with your Tlania administrator and notify the next error: " => "Requerimiento no pudo ser completado. Por favor intente otra vez o contacte con el administrador de Tlania y notifique el siguiente error: ",
 "Request has been sent." => "Requerimiento ha sido enviado.",
 "Add Bookmark" => "Agregar Marcador",
 "Remove Bookmark" => "Quitar Marcador",
@@ -368,7 +368,7 @@ $arrLang=array(
 'Storage' => 'Almacenamiento',
 'is licensed under' => 'está publicado bajo la licencia',
 'Incorrect username or password. Please try again.'=>'Usuario o clave incorrectos. Intente nuevamente.',
-'Issabel Website' => 'Sitio Web de Issabel',
+'Tlania Website' => 'Sitio Web de Tlania',
 'Documentation' => 'Documentación',
 'No notifications' => 'No hay notificaciones',
 'Beta Channel'=>'Canal Beta'

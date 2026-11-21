@@ -26,7 +26,7 @@
  *
  * JpGraph no está empaquetado para EL10 (php-jpgraph solo existe en los repositorios
  * de el8) y su edición gratuita tiene licencia QPL y no recibe mantenimiento para
- * PHP 8, por lo que los módulos de Issabel ahora dibujan sus gráficos en el navegador con
+ * PHP 8, por lo que los módulos de Tlania ahora dibujan sus gráficos en el navegador con
  * Chart.js, incluido por el framework en libs/js/chart.js/chart.umd.min.js.
  *
  * Los módulos de terceros que aún incluyen este archivo y llaman a displayGraph()

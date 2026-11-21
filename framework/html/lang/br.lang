@@ -65,14 +65,14 @@ $arrLang=array(
 
 
 
-/*Login to Issabel*/
-"Welcome to Issabel"=>"Bem-vindo ao Issabel",
+/*Login to Tlania*/
+"Welcome to Tlania"=>"Bem-vindo ao Tlania",
 "Please enter your username and password"=>"Por favor entre com usuário e senha",
 "Username"=>"Usuário",
 "Password"=>"Senha",
 "Submit"=>"Enviar",
 "Login page"=>"Pagina de Login",
-/*end Login to Issabel*/
+/*end Login to Tlania*/
 
 /*start menu*/
 "System"=>"Sistema",
@@ -117,7 +117,7 @@ $arrLang=array(
 "File install.php doesn't exist in module file" => "File install.php doesn't exist in module file",
 /*end load module*/
 
-// Issabel 0.9
+// Tlania 0.9
 /*Start SubModule Themes*/
 "Themes" => "Temas",
 "Change Theme" => "Alterar Tema",
@@ -143,13 +143,13 @@ $arrLang=array(
 /* Preferences*/
 "Preferences" => "Preferências",
 
-/* Start About Issabel */
-"About Issabel"=>"Sobre Issabel",
-"About Issabel2"=>"Sobre",
+/* Start About Tlania */
+"About Tlania"=>"Sobre Tlania",
+"About Tlania2"=>"Sobre",
 "HELP"=>"Ajuda",
-"About Issabel Content"=>"Issabel is a reliable and easy-to-use Unified Communications Solution. This web-based open source software has become the solution of choice for implementations of communications over IP around the globe.",
-"About Issabel Closed"=>"Fechar",
-/* End About Issabel */
+"About Tlania Content"=>"Tlania is a reliable and easy-to-use Unified Communications Solution. This web-based open source software has become the solution of choice for implementations of communications over IP around the globe.",
+"About Tlania Closed"=>"Fechar",
+/* End About Tlania */
 
 "Search" => "Buscar",
 "Show"   => "Exibir",
@@ -170,17 +170,17 @@ $arrLang=array(
 "Unauthorized" => "Unauthorized",
 "You are not authorized to access to this page" => "You are not authorized to access to this page",
 "You need administrator privileges" => "You need administrator privileges",
-"Issabel Authentication" => "Autenticação Issabel",
+"Tlania Authentication" => "Autenticação Tlania",
 
 /*new*/
 "Please write your current password." => "Please write your current password.",
 "Please write the new password and confirm the new password." => "Please write the new password and confirm the new password.",
 "The new password doesn't match with retype new password." => "The new password doesn't match with retype new password.",
 "Please your session id does not exist. Refresh the browser and try again." => "Please your session id does not exist. Refresh the browser and try again.",
-"Issabel password has been changed." => "Issabel password has been changed.",
-"Impossible to change your Issabel password." => "Impossible to change your Issabel password.",
-"Impossible to change your Issabel password. User does not exist or password is wrong" => "Impossible to change your Issabel password. User does not exist or password is wrong",
-"Change Issabel Password" => "Alterar Senha do Issabel",
+"Tlania password has been changed." => "Tlania password has been changed.",
+"Impossible to change your Tlania password." => "Impossible to change your Tlania password.",
+"Impossible to change your Tlania password. User does not exist or password is wrong" => "Impossible to change your Tlania password. User does not exist or password is wrong",
+"Change Tlania Password" => "Alterar Senha do Tlania",
 "Current Password" => "Senha Atual",
 "New Password" => "Nova Senha",
 "Retype New Password" => "Confirma Senha",
@@ -194,11 +194,11 @@ $arrLang=array(
 "History" => "Histórico",
 "The maximum of bookmarks is 5. Please uncheck one in order to add this bookmark" => "The maximum of bookmarks is 5. Please uncheck one in order to add this bookmark",
 "Bookmark has been added." => "Bookmark has been added.",
-"Bookmark cannot be added. Please try again or contact with your elastix administrator and notify the next error: " => "Bookmark cannot be added. Please try again or contact with your Issabel administrator and notify the next error: ",
+"Bookmark cannot be added. Please try again or contact with your elastix administrator and notify the next error: " => "Bookmark cannot be added. Please try again or contact with your Tlania administrator and notify the next error: ",
 "Bookmark has been removed." => "Bookmark has been removed.",
-"Bookmark cannot be removed. Please try again or contact with your elastix administrator and notify the next error: " => "Bookmark cannot be removed. Please try again or contact with your Issabel administrator and notify the next error: ",
+"Bookmark cannot be removed. Please try again or contact with your elastix administrator and notify the next error: " => "Bookmark cannot be removed. Please try again or contact with your Tlania administrator and notify the next error: ",
 "Sending Request" => "Sending Request",
-"Request cannot be completed. Please try again or contact with your elastix administrator and notify the next error: " => "Request cannot be completed. Please try again or contact with your Issabel administrator and notify the next error: ",
+"Request cannot be completed. Please try again or contact with your elastix administrator and notify the next error: " => "Request cannot be completed. Please try again or contact with your Tlania administrator and notify the next error: ",
 "Request has been sent." => "Request has been sent.",
 "Add Bookmark" => "Add Bookmark",
 "Remove Bookmark" => "Remove Bookmark",
@@ -338,7 +338,7 @@ $arrLang=array(
 "Agents Monitoring" => "Monitoramento de Agentes",
 "Trunks used per hour" => "Troncos Usados por Hora",
 "Incoming calls monitoring" => "Monitoramento de Ligações de Entrada",
-"Issabel Website" => "Site Issabel",
+"Tlania Website" => "Site Tlania",
 "Campaign monitoring" => "Monitoramento de Campanhas",
 'Beta Channel'=>'Beta Channel'
 );

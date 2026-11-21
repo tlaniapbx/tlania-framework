@@ -181,7 +181,7 @@ class SOAPhandler
             return false;
         }
 
-        $pDB = new paloDB($arrConf['issabel_dsn']['acl']);
+        $pDB = new paloDB($arrConf['tlania_dsn']['acl']);
         $pACL = new paloACL($pDB);
         if(!empty($pACL->errMsg)) {
             $this->errorMSG["fc"] = 'UNAUTHORIZED';
@@ -219,7 +219,7 @@ class SOAPhandler
         // de stream) y el puerto de la cabecera Host puede no ser accesible desde el
         // propio servidor.
         $name = explode("_", $this->className, 2);
-        $sWsdlFile = tempnam(sys_get_temp_dir(), 'issabel-wsdl-');
+        $sWsdlFile = tempnam(sys_get_temp_dir(), 'tlania-wsdl-');
         if ($sWsdlFile === FALSE) {
             $this->wsdlFault('cannot create WSDL file');
             return;
@@ -282,7 +282,7 @@ class SOAPhandler
     {
         header('Content-Type: text/xml; charset=utf-8');
         header('HTTP/1.1 401 Unauthorized');
-        header('WWW-Authenticate: Basic realm="IssabelWebService"');
+        header('WWW-Authenticate: Basic realm="TlaniaWebService"');
 
         return <<<SOAP_FAULT
 <?xml version="1.0" encoding="UTF-8"?>

@@ -7,7 +7,7 @@
 
 <h1>{$node_name}</h1>
 
-<p>The option “Webmail” of the Menu “Email” in Issabel lets us check the emails of the configured domains.</p>
+<p>The option “Webmail” of the Menu “Email” in Tlania lets us check the emails of the configured domains.</p>
 <br />
 <div class="hlp_figures"><img src="../images/help/email/hlp_email_webmail.png" border="0" />
 <p>Figure 1</p></div>
