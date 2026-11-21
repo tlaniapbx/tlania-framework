@@ -2,7 +2,7 @@
 Summary: Tlania, a web based software to administrate a PBX based in open source programs, based on Issabel
 Name:    tlania-framework
 Version: 5.0.0
-Release: 27
+Release: 28
 License: GPL-2.0-only AND GPL-3.0-or-later
 Vendor: Tlania
 Group: Applications/System
@@ -57,6 +57,9 @@ Obsoletes: elastix <= 2.2.0-17
 # que un php-tcpdf del sistema nunca se usaría: sin Recommends para él.
 Obsoletes: elastix-framework
 Provides: elastix-framework
+# D5: upgrade path from the package of the old name (same version line)
+Obsoletes: issabel-framework < 5.0.0-28
+Provides: issabel-framework = %{version}-%{release}
 
 # commands: uname df rm cat
 Requires: coreutils
@@ -84,6 +87,8 @@ Summary: Tlania GUI themes from 2.4 and earlier
 Group: Applications/System
 BuildArch: noarch
 Requires: tlania-framework = %{version}-%{release}
+Obsoletes: issabel-framework-themes-extra < 5.0.0-28
+Provides: issabel-framework-themes-extra = %{version}-%{release}
 
 %description themes-extra
 This package provides the Tlania GUI themes from earlier versions.
@@ -518,6 +523,9 @@ rm -rf $RPM_BUILD_ROOT
 %exclude /var/www/html/themes/tania3
 
 %changelog
+* Sat Nov 21 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-28
+- Renamed from issabel-framework; part of Tlania 1.0.
+
 * Sat Nov 21 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-27
 - /var/www/db is packaged 0755 asterisk:asterisk instead of 0777: any local
   account could replace acl.db (web users), settings.db or email.db.
