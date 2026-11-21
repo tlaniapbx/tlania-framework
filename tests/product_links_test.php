@@ -3,8 +3,8 @@
  * Tlania T3.9: the header links and the About dialog point at the project and its
  * documentation through one place (PRODUCT_URL / PRODUCT_DOCS_URL in
  * configs/default.conf.php, set for the release in T11), not at www.issabel.org,
- * help.issabel.org or the Tlania manual PDF. The unused enlacer.js and
- * tlania_warning_authentication.php pages and the Patreon line of the console MOTD are gone.
+ * help.issabel.org or the upstream manual PDF. The unused enlacer.js and
+ * <product>_warning_authentication.php pages and the Patreon line of the console MOTD are gone.
  * The rest of the header menu (version details, About dialog) is unchanged.
  * Usage: php tests/product_links_test.php
  */
@@ -62,7 +62,7 @@ check('About dialog carries the credits sentence', strpos($out, 'basado en <a hr
 check('About handler assigns PRODUCT_URL',
     strpos(file_get_contents("$html/modules/_tlaniautils/index.php"), "\$smarty->assign('PRODUCT_URL', PRODUCT_URL);") !== FALSE);
 
-check('unused tlania_warning_authentication.php removed', !file_exists("$html/tlania_warning_authentication.php"));
+check('unused *_warning_authentication.php page removed', glob("$html/*_warning_authentication.php") === array());
 check('console MOTD has no Patreon line', stripos(file_get_contents("$repo/additionals/usr/local/sbin/motd.sh"), 'patreon') === FALSE);
 
 array_map('unlink', glob("$scratch/[ck]/*") ?: array());

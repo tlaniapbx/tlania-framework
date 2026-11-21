@@ -1,7 +1,7 @@
 <?php
 /*
  * Exportación a PDF de la grilla en EL10 / PHP 8.
- * - 2026-11-18: los repositorios de EL10 no incluyen php-tcpdf y el paquete de Tlania para EL8
+ * - 2026-11-18: los repositorios de EL10 no incluyen php-tcpdf y el paquete de Issabel EL8
  *   falla la verificación GPG (clave SHA1 rechazada por la política criptográfica de EL10),
  *   por lo que toda exportación "PDF" terminaba con HTTP 500. Sin TCPDF la grilla responde
  *   503 con un mensaje y los temas ocultan el enlace.

@@ -1,7 +1,7 @@
 <?php
 /*
  * Tlania T3.11: the WSDL of the SOAP web services (SOAPhandler + WSDLcreator) no longer
- * names the Tlania host cloud.issabel.org: the target namespace is the URN
+ * names the upstream host cloud.issabel.org: the target namespace is the URN
  * urn:tlania:webservices. Breaking change for SOAP clients that check the namespace.
  * The round trip (WSDL generated locally, SoapServer::handle() of a request in that
  * namespace) keeps working as before.
@@ -14,7 +14,7 @@ $html = dirname(__DIR__).'/framework/html';
 $src = file_get_contents("$html/libs/SOAPhandler.class.php");
 check('SOAPhandler targetNamespace is urn:tlania:webservices',
     preg_match('/\$this->targetNamespace\s*=\s*"urn:tlania:webservices";/', $src) === 1);
-check('SOAPhandler no longer names the Tlania cloud host', strpos($src, 'cloud.issabel'.'.org') === FALSE);
+check('SOAPhandler no longer names the upstream cloud host', strpos($src, 'cloud.issabel'.'.org') === FALSE);
 
 if (!extension_loaded('soap') || !extension_loaded('dom')) {
     echo "SKIP: round trip needs the soap and dom extensions\n";

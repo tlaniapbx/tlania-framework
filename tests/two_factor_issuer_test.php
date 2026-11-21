@@ -1,8 +1,8 @@
 <?php
 /*
  * Tlania T3.10: the TOTP issuer of the two-factor login comes from one constant,
- * PRODUCT_NAME (configs/default.conf.php; "Tlania" until the Phase 6 rename sets
- * "Tlania"). The issuer is only the label of the otpauth:// enrolment URI: the login
+ * PRODUCT_NAME (configs/default.conf.php; "Tlania" since the Phase 6 rename). The issuer
+ * is only the label of the otpauth:// enrolment URI: the login
  * check compares the code computed from the stored secret alone, so a TOTP enrolled
  * before the change keeps validating.
  * Usage: php tests/two_factor_issuer_test.php
