@@ -6,7 +6,9 @@
  * - every theme has the stock Bootstrap 3.4.1 CSS, the own shell (css/tlania-shell.css,
  *   js/tlania-shell.js) and the Tlania wordmark files under images/tlania/;
  * - farsi_rtl uses Vazirmatn (OFL-1.1) and ships its OFL.txt;
- * - no Issabel/Elastix logo file remains, and tania-brand.js (runtime rebranding) is gone;
+ * - no old product logo file remains (Elastix, PaloSanto, the logos renamed tlania_logo_mini*; file
+ *   names with the old product name are already refused by tests/no_issabel_test.sh), and
+ *   tania-brand.js (runtime rebranding) is gone;
  * - every stylesheet, script and image a theme template loads from its own theme exists.
  * Usage: php tests/theme_licensing_test.php
  *        JS_HTML=<framework html directory> php tests/theme_licensing_test.php
@@ -85,9 +87,9 @@ check('farsi_rtl/css/rtl.css uses the Vazirmatn web fonts', preg_match_all('/url
 /* --------------------------------------------------------- old product logos */
 $hits = array_values(array_filter($files, function ($f) {
 	return preg_match('/\.(png|gif|jpe?g|bmp|ico|svg|webp)$/i', $f)
-		&& preg_match('/(issabel|elastix|elastux|palosanto|tlania_logo_mini)/i', basename($f));
+		&& preg_match('/(elastix|elastux|palosanto|tlania_logo_mini)/i', basename($f));
 }));
-check('no Issabel/Elastix logo file remains', count($hits) == 0, implode(', ', $hits));
+check('no old product logo file remains', count($hits) == 0, implode(', ', $hits));
 check('favicon.ico is the Tlania mark (an ICO, not the old PNG)',
 	substr((string)@file_get_contents("$html/favicon.ico"), 0, 4) === "\x00\x00\x01\x00");
 check('the about dialog shows the Tlania wordmark',
