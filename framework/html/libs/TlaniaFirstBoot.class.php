@@ -471,7 +471,7 @@ margin-left:15px !important;
 
     <div class='container'>
         <div class='card card-container'>
-            <img id='profile-img' style='display:block; margin: 0 auto;' src='themes/tania3/images/tlania_logo_mini.png' />
+            <img id='profile-img' style='display:block; margin: 0 auto;' src='themes/tania3/images/tlania/tlania-wordmark.svg' width='240' height='60' alt='Tlania' />
 
 <div id='wrapper'>
     <div id='steps'>

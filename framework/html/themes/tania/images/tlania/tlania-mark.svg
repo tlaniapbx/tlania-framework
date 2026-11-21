@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Tlania">
+  <title>Tlania</title>
+  <!-- Tlania mark: the "T" of the wordmark on a rounded square. Part of tlania-branding, GPL-3.0-or-later. -->
+  <rect width="64" height="64" rx="14" fill="#12505a"/>
+  <g fill="none" stroke-linecap="round">
+    <path d="M17 16H47M32 16V38" stroke="#ffffff" stroke-width="8"/>
+    <path d="M22 50H42" stroke="#e8a317" stroke-width="6"/>
+  </g>
+</svg>

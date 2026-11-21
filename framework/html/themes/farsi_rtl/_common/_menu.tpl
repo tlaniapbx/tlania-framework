@@ -101,7 +101,7 @@ function removeNeoDisplayOnMouseOver(ref){
         <!-- logo -->
         <div class="logo">
             <a href="index.php">
-                <img src="{$WEBPATH}themes/{$THEMENAME}/images/tlania_logo_mini2.png" width="120" alt="" />
+                <img src="{$WEBPATH}themes/{$THEMENAME}/images/tlania/tlania-wordmark-light.svg" width="160" height="40" alt="Tlania" />
             </a>
         </div>
         <!-- logo collapse icon -->

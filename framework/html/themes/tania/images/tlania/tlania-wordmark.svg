@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 64" width="256" height="64" role="img" aria-label="Tlania">
+  <title>Tlania</title>
+  <!-- Tlania wordmark: original monoline lettering drawn as strokes (no font). Part of tlania-branding, GPL-3.0-or-later. -->
+  <g fill="none" stroke="#12505a" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 10H42M24 10V54"/><path d="M58 10V54H86"/><path d="M98 54L117 10L136 54"/><path d="M150 54V10L180 54V10"/><path d="M196 10V54"/><path d="M210 54L229 10L248 54"/></g>
+  <g fill="none" stroke="#e8a317" stroke-width="8" stroke-linecap="round"><path d="M106 38H128M218 38H240"/></g>
+</svg>
