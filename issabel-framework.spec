@@ -523,6 +523,12 @@ rm -rf $RPM_BUILD_ROOT
 - BREAKING (SOAP): the WSDL target namespace of the SOAP web services is
   urn:tlania:webservices instead of http://cloud.issabel.org/webservices
   (also the soapAction prefix); clients that pin the namespace must update.
+- Header links: the website entry opens PRODUCT_URL and a new Documentation
+  entry opens PRODUCT_DOCS_URL (configs/default.conf.php, set for the
+  release); the About dialog links the project and keeps the credits
+  sentence. Removed the dead help.issabel.org link, the unused enlacer.js
+  (Issabel manual PDF) and issabel_warning_authentication.php, and the
+  Patreon line of the console MOTD.
 
 * Thu Nov 19 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-26
 - paloConfig gave the DIRECTORY the owner of the FILE when it finished writing: the

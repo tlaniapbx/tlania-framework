@@ -242,7 +242,8 @@ function removeNeoDisplayOnMouseOver(ref){
 
                 <!-- Profile sub-links -->
                 <li><a href="#" id="viewDetailsRPMs"><i class="fa fa-cube"></i>{$VersionDetails}</a></li>
-                <li><a href="http://www.issabel.org" target="_blank"><i class="fa fa-external-link"></i>Issabel Website</a></li>
+                <li><a href="{$PRODUCT_URL}" target="_blank" rel="noopener"><i class="fa fa-external-link"></i>{$IssabelWebsite}</a></li>
+                <li><a href="{$PRODUCT_DOCS_URL}" target="_blank" rel="noopener"><i class="fa fa-book"></i>{$DOCUMENTATION}</a></li>
                 <li><a href="#" id="dialogaboutissabel"><i class="fa fa-info-circle"></i>{$ABOUT_ISSABEL2}</a></li>
             </ul>
         </li>
@@ -324,7 +325,6 @@ function removeNeoDisplayOnMouseOver(ref){
    {/foreach}
    <li id="tenant-help">
     <a class="" href="#" onclick="popUp('help/?id_nodo={if !empty($idSubMenu2Selected)}{$idSubMenu2Selected}&name_nodo={$nameSubMenu2Selected}{else}{$idSubMenuSelected}&name_nodo={$nameSubMenuSelected}{/if}','1000','460')"> 
-	<!--a href="http://help.issabel.org" target="_bank"-->
         <i class="fa fa-support"></i>
     </a>
    </li>

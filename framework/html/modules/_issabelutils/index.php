@@ -216,6 +216,7 @@ function handleJSON_showAboutUs($smarty, $local_templates_dir, $module_name)
 
     $jsonObject = new PaloSantoJSON();
     $smarty->assign('ABOUT_ISSABEL_CONTENT', _tr('About Issabel Content'));
+    $smarty->assign('PRODUCT_URL', PRODUCT_URL);
     $jsonObject->set_message(array(
         'title' =>  (in_array($arrConf['mainTheme'], array('elastixwave', 'elastixneo'))
                 ? _tr('About Issabel2')

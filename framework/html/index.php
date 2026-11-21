@@ -138,6 +138,8 @@ if(!empty($pACL->errMsg)) {
 $smarty = getSmarty($arrConf['mainTheme'], $arrConf['basePath']);
 
 $smarty->assign("ISSABEL_LICENSED", _tr("is licensed under"));
+$smarty->assign("PRODUCT_URL", PRODUCT_URL);
+$smarty->assign("PRODUCT_DOCS_URL", PRODUCT_DOCS_URL);
 $smarty->assign("LOGIN_INCORRECT",  '');
 
 // Verificación de autenticación de dos factores
@@ -290,6 +292,7 @@ if (isset($_SESSION['issabel_user']) &&
     $smarty->assign("VersionDetails", _tr('VersionDetails'));
     $smarty->assign("VersionPackage", _tr('VersionPackage'));
     $smarty->assign("IssabelWebsite", _tr('Issabel Website'));
+    $smarty->assign("DOCUMENTATION", _tr('Documentation'));
     $smarty->assign("AMOUNT_CHARACTERS", _tr("characters left"));
     $smarty->assign("SAVE_NOTE", _tr("Save Note"));
     $smarty->assign("MSG_SAVE_NOTE", _tr("Saving Note"));

@@ -1,0 +1,71 @@
+<?php
+/*
+ * Tlania T3.9: the header links and the About dialog point at the project and its
+ * documentation through one place (PRODUCT_URL / PRODUCT_DOCS_URL in
+ * configs/default.conf.php, set for the release in T11), not at www.issabel.org,
+ * help.issabel.org or the Issabel manual PDF. The unused enlacer.js and
+ * issabel_warning_authentication.php pages and the Patreon line of the console MOTD are gone.
+ * The rest of the header menu (version details, About dialog) is unchanged.
+ * Usage: php tests/product_links_test.php
+ */
+error_reporting(E_ALL);
+$failures = 0;
+function check($name, $ok) { global $failures; echo ($ok ? 'PASS' : 'FAIL').": $name\n"; if (!$ok) $failures++; }
+$repo = dirname(__DIR__);
+$html = "$repo/framework/html";
+
+// default.conf.php touches /var/www/db at load time: evaluate only its define() lines
+preg_match_all('/^defined\(\'PRODUCT_\w+\'\) \|\| define\(.*\);$/m', file_get_contents("$html/configs/default.conf.php"), $m);
+foreach ($m[0] as $line) eval($line);
+check('PRODUCT_URL is the project URL', defined('PRODUCT_URL') && PRODUCT_URL === 'https://github.com/tlaniapbx/tlania-distro');
+check('PRODUCT_DOCS_URL derives from PRODUCT_URL', defined('PRODUCT_DOCS_URL') && PRODUCT_DOCS_URL === PRODUCT_URL.'/tree/main/docs');
+
+$index = file_get_contents("$html/index.php");
+check('index.php assigns PRODUCT_URL and PRODUCT_DOCS_URL',
+    strpos($index, '$smarty->assign("PRODUCT_URL", PRODUCT_URL);') !== FALSE
+    && strpos($index, '$smarty->assign("PRODUCT_DOCS_URL", PRODUCT_DOCS_URL);') !== FALSE);
+
+require_once "$html/libs/misc.lib.php";
+$scratch = sys_get_temp_dir().'/product_links_test_'.getmypid();
+@mkdir("$scratch/c", 0700, true);
+@mkdir("$scratch/k", 0700, true);
+
+foreach (array('tania', 'tania2', 'tania3', 'farsi_rtl') as $theme) {
+    $smarty = getSmarty($theme, $html);
+    $smarty->setCompileDir("$scratch/c");
+    $smarty->setCacheDir("$scratch/k");
+    $smarty->assign('PRODUCT_URL', PRODUCT_URL);
+    $smarty->assign('PRODUCT_DOCS_URL', PRODUCT_DOCS_URL);
+    $smarty->assign('IssabelWebsite', 'Website');
+    $smarty->assign('DOCUMENTATION', 'Documentation');
+    $smarty->assign('VersionDetails', 'Version details');
+    $out = @$smarty->fetch("$html/themes/$theme/_common/_menu.tpl");
+    check("$theme: website link is PRODUCT_URL", strpos($out, 'href="'.PRODUCT_URL.'" target="_blank" rel="noopener"><i class="fa fa-external-link"></i>Website</a>') !== FALSE);
+    check("$theme: documentation link is PRODUCT_DOCS_URL", strpos($out, 'href="'.PRODUCT_DOCS_URL.'" target="_blank" rel="noopener"><i class="fa fa-book"></i>Documentation</a>') !== FALSE);
+    check("$theme: no issabel.org link left in the header", stripos($out, 'issabel.org') === FALSE);
+    check("$theme: version details and About entries kept",
+        strpos($out, 'id="viewDetailsRPMs"') !== FALSE && strpos($out, 'id="dialogaboutissabel"') !== FALSE);
+    check("$theme: enlacer.js removed", !file_exists("$html/themes/$theme/script/enlacer.js"));
+}
+
+$smarty = getSmarty('tania', $html);
+$smarty->setCompileDir("$scratch/c");
+$smarty->setCacheDir("$scratch/k");
+$smarty->assign('PRODUCT_URL', PRODUCT_URL);
+$smarty->assign('ABOUT_ISSABEL_CONTENT', 'ABOUT-TEXT');
+$smarty->assign('WEBPATH', '');
+$smarty->assign('THEMENAME', 'tania');
+$out = @$smarty->fetch("$html/modules/_issabelutils/themes/default/_aboutus.tpl");
+check('About dialog keeps its text', strpos($out, 'ABOUT-TEXT') !== FALSE);
+check('About dialog links the project', strpos($out, "href='".PRODUCT_URL."'") !== FALSE);
+check('About dialog carries the credits sentence', strpos($out, 'basado en <a href="https://www.issabel.org"') !== FALSE);
+check('About handler assigns PRODUCT_URL',
+    strpos(file_get_contents("$html/modules/_issabelutils/index.php"), "\$smarty->assign('PRODUCT_URL', PRODUCT_URL);") !== FALSE);
+
+check('unused issabel_warning_authentication.php removed', !file_exists("$html/issabel_warning_authentication.php"));
+check('console MOTD has no Patreon line', stripos(file_get_contents("$repo/additionals/usr/local/sbin/motd.sh"), 'patreon') === FALSE);
+
+array_map('unlink', glob("$scratch/[ck]/*") ?: array());
+@rmdir("$scratch/c"); @rmdir("$scratch/k"); @rmdir($scratch);
+print $failures ? "FAILED: $failures\n" : "ALL PASS\n";
+exit($failures ? 1 : 0);

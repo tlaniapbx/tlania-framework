@@ -31,6 +31,10 @@ $arrConf['issabel_dsn'] = array(
                                 "menu"      =>  "sqlite3:///$arrConf[issabel_dbdir]/menu.db",
                                 "samples"   =>  "sqlite3:///$arrConf[issabel_dbdir]/samples.db",
                             );
+// Enlaces públicos del producto (encabezado, Acerca de): un solo lugar, los fija T11.
+defined('PRODUCT_URL') || define('PRODUCT_URL', 'https://github.com/tlaniapbx/tlania-distro');
+defined('PRODUCT_DOCS_URL') || define('PRODUCT_DOCS_URL', PRODUCT_URL.'/tree/main/docs');
+
 $arrConf['theme'] = 'default'; //theme personal para los modulos esencialmente
 
 // Verifico si las bases del framework están, debido a la migración de dichas bases como archivos .db a archivos .sql
