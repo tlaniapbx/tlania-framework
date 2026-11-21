@@ -27,13 +27,15 @@
 
 $f3=require('lib/base.php');
 $f3->set('AUTOLOAD','models/; controllers/');
-$f3->set('DEBUG',255);
 
 if(!is_file("/etc/issabel.conf")) {
     throw new RuntimeException('/etc/issabel.conf not found');
 }
 
 $data    = parse_conf("/etc/issabel.conf");
+// DEBUG > 0 makes Fat-Free send stack traces (paths, code) to the client: off unless
+// /etc/issabel.conf sets pbxapidebug=1..3 for troubleshooting.
+$f3->set('DEBUG', isset($data['pbxapidebug']) ? max(0, min(3, (int)$data['pbxapidebug'])) : 0);
 $dbpass  = $data['mysqlrootpwd'];
 $mgrpass = $data['amiadminpwd'];
 

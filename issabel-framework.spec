@@ -514,6 +514,8 @@ rm -rf $RPM_BUILD_ROOT
 - /var/www/db is packaged 0755 asterisk:asterisk instead of 0777: any local
   account could replace acl.db (web users), settings.db or email.db.
   prosody keeps reading acl.db (read-only, world-readable file).
+- pbxapi no longer runs Fat-Free with DEBUG 255 (stack traces with paths to
+  the client): DEBUG is 0 unless /etc/issabel.conf sets pbxapidebug=1..3.
 
 * Thu Nov 19 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-26
 - paloConfig gave the DIRECTORY the owner of the FILE when it finished writing: the
