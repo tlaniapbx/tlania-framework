@@ -3,6 +3,8 @@
 # that rpm -V checks them and a clean install reproduces them (baseline handmade.md, T2.4):
 #  - /etc/sudoers.d/issabel: shipped as a file, root:root 0440, %config (an upgrade replaces
 #    a hand edit, keeping it as .rpmsave, as the old %post overwrite did); valid for visudo.
+#  - /etc/php.d/timezone.ini: still written by %post from the system timezone and later by
+#    the date/time module, so %ghost %config(noreplace) (rpm owns it, never writes it).
 set -uo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 spec=$here/../issabel-framework.spec
@@ -28,5 +30,9 @@ else
     echo "SKIP visudo not installed"
 fi
 
+grep -qxF '%ghost %config(noreplace) %attr(0644, root, root) /etc/php.d/timezone.ini' <<< "$files" \
+    && ok "php.d/timezone.ini owned as %ghost %config(noreplace) 0644" || bad "php.d/timezone.ini not owned"
+grep -q 'printf "date.timezone=' <<< "$post" && ok "%post still writes timezone.ini" \
+    || bad "%post no longer writes timezone.ini"
 echo "pass=$pass fail=$fail"
 [ "$fail" = 0 ]

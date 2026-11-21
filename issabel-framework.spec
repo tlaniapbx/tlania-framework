@@ -145,6 +145,8 @@ chmod 644 $RPM_BUILD_ROOT/etc/cron.d/*
 # ** Configuración de sudoers ** #
 # Archivo empaquetado (rpm -qf lo atribuye al paquete y rpm -V lo verifica): root:root 0440
 install -D -m 0440 $RPM_BUILD_DIR/%{name}-%{version}/additionals/etc/sudoers          $RPM_BUILD_ROOT/etc/sudoers.d/issabel
+# timezone.ini lo escribe %post (y luego el módulo de fecha/hora): %ghost para que tenga dueño
+touch $RPM_BUILD_ROOT/etc/php.d/timezone.ini
 
 # ** Información del servidor en el login de profile ** #
 mv $RPM_BUILD_DIR/%{name}-%{version}/additionals/etc/profile.d/login-info.sh          $RPM_BUILD_ROOT/etc/profile.d/
@@ -490,6 +492,7 @@ rm -rf $RPM_BUILD_ROOT
 %config(noreplace) /etc/cron.d/issabel.cron
 %config(noreplace) /etc/httpd/conf.d/issabel.conf
 %config(noreplace) /etc/php.d/issabel.ini
+%ghost %config(noreplace) %attr(0644, root, root) /etc/php.d/timezone.ini
 %config %attr(0440, root, root) /etc/sudoers.d/issabel
 %config(noreplace) /etc/logrotate.d/issabelAudit.logrotate
 %config(noreplace) /etc/logrotate.d/issabelEmailStats.logrotate
@@ -540,6 +543,9 @@ rm -rf $RPM_BUILD_ROOT
   of being written by %%post from /usr/share/issabel/sudoers: rpm -qf names
   its owner and rpm -V checks it; an upgrade replaces a hand edit (kept as
   .rpmsave), as the old overwrite did.
+- /etc/php.d/timezone.ini is owned by the package as %%ghost
+  %%config(noreplace): %%post (and later the date/time module) still writes
+  it, rpm -qf now names its owner.
 
 * Thu Nov 19 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-26
 - paloConfig gave the DIRECTORY the owner of the FILE when it finished writing: the
