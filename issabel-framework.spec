@@ -2,7 +2,7 @@
 Summary: Tlania, a web based software to administrate a PBX based in open source programs, based on Issabel
 Name:    issabel-framework
 Version: 5.0.0
-Release: 27
+Release: 27.1
 License: GPL-2.0-only AND GPL-3.0-or-later
 Vendor: Issabel Foundation
 Group: Applications/System
@@ -174,6 +174,7 @@ mv $RPM_BUILD_DIR/%{name}-%{version}/additionals/usr/bin/compareVersion		   $RPM
 mv $RPM_BUILD_DIR/%{name}-%{version}/additionals/usr/bin/search_ami_admin_pwd             $RPM_BUILD_ROOT/usr/bin/
 mv $RPM_BUILD_DIR/%{name}-%{version}/additionals/usr/bin/issabel-add-yum-exclude             $RPM_BUILD_ROOT/usr/bin/
 mv $RPM_BUILD_DIR/%{name}-%{version}/additionals/usr/bin/issabel-notification             $RPM_BUILD_ROOT/usr/bin/
+install -m 0755 $RPM_BUILD_DIR/%{name}-%{version}/additionals/usr/bin/tlania-migrate-from-issabel $RPM_BUILD_ROOT/usr/bin/
 chmod 755 $RPM_BUILD_ROOT/usr/bin/compareVersion
 mkdir -p $RPM_BUILD_ROOT/usr/share/issabel/selinux
 install -m 0644 $RPM_BUILD_DIR/%{name}-%{version}/additionals/usr/share/issabel/selinux/issabel.cil $RPM_BUILD_ROOT/usr/share/issabel/selinux/issabel.cil
@@ -408,6 +409,9 @@ if [ "$1" -ge 1 ]; then
 fi
 
 %preun
+# Tlania bridge (T7.2): skip the uninstall actions while tlania-migrate-from-issabel --prepare
+# marks the move to the tlania-* package that obsoletes this one (it keeps this state)
+[ -e /var/lib/tlania/migrating ] && exit 0
 if [ $1 -eq 0 ] && command -v selinuxenabled > /dev/null 2>&1 && selinuxenabled ; then
     # primero los contextos de archivo: uno nombra issabel_f2b_exec_t, un tipo del módulo,
     # y libsemanage se niega a quitar un módulo cuyos tipos aún están en uso
@@ -418,22 +422,35 @@ if [ $1 -eq 0 ] && command -v selinuxenabled > /dev/null 2>&1 && selinuxenabled 
     restorecon -F /usr/sbin/php-fpm /usr/sbin/asterisk 2> /dev/null || :
     [ -e /usr/libexec/issabel-f2b-nft ] && restorecon -F /usr/libexec/issabel-f2b-nft 2> /dev/null || :
 fi
-# Revertir el parcheo de php.conf
-sed --in-place "s,#php_value session.save_path,php_value session.save_path,g" /etc/httpd/conf.d/php.conf
+# Revertir el parcheo de php.conf (solo al desinstalar: en una actualización el %%preun del
+# paquete viejo corre después del %%post del nuevo; ver %%posttrans)
+if [ $1 -eq 0 ] ; then
+    sed --in-place "s,#php_value session.save_path,php_value session.save_path,g" /etc/httpd/conf.d/php.conf
+fi
 if [ $1 -eq 0 ] && [ -f /etc/php-fpm.d/www.conf ] ; then
     sed --in-place -e 's/^user = asterisk/user = apache/' -e 's/^group = asterisk/group = apache/' \
         -e 's|^php_value\[session.save_path\].*|php_value[session.save_path]    = /var/lib/php/session|' \
         /etc/php-fpm.d/www.conf
 fi
 
-# Revertir el parcheo de httpd.conf
-sed --in-place "s,#User\sapache,User apache,g" /etc/httpd/conf/httpd.conf
-sed --in-place "s,#Group\sapache,Group apache,g" /etc/httpd/conf/httpd.conf
+# Revertir el parcheo de httpd.conf (solo al desinstalar, igual que php.conf)
+if [ $1 -eq 0 ] ; then
+    sed --in-place "s,#User\sapache,User apache,g" /etc/httpd/conf/httpd.conf
+    sed --in-place "s,#Group\sapache,Group apache,g" /etc/httpd/conf/httpd.conf
+fi
 pathModule="/usr/share/issabel/module_installer/%{name}-%{version}-%{release}"
 if [ $1 -eq 0 ] ; then # Validation for desinstall this rpm
   echo "Dump and delete %{name} databases"
   issabel-dbprocess "delete" "$pathModule/setup/db"
 fi
+
+# Bridge (T7.2): the %%preun of the framework this one upgrades reverts the httpd.conf and
+# php.conf patches on every upgrade, after %%post ran; end the transaction with them applied
+# whatever that old %%preun did (anchored, so it is idempotent).
+%posttrans
+sed --in-place "s,^User\sapache,#User apache,g" /etc/httpd/conf/httpd.conf
+sed --in-place "s,^Group\sapache,#Group apache,g" /etc/httpd/conf/httpd.conf
+sed --in-place "s,^php_value session.save_path,#php_value session.save_path,g" /etc/httpd/conf.d/php.conf
 
 # rpmbuild ajusta los mtime de los archivos a la fecha del changelog (SOURCE_DATE_EPOCH): un
 # archivo PHP actualizado puede conservar el mtime antiguo y el opcache de PHP-FPM mantendría
@@ -489,6 +506,7 @@ rm -rf $RPM_BUILD_ROOT
 /usr/bin/issabel-helper
 /usr/bin/issabel-add-yum-exclude
 /usr/bin/issabel-notification
+%attr(0755, root, root) /usr/bin/tlania-migrate-from-issabel
 /usr/bin/compareVersion
 /usr/bin/search_ami_admin_pwd
 /usr/sbin/issabel-helper
@@ -518,6 +536,17 @@ rm -rf $RPM_BUILD_ROOT
 %exclude /var/www/html/themes/tania3
 
 %changelog
+* Sat Nov 21 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-27.1
+- Bridge release before the move to Tlania 0.1.0 alpha: while
+  /var/lib/tlania/migrating exists (tlania-migrate-from-issabel --prepare)
+  %%preun skips the SELinux module removal, the httpd/php-fpm reverts and the database cleanup
+  when the tlania-* package obsoletes this one. A plain erase still cleans up.
+- The php.conf and httpd.conf reverts of %%preun only run on erase ($1 = 0),
+  not on every upgrade; %%posttrans leaves both patches applied after the
+  %%preun of the package being upgraded.
+- New /usr/bin/tlania-migrate-from-issabel (--prepare, --status): backs up
+  the configuration and databases and creates the migration marker.
+
 * Sat Nov 21 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-27
 - /var/www/db is packaged 0755 asterisk:asterisk instead of 0777: any local
   account could replace acl.db (web users), settings.db or email.db.

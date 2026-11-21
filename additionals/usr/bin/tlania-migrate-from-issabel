@@ -1,0 +1,170 @@
+#!/bin/bash
+# tlania-migrate-from-issabel: first step of the move from Issabel to Tlania (D16, T7.2).
+#
+# When a tlania-* package obsoletes an issabel-* package, rpm runs the %preun/%postun of the
+# issabel-* package with $1 = 0, its uninstall branch (menus, ACLs, module databases, units,
+# firewall table). The bridge issabel-* release skips those actions while the marker
+# /var/lib/tlania/migrating exists. This tool creates that marker, after a backup.
+#
+#   --prepare  check that every installed issabel package carries the bridge guard, that
+#              MariaDB answers, that no module database deletion is queued and that there is
+#              room (free space >= 2x the data); back up the configuration (/etc), the SQLite
+#              databases (/var/www/db/*.db) and the MariaDB databases to
+#              /var/lib/tlania/migration-backup/<UTC date>/ (0700 root); create the marker
+#              last. Idempotent: with the marker present it changes nothing.
+#   --status   marker, backup and guard state; changes nothing.
+#
+# Exit: 0 done (or already prepared), 1 a precondition failed (the message names it),
+# 2 usage or not root. tlania-framework extends this tool (--check, --finish, T7.3).
+# Test hook: TLANIA_MIGRATE_ROOT prefixes every path (a fake root, no root needed).
+set -u
+cnf="" work=""
+umask 077
+
+ROOT=${TLANIA_MIGRATE_ROOT:-}
+MARKER_PATH=/var/lib/tlania/migrating
+MARKER=$ROOT$MARKER_PATH
+STATE=$ROOT/var/lib/tlania
+BACKUPS=$STATE/migration-backup
+DBDIR=$ROOT/var/www/db
+CONF=$ROOT/etc/issabel.conf
+SPOOL=$ROOT/var/spool/issabel-mysqldbscripts
+# configuration snapshot, relative to /: the files the Issabel packages and their helpers
+# write (docs/baseline/vm-2026-11/handmade.md, docs/upgrade/scriptlet-audit.md)
+ETC_PATHS="etc/issabel.conf etc/issabel.key etc/issabelpbx.conf etc/amportal.conf etc/asterisk
+etc/odbc.ini etc/odbcinst.ini etc/httpd/conf etc/httpd/conf.d etc/php.ini etc/php.d etc/php-fpm.d
+etc/fail2ban etc/sudoers.d etc/cron.d etc/logrotate.d etc/postfix etc/imapd.conf etc/cyrus.conf
+etc/sasl2 etc/pki/prosody etc/pki/tls/certs/localhost.crt etc/pki/tls/private/localhost.key
+etc/pki/tls/certs/postfix.pem etc/pki/tls/private/postfix.key etc/prosody etc/dahdi etc/vsftpd
+etc/my.cnf etc/my.cnf.d etc/sysconfig/packetbl etc/systemd/system
+etc/selinux/targeted/contexts/files/file_contexts.local"
+SYSTEM_DBS="information_schema performance_schema mysql sys"
+
+say() { echo "tlania-migrate-from-issabel: $*"; }
+refuse() { say "refused: $*" >&2; exit 1; }
+usage() { echo "usage: tlania-migrate-from-issabel --prepare | --status" >&2; exit 2; }
+
+marker_value() { [ -f "$MARKER" ] && sed -n "s/^$1=//p" "$MARKER" | head -1; }
+
+# installed issabel packages whose uninstall scriptlets lack the bridge guard
+unguarded() {
+    local p s
+    for p in $(rpm -qa --qf '%{NAME}\n' 'issabel*' issabelPBX 2> /dev/null | sort -u); do
+        for s in PREUN POSTUN; do
+            # a %postun is only checked where it does more than reload/restart (endpointconfig2)
+            [ "$s" = POSTUN ] && [ "$p" != issabel-endpointconfig2 ] && continue
+            local body; body=$(rpm -q --qf "%{$s}" "$p" 2> /dev/null)
+            [ -z "$body" ] || [ "$body" = "(none)" ] && continue
+            case $body in *"[ -e $MARKER_PATH ] && exit 0"*) ;; *) echo "$p (%${s,,})" ;; esac
+        done
+    done
+}
+
+dbclient() { command -v mariadb > /dev/null 2>&1 && echo mariadb || echo mysql; }
+dbdumper() { command -v mariadb-dump > /dev/null 2>&1 && echo mariadb-dump || echo mysqldump; }
+
+status() {
+    if [ -f "$MARKER" ]; then
+        say "marker: present ($MARKER_PATH), prepared $(marker_value prepared)"
+        say "backup: $(marker_value backup)"
+    else
+        say "marker: absent (not prepared)"
+    fi
+    local u; u=$(unguarded)
+    if [ -z "$u" ]; then say "bridge guard: every installed issabel package"
+    else say "bridge guard missing in:"; echo "$u" | sed 's/^/  /'; fi
+    return 0
+}
+
+prepare() {
+    if [ -f "$MARKER" ]; then
+        say "already prepared: marker $MARKER_PATH present, backup $(marker_value backup); nothing changed"
+        return 0
+    fi
+    local u; u=$(unguarded)
+    [ -z "$u" ] || refuse "these installed packages are not the bridge release (their uninstall scriptlets would delete data when the tlania packages replace them; upgrade them first):
+$(echo "$u" | sed 's/^/  /')"
+    local queued; queued=$(ls "$SPOOL"/*_delete.sql 2> /dev/null)
+    [ -z "$queued" ] || refuse "module database deletions are queued for the next boot (inspect and remove them first):
+$(echo "$queued" | sed 's/^/  /')"
+
+    local pw; pw=$(sed -n 's/^mysqlrootpwd=//p' "$CONF" 2> /dev/null | head -1)
+    [ -n "$pw" ] || refuse "no mysqlrootpwd in ${CONF#"$ROOT"}"
+    mkdir -p "$BACKUPS" && chmod 0755 "$STATE" && chmod 0700 "$BACKUPS" || refuse "cannot create $BACKUPS"
+    cnf=$(mktemp "$BACKUPS/.my.cnf.XXXXXX") || refuse "cannot write in $BACKUPS"
+    work=""
+    # a refused or interrupted run leaves no credentials file and no partial backup behind
+    trap 'rm -f "$cnf"; [ -z "$work" ] || rm -rf "$work"' EXIT
+    printf '[client]\nuser=root\npassword="%s"\n' "$pw" > "$cnf"
+    local client dumper; client=$(dbclient); dumper=$(dbdumper)
+    local sizes; sizes=$($client --defaults-extra-file="$cnf" -N -B -e \
+        "select schema_name, (select coalesce(sum(data_length+index_length),0) from information_schema.tables t where t.table_schema=s.schema_name) from information_schema.schemata s order by 1" 2> /dev/null) \
+        || refuse "MariaDB does not answer (it must be running for the database backup)"
+    local dbs="" dbbytes=0 name bytes
+    while read -r name bytes; do
+        [ -n "$name" ] || continue
+        case " $SYSTEM_DBS " in *" $name "*) continue ;; esac
+        dbs="$dbs $name"; dbbytes=$((dbbytes + ${bytes%.*}))
+    done <<< "$sizes"
+
+    # room: free space on the backup filesystem >= 2x the data to copy
+    local rel etc_list="" p kb=0
+    for rel in $ETC_PATHS; do [ -e "$ROOT/$rel" ] && etc_list="$etc_list $rel"; done
+    for p in $etc_list; do kb=$((kb + $(du -sk "$ROOT/$p" 2> /dev/null | awk '{print $1}'))); done
+    for p in "$DBDIR"/*.db; do [ -f "$p" ] && kb=$((kb + $(du -sk "$p" | awk '{print $1}'))); done
+    kb=$((kb + dbbytes / 1024 + 1))
+    local free; free=$(df -Pk "$BACKUPS" | awk 'NR==2 {print $4}')
+    [ -n "$free" ] && [ "$free" -ge $((2 * kb)) ] \
+        || refuse "not enough free space in ${BACKUPS#"$ROOT"}: ${free:-?} KiB free, $((2 * kb)) KiB needed (2x $kb KiB of data)"
+
+    rm -rf "$BACKUPS"/*.partial
+    local stamp dir
+    stamp=$(date -u +%Y%m%dT%H%M%SZ); dir=$BACKUPS/$stamp; work=$dir.partial
+    mkdir -p "$work/sqlite" "$work/mariadb" || refuse "cannot create $work"
+    say "backup to ${dir#"$ROOT"}"
+
+    # shellcheck disable=SC2086
+    tar -C "${ROOT:-/}" --acls --xattrs --selinux -cpf "$work/etc.tar" $etc_list 2> "$work/etc.tar.log" \
+        || tar -C "${ROOT:-/}" -cpf "$work/etc.tar" $etc_list 2>> "$work/etc.tar.log" \
+        || refuse "configuration snapshot failed (see ${work#"$ROOT"}/etc.tar.log)"
+
+    for p in "$DBDIR"/*.db; do
+        [ -f "$p" ] || continue
+        local copy; copy=$work/sqlite/$(basename "$p")
+        sqlite3 "$p" ".backup '$copy'" && [ "$(sqlite3 "$copy" 'pragma integrity_check')" = ok ] \
+            || refuse "SQLite backup of ${p#"$ROOT"} failed"
+    done
+
+    for name in $dbs; do
+        $dumper --defaults-extra-file="$cnf" --single-transaction --routines --triggers --events \
+            --databases "$name" > "$work/mariadb/$name.sql" 2> "$work/mariadb/$name.err" \
+            || refuse "MariaDB dump of $name failed (see ${work#"$ROOT"}/mariadb/$name.err)"
+        [ -s "$work/mariadb/$name.err" ] || rm -f "$work/mariadb/$name.err"
+    done
+
+    # state the later steps carry over under the new names (units, firewall, SELinux)
+    rpm -qa 2> /dev/null | sort > "$work/packages.txt"
+    systemctl list-unit-files --state=enabled --no-legend 2> /dev/null | awk '{print $1}' | sort > "$work/units-enabled.txt"
+    nft list ruleset > "$work/nftables.txt" 2> /dev/null || :
+    semodule -l > "$work/selinux-modules.txt" 2> /dev/null || :
+    ( cd "$work" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS )
+
+    mv "$work" "$dir" || refuse "cannot finish $dir"
+    work=""
+    # the marker last: from here on the bridge scriptlets keep every menu, database and unit
+    mkdir -p "$(dirname "$MARKER")"
+    printf 'prepared=%s\nbackup=%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "${dir#"$ROOT"}" > "$MARKER.tmp" \
+        && chmod 0644 "$MARKER.tmp" && mv "$MARKER.tmp" "$MARKER" || refuse "cannot create the marker $MARKER_PATH"
+    say "prepared: backup $(echo $dbs | wc -w) MariaDB databases, $(ls "$dir/sqlite" | wc -l) SQLite databases, configuration; marker $MARKER_PATH created"
+    say "next: install the Tlania repository and run dnf upgrade"
+}
+
+[ $# -eq 1 ] || usage
+if [ -z "$ROOT" ] && [ "$(id -u)" != 0 ]; then
+    echo "tlania-migrate-from-issabel: must run as root" >&2; exit 2
+fi
+case $1 in
+    --prepare) prepare ;;
+    --status) status ;;
+    *) usage ;;
+esac
