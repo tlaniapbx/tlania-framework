@@ -449,6 +449,8 @@ rm -rf $RPM_BUILD_ROOT
 %defattr(-, asterisk, asterisk)
 %dir %attr(0755, asterisk, asterisk) /var/www/db
 /var/www/backup
+# root:root 0755 (not asterisk): logrotate rotates these logs without "su"
+%dir %attr(0755, root, root) /var/log/issabel
 /var/log/issabel/audit.log
 /var/log/issabel/postfix_stats.log
 # %config(noreplace) /var/www/db/
@@ -532,6 +534,9 @@ rm -rf $RPM_BUILD_ROOT
 - The TOTP issuer of the two-factor login comes from PRODUCT_NAME
   (configs/default.conf.php); label only, enrolled codes keep validating.
 - License tag in SPDX form (GPL-2.0-only AND GPL-3.0-or-later), matching the license texts and source headers.
+- The package owns /var/log/issabel (root:root 0755), so audit.log and
+  postfix_stats.log keep rotating without "su" (pinned by
+  tests/logrotate_test.sh).
 
 * Thu Nov 19 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-26
 - paloConfig gave the DIRECTORY the owner of the FILE when it finished writing: the

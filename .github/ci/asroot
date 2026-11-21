@@ -1,0 +1,1 @@
+tests/logrotate_test.sh   # logrotate checks the permissions of the log directory only as root (as logrotate.service runs)
