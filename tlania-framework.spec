@@ -524,7 +524,7 @@ rm -rf $RPM_BUILD_ROOT
 
 %changelog
 * Sat Nov 21 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-28
-- Renamed from issabel-framework; part of Tlania 1.0.
+- Renamed from issabel-framework; part of Tlania 0.1.0 alpha.
 
 * Sat Nov 21 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-27
 - /var/www/db is packaged 0755 asterisk:asterisk instead of 0777: any local
