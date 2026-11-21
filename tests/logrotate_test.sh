@@ -6,7 +6,7 @@
 # package as root:root 0755, so logrotate accepts it without "su" (on the reference server
 # both files rotate without errors). The test pins that ownership in the spec and runs
 # "logrotate -d" against a fake tree with the same permissions. Runs as any user; SKIPs
-# the logrotate run when logrotate is not installed.
+# the logrotate run when logrotate is not installed, except in CI (CI set), where that fails.
 set -uo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 spec=$here/../issabel-framework.spec
@@ -19,6 +19,17 @@ bad() { fail=$((fail+1)); echo "FAIL $*"; }
 files=$(sed -n '/^%files$/,/^%files /p' "$spec")
 grep -qxF '%dir %attr(0755, root, root) /var/log/issabel' <<< "$files" \
     && ok "spec owns /var/log/issabel as root:root 0755" || bad "spec does not own /var/log/issabel root:root 0755"
+# root 0755 works because asterisk (the web code) never creates files there: writeLOG() is its
+# only writer and appends to audit.log, a packaged file owned by asterisk
+asterisk_block=$(sed -n '/^%defattr(-, asterisk, asterisk)$/,/^%defattr/p' <<< "$files")
+grep -qxF '/var/log/issabel/audit.log' <<< "$asterisk_block" \
+    && ok "audit.log packaged as asterisk (the web code appends to it)" || bad "audit.log not owned by asterisk"
+grep -q 'logPATH = "/var/log/issabel"' "$here/../framework/html/libs/misc.lib.php" \
+    && ok "writeLOG() writes in /var/log/issabel" || bad "writeLOG() path changed: review the directory owner"
+calls=$(grep -rhoE 'writeLOG\([^,]*' --include=*.php "$here/../framework" | grep -v 'writeLOG(\$logFILE' | sort -u)
+others=$(grep -vE "^writeLOG\([\"']audit\.log[\"']$" <<< "$calls" || true)
+[ -n "$calls" ] && [ -z "$others" ] && ok "every writeLOG() call writes audit.log" \
+    || bad "writeLOG() writes other files (asterisk would need to create them): $others"
 for f in issabelAudit.logrotate issabelEmailStats.logrotate; do
     [ -f "$src/$f" ] && ok "$f shipped" || bad "$f missing"
     grep -qxF "%config(noreplace) /etc/logrotate.d/$f" <<< "$files" && ok "$f is %config(noreplace)" \
@@ -27,8 +38,10 @@ for f in issabelAudit.logrotate issabelEmailStats.logrotate; do
         || ok "$f without su"
 done
 
+# CI (CI or GITHUB_ACTIONS set; .github/ci/deps installs logrotate) must run it, never skip
+in_ci() { [ -n "${CI:-}" ] || [ -n "${GITHUB_ACTIONS:-}" ]; }
 if ! command -v logrotate >/dev/null 2>&1; then
-    echo "SKIP logrotate not installed"
+    if in_ci; then bad "logrotate not installed in CI (.github/ci/deps)"; else echo "SKIP logrotate not installed"; fi
     echo "pass=$pass fail=$fail"; [ "$fail" = 0 ]; exit
 fi
 

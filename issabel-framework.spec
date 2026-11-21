@@ -449,7 +449,11 @@ rm -rf $RPM_BUILD_ROOT
 %defattr(-, asterisk, asterisk)
 %dir %attr(0755, asterisk, asterisk) /var/www/db
 /var/www/backup
-# root:root 0755 (not asterisk): logrotate rotates these logs without "su"
+# root:root 0755 (not asterisk): logrotate (root) rotates these logs without "su". The only
+# writer is writeLOG() of the web code (asterisk), which only appends to audit.log, a file
+# owned by asterisk (this %%defattr) and recreated by logrotate "create 0640 asterisk asterisk",
+# so asterisk never needs to create files here. A directory writable by asterisk would make
+# logrotate refuse it without "su" and let the web account swap files root rotates.
 %dir %attr(0755, root, root) /var/log/issabel
 /var/log/issabel/audit.log
 /var/log/issabel/postfix_stats.log
@@ -546,6 +550,16 @@ rm -rf $RPM_BUILD_ROOT
 - /etc/php.d/timezone.ini is owned by the package as %%ghost
   %%config(noreplace): %%post (and later the date/time module) still writes
   it, rpm -qf now names its owner.
+- /var/log/issabel stays root:root 0755 after checking every writer: only
+  writeLOG() of the web code writes there (as asterisk), appending to
+  audit.log, which the package owns as asterisk and logrotate recreates as
+  asterisk; nothing creates other files there. postfix_stats.log has no
+  writer left (rotated only). tests/logrotate_test.sh pins both facts.
+- Erasing issabel-framework (rpm -e) now also removes /etc/sudoers.d/issabel
+  and /etc/php.d/timezone.ini (packaged and %%ghost files); intended, since
+  removing the framework removes the product.
+- tests/logrotate_test.sh fails in CI (CI set) instead of skipping when
+  logrotate is missing.
 
 * Thu Nov 19 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-26
 - paloConfig gave the DIRECTORY the owner of the FILE when it finished writing: the
