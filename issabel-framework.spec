@@ -143,7 +143,8 @@ chmod 644 $RPM_BUILD_ROOT/etc/cron.d/*
 # ** Configuración de repos ** #
 
 # ** Configuración de sudoers ** #
-mv $RPM_BUILD_DIR/%{name}-%{version}/additionals/etc/sudoers                          $RPM_BUILD_ROOT/usr/share/issabel/
+# Archivo empaquetado (rpm -qf lo atribuye al paquete y rpm -V lo verifica): root:root 0440
+install -D -m 0440 $RPM_BUILD_DIR/%{name}-%{version}/additionals/etc/sudoers          $RPM_BUILD_ROOT/etc/sudoers.d/issabel
 
 # ** Información del servidor en el login de profile ** #
 mv $RPM_BUILD_DIR/%{name}-%{version}/additionals/etc/profile.d/login-info.sh          $RPM_BUILD_ROOT/etc/profile.d/
@@ -244,9 +245,6 @@ systemctl enable httpd || :
 
 mkdir -p /usr/share/fonts/truetype
 
-# ** Cambiar el contenido de sudoers ** #
-cat   /usr/share/issabel/sudoers > /etc/sudoers.d/issabel
-rm -f /usr/share/issabel/sudoers
 rm -f /etc/yum.repos.d/elastix.repo
 
 # ** Cambiar el contenido de CentOS-Base.repo ** #
@@ -492,6 +490,7 @@ rm -rf $RPM_BUILD_ROOT
 %config(noreplace) /etc/cron.d/issabel.cron
 %config(noreplace) /etc/httpd/conf.d/issabel.conf
 %config(noreplace) /etc/php.d/issabel.ini
+%config %attr(0440, root, root) /etc/sudoers.d/issabel
 %config(noreplace) /etc/logrotate.d/issabelAudit.logrotate
 %config(noreplace) /etc/logrotate.d/issabelEmailStats.logrotate
 %config /etc/httpd/conf.d/issabel-htaccess.conf
@@ -537,6 +536,10 @@ rm -rf $RPM_BUILD_ROOT
 - The package owns /var/log/issabel (root:root 0755), so audit.log and
   postfix_stats.log keep rotating without "su" (pinned by
   tests/logrotate_test.sh).
+- /etc/sudoers.d/issabel is a packaged file (root:root 0440, %%config) instead
+  of being written by %%post from /usr/share/issabel/sudoers: rpm -qf names
+  its owner and rpm -V checks it; an upgrade replaces a hand edit (kept as
+  .rpmsave), as the old overwrite did.
 
 * Thu Nov 19 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-26
 - paloConfig gave the DIRECTORY the owner of the FILE when it finished writing: the
