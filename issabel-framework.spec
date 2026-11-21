@@ -3,7 +3,7 @@ Summary: Tlania, a web based software to administrate a PBX based in open source
 Name:    issabel-framework
 Version: 5.0.0
 Release: 27
-License: GPL
+License: GPL-2.0-only AND GPL-3.0-or-later
 Vendor: Issabel Foundation
 Group: Applications/System
 Source0: issabel-%{modname}-%{version}.tar.gz
@@ -531,6 +531,7 @@ rm -rf $RPM_BUILD_ROOT
   Patreon line of the console MOTD.
 - The TOTP issuer of the two-factor login comes from PRODUCT_NAME
   (configs/default.conf.php); label only, enrolled codes keep validating.
+- License tag in SPDX form (GPL-2.0-only AND GPL-3.0-or-later), matching the license texts and source headers.
 
 * Thu Nov 19 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-26
 - paloConfig gave the DIRECTORY the owner of the FILE when it finished writing: the
