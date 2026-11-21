@@ -31,6 +31,8 @@ $arrConf['issabel_dsn'] = array(
                                 "menu"      =>  "sqlite3:///$arrConf[issabel_dbdir]/menu.db",
                                 "samples"   =>  "sqlite3:///$arrConf[issabel_dbdir]/samples.db",
                             );
+// Nombre del producto (emisor TOTP del inicio de sesión de dos factores): lo fija la fase 6.
+defined('PRODUCT_NAME') || define('PRODUCT_NAME', 'Issabel');
 // Enlaces públicos del producto (encabezado, Acerca de): un solo lugar, los fija T11.
 defined('PRODUCT_URL') || define('PRODUCT_URL', 'https://github.com/tlaniapbx/tlania-distro');
 defined('PRODUCT_DOCS_URL') || define('PRODUCT_DOCS_URL', PRODUCT_URL.'/tree/main/docs');

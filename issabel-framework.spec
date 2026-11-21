@@ -529,6 +529,8 @@ rm -rf $RPM_BUILD_ROOT
   sentence. Removed the dead help.issabel.org link, the unused enlacer.js
   (Issabel manual PDF) and issabel_warning_authentication.php, and the
   Patreon line of the console MOTD.
+- The TOTP issuer of the two-factor login comes from PRODUCT_NAME
+  (configs/default.conf.php); label only, enrolled codes keep validating.
 
 * Thu Nov 19 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-26
 - paloConfig gave the DIRECTORY the owner of the FILE when it finished writing: the

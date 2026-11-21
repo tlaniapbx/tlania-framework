@@ -146,7 +146,7 @@ $smarty->assign("LOGIN_INCORRECT",  '');
 if(isset($_POST['input_code'])) {
     $sec  = isset($_SESSION['2fa_user']) ? $pACL->getTwoFactorSecret($_SESSION['2fa_user']) : '';
     include('modules/sec_2fa/libs/TwoFactorAuth.class.php');
-    $tfa  = new TwoFactorAuth('Issabel');
+    $tfa  = new TwoFactorAuth(PRODUCT_NAME);
     $code = ($sec != '') ? (string)$tfa->getCode($sec) : '';
     // comparación en tiempo constante; 5 códigos errados descartan el inicio de sesión pendiente
     $tfaResult = two_factor_attempt($_SESSION, $_POST['input_code'], $code);
@@ -196,7 +196,7 @@ if(isset($_POST['submit_login']) and !empty($_POST['input_user'])) {
 
         if(file_exists('modules/sec_2fa/libs/TwoFactorAuth.class.php')) {
             include('modules/sec_2fa/libs/TwoFactorAuth.class.php');
-            $tfa  = new TwoFactorAuth('Issabel');
+            $tfa  = new TwoFactorAuth(PRODUCT_NAME);
             $tfa_enabled = $tfa->is_licensed();
         } else {
             $tfa_enabled=false;
