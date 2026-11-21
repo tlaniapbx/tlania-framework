@@ -10,12 +10,6 @@ engine = sqlite3
 path = /var/www/db
 deletable = yes
 
-[register]
-ignore_backup = no
-engine = sqlite3
-path = /var/www/db
-deletable = yes
-
 [samples]
 ignore_backup = no
 engine = sqlite3

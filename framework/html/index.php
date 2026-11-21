@@ -282,13 +282,6 @@ if (isset($_SESSION['issabel_user']) &&
     $smarty->assign("WEBCOMMON", 'libs/');
     $smarty->assign("THEMENAME", $arrConf['mainTheme']);
 
-    /*agregado para register*/
-
-    $smarty->assign("Register", addcslashes(_tr("Register"),"'"));
-    $smarty->assign("lblRegisterCm", addcslashes(_tr("Register"),"'"));
-    $smarty->assign("lblRegisteredCm", addcslashes(_tr("Registered"),"'"));
-    $smarty->assign("Registered", addcslashes(_tr("Register"),"'"));
-
     $smarty->assign("md_message_title", _tr('md_message_title'));
     $sCurYear = date('Y');
     if ($sCurYear < '2013') $sCurYear = '2013';

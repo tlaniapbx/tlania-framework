@@ -516,6 +516,10 @@ rm -rf $RPM_BUILD_ROOT
   prosody keeps reading acl.db (read-only, world-readable file).
 - pbxapi no longer runs Fat-Free with DEBUG 255 (stack traces with paths to
   the client): DEBUG is 0 unless /etc/issabel.conf sets pbxapidebug=1..3.
+- Remove the registration module (Issabel cloud registration against
+  cloud.issabel.org/my.issabel.com, Patreon button), its header link and the
+  issabelkey/renamekey root helpers. register.db and /etc/issabel.key stay on
+  upgraded systems as data and are no longer read or deleted.
 
 * Thu Nov 19 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-26
 - paloConfig gave the DIRECTORY the owner of the FILE when it finished writing: the

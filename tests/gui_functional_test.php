@@ -9,8 +9,8 @@
  *    $numMonth" (filtros de fecha de time_config, voicemail y reportes);
  *  - userlist: un usuario sin el privilegio create/editany obtenía un
  *    ArgumentCountError fatal de listUsers() en lugar del mensaje "not allowed";
- *  - group_permission: un filter_group desconocido generaba "Undefined array key";
- *  - registration: los campos de formulario omitidos llegaban a trim(NULL) (obsoleto).
+ *  - group_permission: un filter_group desconocido generaba "Undefined array key".
+ *  (El módulo registration se eliminó en Tlania T3.1: ver registration_removed_test.sh.)
  *
  * Ejecutar: php tests/gui_functional_test.php
  * Imprime PASS/FAIL por cada verificación y termina con 1 si alguna falla. No se escriben
@@ -112,10 +112,6 @@ $p2 = strpos($src, '$sNombreGrupo = ');
 $between = ($p1 !== FALSE && $p2 !== FALSE && $p2 > $p1) ? substr($src, $p1, $p2 - $p1) : '';
 check($between !== '' && preg_match('/isset\(\$\w+\[.filter_group.\]\[.INPUT_EXTRA_PARAM.\]\[\$id_group\]\)/', $between) === 1,
     'group_permission: unknown filter_group falls back before the group name lookup');
-
-/* 5. registration: sin trim() de un getParameter() posiblemente NULL */
-check(preg_match('/trim\(\s*getParameter\(/', file_get_contents("$HTML/modules/registration/index.php")) === 0,
-    'registration: getParameter() values are cast to string before trim()');
 
 print $failures ? "FAILED: $failures\n" : "ALL PASS\n";
 exit($failures ? 1 : 0);

@@ -168,26 +168,6 @@ function hideModalPopUP()
     $('.neo-modal-issabel-popup-content').html("");
 }
 
-function showPopupCloudLogin(title, width, height)
-{
-    $.get('index.php', {
-        menu:       'registration',
-        action:     'cloudlogin',
-        rawmode:    'yes'
-    }, function(response) {
-        var arrData = response.message;
-        var statusResponse = response.statusResponse;
-        var error = response.error;
-
-        ShowModalPopUP(title,width,height,arrData['form']);
-
-        if(arrData['registered']=="yes-all"){
-            showLoading(arrData['msgloading']);
-            getDataWebServer();
-        }
-    });
-}
-
 function issabel_blockUI(msg)
 {
 	$.blockUI({
@@ -280,24 +260,6 @@ $(document).ready(function(){
     $( ".radio_buttonset_elx" ).find( "input[type=radio]" ).checkboxradio({ icon: false });
     $( ".radio_buttonset_elx" ).controlgroup();
 
-    // En el index.php del framework se hacía uso de smarty para
-    // setear el estado del registro, ahora se hace desde javascript.
-    $.get('index.php', {
-        menu:       'registration',
-        action:     'isRegistered',
-        rawmode:    'yes'
-    }, function(response) {
-        var arrData = response.message;
-        var statusResponse = response.statusResponse;
-        var error = response.error;
-
-        $('.register_link').css('color',arrData['color']);
-        $('.register_link').text(arrData['label']);
-
-        // Mostrar el popup si no está registrado
-        if (arrData.auto_popup) $('a.register_link').trigger('click');
-    });
-    $('a.register_link').on('click', function() { showPopupCloudLogin(LblRegister,540,405); });
 });
 
 //Si se presiona enter se hace un submit al formulario para que se aplica el filtro

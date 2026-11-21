@@ -2,7 +2,6 @@
 <script type='text/javascript'>
 var themeName='elastixneo'; //nombre del tema
 $(document).ready(function(){
-    LblRegister = '{/literal}{$Register}{literal}';
     $("#togglebookmark").on('click', function() {
         var imgBookmark = $("#togglebookmark").attr('src');
         if(/bookmarkon.png/.test(imgBookmark)) {
@@ -81,8 +80,6 @@ function removeNeoDisplayOnMouseOver(ref){
 </script>
 {/literal}
 
-<input type="hidden" id="lblRegisterCm"   value="{$lblRegisterCm}" />
-<input type="hidden" id="lblRegisteredCm" value="{$lblRegisteredCm}" />
 <input type="hidden" id="userMenuColor" value="{$MENU_COLOR}" />
 <input type="hidden" id="toolTip_addBookmark" value="{$ADD_BOOKMARK}" />
 <input type="hidden" id="toolTip_removeBookmark" value="{$REMOVE_BOOKMARK}" />
@@ -244,7 +241,6 @@ function removeNeoDisplayOnMouseOver(ref){
                 <li class="caret"></li>
 
                 <!-- Profile sub-links -->
-                <li><a href="#" class="register_link">{$Registered}</a></li>
                 <li><a href="#" id="viewDetailsRPMs"><i class="fa fa-cube"></i>{$VersionDetails}</a></li>
                 <li><a href="http://www.issabel.org" target="_blank"><i class="fa fa-external-link"></i>Issabel Website</a></li>
                 <li><a href="#" id="dialogaboutissabel"><i class="fa fa-info-circle"></i>{$ABOUT_ISSABEL2}</a></li>
