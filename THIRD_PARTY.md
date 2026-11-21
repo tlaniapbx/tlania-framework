@@ -33,25 +33,29 @@ Paths are relative to `framework/html/` unless they start with `additionals/`.
 | Chart.js | 4.6.1 | MIT (`libs/js/chart.js/LICENSE.md`) | `libs/js/chart.js/` |
 | DHTML Calendar (Mihai Bazon) | 1.0 | LGPL (`libs/js/jscalendar/README`) | `libs/js/jscalendar/` |
 | Font Awesome | 4.4.0 | Font: OFL-1.1, CSS: MIT (header) | `libs/font-icons/font-awesome/` |
-| Entypo icon font | not stated | not stated | `libs/font-icons/entypo/` |
-| Bootstrap | 3.4.1 (Issabel patch in `bootstrap.js`) | MIT (`themes/*/js/licenses/LICENSE-bootstrap.txt`) | `themes/{tania,tania2,tania3,farsi_rtl}/js/bootstrap*.js` |
-| Bootstrap Glyphicons Halflings | not stated | MIT (Bootstrap) | `themes/*/fonts/glyphicons-halflings-regular.*` |
+| Entypo icon font (Daniel Bruce) | not stated | icons CC-BY-SA-3.0, font OFL-1.1 (upstream entypo.com; attribution: "Entypo pictograms by Daniel Bruce — www.entypo.com") | `libs/font-icons/entypo/` |
+| Bootstrap | 3.4.1 (Issabel patch in `bootstrap.js`; `css/bootstrap.css` unmodified from the official dist) | MIT (`themes/*/js/licenses/LICENSE-bootstrap.txt`) | `themes/{tania,tania2,tania3,farsi_rtl}/js/bootstrap*.js`, `themes/*/css/bootstrap.css` |
+| Bootstrap Glyphicons Halflings | 3.4.1 dist | MIT (Bootstrap) | `themes/*/fonts/glyphicons-halflings-regular.*` |
 | jQuery Validation | 1.22.1 | MIT (`themes/*/js/licenses/LICENSE-jquery-validation.txt`) | `themes/*/js/jquery.validate.min.js` |
-| Neon admin theme (CSS and `neon-*.js`, `joinable.js`, `resizeable.js`) | not stated | not stated | `themes/*/css/neon-*.css`, `themes/*/css/bootstrap.css`, `themes/*/js/` |
-| GSAP (GreenSock) | 1.9.3 | GreenSock license (header) | `themes/*/js/gsap/main-gsap.js` |
-| lottie-web | 5.7.3 | not stated | `themes/*/js/lottie.min.js` |
 | jQuery LoadingOverlay | 2.1.7 | MIT (header) | `themes/{tania,tania2,tania3}/js/loadingoverlay.js` |
 | font-awesome-animation | 0.0.10 | MIT (header) | `themes/*/css/font-awesome-animation.min.css` |
 | Inter, Space Grotesk, IBM Plex Mono | not stated | OFL-1.1 (`themes/*/fonts/tania/LICENSE.md`) | `themes/{tania,tania2,tania3}/fonts/tania/` |
-| IRANSans web font | not stated | not stated | `themes/farsi_rtl/fonts/` |
+| Vazirmatn (Farsi digits build) | 33.003 | OFL-1.1 (`themes/farsi_rtl/fonts/vazirmatn/OFL.txt`) | `themes/farsi_rtl/fonts/vazirmatn/` |
 
 ## Notes for review
 
-- **Not stated:** the Entypo font, the Neon theme files, lottie-web and IRANSans carry no license
-  in the bundled files. Their upstream license must be confirmed before a release: Neon is a
-  commercial admin template and IRANSans is a commercial font family in their upstream
-  distribution; Entypo upstream is OFL-1.1 and lottie-web upstream is MIT.
-- **GSAP 1.9.3** is under the GreenSock "standard no charge" license, which is not an OSI license.
+- **Removed before the first public release (T6.11, 2026-11-21):** the Neon admin theme (Envato
+  Regular License: no redistribution with source files) that was the base of the four themes,
+  GSAP 1.9.3 (GreenSock no-charge licence, not OSI), lottie-web with the Issabel logo animation,
+  and the commercial IRANSans font. The themes now use the stock Bootstrap 3.4.1 CSS plus the
+  shell written for Tlania (`themes/*/css/tlania-shell.css`, `themes/*/js/tlania-shell.js`,
+  `themes/farsi_rtl/css/tlania-farsi.css`), which are not third-party code and are under the
+  license of this repository. `tests/theme_licensing_test.php` keeps them out.
+- **Entypo:** the bundled files carry no license; the upstream distribution licenses the
+  pictograms under CC BY-SA 3.0 and the font under OFL-1.1, with the attribution above.
+- **Tlania artwork** (`themes/*/images/tlania/`, `favicon.ico`, the mark in
+  `themes/*/images/tlania_logo_pattern.png`) is original and comes from the `tlania-branding`
+  package of `tlania-release` (GPL-3.0-or-later); the `tania*` mascot images are the theme's own.
 - Patched files keep their upstream header; the sha256 of each upstream file is in the `VERSION`
   file next to it (`libs/js/jquery/VERSION`, `themes/*/js/VERSION`, `libs/js/chart.js/VERSION`,
   `libs/tcpdf/VERSION` and `libs/tcpdf/README.issabel`).
@@ -71,3 +75,4 @@ entry above:
 | `libs/js/jquery/licenses/LICENSE-*.txt` (6 files) | jQuery, jQuery UI, Timepicker Addon, BlockUI, colResizable, jQuery Easing |
 | `themes/*/js/licenses/LICENSE-bootstrap.txt`, `LICENSE-jquery-validation.txt` (4 themes) | Bootstrap, jQuery Validation |
 | `themes/{tania,tania2,tania3}/fonts/tania/LICENSE.md` | Inter, Space Grotesk, IBM Plex Mono |
+| `themes/farsi_rtl/fonts/vazirmatn/OFL.txt` | Vazirmatn |

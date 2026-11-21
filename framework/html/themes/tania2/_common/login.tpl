@@ -10,7 +10,6 @@
     <link rel="apple-touch-icon" href="{$WEBPATH}themes/{$THEMENAME}/images/tania/apple-touch-icon.png">
     <script>{literal}try{var t=localStorage.getItem('tlania-theme');if(t==='light'||t==='dark'){document.documentElement.setAttribute('data-tlania-theme',t);}}catch(e){}{/literal}</script>
     <link rel="stylesheet" href="{$WEBPATH}themes/{$THEMENAME}/css/tania-fonts.css">
-    <script src="{$WEBPATH}themes/{$THEMENAME}/js/tania-brand.js"></script>
     <link rel="stylesheet" href="{$WEBPATH}themes/{$THEMENAME}/css/tania-tokens.css">
     <link rel="stylesheet" href="{$WEBPATH}themes/{$THEMENAME}/css/tania-login.css">
     {$HEADER_LIBS_JQUERY}

@@ -3,13 +3,13 @@
  * Menu bar (glass, top) + window chrome for the module + Dock of icons (bottom) + folders + Launchpad.
  * Pattern sources: Material 3 navigation rail (icons + persistent labels), NN/g icon usability
  * (icons need visible labels -> labels on hover/focus in the Dock, always in folders/Launchpad).
- * The original neon sidebar stays in the DOM (framework JS depends on it) but is hidden.
+ * The original sidebar stays in the DOM (framework JS depends on it) but is hidden.
  */
 
 /* ===================================================================== wallpaper + shell */
 html[data-tlania-theme] body.page-body {
   background: var(--tl-canvas) var(--tl-wallpaper) fixed !important;
-  perspective: none !important;                 /* neon sets perspective:800px, which would trap position:fixed (menu bar, Dock) */
+  perspective: none !important;                 /* an ancestor perspective would trap position:fixed (menu bar, Dock) */
 }
 body.page-body .page-container,
 body.page-body .page-container.sidebar-collapsed { display: block !important; padding: 0 !important; background: transparent !important; }

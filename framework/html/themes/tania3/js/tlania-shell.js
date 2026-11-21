@@ -1,0 +1,108 @@
+/*
+ * Tlania shell behaviour (own code, part of tlania-framework, same license as the repository).
+ * Plain JavaScript plus the jQuery that the framework already loads (only for $.get).
+ *   - sidebar menu: marks entries with a submenu ("has-sub"), opens/closes submenus with a CSS
+ *     max-height transition, keeps one first-level entry open at a time;
+ *   - sidebar collapse icon (.sidebar-collapse-icon) and mobile menu toggle (.sidebar-mobile-menu a);
+ *   - window.toggle_sidebar_menu() and window.readNoti(), called by the _menu.tpl templates;
+ *   - Bootstrap tooltips/popovers declared with data-toggle in the page markup.
+ * Same file in every theme. Styles: css/tlania-shell.css.
+ */
+(function () {
+  'use strict';
+
+  var SPEED = 180;  // ms, keep in sync with --ts-speed in tlania-shell.css
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function container() { return document.querySelector('.page-container'); }
+  function childList(li) {
+    for (var i = 0; i < li.children.length; i++) { if (li.children[i].tagName === 'UL') { return li.children[i]; } }
+    return null;
+  }
+  function isCollapsed() { var c = container(); return !!(c && c.classList.contains('sidebar-collapsed')); }
+
+  function openSub(li) {
+    var ul = childList(li);
+    li.classList.add('opened');
+    if (!ul || reduceMotion || isCollapsed()) { return; }
+    ul.style.maxHeight = '0px';
+    var h = ul.scrollHeight;                     // display:block now that the entry is opened
+    requestAnimationFrame(function () { ul.style.maxHeight = h + 'px'; });
+    setTimeout(function () { ul.style.maxHeight = ''; }, SPEED + 20);
+  }
+
+  function closeSub(li) {
+    var ul = childList(li);
+    if (!ul || reduceMotion || isCollapsed()) { li.classList.remove('opened'); return; }
+    ul.style.maxHeight = ul.scrollHeight + 'px';
+    requestAnimationFrame(function () { ul.style.maxHeight = '0px'; });
+    setTimeout(function () { li.classList.remove('opened'); ul.style.maxHeight = ''; }, SPEED + 20);
+  }
+
+  function setupMenu(menu) {
+    Array.prototype.forEach.call(menu.querySelectorAll('li'), function (li) {
+      var ul = childList(li);
+      if (ul && ul.children.length) { li.classList.add('has-sub'); }
+    });
+    // an active entry opens its ancestors
+    Array.prototype.forEach.call(menu.querySelectorAll('li.active'), function (li) {
+      for (var p = li.parentNode; p && p !== menu; p = p.parentNode) {
+        if (p.tagName === 'LI') { p.classList.add('active', 'opened'); }
+      }
+    });
+    menu.addEventListener('click', function (e) {
+      var a = e.target.closest('a');
+      if (!a || !menu.contains(a)) { return; }
+      var li = a.parentNode;
+      if (!li.classList.contains('has-sub') || isCollapsed()) { return; }
+      e.preventDefault();
+      if (li.classList.contains('opened')) { closeSub(li); return; }
+      // one open entry per level
+      Array.prototype.forEach.call(li.parentNode.children, function (sib) {
+        if (sib !== li && sib.classList.contains('opened')) { closeSub(sib); }
+      });
+      openSub(li);
+    });
+  }
+
+  function toggleSidebar() {
+    var c = container();
+    if (c) { c.classList.toggle('sidebar-collapsed'); }
+  }
+  // Kept with its historical name: the _menu.tpl templates call it when the panels sidebar opens.
+  window.toggle_sidebar_menu = function () { toggleSidebar(); };
+
+  window.readNoti = function (id) {
+    if (!window.jQuery) { return; }
+    window.jQuery.get('index.php', { menu: '_tlaniautils', action: 'readNoti', rawmode: 'yes', id_noti: id }, function () {
+      var bell = document.getElementById('notibell');
+      if (bell) { bell.classList.remove('faa-shake', 'animated'); }
+      var item = document.getElementById('notiitem' + id);
+      if (item) { item.style.display = 'none'; }
+    });
+  };
+
+  function onReady(fn) {
+    if (document.readyState !== 'loading') { fn(); } else { document.addEventListener('DOMContentLoaded', fn); }
+  }
+
+  onReady(function () {
+    var menu = document.getElementById('main-menu');
+    if (menu) { setupMenu(menu); }
+
+    Array.prototype.forEach.call(document.querySelectorAll('.sidebar-collapse-icon'), function (a) {
+      a.addEventListener('click', function (e) { e.preventDefault(); toggleSidebar(); });
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('.sidebar-mobile-menu a'), function (a) {
+      a.addEventListener('click', function (e) {
+        e.preventDefault();
+        if (menu) { menu.classList.toggle('mobile-is-visible'); }
+      });
+    });
+
+    // Bootstrap tooltips and popovers declared in the markup
+    var $ = window.jQuery;
+    if ($ && $.fn.tooltip) { $('[data-toggle="tooltip"]').tooltip(); }
+    if ($ && $.fn.popover) { $('[data-toggle="popover"]').popover(); }
+  });
+})();

@@ -1,0 +1,97 @@
+<?php
+/*
+ * Themes ship only redistributable code and Tlania artwork (T6.6, T6.11):
+ * - no file of the Neon admin theme (Envato licence), GSAP (GreenSock no-charge licence),
+ *   lottie or the IRANSans font (commercial) remains, and no shipped file mentions them;
+ * - every theme has the stock Bootstrap 3.4.1 CSS, the own shell (css/tlania-shell.css,
+ *   js/tlania-shell.js) and the Tlania wordmark files under images/tlania/;
+ * - farsi_rtl uses Vazirmatn (OFL-1.1) and ships its OFL.txt;
+ * - no Issabel/Elastix logo file remains, and tania-brand.js (runtime rebranding) is gone;
+ * - every stylesheet, script and image a theme template loads from its own theme exists.
+ * Usage: php tests/theme_licensing_test.php
+ *        JS_HTML=<framework html directory> php tests/theme_licensing_test.php
+ */
+error_reporting(E_ALL);
+$failures = 0;
+function check($name, $ok, $detail = '') {
+	global $failures;
+	echo ($ok ? 'PASS' : 'FAIL').": $name".((!$ok && $detail !== '') ? "\n  $detail" : '')."\n";
+	if (!$ok) { $failures++; }
+}
+$html = getenv('JS_HTML') ? rtrim(getenv('JS_HTML'), '/') : dirname(__DIR__).'/framework/html';
+$themes = array('tania', 'tania2', 'tania3', 'farsi_rtl');
+
+$files = array();
+$it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($html, FilesystemIterator::SKIP_DOTS));
+foreach ($it as $f) $files[] = substr($f->getPathname(), strlen($html) + 1);
+sort($files);
+
+/* --------------------------------------------- non-redistributable components */
+$badName = '/(^|\/)(neon-[\w-]+\.(css|js)|joinable\.js|resizeable\.js|gsap\/|[\w-]*gsap[\w-]*\.js|lottie[\w.-]*\.js|animTlania\.json|purple(-login)?\.css|[^\/]*IRANSans[^\/]*|irsns\.\w+)$/i';
+$hits = array_values(array_filter($files, function ($f) use ($badName) { return preg_match($badName, $f) === 1; }));
+check('no Neon, GSAP, lottie or IRANSans file is shipped', count($hits) == 0, implode(', ', array_slice($hits, 0, 10)));
+
+$words = '/\b(neon-(core|theme|forms|custom|api|login|demo)|Laborator|TweenMax|TweenLite|TimelineMax|GreenSock|IRANSans|irsns|bodymovin)\b/i';
+$hits = array();
+foreach ($files as $f) {
+	if (!preg_match('/\.(css|js|tpl|php|html|json)$/', $f)) continue;
+	if (preg_match($words, (string)file_get_contents("$html/$f"), $m)) $hits[] = "$f ({$m[0]})";
+}
+check('no shipped file mentions Neon, GSAP, lottie or IRANSans', count($hits) == 0, implode(', ', array_slice($hits, 0, 10)));
+
+/* ---------------------------------------------------- per theme: base and shell */
+$bootstrapCss = 'd170052c16caec3810f2dee6456539045d8e326f6d8ed7c7f78e59ed34de348a';
+foreach ($themes as $t) {
+	$d = "$html/themes/$t";
+	check("themes/$t/css/bootstrap.css is the official Bootstrap 3.4.1 dist CSS",
+		is_file("$d/css/bootstrap.css") && hash_file('sha256', "$d/css/bootstrap.css") === $bootstrapCss);
+	foreach (array('eot', 'svg', 'ttf', 'woff', 'woff2') as $e)
+		check("themes/$t/fonts/glyphicons-halflings-regular.$e exists", is_file("$d/fonts/glyphicons-halflings-regular.$e"));
+	check("themes/$t ships the own shell", is_file("$d/css/tlania-shell.css") && is_file("$d/js/tlania-shell.js"));
+	$idx = (string)@file_get_contents("$d/_common/index.tpl");
+	check("themes/$t/_common/index.tpl loads the shell after Bootstrap",
+		preg_match('/css\/bootstrap\.css">\s*<link[^>]*css\/tlania-shell\.css"/', $idx) === 1 && strpos($idx, 'js/tlania-shell.js') !== FALSE);
+	check("themes/$t/_common/_menu.tpl still calls toggle_sidebar_menu/readNoti, defined by tlania-shell.js",
+		strpos((string)@file_get_contents("$d/js/tlania-shell.js"), 'window.toggle_sidebar_menu') !== FALSE
+		&& strpos((string)@file_get_contents("$d/js/tlania-shell.js"), 'window.readNoti') !== FALSE);
+	foreach (array('tlania-wordmark.svg', 'tlania-wordmark-light.svg', 'tlania-mark.svg', 'tlania-spinner.svg') as $a)
+		check("themes/$t/images/tlania/$a exists", is_file("$d/images/tlania/$a"));
+	check("themes/$t has no tania-brand.js", !is_file("$d/js/tania-brand.js"));
+
+	// every theme-relative asset its templates load exists
+	$missing = array();
+	foreach (glob("$d/_common/*.tpl") as $tpl) {
+		preg_match_all('/\{\$WEBPATH\}themes\/\{\$THEMENAME\}\/([^"\'?#]+)/', (string)file_get_contents($tpl), $m);
+		foreach ($m[1] as $rel) if (!is_file("$d/$rel")) $missing[] = basename($tpl).": $rel";
+	}
+	check("themes/$t templates load only existing theme files", count($missing) == 0, implode(', ', $missing));
+}
+
+/* ------------------------------------------------------------- farsi_rtl font */
+$vz = "$html/themes/farsi_rtl/fonts/vazirmatn";
+$pins = array(
+	'Vazirmatn-FD-Light.woff2'   => '57316b1703070f49bc052cb698dd0a3c7663ddd21a998135523d6a1c4493367f',
+	'Vazirmatn-FD-Regular.woff2' => '35740bc06643a9c5121011789916894177715148cf0f7524e3579bdd0c09f8a0',
+	'Vazirmatn-FD-Medium.woff2'  => 'cfecf15186f4bdbdcb4e20fd1478fab4ae7231a7b52c8bf7693500ab2eb742e9',
+	'Vazirmatn-FD-Bold.woff2'    => '59df46afd2ad48ffcd19ab590b20a16a5985db3e9dc252f646814fea6709888e',
+);
+foreach ($pins as $f => $sum)
+	check("farsi_rtl ships $f of Vazirmatn 33.003 unmodified", is_file("$vz/$f") && hash_file('sha256', "$vz/$f") === $sum);
+check('farsi_rtl ships the Vazirmatn OFL.txt',
+	strpos((string)@file_get_contents("$vz/OFL.txt"), 'SIL Open Font License, Version 1.1') !== FALSE);
+$rtl = (string)@file_get_contents("$html/themes/farsi_rtl/css/rtl.css");
+check('farsi_rtl/css/rtl.css uses the Vazirmatn web fonts', preg_match_all('/url\(\'\.\.\/fonts\/vazirmatn\/Vazirmatn-FD-\w+\.woff2\'\)/', $rtl) == 4);
+
+/* --------------------------------------------------------- old product logos */
+$hits = array_values(array_filter($files, function ($f) {
+	return preg_match('/\.(png|gif|jpe?g|bmp|ico|svg|webp)$/i', $f)
+		&& preg_match('/(issabel|elastix|elastux|palosanto|tlania_logo_mini)/i', basename($f));
+}));
+check('no Issabel/Elastix logo file remains', count($hits) == 0, implode(', ', $hits));
+check('favicon.ico is the Tlania mark (an ICO, not the old PNG)',
+	substr((string)@file_get_contents("$html/favicon.ico"), 0, 4) === "\x00\x00\x01\x00");
+check('the about dialog shows the Tlania wordmark',
+	strpos((string)@file_get_contents("$html/modules/_tlaniautils/themes/default/_aboutus.tpl"), 'images/tlania/tlania-wordmark.svg') !== FALSE);
+
+echo $failures ? "RESULT: FAIL ($failures)\n" : "RESULT: PASS\n";
+exit($failures ? 1 : 0);

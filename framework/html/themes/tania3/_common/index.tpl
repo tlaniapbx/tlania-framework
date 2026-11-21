@@ -8,13 +8,9 @@
     <link rel="apple-touch-icon" href="{$WEBPATH}themes/{$THEMENAME}/images/tania/apple-touch-icon.png">
     <script>{literal}try{var t=localStorage.getItem('tlania-theme');if(t==='light'||t==='dark'){document.documentElement.setAttribute('data-tlania-theme',t);}}catch(e){}{/literal}</script>
     <link rel="stylesheet" href="{$WEBPATH}themes/{$THEMENAME}/css/tania-fonts.css">
-    <script src="{$WEBPATH}themes/{$THEMENAME}/js/tania-brand.js"></script>
     <link rel="stylesheet" href="{$WEBPATH}themes/{$THEMENAME}/css/bootstrap.css">
-    <link rel="stylesheet" href="{$WEBPATH}themes/{$THEMENAME}/css/neon-core.css">
-    <link rel="stylesheet" href="{$WEBPATH}themes/{$THEMENAME}/css/neon-theme.css">
-    <link rel="stylesheet" href="{$WEBPATH}themes/{$THEMENAME}/css/neon-forms.css">
+    <link rel="stylesheet" href="{$WEBPATH}themes/{$THEMENAME}/css/tlania-shell.css">
     <link rel="stylesheet" href="{$WEBPATH}themes/{$THEMENAME}/css/font-awesome-animation.min.css">
-    <link rel="stylesheet" href="{$WEBPATH}themes/{$THEMENAME}/css/custom.css">
 
     <link rel="stylesheet" href="{$WEBPATH}themes/{$THEMENAME}/styles.css" >
     <link rel="stylesheet" href="{$WEBPATH}themes/{$THEMENAME}/widgets.css" >
@@ -25,7 +21,6 @@
     <link rel="stylesheet" media="screen" type="text/css" href="{$WEBPATH}libs/js/sticky_note/sticky_note.css" >
     <link rel="stylesheet" media="screen" type="text/css" href="{$WEBPATH}themes/{$THEMENAME}/table.css" >
     <link rel="stylesheet" media="screen" type="text/css" href="{$WEBPATH}themes/{$THEMENAME}/rightbar.css" >
-    <link rel="stylesheet" href="{$WEBPATH}themes/{$THEMENAME}/css/purple.css">
     <link rel="stylesheet" href="{$WEBPATH}themes/{$THEMENAME}/css/tania-tokens.css">
     <link rel="stylesheet" href="{$WEBPATH}themes/{$THEMENAME}/css/tania.css">
     <link rel="stylesheet" href="{$WEBPATH}themes/{$THEMENAME}/css/tania-fx.css">
@@ -133,18 +128,12 @@ $(document).ready(function(e) {
         </div>
 {/if}
         <!-- Bottom Scripts -->
-        <script src="{$WEBPATH}themes/{$THEMENAME}/js/gsap/main-gsap.js"></script>
         <script src="{$WEBPATH}themes/{$THEMENAME}/js/bootstrap.js"></script>
         <script>/* keep the jQuery UI $.fn.button; Bootstrap stays reachable via data-toggle */ $.fn.button.noConflict();</script>
-        <script src="{$WEBPATH}themes/{$THEMENAME}/js/joinable.js"></script>
-        <script src="{$WEBPATH}themes/{$THEMENAME}/js/resizeable.js"></script>
-        <script src="{$WEBPATH}themes/{$THEMENAME}/js/neon-api.js"></script>
         <script src="{$WEBPATH}themes/{$THEMENAME}/js/jquery.validate.min.js"></script>
+        <script src="{$WEBPATH}themes/{$THEMENAME}/js/tlania-shell.js"></script>
         <script src="{$WEBPATH}themes/{$THEMENAME}/js/loadingoverlay.js"></script>
         <script src="{$WEBPATH}themes/{$THEMENAME}/js/iframe-show-loader.js"></script>
-        <script src="{$WEBPATH}themes/{$THEMENAME}/js/neon-login.js"></script>
-        <script src="{$WEBPATH}themes/{$THEMENAME}/js/neon-custom.js"></script>
-        <script src="{$WEBPATH}themes/{$THEMENAME}/js/neon-demo.js"></script>
         <script src="{$WEBPATH}themes/{$THEMENAME}/js/tania.js"></script>
         <script src="{$WEBPATH}themes/{$THEMENAME}/js/tania-menu.js"></script>
         <script src="{$WEBPATH}themes/{$THEMENAME}/js/tania-nav.js"></script>

@@ -1,4 +1,4 @@
-<div id="animTlania" style='width:200px; height:200px; margin:auto;'></div>
+<div id="tlaniaLogo" style='width:200px; height:200px; margin:auto; display:flex; align-items:center; justify-content:center;'><img src="{$WEBPATH}themes/{$THEMENAME}/images/tlania/tlania-wordmark.svg" width="192" height="48" alt="Tlania" /></div>
 <table border='0' cellspacing="0" cellpadding="2" width='100%' style="margin-top:25px;">
     <tr>
         <td align='center'>
@@ -8,19 +8,3 @@
         </td>
     </tr>
 </table>
-<script src="{$WEBPATH}themes/{$THEMENAME}/js/lottie.min.js"></script>
-<script>
-    var anim;
-    var animData = {
-        container: document.getElementById('animTlania'),
-        renderer: 'svg',
-        loop: false,
-        autoplay: true,
-        rendererSettings: {
-            progressiveLoad: false
-        },
-        path: '{$WEBPATH}themes/{$THEMENAME}/images/animTlania.json'
-    };
-    anim = bodymovin.loadAnimation(animData);
-    anim.setSpeed(1.5);
-</script>

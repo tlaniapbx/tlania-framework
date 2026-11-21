@@ -1,78 +1,60 @@
 /* tema rtl (farsi) */
-/*
-and do one more step : 
-remove with-animation class from 112 , 118 in _menu.tpl
-*/
+/* Font: Vazirmatn 33.003, Farsi digits build (SIL Open Font License 1.1, fonts/vazirmatn/OFL.txt). */
 @font-face {
-    font-family: 'irsns';
-    font-style: normal;
-    font-weight: bold;
-    src: url('../fonts/eot/IRANSansWeb_FaNum_Bold.eot');
-     src: url('../fonts/eot/IRANSansWeb_FaNum_Bold.eot?#iefix') format('embedded-opentype'),  /* IE6-8 */
-       url('../fonts/woff2/IRANSansWeb_FaNum_Bold.woff2') format('woff2'),  /* FF39+,Chrome36+, Opera24+*/
-       url('../fonts/woff/IRANSansWeb_FaNum_Bold.woff') format('woff'),  /* FF3.6+, IE9, Chrome6+, Saf5.1+*/
-       url('../fonts/ttf/IRANSansWeb_FaNum_Bold.ttf') format('truetype');
-  }
-  @font-face {
-    font-family: 'irsns';
-    font-style: normal;
-    font-weight: 500;
-    src: url('../fonts/eot/IRANSansWeb_FaNum_Medium.eot');
-    src: url('../fonts/eot/IRANSansWeb_FaNum_Medium.eot?#iefix') format('embedded-opentype'),  /* IE6-8 */
-       url('../fonts/woff2/IRANSansWeb_FaNum_Medium.woff2') format('woff2'),  /* FF39+,Chrome36+, Opera24+*/
-       url('../fonts/woff/IRANSansWeb_FaNum_Medium.woff') format('woff'),  /* FF3.6+, IE9, Chrome6+, Saf5.1+*/
-       url('../fonts/ttf/IRANSansWeb_FaNum_Medium.ttf') format('truetype');
-  }
-  @font-face {
-    font-family: 'irsns';
+    font-family: 'Vazirmatn FD';
     font-style: normal;
     font-weight: 300;
-    src: url('../fonts/eot/IRANSansWeb_FaNum_Light.eot');
-    src: url('../fonts/eot/IRANSansWeb_FaNum_Light.eot?#iefix') format('embedded-opentype'),  /* IE6-8 */
-       url('../fonts/woff2/IRANSansWeb_FaNum_Light.woff2') format('woff2'),  /* FF39+,Chrome36+, Opera24+*/
-       url('../fonts/woff/IRANSansWeb_FaNum_Light.woff') format('woff'),  /* FF3.6+, IE9, Chrome6+, Saf5.1+*/
-       url('../fonts/ttf/IRANSansWeb_FaNum_Light.ttf') format('truetype');
-  }
-  @font-face {
-    font-family: 'irsns';
+    font-display: swap;
+    src: url('../fonts/vazirmatn/Vazirmatn-FD-Light.woff2') format('woff2');
+}
+@font-face {
+    font-family: 'Vazirmatn FD';
     font-style: normal;
-    font-weight: 200;
-    src: url('../fonts/eot/IRANSansWeb_FaNum_UltraLight.eot');
-    src: url('../fonts/eot/IRANSansWeb_FaNum_UltraLight.eot?#iefix') format('embedded-opentype'),  /* IE6-8 */
-       url('../fonts/woff2/IRANSansWeb_FaNum_UltraLight.woff2') format('woff2'),  /* FF39+,Chrome36+, Opera24+*/
-       url('../fonts/woff/IRANSansWeb_FaNum_UltraLight.woff') format('woff'),  /* FF3.6+, IE9, Chrome6+, Saf5.1+*/
-       url('../fonts/ttf/IRANSansWeb_FaNum_UltraLight.ttf') format('truetype');
-  }
-  @font-face {
-    font-family: 'irsns';
+    font-weight: 400;
+    font-display: swap;
+    src: url('../fonts/vazirmatn/Vazirmatn-FD-Regular.woff2') format('woff2');
+}
+@font-face {
+    font-family: 'Vazirmatn FD';
     font-style: normal;
-    font-weight: normal;
-    src: url('../fonts/eot/IRANSansWeb_FaNum.eot');
-    src: url('../fonts/eot/IRANSansWeb_FaNum.eot?#iefix') format('embedded-opentype'),  /* IE6-8 */
-       url('../fonts/woff2/IRANSansWeb_FaNum.woff2') format('woff2'),  /* FF39+,Chrome36+, Opera24+*/
-       url('../fonts/woff/IRANSansWeb_FaNum.woff') format('woff'),  /* FF3.6+, IE9, Chrome6+, Saf5.1+*/
-       url('../fonts/ttf/IRANSansWeb_FaNum.ttf') format('truetype');
-  }
-  
+    font-weight: 500;
+    font-display: swap;
+    src: url('../fonts/vazirmatn/Vazirmatn-FD-Medium.woff2') format('woff2');
+}
+@font-face {
+    font-family: 'Vazirmatn FD';
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url('../fonts/vazirmatn/Vazirmatn-FD-Bold.woff2') format('woff2');
+}
+
 body{
     direction: rtl;
-    font-family:'irsns', 'tahoma'
+    font-family:'Vazirmatn FD', tahoma, sans-serif
 }
 
 body .profile-info.dropdown.pull-right .dropdown-menu , th , .detailText , .detailActivity {
     text-align:right;
 }
 
-.page-container{
-    padding: 0 280px 0 0 ;
-}
-.page-container .sidebar-menu{
-    right:0;
-    left:auto;
-}
+/* the flex shell (tlania-shell.css) puts the sidebar on the right under direction: rtl */
+.page-container .sidebar-menu #main-menu li a { padding: 10px 20px 10px 36px; }
+.page-container .sidebar-menu #main-menu li a > i { margin: 0 0 0 6px; }
+.page-container .sidebar-menu #main-menu li.has-sub > a::after { right: auto; left: 18px; transform: rotate(135deg); }
+.page-container .sidebar-menu #main-menu li.has-sub.opened > a::after { transform: rotate(45deg); }
+.page-container .sidebar-menu #main-menu li ul > li > a { padding-right: 48px; padding-left: 20px; }
+.page-container .sidebar-menu #main-menu li ul > li ul > li > a { padding-right: 64px; }
+.page-container .sidebar-menu #main-menu > li.active > a { box-shadow: inset -3px 0 0 var(--ts-accent); }
+.page-container .sidebar-menu #main-menu li#search .search-input { padding: 6px 10px 6px 34px; }
+.page-container .sidebar-menu #main-menu li#search button { right: auto; left: 0; }
+.page-container.sidebar-collapsed .sidebar-menu #main-menu > li:hover > ul,
+.page-container.sidebar-collapsed .sidebar-menu #main-menu > li:focus-within > ul { left: auto; right: 100%; }
+#chat { right: auto; left: 0; transform: translateX(-100%); }
+#chat .chat-close { float: left; }
 
 A , input , .tabForm td , th{
-    font-family: 'irsns' , 'tahoma';
+    font-family: 'Vazirmatn FD', tahoma, sans-serif;
 }
 ul.neo-topbar-notification > li > a, ul.neo-topbar-notification > li.profile-info > a{
     font-size:12px;
@@ -102,7 +84,7 @@ table.tlania-standard-table>thead>tr>th:last-child{
 }
 table.tlania-standard-table>tbody>tr>td{
     text-align: right;
-    font-family: 'irsns' , 'tahoma';
+    font-family: 'Vazirmatn FD', tahoma, sans-serif;
 }
 footer{
     margin-left:auto !important;
@@ -131,7 +113,7 @@ div.neo-applet-tdesc{
     left:auto;
     right:0;
     float:right;
-    font-family: 'irsns' , 'tahoma';
+    font-family: 'Vazirmatn FD', tahoma, sans-serif;
 }
 .appletwindow > .appletwindow_topbar > .appletwindow_widgets{
     float:left;
@@ -149,11 +131,11 @@ table.tlania-standard-table>tfoot>tr>th:last-child{
 }
 
 input.neo-table-action , .ui-widget{
-    font-family: 'irsns' , 'tahoma';
+    font-family: 'Vazirmatn FD', tahoma, sans-serif;
 }
 
 select#time  , .ui-button-text-only .ui-button-text{
-    font-family: 'irsns' , 'tahoma';
+    font-family: 'Vazirmatn FD', tahoma, sans-serif;
 }
 
 td, th{
@@ -182,7 +164,7 @@ td, th{
 }
 
 div.neo-applet-processes-row-status-msg{
-    font: 11px 'irsns' , 'tahoma' !important;
+    font: 11px 'Vazirmatn FD', tahoma, sans-serif !important;
 }
 
 .page-container.right-sidebar.sidebar-collapsed .sidebar-menu #main-menu > li#search.focused .search-input {

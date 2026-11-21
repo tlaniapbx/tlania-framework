@@ -110,7 +110,7 @@ foreach ($themes as $t) {
 check('all 24 jQuery UI theme sets are 1.14.2 with their images', count($badThemes) == 0, implode(', ', $badThemes));
 
 /* ------------------------------------------------- Bootstrap / validate */
-foreach (array('tania3', 'farsi_rtl') as $t) {
+foreach (array('tania', 'tania2', 'tania3', 'farsi_rtl') as $t) {
 	foreach (array('bootstrap.js', 'bootstrap.min.js') as $f) {
 		check("themes/$t/js/$f is Bootstrap 3.4.1",
 			preg_match('/Bootstrap v3\.4\.1 /', (string)@file_get_contents("$html/themes/$t/js/$f")) === 1);
@@ -119,13 +119,13 @@ foreach (array('tania3', 'farsi_rtl') as $t) {
 		preg_match('/jQuery Validation Plugin - v1\.22\.1 /', (string)@file_get_contents("$html/themes/$t/js/jquery.validate.min.js")) === 1);
 	$tv = (string)@file_get_contents("$html/themes/$t/js/VERSION");
 	$n = preg_match_all('/^sha256 (\S+): ([0-9a-f]{64})$/m', $tv, $mm, PREG_SET_ORDER);
-	$okv = ($n == 3);
+	$okv = ($n == 4);
 	foreach ($mm as $m) $okv = $okv && is_file("$html/themes/$t/js/{$m[1]}") && hash_file('sha256', "$html/themes/$t/js/{$m[1]}") === $m[2];
-	check("themes/$t/js/VERSION sha256 lines match bootstrap.js, bootstrap.min.js, jquery.validate.min.js", $okv);
+	check("themes/$t/js/VERSION sha256 lines match css/bootstrap.css, bootstrap.js, bootstrap.min.js, jquery.validate.min.js", $okv);
 	check("themes/$t/js/licenses has the Bootstrap and jQuery Validation licenses",
 		is_file("$html/themes/$t/js/licenses/LICENSE-bootstrap.txt") && is_file("$html/themes/$t/js/licenses/LICENSE-jquery-validation.txt"));
-	check("themes/$t/js/joinable.js no longer embeds blockUI 2.66",
-		strpos((string)@file_get_contents("$html/themes/$t/js/joinable.js"), 'Version 2.66') === FALSE);
+	check("themes/$t/css/bootstrap.css is the stock Bootstrap 3.4.1 CSS",
+		preg_match('/Bootstrap v3\.4\.1 /', (string)@file_get_contents("$html/themes/$t/css/bootstrap.css")) === 1);
 	foreach (array('index.tpl', 'login.tpl') as $tpl) {
 		$src = (string)@file_get_contents("$html/themes/$t/_common/$tpl");
 		// una plantilla que no carga Bootstrap (la página de login de tania es
@@ -144,7 +144,7 @@ $missing = array_filter($m[1], function ($f) use ($html) { return !is_file("$htm
 check('TlaniaFirstBoot references only existing files', count($missing) == 0, implode(', ', $missing));
 
 /* ---------------------------------- APIs obsoletas en JS propio */
-$vendor = '/(bootstrap\.min\.js|jquery\.validate\.min\.js|loadingoverlay\.js|sexyalertbox[^\/]*\.js|ie8-responsive-file-warning\.js)$|\/gsap\/|lottie|libs\/js\/(jquery\/(?!jquery-upl-(edwidgets|blockUI)\.js|jquery-ui-timepicker-addon\.js)|jscalendar\/|chart\.js\/)/';
+$vendor = '/(bootstrap\.min\.js|jquery\.validate\.min\.js|loadingoverlay\.js|sexyalertbox[^\/]*\.js|ie8-responsive-file-warning\.js)$|libs\/js\/(jquery\/(?!jquery-upl-(edwidgets|blockUI)\.js|jquery-ui-timepicker-addon\.js)|jscalendar\/|chart\.js\/)/';
 $sources = array();
 $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($html, FilesystemIterator::SKIP_DOTS));
 foreach ($it as $f) {

@@ -14,4 +14,6 @@ Files with the Elastix "GPL Version 2" header are GPL-2.0-only; files with the
 Nothing was relicensed: every file keeps its original license and copyright header.
 License text: LICENSE.
 Third-party components bundled in this repository and their licenses:
-THIRD_PARTY.md.
+THIRD_PARTY.md. The theme shell (themes/*/css/tlania-shell.css, themes/*/js/tlania-shell.js,
+themes/farsi_rtl/css/tlania-farsi.css) and the Tlania artwork are original work under the
+license of this repository; no file of the Neon admin theme, GSAP or IRANSans is included.

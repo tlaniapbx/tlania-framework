@@ -50,7 +50,6 @@
         head.appendChild(link);
       });
     }
-    if (window.TaniaBrand) { window.TaniaBrand.rebrand(doc); }
     frame.style.opacity = '1';
     // hide the frame while it navigates away, to avoid a white flash before the next injection
     try {

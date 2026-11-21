@@ -1,0 +1,23 @@
+/*
+ * farsi_rtl colour skin (own code, part of tlania-framework, same license as the repository).
+ * Plum palette on top of css/tlania-shell.css; css/rtl.css adds the right-to-left rules and the font.
+ */
+:root {
+  --ts-sidebar-bg: #2b1a3d;
+  --ts-sidebar-bg-2: #3a2552;
+  --ts-sidebar-line: #432d5c;
+  --ts-sidebar-text: #c9bedb;
+  --ts-accent: #7b4bb0;
+}
+body.page-body a { color: #5c3487; }
+body.page-body .sidebar-menu a,
+body.page-body #chat a { color: inherit; }
+body.page-body .btn-primary { background-color: #6a3d9c; border-color: #5c3487; }
+body.page-body .btn-primary:hover,
+body.page-body .btn-primary:focus { background-color: #5c3487; border-color: #4d2b72; }
+body .profile-info.dropdown .dropdown-menu { border-color: #5c3487; }
+body .profile-info.dropdown .dropdown-menu > li > a:hover { background: #efe8f7; color: #3a2552; }
+.breadcrumb.bc-2 > li.active { color: #5c3487; }
+/* the top bar keeps its dark inline background in _menu.tpl */
+ul.user-info > li.profile-info > a, ul.links-list > li > a { color: #e9e3f2; }
+ul.user-info > li.profile-info > a:hover, ul.links-list > li > a:hover { color: #ffffff; }

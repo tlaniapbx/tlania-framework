@@ -217,11 +217,16 @@ a `.first()`/`.last()`, `.attr('checked')` a `.prop()`, `.load(fn)` a
   cambiaron solo las llamadas obsoletas de jQuery (`$.proxy`, `$.isFunction`,
   `.bind()`...) por sus equivalentes actuales; cada `VERSION` guarda el sha256
   original y el parcheado. `bootstrap.min.js` queda sin cambios (solo lo usa el
-  asistente de primer arranque). `joinable.js` (paquete
-  de complementos del tema Neon) ya no trae su copia de BlockUI 2.66.
-- **Hoja de estilos de Bootstrap:** `themes/*/css/bootstrap.css` es la
-  compilación propia del tema Neon (basada en Bootstrap 3.1) y no se cambió; la
-  hoja estándar de 3.4.1 alteraría el diseño del tema.
+  asistente de primer arranque).
+- **Temas sin código de terceros no redistribuible:** los cuatro temas usan la
+  hoja estándar de Bootstrap 3.4.1 (`themes/*/css/bootstrap.css`, sin cambios) y
+  un armazón propio de Tlania: `css/tlania-shell.css` (menú lateral, menú
+  plegado, menú móvil, barra superior, panel lateral derecho, página de login) y
+  `js/tlania-shell.js` (submenús con transiciones CSS, `toggle_sidebar_menu()`,
+  `readNoti()`). Se quitaron el tema comercial Neon, GSAP, lottie y la fuente
+  IRANSans; `farsi_rtl` usa Vazirmatn (OFL-1.1). El logotipo es el de Tlania
+  (`themes/*/images/tlania/`, paquete `tlania-branding`). Prueba:
+  `php tests/theme_licensing_test.php`.
 - **Tooltips:** Bootstrap 3.4 limpia el HTML de tooltips y popovers que usan
   `html: true`; los del framework muestran texto, así que no cambian.
 - **Módulos externos:** un módulo que traiga su propia copia de jQuery o use

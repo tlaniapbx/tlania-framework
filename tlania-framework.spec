@@ -2,7 +2,7 @@
 Summary: Tlania, a web based software to administrate a PBX based in open source programs, based on Issabel
 Name:    tlania-framework
 Version: 5.0.0
-Release: 28
+Release: 29
 License: GPL-2.0-only AND GPL-3.0-or-later
 Vendor: Tlania
 Group: Applications/System
@@ -58,7 +58,7 @@ Obsoletes: elastix <= 2.2.0-17
 Obsoletes: elastix-framework
 Provides: elastix-framework
 # D5: upgrade path from the package of the old name (same version line)
-Obsoletes: issabel-framework < 5.0.0-28
+Obsoletes: issabel-framework < 5.0.0-29
 Provides: issabel-framework = %{version}-%{release}
 
 # commands: uname df rm cat
@@ -87,7 +87,7 @@ Summary: Tlania GUI themes from 2.4 and earlier
 Group: Applications/System
 BuildArch: noarch
 Requires: tlania-framework = %{version}-%{release}
-Obsoletes: issabel-framework-themes-extra < 5.0.0-28
+Obsoletes: issabel-framework-themes-extra < 5.0.0-29
 Provides: issabel-framework-themes-extra = %{version}-%{release}
 
 %description themes-extra
@@ -523,6 +523,15 @@ rm -rf $RPM_BUILD_ROOT
 %exclude /var/www/html/themes/tania3
 
 %changelog
+* Sat Nov 21 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-29
+- Themes ship only redistributable code: the Neon admin theme, GSAP, lottie
+  and the IRANSans font are removed; the stock Bootstrap 3.4.1 CSS plus the
+  own Tlania shell (css/tlania-shell.css, js/tlania-shell.js) lay out the
+  sidebar, top bar, panels and login; farsi_rtl uses Vazirmatn (OFL-1.1).
+- Tlania wordmark, mark, spinner and favicon replace the Issabel/Elastix
+  logos and the Issabel logo animation; tania-brand.js (runtime text
+  rewriting) is removed now that the templates say Tlania.
+
 * Sat Nov 21 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-28
 - Renamed from issabel-framework; part of Tlania 0.1.0 alpha.
 

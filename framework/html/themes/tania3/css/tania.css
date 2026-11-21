@@ -1,7 +1,7 @@
 /*
- * TLANIA "tania" theme — shell + module skin. Loaded LAST (after neon/bootstrap/purple).
+ * TLANIA "tania" theme — shell + module skin. Loaded LAST (after bootstrap and tlania-shell.css).
  * Expressiveness (DESIGN v2 §12.3): shell 4/5, module content 2/5, alerts/tables 1/5.
- * Layout mechanics (table-cell sidebar, collapse, dropdowns) stay with neon JS; this file restyles only.
+ * Layout mechanics (sidebar, collapse, dropdowns) come from tlania-shell.css/.js; this file restyles only.
  */
 
 /* ===================================================================== base */
@@ -447,11 +447,11 @@ body .page-container .sidebar-menu #main-menu li ul > li ul > li > a { backgroun
 body .page-container .sidebar-menu #main-menu li ul > li ul > li > a:hover { background: var(--tl-surface) !important; }
 
 /* ===================================================================== brand replacement (Tlania logos -> TLANIA), CSS only */
-/* el indicador de carga lo fija dashboard/appletgrid.tpl en /themes/tania3/images/tlania_logo_pattern.png */
+/* el indicador de carga lo fija dashboard/appletgrid.tpl en /themes/tania3/images/tlania_logo_pattern.png (marca Tlania) */
 img.imageSpin { content: url(../images/tania/tania-mark.webp); border-radius: 50%; filter: drop-shadow(0 0 10px color-mix(in srgb, var(--tl-solar) 45%, transparent)); }
-/* About / Registration dialogs draw the Tlania lottie logo inside #animTlania */
-#animTlania { background: url(../images/tania/tania-logo.webp) center / contain no-repeat; }
-#animTlania > svg { display: none !important; }
+/* About dialog: the tania themes show their emblem instead of the plain wordmark of #tlaniaLogo */
+#tlaniaLogo { background: url(../images/tania/tania-logo.webp) center / contain no-repeat; }
+#tlaniaLogo > img { display: none !important; }
 
 /* ===================================================================== audit fixes (tools/theme-audit, 2026-11-19) */
 /* dashboard */
