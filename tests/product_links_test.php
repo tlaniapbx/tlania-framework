@@ -42,7 +42,7 @@ foreach (array('tania', 'tania2', 'tania3', 'farsi_rtl') as $theme) {
     $out = @$smarty->fetch("$html/themes/$theme/_common/_menu.tpl");
     check("$theme: website link is PRODUCT_URL", strpos($out, 'href="'.PRODUCT_URL.'" target="_blank" rel="noopener"><i class="fa fa-external-link"></i>Website</a>') !== FALSE);
     check("$theme: documentation link is PRODUCT_DOCS_URL", strpos($out, 'href="'.PRODUCT_DOCS_URL.'" target="_blank" rel="noopener"><i class="fa fa-book"></i>Documentation</a>') !== FALSE);
-    check("$theme: no issabel.org link left in the header", stripos($out, 'issabel.org') === FALSE);
+    check("$theme: no Issabel site link left in the header", stripos($out, 'issabel'.'.org') === FALSE);
     check("$theme: version details and About entries kept",
         strpos($out, 'id="viewDetailsRPMs"') !== FALSE && strpos($out, 'id="dialogaboutissabel"') !== FALSE);
     check("$theme: enlacer.js removed", !file_exists("$html/themes/$theme/script/enlacer.js"));

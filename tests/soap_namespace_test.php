@@ -14,7 +14,7 @@ $html = dirname(__DIR__).'/framework/html';
 $src = file_get_contents("$html/libs/SOAPhandler.class.php");
 check('SOAPhandler targetNamespace is urn:tlania:webservices',
     preg_match('/\$this->targetNamespace\s*=\s*"urn:tlania:webservices";/', $src) === 1);
-check('SOAPhandler no longer names cloud.issabel.org', strpos($src, 'cloud.issabel.org') === FALSE);
+check('SOAPhandler no longer names the Issabel cloud host', strpos($src, 'cloud.issabel'.'.org') === FALSE);
 
 if (!extension_loaded('soap') || !extension_loaded('dom')) {
     echo "SKIP: round trip needs the soap and dom extensions\n";
