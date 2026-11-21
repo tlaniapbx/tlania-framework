@@ -560,6 +560,10 @@ rm -rf $RPM_BUILD_ROOT
   removing the framework removes the product.
 - tests/logrotate_test.sh fails in CI (CI set) instead of skipping when
   logrotate is missing.
+- SECURITY: pbxapi authentication compared the user and password with PHP's
+  loose ==, so a JSON body {"user":true,"password":true} returned an admin
+  token without any password. Only strings, exact user "admin" and
+  hash_equals() on the AMI admin password are accepted now.
 
 * Thu Nov 19 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-26
 - paloConfig gave the DIRECTORY the owner of the FILE when it finished writing: the

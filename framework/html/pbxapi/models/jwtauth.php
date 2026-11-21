@@ -151,18 +151,25 @@ class jwtauth {
         //
         // autenticar al usuario y devolver un par de tokens de acceso y de refresco
         //
-        $input = json_decode($f3->get('BODY'),true);
+        $input = json_decode((string)$f3->get('BODY'), true);
+        if(!is_array($input)) {
+            $input = array();
+        }
         $user = isset($input['user'])?$input['user']:$f3->get('POST.user');
         if(!isset($user)) {
             $user = isset($input['username'])?$input['username']:$f3->get('POST.username');
         }
-        $password    = isset($input['password'])?$input['password']: $f3->get('POST.password');
-        $md5password = md5($password);
+        $password = isset($input['password'])?$input['password']: $f3->get('POST.password');
+        // solo cadenas y comparación exacta: con == de PHP, {"user":true,"password":true}
+        // era igual a cualquier cadena no vacía y devolvía un token de admin
+        $authorized = is_string($user) && is_string($password) && $password !== ''
+            && is_string($this->pwd) && $this->pwd !== ''
+            && $user === 'admin' && hash_equals($this->pwd, $password);
 
         //  $result = $this->db->exec('SELECT * FROM acl_user WHERE name = :name AND md5_password = :md5password',array(':name'=>$user,':md5password'=>$md5password));
         //  if($this->db->count() > 0) {
 
-        if($user=='admin' && $password==$this->pwd) {
+        if($authorized) {
 
             $time = time();
             $key  = $f3->get('JWT_KEY');

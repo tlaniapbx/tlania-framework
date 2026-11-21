@@ -1,0 +1,53 @@
+<?php
+/*
+ * pbxapi authentication (POST /pbxapi/authenticate) must issue tokens only for user
+ * "admin" with the exact AMI admin password. A JSON body carrying booleans, numbers,
+ * arrays or null must never authenticate: PHP's loose == made {"user":true,"password":true}
+ * equal to any non-empty strings and returned an admin token.
+ * Runs jwtauth::post() of the real model in a child process (it ends with die()).
+ * Run: php tests/pbxapi_auth_test.php
+ */
+$api = dirname(__DIR__).'/framework/html/pbxapi';
+$fail = 0;
+function check($ok, $label) { global $fail; print ($ok ? 'PASS' : 'FAIL').": $label\n"; if (!$ok) $fail++; }
+
+if (($argv[1] ?? '') === '--child') {
+    // child: fake Fat-Free object, real model; the AMI admin password is "Secret.Pw-1"
+    spl_autoload_register(function ($c) use ($api) {
+        $f = $api.'/models/'.str_replace('\\', '/', $c).'.php';
+        if (is_file($f)) require $f;
+    });
+    if (!function_exists('parse_conf')) { function parse_conf($f) { return array(); } }
+    class FakeF3 {
+        public $v = array();
+        function __construct($body) { $this->v = array('BODY' => $body, 'JWT_KEY' => str_repeat('k', 32), 'JWT_EXPIRES' => 60); }
+        function get($k) { return $this->v[$k] ?? null; }
+        function set($k, $x) { $this->v[$k] = $x; }
+    }
+    $_SERVER['SERVER_PROTOCOL'] = 'HTTP/1.1';
+    $f3 = new FakeF3($argv[2]);
+    $m = new jwtauth($f3);
+    $p = new ReflectionProperty('jwtauth', 'pwd'); $p->setValue($m, 'Secret.Pw-1');
+    $m->post($f3);
+    exit(0);
+}
+
+function attempt($json) {
+    $out = shell_exec('php -d error_reporting=-1 -d display_errors=1 '.escapeshellarg(__FILE__).' --child '.escapeshellarg($json).' 2>&1');
+    return (string)$out;
+}
+$authorized = function ($out) { return strpos($out, '"access_token"') !== FALSE; };
+
+$o = attempt('{"user":"admin","password":"Secret.Pw-1"}');
+check($authorized($o), 'admin with the right password gets a token (previous behaviour)');
+check(!$authorized(attempt('{"user":"admin","password":"wrong"}')), 'wrong password: no token');
+check(!$authorized(attempt('{"user":"other","password":"Secret.Pw-1"}')), 'other user: no token');
+foreach (array('{"user":true,"password":true}', '{"user":"admin","password":true}', '{"user":true,"password":"Secret.Pw-1"}',
+               '{"user":"admin","password":0}', '{"user":"admin","password":["x"]}', '{"user":"admin","password":null}',
+               '{"user":"admin"}', '{}', 'not json') as $b) {
+    $o = attempt($b);
+    check(!$authorized($o), "no token for $b");
+    check(stripos($o, 'Deprecated') === FALSE && stripos($o, 'Fatal') === FALSE && stripos($o, 'Warning') === FALSE,
+        "no PHP error text for $b");
+}
+exit($fail ? 1 : 0);
