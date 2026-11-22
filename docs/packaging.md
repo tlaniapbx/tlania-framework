@@ -95,6 +95,12 @@ Plantilla: `debian/tlania-framework.{postinst,prerm,postrm}` del piloto.
    -delete`, `runuser -u asterisk -- sqlite3 …`, identidad efectiva de asterisk en PHP), y un
    nombre que es un enlace simbólico cuenta como existente o se rechaza. `rm`/`find -delete`
    sobre una ruta concreta son seguros (no siguen enlaces); el comodín no.
+   Ningún cambio de dueño o modo recursivo (`chown -R`/`chmod -R`) ni guiado por `find -exec`
+   en los scripts del mantenedor (lintian `recursive-privilege-change`, ataque con enlaces
+   duros): lo que el paquete instala lleva `dpkg-statoverride`, y los archivos de una lista fija
+   (las bases SQLite con secretos: `acl.db`, `email.db`, `FTP.db`, modo 0640) se cambian uno a
+   uno, saltando los enlaces simbólicos y como asterisk (`secret_db_modes` del `postinst`;
+   `tests/deb_root_safety_test.sh`, caso SDB).
 2. **Ningún secreto en argv** (`ps` lo muestra a todos): la contraseña de root de MariaDB va en
    un archivo de opciones 0600 (`--defaults-extra-file`, borrado al terminar) o root entra por
    `unix_socket` sin contraseña. Nunca `mysql -p<contraseña>`.

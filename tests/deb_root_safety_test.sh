@@ -11,6 +11,9 @@
 #   F6  tlania-ssl.conf edited like the certificate helpers (ServerName) survives a
 #       non-interactive upgrade to a package whose template changed (ucf, no prompt)
 #   F7  no MariaDB root password in any argv while a mysql module installs (ps scan)
+#   SDB a link planted by asterisk as a secret database name (email.db) pointing outside:
+#       postinst never changes the mode or owner of the target; the real ones get 0640
+#       (lintian recursive-privilege-change: no find -exec chmod, no chmod -R)
 #   search_ami_admin_pwd: a link planted as /etc/asterisk/manager.conf is never written
 # T15.2b (warnings of the 5.0.0.31 review):
 #   R1-001  with Debian's default-ssl enabled too, tlania-ssl is the default *:443 host
@@ -51,7 +54,9 @@ db_was_up=0; db_up && db_was_up=1
 cp -a /etc/tlania.conf "$T/tlania.conf.orig" 2>/dev/null
 cleanup() {
     for p in tlania-zz-rslink tlania-zz-rslock tlania-zz-rsmysql; do dpkg --purge "$p" >/dev/null 2>&1; done
-    rm -f /var/www/db/zzrslink.db "$PROFILE"
+    rm -f /var/www/db/zzrslink.db "$PROFILE" /etc/zz-tlania-test-sdbvictim
+    [ -f "$T/sdb-email" ] && rm -f /var/www/db/email.db
+    [ -f "$T/sdb-ftp" ] && rm -f /var/www/db/FTP.db
     [ -L "$TC" ] && rm -f "$TC" && runuser -u asterisk -- mkdir -p "$TC"
     rm -rf "$V1" "$V2" /etc/zz-tlania-test-victim /var/lib/zz-tlania-test-rootdb
     rm -f /var/spool/tlania-mysqldbscripts/zzrsq_install.sql
@@ -87,6 +92,33 @@ rm -f "$TC"; runuser -u asterisk -- mkdir -p "$TC"
 runuser -u asterisk -- sh -c "echo x > $TC/compiled.php && mkdir -p $TC/sub && echo y > $TC/sub/f.php"
 dpkg -i "$main" > "$T/out" 2>&1
 check "F1: an upgrade still empties a real templates_c (as asterisk)" '[ -d "$TC" ] && [ -z "$(ls -A "$TC")" ] && [ "$(stat -c %U "$TC")" = asterisk ]'
+
+# --- SDB: a link planted as a secret database name (postinst secret_db_modes) ----------------
+SV=/etc/zz-tlania-test-sdbvictim
+printf 'root file\n' > "$SV"; chown root:root "$SV"; chmod 0644 "$SV"
+if [ ! -e /var/www/db/email.db ] && [ ! -L /var/www/db/email.db ]; then
+    runuser -u asterisk -- ln -s "$SV" /var/www/db/email.db && : > "$T/sdb-email"
+fi
+if [ ! -e /var/www/db/FTP.db ] && [ ! -L /var/www/db/FTP.db ]; then
+    runuser -u asterisk -- sh -c 'umask 077; : > /var/www/db/FTP.db' && : > "$T/sdb-ftp"
+fi
+runuser -u asterisk -- chmod 0664 /var/www/db/acl.db
+check "SDB: email.db is a link planted by asterisk, FTP.db 0600, acl.db 0664 (setup)" \
+    '[ -L /var/www/db/email.db ] && [ -f "$T/sdb-ftp" ] && [ "$(stat -c %a /var/www/db/acl.db)" = 664 ]'
+dpkg -i "$main" > "$T/out" 2>&1; rc=$?
+check "SDB: reinstall (postinst configure) succeeds" '[ "$rc" = 0 ]'
+check "SDB: the target of the planted email.db link keeps root:root 0644 and its content" \
+    '[ "$(stat -c "%U:%G %a" "$SV")" = "root:root 644" ] && [ "$(cat "$SV")" = "root file" ]'
+check "SDB: the link itself is left as asterisk planted it" '[ -L /var/www/db/email.db ] && [ "$(readlink /var/www/db/email.db)" = "$SV" ]'
+check "SDB: acl.db 0664 -> asterisk:asterisk 0640" '[ "$(stat -c "%U:%G %a" /var/www/db/acl.db)" = "asterisk:asterisk 640" ]'
+check "SDB: FTP.db stricter 0600 kept" '[ "$(stat -c "%U:%G %a" /var/www/db/FTP.db)" = "asterisk:asterisk 600" ]'
+# lintian joins continued lines before it matches; so does this check
+check "SDB: no recursive or find-driven mode/owner change in the maintainer scripts (lintian)" \
+    '! cat /var/lib/dpkg/info/tlania-framework.postinst /var/lib/dpkg/info/tlania-framework.postrm /var/lib/dpkg/info/tlania-framework.prerm \
+        | sed -e :a -e "/\\\\\$/N; s/\\\\\n//; ta" | grep -qE "(chmod|chown).*(-R|--recursive)|find.*exec.*(chmod|chown)"'
+[ -f "$T/sdb-email" ] && rm -f /var/www/db/email.db "$T/sdb-email"
+[ -f "$T/sdb-ftp" ] && rm -f /var/www/db/FTP.db "$T/sdb-ftp"
+rm -f "$SV"
 
 # --- F2: a dangling link planted as a module database name -----------------------------------
 mkmoddeb "$T" tlania-zz-rslink 1.0.1 zzrslink sqlite3 no

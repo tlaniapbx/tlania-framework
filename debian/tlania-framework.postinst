@@ -63,12 +63,19 @@ write_timezone_ini() { # file
 
 # The SQLite files holding secrets (GUI password hashes, mailbox and mailing list passwords, the
 # FTP backup password) are never readable by others (T18.6 F6): 0640 for the ones the module pass
-# created 0644. Run as the owner of /var/www/db (asterisk), so a link there is never followed by
-# root; find -type f skips links. Same list as SECRET_SQLITE of tlania-import.
+# created 0644 (a stricter mode set by the administrator is kept). A fixed list of names, one
+# non-recursive mode change per file (lintian recursive-privilege-change): a name that is a
+# link is skipped, and the change runs as the owner of /var/www/db (asterisk), so even a link
+# swapped in after the test can never change a file of root. Same list as SECRET_SQLITE of
+# tlania-import.
 secret_db_modes() { # php-user
     [ -d /var/www/db ] && [ ! -L /var/www/db ] || return 0
-    runuser -u "$1" -- find /var/www/db -maxdepth 1 -type f \( -name acl.db -o -name email.db -o -name FTP.db \) \
-        -perm /0027 -exec chmod 0640 {} + || echo "tlania-framework: could not set mode 0640 on the secret databases" >&2
+    for f in /var/www/db/acl.db /var/www/db/email.db /var/www/db/FTP.db; do
+        if [ ! -f "$f" ] || [ -L "$f" ]; then continue; fi
+        m=$(stat -c %a "$f") || continue
+        if [ $((0$m & 027)) -eq 0 ]; then continue; fi
+        runuser -u "$1" -- chmod 0640 "$f" || echo "tlania-framework: could not set mode 0640 on $f" >&2
+    done
 }
 
 case "$1" in

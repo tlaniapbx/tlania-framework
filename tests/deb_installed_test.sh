@@ -35,6 +35,9 @@ check "ownership comes from dpkg-statoverride (kept across upgrades)" 'dpkg-stat
 check "framework databases created by the first pass, owned by asterisk" \
     'for db in acl menu samples settings; do [ "$(stat -c %U /var/www/db/$db.db 2>/dev/null)" = asterisk ] || exit 1; done'
 check "no empty renamed framework database left by the first install" '[ -z "$(find /var/www/db -maxdepth 1 -size 0 -name "*_*")" ]'
+check "secret database acl.db asterisk:asterisk 0640 (T18.6 F6)" '[ "$(own /var/www/db/acl.db)" = "asterisk:asterisk 640" ]'
+check "no secret database readable by others or writable by the group" \
+    '[ -z "$(find /var/www/db -maxdepth 1 -type f \( -name acl.db -o -name email.db -o -name FTP.db \) -perm /0027)" ]'
 check "/var/www/db not world-writable" '[ -z "$(find /var/www/db -perm -o+w)" ]'
 check "sudoers.d/tlania root:root 0440 and valid" '[ "$(own /etc/sudoers.d/tlania)" = "root:root 440" ] && visudo -cf /etc/sudoers.d/tlania >/dev/null'
 
