@@ -246,7 +246,7 @@ fresh; dbb=$(dbsnap); sqlite3 "$R/var/www/db/email.db" "INSERT INTO accountuser 
 check "not new: a mailbox exists" "refused 'email.db has 1 mailboxes'"
 fresh; dbb=$(dbsnap); touch "$R/var/lib/tlania-firstboot/pending"; run "$EXP"
 check "not new: first boot not finished" "refused 'first boot has not finished'"
-fresh; dbb=$(dbsnap); export TLANIA_IMPORT_FREE_BYTES=10; run "$EXP"
+fresh; dbb=$(dbsnap); export TLANIA_IMPORT_FREE_BYTES=10; run "$EXP"; unset TLANIA_IMPORT_FREE_BYTES
 check "free space < 2x the export is refused" "refused 'not enough free space'"
 fresh; dbb=$(dbsnap); printf 'tlania-framework\t5.0.0.10\tinstalled\n' > "$STUB/dpkg"; run "$EXP"
 check "a source newer than this system is refused (package versions)" "refused 'issabel-framework 5.0.0-19 is newer than tlania-framework 5.0.0.10'"
@@ -336,6 +336,22 @@ for st in restore-point mariadb names schema sqlite files mail dialplan firewall
 done
 fresh; TLANIA_IMPORT_FAIL_AT=sqlite run "$EXP"; run --rollback
 check "fail at sqlite then --rollback: databases back to the new system" "[ $rc = 0 ] && [ \"\$(q 'SELECT COUNT(*) FROM asterisk.users')\" = 0 ] && [ \"\$(sqlite3 '$R/var/www/db/settings.db' 'select key from settings')\" = tlania_version_release ]"
+check "fail at sqlite then --rollback: the kept copy of the export is removed" "[ ! -e '$R/var/lib/tlania/import/export-copy' ]"
+
+echo "# a resumed import and a dry run reuse the checked copy of a failed import (T15.2b)"
+COPY=$R/var/lib/tlania/import/export-copy
+fresh; mkx; TLANIA_IMPORT_FAIL_AT=sqlite run "$scratch/bad"; rc1=$rc
+check "a failed import keeps its checked copy, root-only (rc=$rc1)" "[ $rc1 = 1 ] && [ -f '$COPY/SHA256SUMS' ] && [ \"\$(stat -c %a '$COPY')\" = 700 ] && [ -z \"\$(ls -A '$R/var/tmp/tlania-import' 2> /dev/null)\" ]"
+rm -rf "$scratch/bad"; mkdir "$scratch/bad"
+run --dry-run "$scratch/bad"
+check "--dry-run after the failure uses the kept copy (the export directory is now empty: never copied again)" "[ $rc = 0 ] && echo \"\$out\" | grep -q 'using the checked copy of the recorded import' && [ -d '$COPY' ]"
+run "$scratch/bad"
+check "the resumed import uses the kept copy, finishes and drops it" "[ $rc = 0 ] && echo \"\$out\" | grep -q 'using the checked copy' && [ \"\$(stepstatus)\" = '$alldone' ] && [ ! -e '$COPY' ]"
+fresh; mkx; TLANIA_IMPORT_FAIL_AT=sqlite run "$scratch/bad"; echo tampered > "$COPY/SHA256SUMS"; run "$scratch/bad"
+check "a kept copy whose SHA256SUMS changed is not used: the export is copied and checked again" "[ $rc = 0 ] && ! echo \"\$out\" | grep -q 'using the checked copy' && [ \"\$(stepstatus)\" = '$alldone' ]"
+fresh; mkx; TLANIA_IMPORT_FAIL_AT=sqlite run "$scratch/bad"; cp -a "$scratch/bad" "$scratch/bad2"; run --dry-run "$scratch/bad2"
+check "another export path does not use the kept copy" "! echo \"\$out\" | grep -q 'using the checked copy'"
+rm -rf "$scratch/bad2"
 
 echo "# options"
 fresh; run --keep-admin-password "$EXP"
@@ -381,11 +397,12 @@ check "F2: an export directory with a subdirectory writable by others is refused
 if [ -n "$GPG" ]; then
     mkdir -p "$scratch/bomb" "$scratch/gh"; chmod 700 "$scratch/gh"
     head -c 64M /dev/zero | gpg --homedir "$scratch/gh" --batch --quiet --pinentry-mode loopback --passphrase-file "$scratch/pass" -z 9 --symmetric -o "$scratch/bomb/tlania-export-bomb.tar.gpg" 2> /dev/null
+    # the limit is 0.45 x the free space (9000000 bytes for 20000000): the refusal names where
+    # the decryption stopped, and nothing is left behind (deterministic, no sampling of du)
     fresh; export TLANIA_IMPORT_FREE_BYTES=20000000
-    ( mx=0; while [ ! -e "$scratch/bomb/stop" ]; do v=$(du -sb "$R/var/tmp" 2> /dev/null | cut -f1); [ "${v:-0}" -gt "$mx" ] && mx=$v && echo "$mx" > "$scratch/bomb/peak"; sleep 0.05; done ) & DUP=$!
-    run --dry-run --passphrase-file "$scratch/pass" "$scratch/bomb/tlania-export-bomb.tar.gpg"; touch "$scratch/bomb/stop"; wait $DUP
-    peak=$(cat "$scratch/bomb/peak" 2> /dev/null || echo 0)
-    check "F3: a decompression bomb is stopped at the size the free space allows (peak $peak bytes under /var/tmp), nothing left" "[ $rc = 1 ] && echo \"\$out\" | grep -q 'larger than the free space allows' && [ $peak -le 20000000 ] && [ -z \"\$(ls -A '$R/var/tmp/tlania-import' 2> /dev/null)\" ]"
+    run --dry-run --passphrase-file "$scratch/pass" "$scratch/bomb/tlania-export-bomb.tar.gpg"
+    unset TLANIA_IMPORT_FREE_BYTES
+    check "F3: a decompression bomb (64 MiB) is stopped after 9000000 bytes (0.45 x the free space), refused, nothing left" "[ $rc = 1 ] && echo \"\$out\" | grep -q 'larger than the free space allows (stopped after 9000000 bytes)' && [ -z \"\$(ls -A '$R/var/tmp/tlania-import' 2> /dev/null)\" ]"
 fi
 # F4: the previous state of Asterisk survives a kill right after it is stopped
 fresh; touch "$STUB/killonstop"; run "$EXP"; rc1=$rc; run "$EXP"

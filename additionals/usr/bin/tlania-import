@@ -58,7 +58,9 @@ failed|skipped|would-run> [detail]; ITEM <item> <load|rename|copy|regenerate|rep
 <detail>; REMOVED <menu id> not-installed; WARNING <code> <item|-> <text>.
 
 A failed step leaves /var/lib/tlania/import/state: run tlania-import again with the same export
-to continue (finished steps are not repeated), or --rollback. Another export is refused while
+to continue (finished steps are not repeated), or --rollback. The checked copy of the export is
+kept in /var/lib/tlania/import/export-copy (root only) for that run and for --dry-run, which use
+it instead of copying the export again; it is removed when the import finishes or by --rollback. Another export is refused while
 an import is recorded. Log: /var/log/tlania/import.log (0600). Nothing secret is printed.
 
 Exit status:

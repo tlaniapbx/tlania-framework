@@ -1,3 +1,25 @@
+tlania-framework (5.0.0.33) trixie; urgency=medium
+
+  * T15.2b, warnings of the 5.0.0.31 and 5.0.0.32 reviews:
+  * The tlania-ssl site is the default virtual host on port 443 even when
+    Debian's default-ssl is enabled: conf tlania includes the enabled site
+    before sites-enabled/ (guarded against a second inclusion); default-ssl
+    is still left as the administrator set it (R1-001).
+  * search_ami_admin_pwd refuses (exit 2) instead of going on as root when
+    the posix extension or the asterisk user is missing, and fails (exit 2,
+    nothing recorded) when manager.conf is not writable by asterisk; the
+    postinst tells exit 1 (changed) from a failure (R3-001, R3-002).
+  * tlania-dbprocess gives a sqlite database created by root in a
+    root-only directory to asterisk again (lstat + lchown) (R3-003).
+  * postinst: the HTTPS site waits when /etc/apache2/sites-available is
+    missing instead of failing configure (R3-005).
+  * tlania-module-sync: exit 3 of tlania-dbprocess (SQL queued) is pending,
+    documented and tested against the real tool (R3-004).
+  * tlania-import: a resumed import or a dry run reuses the verified
+    root-only copy of a failed import instead of copying the export again.
+
+ -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Sun, 22 Nov 2026 21:00:00 +0000
+
 tlania-framework (5.0.0.32) trixie; urgency=medium
 
   * tlania-import is installed (/usr/bin/tlania-import, /usr/share/tlania/

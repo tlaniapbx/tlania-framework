@@ -398,8 +398,35 @@ function executeSQL($data, $path_folder, $sql_export, $dbName, $action, $passwor
         return FALSE;
     }
 
+    // a database created or written by root (directory of root, nobody else can plant a link
+    // there) belongs to asterisk, as on the RPM line: the web interface writes it (T15.2b)
+    if ($data['engine'] == 'sqlite3' && $runas === '' && runningAsRoot()
+        && !giveToWebUser($datafile)) return FALSE;
+
     unlink($fullpath);
     //echo "The action $action was successfull for database $dbName\n";
+    return TRUE;
+}
+
+/**
+ * Como root, pasa a asterisk (usuario y grupo) una base sqlite que root acaba de crear o
+ * escribir en un directorio de root: sin seguir enlaces (lstat + lchown), solo un archivo
+ * regular. Un "delete" que no deja archivo no tiene nada que pasar.
+ */
+function giveToWebUser($datafile)
+{
+    $st = @lstat($datafile);
+    if ($st === FALSE) return TRUE;
+    if (($st['mode'] & 0170000) != 0100000) {
+        fputs(STDERR, "ERR: $datafile is not a regular file: owner not changed.\n");
+        return FALSE;
+    }
+    $pw = function_exists('posix_getpwnam') ? posix_getpwnam('asterisk') : FALSE;
+    if (is_array($pw) && $st['uid'] == $pw['uid'] && $st['gid'] == $pw['gid']) return TRUE;
+    if (!@lchown($datafile, 'asterisk') || !@lchgrp($datafile, 'asterisk')) {
+        fputs(STDERR, "ERR: failed to change owner on $datafile to asterisk.\n");
+        return FALSE;
+    }
     return TRUE;
 }
 

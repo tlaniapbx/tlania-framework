@@ -12,6 +12,15 @@
 #       non-interactive upgrade to a package whose template changed (ucf, no prompt)
 #   F7  no MariaDB root password in any argv while a mysql module installs (ps scan)
 #   search_ami_admin_pwd: a link planted as /etc/asterisk/manager.conf is never written
+# T15.2b (warnings of the 5.0.0.31 review):
+#   R1-001  with Debian's default-ssl enabled too, tlania-ssl is the default *:443 host
+#   R3-001  search_ami_admin_pwd: manager.conf of asterisk gets the admin user (exit 1); a
+#           root-owned one is never written and fails loudly (exit 2, nothing recorded)
+#   R3-002  search_ami_admin_pwd refuses (exit 2) without the posix extension or the asterisk
+#           user instead of going on as root
+#   R3-003  tlania-dbprocess as root in a root-only directory: the new .db belongs to asterisk
+#   R3-004  tlania-dbprocess exits 3 (queued, pending) for a mysql database with MariaDB down
+#   R3-005  postinst configure succeeds without /etc/apache2/sites-available
 # Runs as root on a system where the package is installed (.github/ci/asroot) and needs the
 # built packages in $TLANIA_DEB_DIR (exported by .github/ci/deb13.sh). Restores what it
 # changes; fails, never skips, when a requirement is missing.
@@ -44,7 +53,15 @@ cleanup() {
     for p in tlania-zz-rslink tlania-zz-rslock tlania-zz-rsmysql; do dpkg --purge "$p" >/dev/null 2>&1; done
     rm -f /var/www/db/zzrslink.db "$PROFILE"
     [ -L "$TC" ] && rm -f "$TC" && runuser -u asterisk -- mkdir -p "$TC"
-    rm -rf "$V1" "$V2" /etc/zz-tlania-test-victim
+    rm -rf "$V1" "$V2" /etc/zz-tlania-test-victim /var/lib/zz-tlania-test-rootdb
+    rm -f /var/spool/tlania-mysqldbscripts/zzrsq_install.sql
+    [ -f "$T/passwd.orig" ] && cp -a "$T/passwd.orig" /etc/passwd
+    [ -d "$T/sites-available.orig" ] && [ ! -d /etc/apache2/sites-available ] && mv "$T/sites-available.orig" /etc/apache2/sites-available
+    [ -d "$T/ucf.orig" ] && rm -rf /var/lib/ucf && cp -a "$T/ucf.orig" /var/lib/ucf
+    [ -f "$T/helper-moved" ] && mv "$T/apache2-maintscript-helper" /usr/share/apache2/apache2-maintscript-helper
+    [ -f "$T/ssl-pair-created" ] && rm -f /etc/ssl/tlania/tlania.crt /etc/ssl/tlania/tlania.key
+    [ -f "$T/default-ssl-enabled" ] && a2dissite -q default-ssl >/dev/null 2>&1
+    [ -f "$T/tlania-ssl-enabled" ] && a2dissite -q tlania-ssl >/dev/null 2>&1
     rm -f /run/lock/tlania-module-sync.lock
     if [ -f "$T/manager.orig" ]; then cp -a "$T/manager.orig" /etc/asterisk/manager.conf
     else rm -f /etc/asterisk/manager.conf; fi
@@ -121,9 +138,106 @@ rm -f /etc/asterisk/manager.conf
 printf 'not a manager file\n' > /etc/zz-tlania-test-victim; chmod 0644 /etc/zz-tlania-test-victim
 runuser -u asterisk -- ln -s /etc/zz-tlania-test-victim /etc/asterisk/manager.conf
 grep -v '^amiadminpwd' "$T/tlania.conf.orig" > /etc/tlania.conf 2>/dev/null || : > /etc/tlania.conf
-search_ami_admin_pwd > "$T/out" 2>&1
+search_ami_admin_pwd > "$T/out" 2>&1; rc=$?
 check "search_ami_admin_pwd never writes through a planted manager.conf link" '[ "$(cat /etc/zz-tlania-test-victim)" = "not a manager file" ]'
 check "search_ami_admin_pwd never chowns the link target" '[ "$(stat -c %U /etc/zz-tlania-test-victim)" = root ]'
+check "R3-001: the planted link fails loudly (exit 2), no key recorded" '[ "$rc" = 2 ] && grep -q "^ERR: cannot write /etc/asterisk/manager.conf" "$T/out" && ! grep -q "^amiadminpwd" /etc/tlania.conf'
+rm -f /etc/asterisk/manager.conf
+noadmin='[general]\nenabled = yes\n'
+# R3-001: manager.conf of root (0644, e.g. another package's conffile): never written as root
+printf '%b' "$noadmin" > /etc/asterisk/manager.conf; chown root:root /etc/asterisk/manager.conf; chmod 0644 /etc/asterisk/manager.conf
+cp -a /etc/asterisk/manager.conf "$T/mgr-root"
+grep -v '^amiadminpwd' "$T/tlania.conf.orig" > /etc/tlania.conf 2>/dev/null || : > /etc/tlania.conf
+search_ami_admin_pwd > "$T/out" 2>&1; rc=$?
+check "R3-001: root-owned manager.conf: exit 2 with a message" '[ "$rc" = 2 ] && grep -q "^ERR: cannot write /etc/asterisk/manager.conf as asterisk" "$T/out"'
+check "R3-001: root-owned manager.conf left unchanged, no key recorded" 'cmp -s /etc/asterisk/manager.conf "$T/mgr-root" && [ "$(stat -c %U /etc/asterisk/manager.conf)" = root ] && ! grep -q "^amiadminpwd" /etc/tlania.conf'
+# R3-001: manager.conf of asterisk: the admin user is appended (as asterisk)
+rm -f /etc/asterisk/manager.conf
+runuser -u asterisk -- sh -c "printf '$noadmin' > /etc/asterisk/manager.conf"
+grep -v '^amiadminpwd' "$T/tlania.conf.orig" > /etc/tlania.conf 2>/dev/null || : > /etc/tlania.conf
+search_ami_admin_pwd > "$T/out" 2>&1; rc=$?
+check "R3-001: asterisk-owned manager.conf: admin user added, exit 1 (changed)" '[ "$rc" = 1 ] && grep -q "^\[admin\]" /etc/asterisk/manager.conf && [ "$(stat -c %U /etc/asterisk/manager.conf)" = asterisk ]'
+check "R3-001: the key is recorded in /etc/tlania.conf" 'grep -q "^amiadminpwd=" /etc/tlania.conf'
+# R3-002: no posix extension (php -n loads no extension ini) or no asterisk user: refuse
+rm -f /etc/asterisk/manager.conf
+runuser -u asterisk -- sh -c "printf '$noadmin' > /etc/asterisk/manager.conf"
+cp -a /etc/asterisk/manager.conf "$T/mgr-ast"
+grep -v '^amiadminpwd' "$T/tlania.conf.orig" > /etc/tlania.conf 2>/dev/null || : > /etc/tlania.conf
+php -n -r 'exit(function_exists("posix_geteuid") ? 1 : 0);'; noposix=$?
+check "R3-002: php -n has no posix extension (precondition)" '[ "$noposix" = 0 ]'
+php -n /usr/bin/search_ami_admin_pwd > "$T/out" 2>&1; rc=$?
+check "R3-002: without posix as root: exit 2, message, nothing written" '[ "$rc" = 2 ] && grep -q "posix extension is missing" "$T/out" && cmp -s /etc/asterisk/manager.conf "$T/mgr-ast" && ! grep -q "^amiadminpwd" /etc/tlania.conf'
+cp -a /etc/passwd "$T/passwd.orig"
+sed -i 's/^asterisk:/zzasterisk-hidden:/' /etc/passwd
+search_ami_admin_pwd > "$T/out" 2>&1; rc=$?
+cp -a "$T/passwd.orig" /etc/passwd; rm -f "$T/passwd.orig"
+check "R3-002: without the asterisk user as root: exit 2, message, nothing written" '[ "$rc" = 2 ] && grep -q "user asterisk does not exist" "$T/out" && cmp -s /etc/asterisk/manager.conf "$T/mgr-ast" && ! grep -q "^amiadminpwd" /etc/tlania.conf'
+
+# --- R3-003: tlania-dbprocess as root, db.info path in a root-only directory -----------------
+RD=/var/lib/zz-tlania-test-rootdb
+install -d -o root -g root -m 0755 "$RD"
+mkdir -p "$T/db3/install/zzrootdb"
+printf '[zzrootdb]\nignore_backup = yes\nengine = sqlite3\npath = %s\n' "$RD" > "$T/db3/db.info"
+echo 'CREATE TABLE t (a INTEGER);' > "$T/db3/install/zzrootdb/1_schema.sql"
+tlania-dbprocess install "$T/db3" > "$T/out" 2>&1; rc=$?
+check "R3-003: install in a root-only directory succeeds" '[ "$rc" = 0 ] && [ -f "$RD/zzrootdb.db" ]'
+check "R3-003: the new database belongs to asterisk:asterisk" '[ "$(stat -c %U:%G "$RD/zzrootdb.db")" = asterisk:asterisk ]'
+rm -f "$RD/zzrootdb.db"; ln -s /etc/zz-tlania-test-victim "$RD/zzrootdb.db"
+tlania-dbprocess install "$T/db3" > "$T/out" 2>&1; rc=$?
+check "R3-003: a link there is still refused, target untouched" '[ "$rc" = 1 ] && grep -q "symbolic link" "$T/out" && [ "$(stat -c %U /etc/zz-tlania-test-victim)" = root ]'
+rm -rf "$RD"
+
+# --- R3-004: tlania-dbprocess exit 3 for a mysql database while MariaDB is down --------------
+mkdir -p "$T/db4/install/zzrsq"
+printf '[zzrsq]\nignore_backup = yes\nengine = mysql\n' > "$T/db4/db.info"
+echo 'CREATE TABLE t (a INT);' > "$T/db4/install/zzrsq/1_schema.sql"
+db_stop
+tlania-dbprocess install "$T/db4" > "$T/out" 2>&1; rc=$?
+check "R3-004: MariaDB down: exit 3 (queued), the script is in the spool" '[ "$rc" = 3 ] && [ -f /var/spool/tlania-mysqldbscripts/zzrsq_install.sql ]'
+rm -f /var/spool/tlania-mysqldbscripts/zzrsq_install.sql
+db_start >/dev/null 2>&1
+
+# --- R3-005: postinst configure without /etc/apache2/sites-available (apache2 gone) ----------
+# as on a first install (no ucf record of the site): ucf would otherwise only say "not
+# replacing deleted config file"; its state is put back afterwards
+cp -a /var/lib/ucf "$T/ucf.orig"
+ucf --purge /etc/apache2/sites-available/tlania-ssl.conf; ucfr --purge tlania-framework /etc/apache2/sites-available/tlania-ssl.conf
+mv /etc/apache2/sites-available "$T/sites-available.orig"
+if [ -e /usr/share/apache2/apache2-maintscript-helper ]; then
+    mv /usr/share/apache2/apache2-maintscript-helper "$T/"; : > "$T/helper-moved"
+fi
+# as dpkg runs it (the debhelper part calls dpkg-trigger, which needs the maintainer script environment)
+DPKG_MAINTSCRIPT_PACKAGE=tlania-framework DPKG_MAINTSCRIPT_NAME=postinst DPKG_MAINTSCRIPT_ARCH=all \
+    /var/lib/dpkg/info/tlania-framework.postinst configure "$ver" > "$T/out" 2>&1; rc=$?
+check "R3-005: postinst configure succeeds without sites-available" '[ "$rc" = 0 ] && grep -q "sites-available is missing" "$T/out"'
+check "R3-005: nothing created in its place" '[ ! -e /etc/apache2/sites-available ]'
+mv "$T/sites-available.orig" /etc/apache2/sites-available
+rm -rf /var/lib/ucf; cp -a "$T/ucf.orig" /var/lib/ucf; rm -rf "$T/ucf.orig"
+[ -f "$T/helper-moved" ] && mv "$T/apache2-maintscript-helper" /usr/share/apache2/apache2-maintscript-helper && rm -f "$T/helper-moved"
+
+# --- R1-001: Debian's default-ssl enabled too: tlania-ssl is still the default *:443 host ----
+if [ ! -f /etc/ssl/tlania/tlania.crt ] && [ ! -f /etc/ssl/tlania/tlania.key ]; then
+    mkdir -p /etc/ssl/tlania
+    openssl req -x509 -newkey rsa:2048 -nodes -subj /CN=tlania-r1-test -days 2 \
+        -keyout /etc/ssl/tlania/tlania.key -out /etc/ssl/tlania/tlania.crt >/dev/null 2>&1
+    : > "$T/ssl-pair-created"
+fi
+[ -e /etc/apache2/sites-enabled/default-ssl.conf ] || { a2ensite -q default-ssl >/dev/null; : > "$T/default-ssl-enabled"; }
+[ -e /etc/apache2/sites-enabled/tlania-ssl.conf ] || { a2ensite -q tlania-ssl >/dev/null; : > "$T/tlania-ssl-enabled"; }
+apache2ctl -S > "$T/vhosts" 2>&1
+check "R1-001: both sites enabled, configuration valid" 'apache2ctl configtest >/dev/null 2>&1'
+check "R1-001: the default *:443 server is tlania-ssl, default-ssl comes after it" \
+    'grep -qE "default server .*/tlania-ssl.conf:" "$T/vhosts" && [ "$(grep -c "tlania-ssl.conf" "$T/vhosts")" = 2 ] && grep -q "namevhost .*default-ssl.conf" "$T/vhosts"'
+if command -v systemctl >/dev/null && systemctl is-active --quiet apache2 && command -v curl >/dev/null; then
+    systemctl reload apache2; sleep 1
+    want=$(openssl x509 -noout -subject -in /etc/ssl/tlania/tlania.crt | sed 's/^subject= *//')
+    got=$(curl -vsk https://127.0.0.1/ -o /dev/null 2>&1 | sed -n 's/^\*  subject: //p')
+    check "R1-001: https://127.0.0.1/ answers with the Tlania certificate ($got)" '[ -n "$got" ] && [ "$(echo "$got" | tr -d " ")" = "$(echo "$want" | tr -d " ")" ]'
+fi
+[ -f "$T/default-ssl-enabled" ] && a2dissite -q default-ssl >/dev/null && rm -f "$T/default-ssl-enabled"
+[ -f "$T/tlania-ssl-enabled" ] && a2dissite -q tlania-ssl >/dev/null && rm -f "$T/tlania-ssl-enabled"
+[ -f "$T/ssl-pair-created" ] && rm -f /etc/ssl/tlania/tlania.crt /etc/ssl/tlania/tlania.key "$T/ssl-pair-created"
+if command -v systemctl >/dev/null && systemctl is-active --quiet apache2; then systemctl reload apache2; fi
 
 # --- F6: tlania-ssl.conf edited by a certificate helper, then a non-interactive upgrade ------
 SITE=/etc/apache2/sites-available/tlania-ssl.conf

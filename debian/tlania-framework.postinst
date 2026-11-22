@@ -104,7 +104,14 @@ case "$1" in
             : > "$STATE/index-html-removed"
         fi
 
-        install_ssl_site
+        # apache2 is a Depends, but a forced removal or purge (--force-depends) can leave it
+        # without sites-available: the HTTPS site waits for it instead of failing configure
+        if [ -d /etc/apache2/sites-available ]; then
+            install_ssl_site
+        else
+            echo "tlania-framework: /etc/apache2/sites-available is missing (apache2 not installed):" \
+                 "HTTPS site not placed; reconfigure tlania-framework after installing apache2" >&2
+        fi
 
         write_timezone_ini "$tz_ini"
 
@@ -133,12 +140,9 @@ case "$1" in
             # Debian's default-ssl site (apache2's, disabled on a stock install) is left as the
             # administrator set it: apache2_invoke disables a site only in prerm/postrm, and a
             # reverse dependency must not call the apache2 wrapper scripts itself (lintian
-            # apache2-reverse-dependency-calls-wrapper-script). Both sites answer on port 443
-            # and Apache uses the first one, default-ssl.
-            if [ -e /etc/apache2/sites-enabled/default-ssl.conf ]; then
-                echo "tlania-framework: Debian's default-ssl site is enabled and answers on port 443" \
-                     "before $site: disable default-ssl to serve the Tlania site"
-            fi
+            # apache2-reverse-dependency-calls-wrapper-script). It does not hide the Tlania
+            # site: conf-available/tlania.conf includes the enabled tlania-ssl site before
+            # sites-enabled/, so it is the default virtual host on port 443 (T15.2b R1-001).
             if [ -f "$tls_cert" ] && [ -f "$tls_key" ]; then
                 apache2_invoke ensite "$site"
             elif [ ! -e "/etc/apache2/sites-enabled/$site.conf" ]; then
@@ -191,9 +195,15 @@ case "$1" in
         # AMI admin password of old installs into /etc/tlania.conf. D46: Asterisk is never
         # restarted by a package; a changed key waits for the next Asterisk restart.
         if [ -f /etc/tlania.conf ] && [ -f /etc/amportal.conf ]; then
-            if ! search_ami_admin_pwd >/dev/null 2>&1; then
-                echo "tlania-framework: AMI admin password updated; restart Asterisk to apply it"
-            fi
+            # exit 1: changed; 2: refused or could not write (message on stderr, nothing
+            # recorded); never fatal for the package
+            ami_rc=0
+            search_ami_admin_pwd >/dev/null || ami_rc=$?
+            case $ami_rc in
+                0) ;;
+                1) echo "tlania-framework: AMI admin password updated; restart Asterisk to apply it" ;;
+                *) echo "tlania-framework: search_ami_admin_pwd failed (exit $ami_rc): AMI admin password not checked" >&2 ;;
+            esac
         fi
 
         # the pool drop-ins and ini changes take effect (opcache reset included)

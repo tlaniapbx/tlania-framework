@@ -38,6 +38,8 @@ class TlaniaImport
     const STATE_DIR = '/var/lib/tlania/import';
     const LOG_FILE = '/var/log/tlania/import.log';
     const WORK_DIR = '/var/tmp/tlania-import';
+    // the checked root-only copy of the export a failed import keeps for its resume (T15.2b)
+    const COPY_DIR = '/var/lib/tlania/import/export-copy';
     const BACKUPENGINE = '/usr/share/tlania/privileged/backupengine';
     const PLATFORM_CLASS = '/usr/share/tlania/libs/TlaniaPlatform.class.php';
     const MODULE_INSTALLER = '/usr/share/tlania/module_installer';
@@ -310,7 +312,13 @@ class TlaniaImport
     {
         $sPath = rtrim($sPath, '/');
         $this->exportPath = $sPath;
-        if (is_dir($sPath) && !is_link($sPath)) {
+        $saved = $this->savedCopy($sPath);
+        if (!is_null($saved)) {
+            // resuming (or a dry run of) a failed import of this export: its copy is checked again
+            // below, but never made twice
+            $this->say('note: using the checked copy of the recorded import ('.self::COPY_DIR.')');
+            $this->export = $saved;
+        } elseif (is_dir($sPath) && !is_link($sPath)) {
             if (!empty($this->opt['passphrase-file'])) $this->say('note: --passphrase-file is ignored, the export is a directory');
             $tar = $this->packDir($sPath);
         } elseif (is_file($sPath) && !is_link($sPath) && preg_match('/\.tar\.gpg$/', $sPath)) {
@@ -319,7 +327,7 @@ class TlaniaImport
         } else {
             $this->refuse("$sPath is neither an export directory nor a tlania-export-*.tar.gpg file");
         }
-        $this->export = $this->unpack($tar);
+        if (is_null($saved)) $this->export = $this->unpack($tar);
         $v = tlania_export_validate($this->export, $this->map, 'be_tar_list');
         if (count($v['errors']) > 0) {
             $lines = array_slice($v['errors'], 0, 20);
@@ -329,6 +337,44 @@ class TlaniaImport
         $this->manifest = $v['manifest'];
         $this->exportSha = hash_file('sha256', $this->export.'/SHA256SUMS');
         $this->buildPlan();
+    }
+
+    /* The copy kept by a failed import of the same export (same path as the state records, the
+     * sha256 of its SHA256SUMS equal to the recorded one), in a root-only directory: nobody else
+     * can have changed it since it was checked. NULL when there is none to use. */
+    private function savedCopy($sPath)
+    {
+        $c = $this->p(self::COPY_DIR);
+        $st = @lstat($c);
+        if ($st === FALSE) return NULL;
+        $state = file_exists($this->statePath()) ? $this->readState() : NULL;
+        if (is_null($state) || rtrim((string)$state['export_path'], '/') !== $sPath
+            || ($st['mode'] & 0170000) != 0040000 || !$this->privileged($st) || ($st['mode'] & 0077)
+            || !is_file("$c/SHA256SUMS") || hash_file('sha256', "$c/SHA256SUMS") !== $state['export_sha256']) {
+            return NULL;
+        }
+        return $c;
+    }
+
+    // after a failed step: keep the checked copy for the resume (moved, never copied again)
+    private function keepCopy()
+    {
+        $c = $this->p(self::COPY_DIR);
+        if (is_null($this->export) || $this->export === $c) return;
+        if (file_exists($c) || is_link($c)) $this->rmTree($c);
+        if (!@rename($this->export, $c)) {
+            // another file system: the resume copies the export again
+            $this->say('note: the checked copy of the export could not be kept in '.self::COPY_DIR);
+            return;
+        }
+        @chmod($c, 0700);
+        $this->export = $c;
+    }
+
+    private function dropCopy()
+    {
+        $c = $this->p(self::COPY_DIR);
+        if (file_exists($c) || is_link($c)) $this->rmTree($c);
     }
 
     private function workDir()
@@ -921,7 +967,7 @@ class TlaniaImport
         foreach (explode(' ', self::STEPS) as $st) {
             if (!isset($this->state['steps'][$st]) || $this->state['steps'][$st]['status'] !== 'done') $todo[] = $st;
         }
-        if (count($todo) == 0) return 10;
+        if (count($todo) == 0) { $this->dropCopy(); return 10; }
         if (!empty($this->opt['keep-admin-password'])) $this->state['keep_admin_password'] = TRUE;
         $this->say('importing '.$sPath.' (sha256 of SHA256SUMS '.$this->exportSha.')');
         foreach ($todo as $st) {
@@ -936,6 +982,7 @@ class TlaniaImport
                 $this->state['steps'][$st]['notes'] = $this->notes;
                 $this->setStep($st, 'failed', $e->getMessage());
                 $this->line('STEP', $st, 'failed', strtok($e->getMessage(), "\n"));
+                try { $this->keepCopy(); } catch (Exception $e2) { }
                 throw new TlaniaImportFailed("step $st failed: ".$e->getMessage()
                     ."\n  run tlania-import again with the same export to continue, or tlania-import --rollback");
             }
@@ -946,6 +993,7 @@ class TlaniaImport
             $this->line('STEP', $st, $skip ? 'skipped' : 'done', $skip ? $this->notes[0] : '');
         }
         $this->itemLines();
+        $this->dropCopy();
         return 0;
     }
 
@@ -1901,6 +1949,7 @@ class TlaniaImport
             elseif ($this->unitActive($u)) $this->unitDo('stop', $u);
         }
         @unlink($this->statePath());
+        $this->dropCopy();
         $this->note('state removed; the restore point is kept in '.self::STATE_DIR.'/restore-point until the next import');
         return 0;
     }

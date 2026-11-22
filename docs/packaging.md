@@ -65,8 +65,8 @@ Plantilla: `debian/tlania-framework.{postinst,prerm,postrm}` del piloto.
 - Apache: `apache2_invoke enmod|enconf|ensite` de `/usr/share/apache2/apache2-maintscript-helper`
   (respeta lo que el administrador deshabilitó y recarga solo si `configtest` pasa). Ojo:
   `apache2_invoke dissite|disconf|dismod` solo actúa en `prerm`/`postrm` con `remove`/`purge`;
-  para deshabilitar en `postinst` algo que no es nuestro (el sitio `default-ssl`) se llama a
-  `a2dissite -m -q` y se deshace en `prerm remove` con `apache2_invoke ensite`.
+  por eso `postinst` no deshabilita el sitio `default-ssl` de Debian (ver §7: `tlania-ssl` se
+  incluye antes que `sites-enabled/` y es el host por defecto en 443).
 - PHP: `php_invoke enmod 8.4 ALL <mod>` de `/usr/lib/php/php-maintscript-helper` (en `prerm
   remove` `dismod`; en `postrm purge` `dismod` borra también el estado).
 - Servicios: `deb-systemd-invoke` (respeta `policy-rc.d`), nunca `systemctl enable|start|restart`
@@ -133,7 +133,10 @@ Plantilla: `debian/tlania-framework.{postinst,prerm,postrm}` del piloto.
 | petición `<pkg>.purge` | además `tlania-dbprocess delete` sobre la copia guardada, borra el registro |
 
 SQL en cola (MariaDB parado): `tlania-dbprocess` sale con **3** cuando nada falló pero dejó un
-script en `/var/spool/tlania-mysqldbscripts` (0 = aplicado, 1 = error). La pasada lo trata como
+script en `/var/spool/tlania-mysqldbscripts` (0 = aplicado, 1 = error; si una base falló y otra
+quedó en cola sale con 1: el error manda). La pasada nunca trata el 3 como error ni como
+instalado (probado con la herramienta real en `tests/deb_root_safety_test.sh`, R3-004, y con el
+ciclo de vida F5). La pasada lo trata como
 **pendiente**, nunca como instalado: registra el módulo (menús, instalador) junto con
 `<pkg>.queued` (`install` o `update <V-R>`) y una copia de su carpeta `db` (`<pkg>.queued.d`),
 sale con 1, y `--check` dice `pending: <pkg> (queued SQL)`. Cada pasada siguiente reintenta solo
@@ -292,11 +295,33 @@ ayudante mientras está instalado (los conffiles sobreviven a `remove`).
 - `default-ssl` de Debian (de apache2, deshabilitado en una instalación normal) ya no se
   deshabilita: `apache2_invoke dissite` solo actúa en `prerm`/`postrm` con `remove`/`purge`
   (código de `apache2-maintscript-helper`), y llamar a `a2dissite` exige un override de una
-  etiqueta de script del mantenedor (prohibido, T15.6). Si está habilitado, `postinst` avisa:
-  ambos sitios responden en 443 y Apache usa el primero (`default-ssl`, mismo DocumentRoot, con
-  el certificado snakeoil). Desviación de lo que decía D26/S-WEB ("packaging runs a2dissite"):
-  decisión del padre. La imagen `tlania/base:deb13` lo habilita (`a2ensite -q default-ssl`).
-  Un sistema que venga de 5.0.0.30 recupera `default-ssl` en `prerm remove` (marcador de .30).
+  etiqueta de script del mantenedor (prohibido, T15.6). Desviación de lo que decía D26/S-WEB
+  ("packaging runs a2dissite"): decisión del padre. Con los dos sitios habilitados, Apache
+  responde en 443 con el primer host virtual (también su certificado) a una IP, a un nombre que
+  ningún sitio declara y a un cliente sin SNI, y `default-ssl` va antes que `tlania-ssl` en
+  `sites-enabled/` (medido en 5.0.0.32: `curl -vk https://127.0.0.1/` devolvía el snakeoil).
+  Decisión de T15.2b (R1-001): `conf-available/tlania.conf` (siempre habilitado; `conf-enabled/`
+  se lee antes que `sites-enabled/`) incluye `sites-available/tlania-ssl.conf` mientras el sitio
+  está habilitado (`<IfFile /etc/apache2/sites-enabled/tlania-ssl.conf>`), y el sitio lleva una
+  guarda `<IfDefine !TLANIA_SSL_SITE>`/`Define TLANIA_SSL_SITE` que vacía la segunda inclusión.
+  Resultado medido: `apache2ctl -S` da `default server ... tlania-ssl.conf` y `curl` recibe el
+  certificado de Tlania por IP, `localhost` y el nombre del equipo; deshabilitar `tlania-ssl`
+  devuelve el 443 a `default-ssl`. Un sitio editado sin la guarda (ucf conserva la copia local)
+  se incluye dos veces: el duplicado es inofensivo (configtest OK, el primero manda).
+  Descartados: renombrar el sitio (rompe `file.apache_ssl_vhost` de la capa y tlania-firstboot)
+  y `ServerAlias *` (el certificado del saludo TLS sigue siendo el del primer host). La imagen
+  `tlania/base:deb13` lo habilita (`a2ensite -q default-ssl`). Un sistema que venga de 5.0.0.30
+  recupera `default-ssl` en `prerm remove` (marcador de .30).
+- `postinst configure` sin `/etc/apache2/sites-available` (apache2 quitado con
+  `--force-depends`): el sitio HTTPS espera (aviso) en vez de fallar la configuración (R3-005).
+- `search_ami_admin_pwd` sale con 0 (nada cambió), 1 (cambió el usuario AMI admin o su clave:
+  reiniciar Asterisk) o 2 (error, nada anotado en `/etc/tlania.conf`): sin la extensión posix o
+  sin el usuario asterisk se niega en vez de seguir como root (R3-002), y un `manager.conf` que
+  asterisk no puede escribir (de root, quizá conffile de otro paquete) nunca se escribe como root
+  (R3-001). `postinst` distingue 1 de 2.
+- `tlania-dbprocess` como root en un directorio de root (sin escritura de grupo ni otros): la
+  base sqlite creada pasa a `asterisk:asterisk` con `lstat` + `lchown` (R3-003; la línea RPM
+  hacía `chown` siempre).
 
 ## 8. Errores encontrados por el camino
 
