@@ -1,3 +1,15 @@
+tlania-framework (5.0.0.34) trixie; urgency=medium
+
+  * T15.4d W4 follow-up:
+  * paloMenu::deleteMenu stops climbing at a top-level menu (empty or NULL
+    parent) or at a node whose parent row is missing: removing a module whose
+    top menu is the only top-level menu deleted nothing before. A parent loop
+    in a damaged menu.db no longer hangs the removal.
+  * Recommends: tlania-system instead of Suggests (installed by default; not
+    Depends, since tlania-system depends on tlania-framework).
+
+ -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Sun, 22 Nov 2026 23:00:00 +0000
+
 tlania-framework (5.0.0.33) trixie; urgency=medium
 
   * T15.2b, warnings of the 5.0.0.31 and 5.0.0.32 reviews:

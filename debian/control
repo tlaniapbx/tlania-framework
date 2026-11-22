@@ -39,8 +39,8 @@ Depends: ${misc:Depends},
          sudo,
          tlania-config-helpers (>= 5.0.0.10),
          ucf
-Recommends: tlania-firstboot
-Suggests: tlania-system
+Recommends: tlania-firstboot,
+            tlania-system
 Description: Tlania web administration framework
  The web interface of the Tlania PBX distribution: login, users and
  groups, menus and permissions, the module framework, the REST API and

@@ -341,30 +341,45 @@ INFO_AUTH_MODULO;
 
     function deleteMenu($menu_name, &$acl)
     {
-        /* Subir por el árbol de menús mientras el elemento examinado sea el único hijo
-         * de su padre. */
-        $sql_siblings = <<<SQL_SIBLINGS
-SELECT COUNT(*) AS N, IdParent FROM menu
-WHERE IdParent = (SELECT IdParent FROM menu WHERE id = ?)
-GROUP BY IdParent
-SQL_SIBLINGS;
-        do {
-            $tuple = $this->_DB->getFirstRowQuery($sql_siblings, TRUE, array($menu_name));
-            if (!is_array($tuple)) {
+        /* Climb the menu tree while the examined node is the only child of its parent. The
+         * climb stops at a top-level node (empty or NULL parent) and at a node whose parent
+         * row is missing: that node is the root of the subtree to delete. */
+        $tuple = $this->_DB->getFirstRowQuery('SELECT IdParent FROM menu WHERE id = ?',
+            TRUE, array($menu_name));
+        if (!is_array($tuple)) {
+            $this->errMsg = $this->_DB->errMsg;
+            return FALSE;
+        }
+        if (count($tuple) <= 0) {
+            // Treat a missing menu node as success
+            return TRUE;
+        }
+        $sql_parent = <<<SQL_PARENT
+SELECT (SELECT COUNT(*) FROM menu WHERE IdParent = ?) AS N,
+       (SELECT IdParent FROM menu WHERE id = ?) AS IdParent,
+       (SELECT COUNT(*) FROM menu WHERE id = ?) AS P
+SQL_PARENT;
+        $sParent = $tuple['IdParent'];
+        $visited = array($menu_name => TRUE);
+        // a parent loop in a damaged menu.db stops the climb instead of hanging
+        while (!is_null($sParent) && $sParent !== '' && !isset($visited[$sParent])) {
+            $tuple = $this->_DB->getFirstRowQuery($sql_parent, TRUE,
+                array($sParent, $sParent, $sParent));
+            if (!is_array($tuple) || count($tuple) <= 0) {
                 $this->errMsg = $this->_DB->errMsg;
                 return FALSE;
             }
-            if (count($tuple) <= 0) {
-                // Tratar un nodo de menú inexistente como éxito
-                return TRUE;
-            }
-            $siblings = $tuple['N'];
-            if ($siblings <= 1) $menu_name = $tuple['IdParent'];
-        } while ($siblings <= 1);
+            // siblings, or a parent row that does not exist: the current node is the root
+            if ($tuple['N'] > 1 || $tuple['P'] < 1) break;
+            $menu_name = $sParent;
+            $visited[$menu_name] = TRUE;
+            $sParent = $tuple['IdParent'];
+        }
 
         $nodesToRemove = array(
             array($menu_name, TRUE),
         );
+        $queued = array($menu_name => TRUE);
 
         while (count($nodesToRemove) > 0) {
             $n = array_pop($nodesToRemove);
@@ -376,7 +391,10 @@ SQL_SIBLINGS;
                     return FALSE;
                 }
                 array_push($nodesToRemove, array($n[0], FALSE));
-                foreach ($rs as $tuple) array_push($nodesToRemove, array($tuple['id'], TRUE));
+                foreach ($rs as $tuple) if (!isset($queued[$tuple['id']])) {
+                    $queued[$tuple['id']] = TRUE;
+                    array_push($nodesToRemove, array($tuple['id'], TRUE));
+                }
             } else {
                 // Nodos hijos ya eliminados
                 $id_resource = $acl->getIdResource($n[0]);

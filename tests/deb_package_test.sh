@@ -36,6 +36,8 @@ field() { dpkg-deb -f "$1" "$2"; }
 # --- control fields (D24, R2, R3) ---------------------------------------------------------
 check "version continues the RPM line (5.0.0-29 -> 5.0.0.30 or later)" 'dpkg --compare-versions "$ver" ge 5.0.0.30'
 check "Depends tlania-config-helpers (>= 5.0.0.10) (platform layer of the pilot)" 'field "$main" Depends | grep -q "tlania-config-helpers (>= 5.0.0.10)"'
+check "Recommends tlania-system (installed by default; not Depends: tlania-system depends on the framework)" \
+    'tr "," "\n" <<< "$(field "$main" Recommends)" | grep -qE "^ *tlania-system\$" && ! tr ",|" "\n\n" <<< "$(field "$main" Depends; field "$main" Suggests)" | grep -qE "^ *tlania-system\b"'
 check "Depends ucf (the HTTPS site is ucf-managed, T15.2 F6)" 'tr "," "\n" <<< "$(field "$main" Depends)" | grep -qE "^ *ucf\$"'
 # R2 names tlania-13-testing, but lintian refuses an unknown distribution in .changes with an
 # error no override reaches (bad-distribution-in-changes-file); the aptly suite is chosen at
