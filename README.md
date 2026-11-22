@@ -69,20 +69,24 @@ Asterisk 24.
   - **`%post`:** usa `systemctl` y configura el pool `www` de PHP-FPM para que corra como
     `asterisk`, con las sesiones en `/var/lib/php/session-asterisk`.
 
-**Compilar el RPM** (desde el directorio que contiene el repositorio `framework`):
+**Compilar los paquetes Debian 13** (desde la raíz del repositorio; formato `3.0 (native)`):
 
 ```bash
-ver=$(rpmspec -q --srpm --qf '%{version}' framework/tlania-framework.spec)
-tar --exclude=.git --exclude=framework/build --transform "s,^framework,tlania-framework-$ver," \
-    -czf ~/rpmbuild/SOURCES/tlania-framework-$ver.tar.gz framework
-rpmbuild -bb framework/tlania-framework.spec
+sudo apt-get build-dep ./
+dpkg-buildpackage -us -uc -b
 ```
 
-Se instala con `dnf` junto con `tlania-firstboot` y `tlania-config_helpers`, de
-[tlaniapbx/tlania-firstboot](https://github.com/tlaniapbx/tlania-firstboot) y
-[tlaniapbx/tlania-config_helpers](https://github.com/tlaniapbx/tlania-config_helpers).
-Desde 5.0.0-28 el paquete se llama `tlania-framework` (subpaquete `tlania-framework-themes-extra`)
-y reemplaza al paquete del nombre anterior al actualizar (`Obsoletes`/`Provides`).
+Deja `tlania-framework_<versión>_all.deb` y `tlania-framework-themes-extra_<versión>_all.deb` en
+el directorio padre. Se instalan con `apt` junto con `tlania-config-helpers` (capa de plataforma),
+de [tlaniapbx/tlania-config_helpers](https://github.com/tlaniapbx/tlania-config_helpers):
+
+```bash
+sudo apt-get install ./tlania-config-helpers_*_all.deb ./tlania-framework_*_all.deb
+```
+
+La CI (`.github/workflows/deb13.yml`, `.github/ci/deb13.sh`) compila los paquetes en `debian:13`,
+los revisa con lintian, los instala y corre las pruebas de `tests/`. La CI de EL10 se retiró de
+la rama `debian13`; el estado EL10 (spec RPM y su CI) queda en la etiqueta `el10-final`.
 
 **Comandos que instala:**
 
@@ -249,7 +253,7 @@ lo causa.
   a ingresar la contraseña.
 - Zona horaria de PHP: al instalar se crea `/etc/php.d/timezone.ini` con la zona del sistema; antes, todo lo que corre fuera de la web (install_amp, crons, AGI, log de tlaniaPBX) usaba UTC.
 - SELinux: el módulo `tlania` deja que prosody lea la base de usuarios web (solo lectura); con enforcing el login XMPP fallaba siempre.
-- Tras actualizar cualquier paquete que instala archivos web se recarga PHP-FPM: `rpmbuild` fija las fechas de los archivos a la del changelog y el opcache seguía ejecutando el código anterior.
+- Tras actualizar cualquier paquete que instala archivos web se recarga PHP-FPM: el paquete compilado conserva fechas de archivo que pueden ser anteriores a las del código en caché, y el opcache seguía ejecutando el código anterior (en Debian, disparador de archivos sobre `/var/www/html`; prueba `tests/php_opcache_reload_test.sh`).
 - Login con doble factor: el token JWT de pbxapi se pide con la contraseña, queda pendiente y se entrega al validar el código (antes los usuarios con doble factor no tenían token).
 - `/usr/sbin/tlania-service` (reemplaza a `generic-cloexec`): es la única vía por la que la interfaz web administra servicios como root, con `sudo -n -u root /usr/sbin/tlania-service <unidad> <verbo>`. Cualquier unidad admite `status`, `is-active` e `is-enabled`; `start`, `stop`, `restart`, `reload`, `enable` y `disable` solo se permiten para los servicios que administra Tlania (antes el usuario de la web podía detener el firewall, nftables o fail2ban). Los nombres lógicos de la web (`httpd`, `mysqld`) se traducen a la unidad de la plataforma con la capa de plataforma (`/usr/share/tlania/platform.sh`), que instala el paquete `tlania-config-helpers`; la regla de sudoers fija el nombre y el verbo con una expresión regular anclada y no existe ninguna regla para `/sbin/service`.
 

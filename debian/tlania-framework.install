@@ -17,7 +17,7 @@ additionals/usr/bin/tlania-import usr/bin
 additionals/usr/bin/tlania-menumerge usr/bin
 additionals/usr/bin/tlania-menuremove usr/bin
 additionals/usr/bin/tlania-notification usr/bin
-additionals/usr/local/tlania/sampler.php usr/share/tlania
+additionals/usr/share/tlania/sampler.php usr/share/tlania
 additionals/usr/share/tlania/import usr/share/tlania
 additionals/usr/share/tlania/migration usr/share/tlania
 additionals/usr/sbin/close-on-exec.pl usr/sbin

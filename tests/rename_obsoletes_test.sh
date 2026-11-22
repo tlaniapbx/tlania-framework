@@ -1,34 +1,38 @@
-#!/usr/bin/env bash
-# Tlania D5: tlania-framework and tlania-framework-themes-extra replace the packages of the old
-# name on upgrade. Each one obsoletes the old package below its own version-release and provides
-# the old name at its exact version-release, so dnf upgrade swaps them and nothing that still
-# requires the old name breaks. The bound follows Version/Release: a release bump that forgets
-# the Obsoletes bound would leave the old package installable next to the new one.
-root=${1:-$(cd "$(dirname "$0")/.." && pwd)}
-spec="$root/tlania-framework.spec"
-fail=0
-ok() { echo "PASS: $1"; }
-bad() { echo "FAIL: $1"; fail=1; }
+#!/bin/bash
+# shellcheck disable=SC2016  # check() evaluates its condition text later, in eval
+# R3 (Phase 15) on the built packages: the Debian packages keep the Tlania names and carry no
+# upgrade relation to the package names of the upstream projects. The RPM spec obsoleted and
+# provided them (D5); a Debian system never had those packages, so the
+# Provides/Replaces/Breaks/Conflicts lines are dropped, not translated.
+# Packages: $TLANIA_DEB_DIR, the directory of the built .deb packages (exported by
+# .github/ci/deb13.sh). The test fails, never skips, when it is unset or holds no package.
+# Usage: bash tests/rename_obsoletes_test.sh
+set -u
+top=$(cd "$(dirname "$0")/.." && pwd)
+pass=0; fail=0
+ok()  { pass=$((pass + 1)); echo "PASS: $*"; }
+bad() { fail=$((fail + 1)); echo "FAIL: $*"; }
+check() { if eval "$2"; then ok "$1"; else bad "$1"; fi; }
+finish() { echo "tests: pass=$pass fail=$fail"; [ "$fail" -eq 0 ]; exit $?; }
 
-ver=$(sed -n 's/^Version:[[:space:]]*//p' "$spec" | head -1)
-rel=$(sed -n 's/^Release:[[:space:]]*//p' "$spec" | head -1)
-[ -n "$ver" ] && [ -n "$rel" ] && ok "Version/Release read: $ver-$rel" || bad "Version/Release not found"
-[ "$(sed -n 's/^Name:[[:space:]]*//p' "$spec")" = tlania-framework ] && ok "Name is tlania-framework" || bad "Name is not tlania-framework"
+[ -n "${TLANIA_DEB_DIR:-}" ] || { bad "TLANIA_DEB_DIR names the directory of the built packages"; finish; }
+command -v dpkg-deb >/dev/null || { bad "dpkg-deb available"; finish; }
+ver=$(dpkg-parsechangelog -l "$top/debian/changelog" -S Version 2>/dev/null)
+[ -n "$ver" ] || { bad "version read from debian/changelog"; finish; }
+main=$TLANIA_DEB_DIR/tlania-framework_${ver}_all.deb
+extra=$TLANIA_DEB_DIR/tlania-framework-themes-extra_${ver}_all.deb
+for f in "$main" "$extra"; do
+    [ -f "$f" ] || { bad "built package $(basename "$f") in $TLANIA_DEB_DIR"; finish; }
+done
+field() { dpkg-deb -f "$1" "$2"; }
 
-# preamble of the main package (up to %description) and of the subpackage
-main=$(sed -n '1,/^%description/p' "$spec")
-sub=$(sed -n '/^%package themes-extra/,/^%description themes-extra/p' "$spec")
-[ -n "$sub" ] && ok "subpackage themes-extra found" || bad "subpackage themes-extra not found"
-
-grep -qxF "Obsoletes: issabel-framework < $ver-$rel" <<< "$main" \
-    && ok "main package obsoletes the old name below $ver-$rel" || bad "main package: Obsoletes bound missing or not $ver-$rel"
-grep -qxF 'Provides: issabel-framework = %{version}-%{release}' <<< "$main" \
-    && ok "main package provides the old name" || bad "main package: Provides of the old name missing"
-grep -qxF "Obsoletes: issabel-framework-themes-extra < $ver-$rel" <<< "$sub" \
-    && ok "themes-extra obsoletes the old name below $ver-$rel" || bad "themes-extra: Obsoletes bound missing or not $ver-$rel"
-grep -qxF 'Provides: issabel-framework-themes-extra = %{version}-%{release}' <<< "$sub" \
-    && ok "themes-extra provides the old name" || bad "themes-extra: Provides of the old name missing"
-# the elastix-* upgrade lines stay as they were
-grep -qxF 'Obsoletes: elastix-framework' <<< "$main" && grep -qxF 'Provides: elastix-framework' <<< "$main" \
-    && ok "elastix-framework Obsoletes/Provides kept" || bad "elastix-framework Obsoletes/Provides changed"
-exit $fail
+check "main package is named tlania-framework" '[ "$(field "$main" Package)" = tlania-framework ]'
+check "subpackage is named tlania-framework-themes-extra" '[ "$(field "$extra" Package)" = tlania-framework-themes-extra ]'
+check "both packages carry the changelog version $ver" '[ "$(field "$main" Version)" = "$ver" ] && [ "$(field "$extra" Version)" = "$ver" ]'
+for f in Provides Replaces Breaks Conflicts; do
+    check "R3: no $f field in either package" '[ -z "$(field "$main" $f)$(field "$extra" $f)" ]'
+done
+rel=$(for f in Depends Pre-Depends Recommends Suggests Enhances Provides Replaces Breaks Conflicts; do
+    field "$main" "$f"; field "$extra" "$f"; done)
+check "R3: no relation names issabel, elastix or an EL kernel-module package" '! grep -qiE "issabel|elastix|kmod-|kernel-module" <<< "$rel"'
+finish

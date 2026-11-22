@@ -13,10 +13,12 @@ override_dh_auto_build override_dh_auto_test:
 # Renames and the R9 moves out of /usr/local (Debian policy 9.1.2):
 # - cron ignores /etc/cron.d names with a dot (run-parts names): tlania.cron -> tlania;
 # - logrotate files lose their ".logrotate" suffix;
-# - sampler.php -> /usr/share/tlania, motd.sh -> /usr/lib/tlania-framework; the two callers
-#   (cron file, login-info.sh) are rewritten here and only run the helper while it is
-#   installed (a removed package keeps its conffiles until purge).
-# TODO(T15.3): move these renames and caller edits into additionals/ and drop the seds.
+# - sampler.php is shipped from its final source path (additionals/usr/share/tlania);
+#   motd.sh -> /usr/lib/tlania-framework; the two callers (cron file, login-info.sh) are
+#   rewritten here and only run the helper while it is installed (a removed package keeps its
+#   conffiles until purge).
+# TODO(T15.2d): move motd.sh, the logrotate renames and the caller edits into additionals/ and
+# drop the seds (needs tests/motd_test.sh, tests/product_links_test.php and the two callers).
 execute_after_dh_install:
 	rm -rf $(PKG)/var/www/html/themes/farsi_rtl
 	find $(PKG)/var/www/html -name Thumbs.db -delete
