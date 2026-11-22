@@ -1,1 +1,4 @@
 tests/logrotate_test.sh   # logrotate checks the permissions of the log directory only as root (as logrotate.service runs)
+tests/deb_installed_test.sh   # owners, statoverrides, enabled drop-ins and the module pass of the installed package
+tests/deb_trigger_lifecycle_test.sh   # installs, upgrades, removes and purges a throwaway module package with dpkg
+tests/sudoers_real_test.sh   # installs a sudoers drop-in and /usr/sbin/tlania-service, runs the real sudo as asterisk

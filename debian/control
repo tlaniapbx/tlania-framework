@@ -1,0 +1,54 @@
+Source: tlania-framework
+Section: web
+Priority: optional
+Maintainer: Evert Daniel Romero Garrido <taniapbx@gmail.com>
+Build-Depends: debhelper-compat (= 13),
+               dh-sequence-installsysusers,
+               sudo
+Standards-Version: 4.7.2
+Rules-Requires-Root: no
+Homepage: https://github.com/tlaniapbx/tlania-framework
+
+Package: tlania-framework
+Architecture: all
+Depends: ${misc:Depends},
+         apache2,
+         cron,
+         logrotate,
+         mariadb-client,
+         mariadb-server,
+         perl,
+         php-pear,
+         php-cli,
+         php8.4-cli,
+         php8.4-curl,
+         php8.4-fpm,
+         php8.4-gd,
+         php8.4-mbstring,
+         php8.4-mysql,
+         php8.4-soap,
+         php8.4-sqlite3,
+         php8.4-xml,
+         procps,
+         sqlite3,
+         ssl-cert,
+         sudo,
+         tlania-config-helpers (>= 5.0.0.9)
+Recommends: tlania-firstboot
+Description: Tlania web administration framework
+ The web interface of the Tlania PBX distribution: login, users and
+ groups, menus and permissions, the module framework, the REST API and
+ the root helpers the interface calls through sudo.
+ .
+ PHP runs in its own php-fpm pool as the asterisk user behind Apache
+ (proxy_fcgi); everything is configured through drop-in files. The
+ package owns the dpkg trigger that applies the menus, databases and
+ installers of every Tlania module once per dpkg run
+ (tlania-module-sync).
+
+Package: tlania-framework-themes-extra
+Architecture: all
+Depends: ${misc:Depends}, tlania-framework (= ${binary:Version})
+Description: additional themes for the Tlania web interface
+ Extra themes of the Tlania web interface: the right-to-left Farsi
+ theme.

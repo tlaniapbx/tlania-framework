@@ -1,0 +1,39 @@
+#!/usr/bin/make -f
+# tlania-framework: PHP, shell and configuration files; nothing to compile. The repository
+# tests run in CI (.github/ci/deb13.sh), never during the package build.
+
+PKG := debian/tlania-framework
+
+%:
+	dh $@
+
+override_dh_auto_build override_dh_auto_test:
+	:
+
+# Renames and the R9 moves out of /usr/local (Debian policy 9.1.2):
+# - cron ignores /etc/cron.d names with a dot (run-parts names): tlania.cron -> tlania;
+# - logrotate files lose their ".logrotate" suffix;
+# - sampler.php -> /usr/share/tlania, motd.sh -> /usr/lib/tlania-framework; the two callers
+#   (cron file, login-info.sh) are rewritten here and only run the helper while it is
+#   installed (a removed package keeps its conffiles until purge).
+# TODO(T15.3): move these renames and caller edits into additionals/ and drop the seds.
+execute_after_dh_install:
+	rm -rf $(PKG)/var/www/html/themes/farsi_rtl
+	find $(PKG)/var/www/html -name Thumbs.db -delete
+	install -D -m 0644 additionals/etc/logrotate.d/tlaniaAudit.logrotate $(PKG)/etc/logrotate.d/tlaniaAudit
+	install -D -m 0644 additionals/etc/logrotate.d/tlaniaEmailStats.logrotate $(PKG)/etc/logrotate.d/tlaniaEmailStats
+	install -D -m 0755 additionals/usr/local/sbin/motd.sh $(PKG)/usr/lib/tlania-framework/motd.sh
+	install -d $(PKG)/etc/cron.d $(PKG)/etc/profile.d $(PKG)/etc/sudoers.d
+	sed 's|/usr/bin/php -q /usr/local/tlania/sampler.php|test -f /usr/share/tlania/sampler.php \&\& /usr/bin/php -q /usr/share/tlania/sampler.php|' \
+		additionals/etc/cron.d/tlania.cron > $(PKG)/etc/cron.d/tlania
+	sed 's|^/usr/local/sbin/motd.sh$$|[ -x /usr/lib/tlania-framework/motd.sh ] \&\& /usr/lib/tlania-framework/motd.sh|' \
+		additionals/etc/profile.d/login-info.sh > $(PKG)/etc/profile.d/login-info.sh
+	install -m 0440 additionals/etc/sudoers $(PKG)/etc/sudoers.d/tlania
+	! grep -rq /usr/local/ $(PKG)/etc
+	visudo -cf $(PKG)/etc/sudoers.d/tlania
+
+# dh_fixperms would make the root helpers and scripts under /usr/share non-executable
+execute_after_dh_fixperms:
+	chmod 0755 $(PKG)/usr/share/tlania/privileged/* $(PKG)/usr/sbin/* $(PKG)/usr/bin/*
+	chmod 0644 $(PKG)/usr/share/tlania/sampler.php
+	chmod 0440 $(PKG)/etc/sudoers.d/tlania

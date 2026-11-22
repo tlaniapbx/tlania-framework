@@ -1,0 +1,5 @@
+var/lib/php/session-asterisk
+var/log/tlania
+var/log/tlania-php
+var/www/backup
+var/www/db

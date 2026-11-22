@@ -1,0 +1,6 @@
+# User and group of Asterisk, the same entry tlania-asterisk ships: whichever package
+# is configured first creates them, with an id allocated dynamically by systemd-sysusers
+# (Debian policy 9.2.2). tlania-framework ships it too so the web stack installs without
+# Asterisk (the PHP pool of the web interface runs as asterisk, D28).
+u asterisk - "Asterisk PBX" /var/lib/asterisk /bin/bash
+m asterisk www-data

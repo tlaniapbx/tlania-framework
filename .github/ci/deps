@@ -1,2 +1,11 @@
 # packages the tests need
 logrotate   # tests/logrotate_test.sh
+shellcheck  # tests/deb_package_test.sh (maintainer scripts and tlania-module-sync)
+sqlite3         # tests/tlania_export_test.sh, tests/migration_statements_test.sh
+gnupg           # tests/tlania_export_test.sh (encrypted export)
+mariadb-server  # tests/migration_statements_test.sh, tests/tlania_export_test.sh (live MariaDB parts)
+php8.4-sqlite3  # pdo_sqlite: tests/web_password_hash_test.php, migration statements
+php8.4-mysql    # pdo_mysql: migration statements
+php8.4-curl     # tests/pdf_export_test.php (CURLOPT_* constants)
+php8.4-mbstring # framework libraries
+php8.4-xml      # framework libraries

@@ -1,0 +1,13 @@
+# Tlania is a web application whose document root is /var/www/html by design: Apache's
+# default site serves it, the RPM line installed it there and every Tlania module and
+# tlaniaPBX (install_amp, /var/www/html/admin) write below it (D28, S-WEB).
+dir-or-file-in-var-www [var/www/*]
+# Apache confs named after the product, not the package: the platform layer and the
+# certificate helpers refer to these names (tlania.conf, tlania-htaccess.conf).
+non-standard-apache2-configuration-name tlania*.conf != tlania-framework.conf [etc/apache2/conf-available/*]
+# The interface needs Apache directives (proxy_fcgi, rewrite, DirectoryMatch): Apache is the
+# only supported web server (D28).
+web-application-works-only-with-apache * [etc/apache2/conf-available/*]
+# apache2_invoke dissite acts only in prerm/postrm: postinst disables Debian's default-ssl
+# site with a2dissite in maintainer mode (-m), which prerm undoes with apache2_invoke ensite.
+apache2-reverse-dependency-calls-wrapper-script a2dissite [postinst:*]

@@ -1,0 +1,80 @@
+#!/bin/sh
+# postrm of tlania-framework (T15.2c, R4, D40). remove and upgrade keep every database and
+# record. purge deletes only what this package created: its own databases (db.info of the
+# framework), the module records under /var/lib/tlania/modules, its generated ini, its logs,
+# the PHP sessions of its pool and its statoverrides. Databases of modules, /var/www/backup
+# (user backups) and /var/lib/tlania/backupengine (tlania-system) are never touched.
+# Nothing else is assumed installed here (R4): no platform layer, only literal paths.
+set -e
+
+# Same list as postinst (owner of the override, path).
+statoverride_paths() {
+    cat <<'LIST'
+asterisk /var/www/db
+root /var/lib/php/session-asterisk
+asterisk /var/log/tlania-php
+asterisk /var/www/html/var
+asterisk /var/www/html/cache
+asterisk /var/www/html/templates_c
+LIST
+}
+
+case "$1" in
+    remove)
+        # generated caches of the web interface (Smarty), not data
+        rm -rf /var/www/html/var/templates_c /var/www/html/var/cache
+        find /var/www/html/cache /var/www/html/templates_c -mindepth 1 -delete 2>/dev/null || true
+        rmdir /var/www/html/var /var/www/html/cache /var/www/html/templates_c 2>/dev/null || true
+        ;;
+    purge)
+        statoverride_paths | while read -r owner path; do
+            if dpkg-statoverride --list "$path" 2>/dev/null | grep -q "^$owner "; then
+                dpkg-statoverride --remove "$path"
+            fi
+        done
+        for db in acl menu samples settings; do
+            rm -f "/var/www/db/$db.db"
+        done
+        if [ -d /var/www/db ]; then
+            find /var/www/db -maxdepth 1 -type f -size 0 \( -name 'acl_*' -o -name 'menu_*' \
+                -o -name 'samples_*' -o -name 'settings_*' \) -delete
+        fi
+        rmdir /var/www/db 2>/dev/null || true
+        rm -rf /var/lib/tlania/modules /var/lib/tlania-framework
+        rmdir /var/lib/tlania 2>/dev/null || true
+        rm -f /etc/php/8.4/mods-available/tlania-timezone.ini
+        rm -f /var/log/tlania/audit.log* /var/log/tlania/postfix_stats.log* /var/log/tlania/module-sync.log
+        rmdir /var/log/tlania 2>/dev/null || true
+        rm -rf /var/log/tlania-php /var/lib/php/session-asterisk
+        rm -f /run/lock/tlania-module-sync.lock
+        # dpkg just deleted the pool drop-ins (conffiles): stop the tlania pool workers and
+        # give the stock www pool back. Literal unit name: no platform layer at purge (R4).
+        if command -v deb-systemd-invoke >/dev/null; then
+            deb-systemd-invoke try-reload-or-restart php8.4-fpm.service >/dev/null 2>&1 || true
+        fi
+        if [ -e /usr/lib/php/php-maintscript-helper ]; then
+            # shellcheck source=/dev/null
+            . /usr/lib/php/php-maintscript-helper
+            for mod in tlania tlania-timezone; do
+                php_invoke dismod 8.4 ALL "$mod" 2>/dev/null || true
+            done
+        fi
+        if [ -e /usr/share/apache2/apache2-maintscript-helper ]; then
+            # shellcheck source=/dev/null
+            . /usr/share/apache2/apache2-maintscript-helper
+            apache2_invoke dissite tlania-ssl || true
+            apache2_invoke disconf tlania-htaccess || true
+            apache2_invoke disconf tlania || true
+        fi
+        ;;
+    upgrade|failed-upgrade|abort-install|abort-upgrade|disappear)
+        ;;
+    *)
+        echo "postrm called with unknown argument '$1'" >&2
+        exit 1
+        ;;
+esac
+
+#DEBHELPER#
+
+exit 0

@@ -1,0 +1,38 @@
+#!/bin/sh
+# prerm of tlania-framework (T15.2c, R4): on remove the web stack drop-ins are disabled
+# (they stay on disk as conffiles until purge); an upgrade changes nothing (D40).
+set -e
+
+case "$1" in
+    remove|deconfigure)
+        if [ -e /usr/lib/php/php-maintscript-helper ]; then
+            # shellcheck source=/dev/null
+            . /usr/lib/php/php-maintscript-helper
+            for mod in tlania tlania-timezone; do
+                php_invoke dismod 8.4 ALL "$mod" || true
+            done
+        fi
+        if [ -e /usr/share/apache2/apache2-maintscript-helper ]; then
+            # shellcheck source=/dev/null
+            . /usr/share/apache2/apache2-maintscript-helper
+            apache2_invoke dissite tlania-ssl || true
+            apache2_invoke disconf tlania-htaccess || true
+            apache2_invoke disconf tlania || true
+            # give Debian's HTTPS site back when postinst had disabled it
+            if [ -e /var/lib/tlania-framework/default-ssl-was-enabled ]; then
+                apache2_invoke ensite default-ssl || true
+                rm -f /var/lib/tlania-framework/default-ssl-was-enabled
+            fi
+        fi
+        ;;
+    upgrade|failed-upgrade)
+        ;;
+    *)
+        echo "prerm called with unknown argument '$1'" >&2
+        exit 1
+        ;;
+esac
+
+#DEBHELPER#
+
+exit 0

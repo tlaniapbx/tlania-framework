@@ -1,0 +1,2 @@
+# Themes of the Tlania web application, whose document root is /var/www/html (D28).
+dir-or-file-in-var-www [var/www/*]

@@ -1,0 +1,139 @@
+#!/bin/bash
+# shellcheck disable=SC2016,SC2317,SC2034  # check() evaluates its condition text later, in eval (variables are read there)
+# Built .deb packages of tlania-framework (T15.2c, R3, R4, R6, R9, D24-D26): control fields,
+# triggers, contents, modes, conffiles and maintainer scripts, read with dpkg-deb from the
+# packages themselves (no spec parsing).
+# Packages: $TLANIA_DEB_DIR, the directory of the built .deb packages (exported by
+# .github/ci/deb13.sh). The test fails, never skips, when it is unset or holds no package.
+# Usage: bash tests/deb_package_test.sh
+set -u
+top=$(cd "$(dirname "$0")/.." && pwd)
+pass=0; fail=0
+ok()  { pass=$((pass + 1)); echo "PASS: $*"; }
+bad() { fail=$((fail + 1)); echo "FAIL: $*"; }
+check() { if eval "$2"; then ok "$1"; else bad "$1"; fi; }
+finish() { echo "tests: pass=$pass fail=$fail"; [ "$fail" -eq 0 ]; exit $?; }
+
+[ -n "${TLANIA_DEB_DIR:-}" ] || { bad "TLANIA_DEB_DIR names the directory of the built packages"; finish; }
+dir=$TLANIA_DEB_DIR
+command -v dpkg-deb >/dev/null || { bad "dpkg-deb available"; finish; }
+[ -f "$top/debian/changelog" ] || { bad "debian/changelog exists"; finish; }
+ver=$(dpkg-parsechangelog -l "$top/debian/changelog" -S Version 2>/dev/null)
+main=$dir/tlania-framework_${ver}_all.deb
+extra=$dir/tlania-framework-themes-extra_${ver}_all.deb
+for f in "$main" "$extra"; do
+    [ -f "$f" ] || { bad "built package $(basename "$f") in $dir (set TLANIA_DEB_DIR)"; finish; }
+done
+T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+dpkg-deb -c "$main" | awk '{ print $1, $2, $6 }' | sed 's| \./| /|' > "$T/list"
+dpkg-deb -c "$extra" | awk '{ print $6 }' | sed 's|^\./|/|' > "$T/xlist"
+dpkg-deb -e "$main" "$T/ctl"
+dpkg-deb -x "$main" "$T/x"
+has()  { awk '{ print $3 }' "$T/list" | grep -qx "$1"; }
+mode() { awk -v p="$1" '$3 == p { print $1, $2 }' "$T/list"; }
+field() { dpkg-deb -f "$1" "$2"; }
+
+# --- control fields (D24, R2, R3) ---------------------------------------------------------
+check "version continues the RPM line (5.0.0-29 -> 5.0.0.30 or later)" 'dpkg --compare-versions "$ver" ge 5.0.0.30'
+# R2 names tlania-13-testing, but lintian refuses an unknown distribution in .changes with an
+# error no override reaches (bad-distribution-in-changes-file); the aptly suite is chosen at
+# publication, not by this field (same as tlania-asterisk, tlania-config-helpers, tlania-release)
+check "changelog distribution trixie (lintian-clean; the suite is set by aptly)" '[ "$(dpkg-parsechangelog -l "$top/debian/changelog" -S Distribution)" = trixie ]'
+check "source format 3.0 (native)" '[ "$(cat "$top/debian/source/format")" = "3.0 (native)" ]'
+check "Rules-Requires-Root: no" 'grep -qx "Rules-Requires-Root: no" "$top/debian/control"'
+check "debhelper-compat (= 13)" 'grep -q "debhelper-compat (= 13)" "$top/debian/control"'
+check "both binary packages are Architecture: all" '[ "$(field "$main" Architecture)" = all ] && [ "$(field "$extra" Architecture)" = all ]'
+check "themes-extra depends on the same tlania-framework version" 'field "$extra" Depends | grep -q "tlania-framework (= $ver)"'
+dep=$(field "$main" Depends)
+for p in apache2 ssl-cert php8.4-fpm php8.4-cli php8.4-sqlite3 php8.4-mysql php8.4-xml php8.4-mbstring \
+         php8.4-gd php8.4-soap php-pear mariadb-server mariadb-client sqlite3 sudo perl procps \
+         cron logrotate tlania-config-helpers; do
+    check "Depends names $p" 'tr "," "\n" <<< "$dep" | grep -qE "^ *$p( |\$)"'
+done
+rel=$(for f in Depends Pre-Depends Recommends Suggests Provides Replaces Breaks Conflicts; do
+    field "$main" "$f"; field "$extra" "$f"; done)
+check "R3: no relation names issabel, elastix or EL kernel modules" '! grep -qiE "issabel|elastix|kernel-module" <<< "$rel"'
+check "R3: no Provides/Replaces/Breaks/Conflicts at all" '[ -z "$(for f in Provides Replaces Breaks Conflicts; do field "$main" $f; field "$extra" $f; done)" ]'
+check "no EL-only dependency (chkconfig, initscripts, policycoreutils, rpm, mod_ssl, httpd)" '! tr "," "\n" <<< "$dep" | grep -qE "^ *(chkconfig|initscripts|policycoreutils|rpm|mod_ssl|httpd)\b"'
+
+# --- triggers (D25) ------------------------------------------------------------------------
+check "triggers: interest-noawait on the module installer directory and the web root, nothing else" \
+    '[ "$(grep -v "^#" "$T/ctl/triggers" | grep . | sort)" = "$(printf "interest-noawait /usr/share/tlania/module_installer\ninterest-noawait /var/www/html")" ]'
+
+# --- contents: paths (R9), drop-ins (D26), renames ------------------------------------------
+check "R9: nothing under /usr/local" '! awk "{print \$3}" "$T/list" | grep -q "^/usr/local"'
+check "R9: nothing under /etc/init.d or /tftpboot" '! awk "{print \$3}" "$T/list" | grep -qE "^/(etc/init\.d|tftpboot)"'
+check "no lib64 path" '! grep -q lib64 "$T/list"'
+for p in /etc/apache2/conf-available/tlania.conf /etc/apache2/conf-available/tlania-htaccess.conf \
+         /etc/apache2/sites-available/tlania-ssl.conf \
+         /etc/php/8.4/mods-available/tlania.ini /etc/php/8.4/fpm/pool.d/tlania.conf \
+         /etc/php/8.4/fpm/pool.d/zz-tlania-www-off.conf /etc/cron.d/tlania /etc/sudoers.d/tlania \
+         /etc/logrotate.d/tlaniaAudit /etc/logrotate.d/tlaniaEmailStats /etc/profile.d/login-info.sh \
+         /usr/share/tlania/sampler.php /usr/lib/tlania-framework/motd.sh /usr/sbin/tlania-module-sync \
+         /usr/sbin/tlania-service /usr/sbin/tlania-helper /usr/bin/tlania-helper /usr/bin/tlania-dbprocess \
+         /usr/bin/tlania-menumerge /usr/bin/tlania-menuremove /usr/bin/compareVersion \
+         /usr/lib/sysusers.d/tlania-framework.conf \
+         /usr/share/tlania/module_installer/tlania-framework/menu.xml \
+         /usr/share/tlania/module_installer/tlania-framework/module.conf \
+         /usr/share/tlania/module_installer/tlania-framework/setup/db/db.info \
+         /var/www/html/index.php /var/www/html/themes/tania3/ /var/www/db/ /var/www/backup/ \
+         /var/lib/php/session-asterisk/ /var/log/tlania/ /var/log/tlania-php/ \
+         /var/www/html/var/ /var/www/html/cache/ /var/www/html/templates_c/; do
+    check "ships $p" 'has "$p"'
+done
+check "no versioned module_installer directory (stable /<binary package>/)" '! grep -qE "module_installer/tlania-framework-[0-9]" "$T/list"'
+check "cron file renamed without a dot (cron ignores such names)" '! has /etc/cron.d/tlania.cron'
+check "logrotate files without the .logrotate suffix" '! grep -q "logrotate.d/.*\.logrotate" "$T/list"'
+check "no log file shipped (created by postinst)" '! grep -qE "/var/log/tlania/.+" "$T/list"'
+check "no Debian index.html replacement shipped" '! has /var/www/html/index.html'
+check "EL leftovers gone: SELinux CIL, yum tools, httpd and php.d paths" '! grep -qE "selinux|yum|/etc/httpd|/etc/php\.d" "$T/list"'
+check "farsi_rtl only in themes-extra" '! grep -q "themes/farsi_rtl" "$T/list" && grep -q "themes/farsi_rtl/" "$T/xlist"'
+check "themes-extra ships no main theme" '! grep -qE "themes/tania[23]?/" "$T/xlist"'
+check "sudoers.d/tlania is 0440" '[ "$(mode /etc/sudoers.d/tlania | cut -c1-10)" = "-r--r-----" ]'
+check "privileged helpers are 0755" '[ -z "$(grep " /usr/share/tlania/privileged/." "$T/list" | grep -v "^-rwxr-xr-x")" ] && grep -q " /usr/share/tlania/privileged/applychanges$" "$T/list"'
+check "tlania-module-sync is 0755" '[ "$(mode /usr/sbin/tlania-module-sync | cut -c1-10)" = "-rwxr-xr-x" ]'
+check "every path is root:root in the archive (Rules-Requires-Root: no, R7)" '[ -z "$(awk "\$2 != \"root/root\"" "$T/list")" ]'
+check "sudoers passes visudo" 'visudo -cf "$T/x/etc/sudoers.d/tlania" >/dev/null 2>&1'
+check "cron runs the sampler from /usr/share/tlania, only while it is installed" 'grep -q "test -f /usr/share/tlania/sampler.php && /usr/bin/php -q /usr/share/tlania/sampler.php" "$T/x/etc/cron.d/tlania"'
+check "login-info.sh calls motd.sh in /usr/lib/tlania-framework, only while it is installed" 'grep -qF "[ -x /usr/lib/tlania-framework/motd.sh ] && /usr/lib/tlania-framework/motd.sh" "$T/x/etc/profile.d/login-info.sh"'
+check "no shipped file under /etc refers to /usr/local" '! grep -rq "/usr/local/" "$T/x/etc"'
+check "module.conf of the framework: db=setup/db, installer=none, no menu_remove" \
+    'm=$T/x/usr/share/tlania/module_installer/tlania-framework/module.conf; grep -qx "db=setup/db" "$m" && grep -qx "installer=none" "$m" && ! grep -qE "^menu_remove=." "$m"'
+check "sysusers entry identical to tlania-asterisk (dynamic uid, home, bash)" \
+    'grep -qx "u asterisk - \"Asterisk PBX\" /var/lib/asterisk /bin/bash" "$T/x/usr/lib/sysusers.d/tlania-framework.conf"'
+
+# --- conffiles (dpkg-managed) -----------------------------------------------------------------
+for p in /etc/apache2/conf-available/tlania.conf /etc/apache2/conf-available/tlania-htaccess.conf \
+         /etc/apache2/sites-available/tlania-ssl.conf /etc/php/8.4/mods-available/tlania.ini \
+         /etc/php/8.4/fpm/pool.d/tlania.conf /etc/php/8.4/fpm/pool.d/zz-tlania-www-off.conf \
+         /etc/cron.d/tlania /etc/sudoers.d/tlania /etc/logrotate.d/tlaniaAudit \
+         /etc/logrotate.d/tlaniaEmailStats /etc/profile.d/login-info.sh; do
+    check "conffile $p" 'grep -qx "$p" "$T/ctl/conffiles"'
+done
+check "the generated timezone ini is not a conffile" '! grep -q timezone "$T/ctl/conffiles"'
+
+# --- maintainer scripts (R4, R6, R8, D40) -------------------------------------------------------
+for s in postinst prerm postrm; do
+    f=$T/ctl/$s
+    check "$s exists" '[ -f "$f" ]' || continue
+    check "$s is POSIX sh with set -e" 'head -1 "$f" | grep -qx "#!/bin/sh" && grep -qx "set -e" "$f" && sh -n "$f"'
+    check "$s rejects an unknown action" 'grep -q "called with unknown argument" "$f"'
+    check "$s edits no file in place (R6)" '! grep -qE "sed +(-i|--in-place)" "$f"'
+    check "$s runs no hand-written systemctl enable/restart (R8)" '! grep -qE "systemctl +(enable|restart|start)" "$f"'
+done
+check "postinst handles configure, triggered and abort-*" 'grep -q "configure)" "$T/ctl/postinst" && grep -q "triggered)" "$T/ctl/postinst" && grep -q "abort-upgrade" "$T/ctl/postinst"'
+check "prerm handles remove, upgrade, deconfigure, failed-upgrade" 'for a in remove upgrade deconfigure failed-upgrade; do grep -q "$a" "$T/ctl/prerm" || exit 1; done'
+check "postrm handles remove, purge, upgrade, disappear, abort-*" 'for a in remove purge upgrade disappear abort-install; do grep -q "$a" "$T/ctl/postrm" || exit 1; done'
+check "postinst never creates users with useradd/groupadd" '! grep -qE "useradd|groupadd" "$T/ctl/postinst"'
+check "R6: postinst touches no EL file (httpd.conf, php.conf, www.conf, yum)" '! grep -qE "httpd\.conf|php\.conf|www\.conf|yum" "$T/ctl/postinst"'
+check "postinst runs the pass through tlania-module-sync" 'grep -q "tlania-module-sync" "$T/ctl/postinst"'
+check "D40: no maintainer script runs tlania-dbprocess delete" '! grep -q "dbprocess" "$T/ctl/prerm" "$T/ctl/postrm"'
+check "postrm purge reloads php-fpm (the tlania pool drop-in is gone, its workers must stop)" \
+    'sed -n "/^    purge)/,/;;/p" "$T/ctl/postrm" | grep -q "deb-systemd-invoke try-reload-or-restart php8.4-fpm.service"'
+check "default-ssl is never enabled" '! grep -qE "(a2ensite|ensite) +default-ssl" "$T/ctl/postinst"'
+if command -v shellcheck >/dev/null; then
+    check "shellcheck: maintainer scripts and tlania-module-sync" 'shellcheck -s sh "$T/ctl/postinst" "$T/ctl/prerm" "$T/ctl/postrm" "$T/x/usr/sbin/tlania-module-sync"'
+else
+    bad "shellcheck available (.github/ci/deps)"
+fi
+finish

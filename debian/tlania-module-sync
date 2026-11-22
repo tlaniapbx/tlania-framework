@@ -1,0 +1,330 @@
+#!/bin/sh
+# tlania-module-sync - apply the Tlania module installer directories (D25, D40)
+#
+# One idempotent pass over /usr/share/tlania/module_installer/<binary package>/, run by the
+# dpkg file trigger of tlania-framework (postinst triggered) and by its postinst configure.
+# Per module, decided by the record /var/lib/tlania/modules/<pkg>.version (the Debian version
+# last applied successfully):
+#   no record, no database of db.info  -> tlania-dbprocess install
+#   no record, a database exists       -> nothing ("needs attention": install would rename it)
+#   record older than the package      -> tlania-dbprocess update <record as V-R>
+#   record equal (state installed)     -> nothing
+#   state removed (package reinstalled)-> update, menus merged again
+#   record present, directory gone     -> menu_remove ids removed, state "removed" (data kept)
+#   <pkg>.purge request present        -> tlania-dbprocess delete on the saved snapshot,
+#                                         record dropped (data deleted only on purge, D40)
+# then menu_obsolete ids removed, tlania-menumerge menu.xml, setup/installer.php as asterisk
+# (installer=always on every apply, installer=install only on install). tlania-framework's
+# own directory goes first, then the modules sorted by name. A failing module is logged,
+# keeps its old record and is retried on the next pass; the others go on.
+#
+# Module manifest <dir>/module.conf, "key=value" lines, "#" comments:
+#   menu_remove=<ids>    menu ids deleted when the module is removed
+#   menu_obsolete=<ids>  menu ids deleted whenever the module is applied
+#   installer=always|install|none
+#   db=<relative folder with db.info> or empty
+# ids are separated by blanks or commas. Unknown keys and malformed lines fail the module.
+#
+# Usage: tlania-module-sync [--check]
+#   --check  apply nothing; exit 1 while any module is pending (needs install, update,
+#            removal, purge or attention), 0 otherwise
+# Exit status: 0 all modules applied, 1 a module failed or needs attention, 2 usage,
+#              75 another pass holds the lock.
+# Environment (tests only): TLANIA_SYNC_ROOT prefixes every path; TLANIA_SYNC_BINDIR holds
+# the menu/DB tools; TLANIA_SYNC_DPKG_QUERY; TLANIA_SYNC_RUNAS runs installer.php;
+# TLANIA_SYNC_LOCK_WAIT seconds to wait for the lock (default 600).
+set -u
+
+R=${TLANIA_SYNC_ROOT:-}
+BIN=${TLANIA_SYNC_BINDIR:-/usr/bin}
+DPKG_QUERY=${TLANIA_SYNC_DPKG_QUERY:-dpkg-query}
+INST=$R/usr/share/tlania/module_installer
+STATE=$R/var/lib/tlania/modules
+LOG=$R/var/log/tlania/module-sync.log
+LOCK=$R/run/lock/tlania-module-sync.lock
+FRAMEWORK=tlania-framework
+
+check_only=0
+case "${1:-}" in
+    '') ;;
+    --check) check_only=1 ;;
+    *) echo "usage: tlania-module-sync [--check]" >&2; exit 2 ;;
+esac
+
+say() { printf '%s\n' "$*"; }
+warn() { printf 'tlania-module-sync: %s\n' "$*" >&2; }
+log() { # pkg action result
+    printf '%s %s %s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$1" "$2" "$3" >> "$LOG" 2>/dev/null || :
+    say "tlania-module-sync: $1 $2 $3"
+}
+
+# --- module.conf ----------------------------------------------------------------------------
+# sets m_remove, m_obsolete, m_installer, m_db; returns 1 (message printed) on any error
+read_conf() { # file pkg
+    m_remove=; m_obsolete=; m_installer=; m_db=
+    if [ ! -f "$1" ]; then warn "$2: no module.conf in its installer directory"; return 1; fi
+    _err=$(awk '
+        { sub(/\r$/, "") }
+        /^[ \t]*(#|$)/ { next }
+        {
+            i = index($0, "=")
+            if (i == 0) { print "malformed line " NR ": " $0; exit }
+            k = substr($0, 1, i - 1); v = substr($0, i + 1)
+            gsub(/^[ \t]+|[ \t]+$/, "", k); gsub(/^[ \t]+|[ \t]+$/, "", v)
+            if (k !~ /^(menu_remove|menu_obsolete|installer|db)$/) { print "unknown key \"" k "\" at line " NR; exit }
+            if (k in seen) { print "duplicate key \"" k "\""; exit }
+            seen[k] = 1
+        }' "$1")
+    if [ -n "$_err" ]; then warn "$2: module.conf: $_err"; return 1; fi
+    m_remove=$(conf_get "$1" menu_remove)
+    m_obsolete=$(conf_get "$1" menu_obsolete)
+    m_installer=$(conf_get "$1" installer)
+    m_db=$(conf_get "$1" db)
+    case "${m_installer:-none}" in
+        always|install|none) m_installer=${m_installer:-none} ;;
+        *) warn "$2: module.conf: installer must be always, install or none (got '$m_installer')"; return 1 ;;
+    esac
+    for _id in $m_remove $m_obsolete; do
+        case "$_id" in
+            *[!A-Za-z0-9_]*) warn "$2: module.conf: invalid menu id '$_id'"; return 1 ;;
+        esac
+    done
+    case "$m_db" in
+        '') ;;
+        /*|..|../*|*/..|*/../*|*[!A-Za-z0-9_./-]*)
+            warn "$2: module.conf: db must be a folder inside the module directory (got '$m_db')"; return 1 ;;
+    esac
+    return 0
+}
+conf_get() { # file key -> value with commas as blanks
+    awk -v want="$2" '
+        { sub(/\r$/, "") }
+        /^[ \t]*(#|$)/ { next }
+        { i = index($0, "="); k = substr($0, 1, i - 1); v = substr($0, i + 1)
+          gsub(/^[ \t]+|[ \t]+$/, "", k); gsub(/^[ \t]+|[ \t]+$/, "", v)
+          if (k == want) { gsub(/,/, " ", v); print v } }' "$1"
+}
+
+# --- databases ------------------------------------------------------------------------------
+# sections of db.info, one per line: "<name> <engine> <deletable> <path> <ignore_backup>"
+db_list() { # folder
+    awk '
+        function val() { v = $0; sub(/^[^=]*=[ \t]*/, "", v); gsub(/[ \t"]/, "", v); return v }
+        /^[ \t]*\[.*\][ \t]*$/ { s = $0; gsub(/^[ \t]*\[|\][ \t]*$/, "", s); name[++n] = s
+                                eng[s] = "-"; del[s] = "no"; pth[s] = "/var/www/db"; ign[s] = "no"; next }
+        /^[ \t]*engine[ \t]*=/ && n { eng[name[n]] = val() }
+        /^[ \t]*deletable[ \t]*=/ && n { del[name[n]] = val() }
+        /^[ \t]*path[ \t]*=/ && n { pth[name[n]] = val() }
+        /^[ \t]*ignore_backup[ \t]*=/ && n { ign[name[n]] = tolower(val()) }
+        END { for (i = 1; i <= n; i++) print name[i], eng[name[i]], del[name[i]], pth[name[i]], ign[name[i]] }' "$1/db.info"
+}
+# exit 0 when any database of the folder exists that tlania-dbprocess install would rename:
+# the same test it uses (databaseExists(): /var/www/db/<n>.db, /var/lib/mysql/<n>), skipping
+# sections with ignore_backup on (shared databases, e.g. the [acl] section of tlania-system,
+# which dbprocess installs into without renaming)
+db_any_exists() { # folder
+    [ -f "$1/db.info" ] || return 1
+    db_list "$1" | {
+        while read -r _n _e _x _x _ign; do
+            case "$_ign" in yes|true|on|1) continue ;; esac
+            case "$_e" in
+                sqlite3) [ -f "$R/var/www/db/$_n.db" ] && exit 0 ;;
+                mysql) [ -d "$R/var/lib/mysql/$_n" ] && exit 0 ;;
+            esac
+        done
+        exit 1
+    }
+}
+
+# Debian native version 5.0.0.30 -> the V-R form tlania-dbprocess compares (5.0.0-30)
+to_vr() { printf '%s\n' "$1" | sed 's/\.\([^.]*\)$/-\1/'; }
+
+# shellcheck disable=SC2016  # ${Version} is a dpkg-query format
+pkg_version() { "$DPKG_QUERY" -W -f='${Version}' "$1" 2>/dev/null; }
+
+write_file() { # path content: temp file + mv (atomic)
+    printf '%s\n' "$2" > "$1.tmp.$$" && mv -f "$1.tmp.$$" "$1"
+}
+
+menuremove_ids() { # pkg ids... -> 1 when any removal failed (each one is still attempted)
+    _p=$1; shift; _rc=0
+    for _id in "$@"; do
+        if ! "$BIN/tlania-menuremove" "$_id" > /dev/null 2>&1; then
+            warn "$_p: tlania-menuremove $_id failed"; _rc=1
+        fi
+    done
+    return $_rc
+}
+
+# --- decide ---------------------------------------------------------------------------------
+# sets action (install|update|none|attention|error) and from (record) for an installed module
+decide() { # pkg
+    action=none; from=
+    _dir=$INST/$1
+    read_conf "$_dir/module.conf" "$1" || { action=error; return; }
+    ver=$(pkg_version "$1") || ver=
+    if [ -z "$ver" ]; then warn "$1: dpkg-query knows no version for it"; action=error; return; fi
+    if [ -n "$m_db" ] && [ ! -f "$_dir/$m_db/db.info" ]; then
+        warn "$1: module.conf: db=$m_db has no db.info"; action=error; return
+    fi
+    if [ -f "$STATE/$1.version" ]; then
+        from=$(cat "$STATE/$1.version")
+        if dpkg --compare-versions "$from" lt "$ver" || [ -e "$STATE/$1.removed" ]; then
+            action=update
+        fi
+    elif [ -f "$STATE/$1.dbinstalled" ]; then
+        # the databases were installed by an earlier pass that stopped before its record
+        from=$(cat "$STATE/$1.dbinstalled"); action=update
+    elif [ -n "$m_db" ] && db_any_exists "$_dir/$m_db"; then
+        action=attention
+    else
+        action=install
+    fi
+}
+
+# --- apply one installed module -------------------------------------------------------------
+apply() { # pkg
+    pkg=$1; dir=$INST/$pkg
+    decide "$pkg"
+    case "$action" in
+        none) return 0 ;;
+        error) log "$pkg" "$action" "failed"; return 1 ;;
+        attention)
+            warn "$pkg needs attention: no record in $STATE but a database of its db.info exists;"
+            warn "  not installing over it (tlania-dbprocess install would rename it). If the data is"
+            warn "  this module's, write its version to $STATE/$pkg.version and run tlania-module-sync."
+            log "$pkg" attention "needs-attention"; return 1 ;;
+    esac
+    snap=$STATE/$pkg.d.new
+    rm -rf "$snap"; mkdir -p "$snap"
+    cp "$dir/module.conf" "$snap/module.conf"
+    if [ -n "$m_db" ]; then
+        # dbprocess writes 1_sqlFile.sql into the folder it gets: give it the snapshot,
+        # never the dpkg-owned installer directory
+        mkdir -p "$snap/$m_db"
+        cp -R "$dir/$m_db/." "$snap/$m_db/"
+        if [ "$action" = install ]; then
+            if ! "$BIN/tlania-dbprocess" install "$snap/$m_db"; then
+                rm -rf "$snap"; log "$pkg" install "failed(dbprocess)"; return 1
+            fi
+            write_file "$STATE/$pkg.dbinstalled" "$ver"
+        else
+            if ! "$BIN/tlania-dbprocess" update "$snap/$m_db" "$(to_vr "$from")"; then
+                rm -rf "$snap"; log "$pkg" update "failed(dbprocess)"; return 1
+            fi
+        fi
+    fi
+    # obsolete ids may be long gone: a failure here is only a warning
+    # shellcheck disable=SC2086  # ids are split on blanks on purpose
+    menuremove_ids "$pkg" $m_obsolete || :
+    if [ -f "$dir/menu.xml" ] && ! "$BIN/tlania-menumerge" "$dir/menu.xml"; then
+        rm -rf "$snap"; log "$pkg" "$action" "failed(menumerge)"; return 1
+    fi
+    if [ "$m_installer" = always ] || { [ "$m_installer" = install ] && [ "$action" = install ]; }; then
+        if [ ! -f "$dir/setup/installer.php" ]; then
+            warn "WARNING: $pkg: installer=$m_installer but setup/installer.php is missing"
+        elif [ -n "${TLANIA_SYNC_RUNAS:-}" ]; then
+            "$TLANIA_SYNC_RUNAS" "$dir/setup/installer.php" \
+                || warn "WARNING: $pkg: $dir/setup/installer.php reported errors (installer)"
+        else
+            setsid -w runuser -u asterisk -- /usr/bin/php "$dir/setup/installer.php" \
+                || warn "WARNING: $pkg: $dir/setup/installer.php reported errors (installer)"
+        fi
+    fi
+    rm -rf "$STATE/$pkg.d"; mv "$snap" "$STATE/$pkg.d"
+    rm -f "$STATE/$pkg.removed"
+    write_file "$STATE/$pkg.version" "$ver"
+    rm -f "$STATE/$pkg.dbinstalled"
+    log "$pkg" "$action" ok
+    return 0
+}
+
+# --- a module whose installer directory is gone ---------------------------------------------
+retire() { # pkg
+    pkg=$1; snapd=$STATE/$pkg.d
+    m_remove=; m_db=
+    if [ -f "$snapd/module.conf" ]; then
+        read_conf "$snapd/module.conf" "$pkg" || { log "$pkg" removed "failed(module.conf)"; return 1; }
+    fi
+    _ret=0
+    if [ ! -e "$STATE/$pkg.removed" ]; then
+        # shellcheck disable=SC2086
+        if menuremove_ids "$pkg" $m_remove; then
+            : > "$STATE/$pkg.removed"
+            log "$pkg" removed ok
+        else
+            # not marked removed: the next pass tries again (the purge below still runs)
+            log "$pkg" removed "failed(menuremove)"; _ret=1
+        fi
+    fi
+    if [ -e "$STATE/$pkg.purge" ]; then
+        if [ -n "$m_db" ] && [ -f "$snapd/$m_db/db.info" ]; then
+            if ! "$BIN/tlania-dbprocess" delete "$snapd/$m_db"; then
+                log "$pkg" purged "failed(dbprocess)"; return 1
+            fi
+            # dbprocess delete only runs delete/<db>/*.sql, which no sqlite module ships: the
+            # files of the sqlite databases db.info marks deletable go here (D40, purge only)
+            db_list "$snapd/$m_db" | while read -r _n _e _del _path _x; do
+                if [ "$_e" = sqlite3 ] && [ "$_del" = yes ]; then
+                    case "$_n$_path" in *..*) continue ;; esac
+                    rm -f "$R$_path/$_n.db"
+                fi
+            done
+        fi
+        rm -rf "$snapd" "$STATE/$pkg.d.new"
+        rm -f "$STATE/$pkg.version" "$STATE/$pkg.removed" "$STATE/$pkg.dbinstalled" "$STATE/$pkg.purge"
+        log "$pkg" purged ok
+    fi
+    return $_ret
+}
+
+# --- the pass -------------------------------------------------------------------------------
+installed_modules() {
+    [ -d "$INST/$FRAMEWORK" ] && echo "$FRAMEWORK"
+    for _d in "$INST"/*/; do
+        [ -d "$_d" ] || continue
+        _p=$(basename "$_d")
+        [ "$_p" = "$FRAMEWORK" ] || echo "$_p"
+    done
+}
+recorded_modules() { # modules with a record, an install marker or a purge request
+    for _f in "$STATE"/*.version "$STATE"/*.dbinstalled "$STATE"/*.purge; do
+        [ -e "$_f" ] || continue
+        _b=$(basename "$_f"); echo "${_b%.*}"
+    done | sort -u
+}
+
+mkdir -p "$STATE" "$(dirname "$LOCK")" "$(dirname "$LOG")"
+chmod 0755 "$STATE"
+exec 9> "$LOCK"
+if ! flock -w "${TLANIA_SYNC_LOCK_WAIT:-600}" 9; then
+    warn "another tlania-module-sync is running (lock $LOCK held); try again when it ends"
+    exit 75
+fi
+
+rc=0
+if [ "$check_only" = 1 ]; then
+    for p in $(installed_modules); do
+        decide "$p" 2>/dev/null
+        [ "$action" = none ] || { say "pending: $p ($action)"; rc=1; }
+    done
+    for p in $(recorded_modules); do
+        [ -d "$INST/$p" ] && continue
+        if [ ! -e "$STATE/$p.removed" ] || [ -e "$STATE/$p.purge" ]; then say "pending: $p (removal)"; rc=1; fi
+    done
+    exit $rc
+fi
+
+for p in $(installed_modules); do
+    rm -f "$STATE/$p.purge"   # stale request: the package is installed again
+    apply "$p" || rc=1
+done
+for p in $(recorded_modules); do
+    [ -d "$INST/$p" ] && continue
+    if [ -f "$STATE/$p.version" ] || [ -f "$STATE/$p.dbinstalled" ]; then
+        retire "$p" || rc=1
+    else
+        rm -f "$STATE/$p.purge"   # purge request of a module never applied
+    fi
+done
+exit $rc
