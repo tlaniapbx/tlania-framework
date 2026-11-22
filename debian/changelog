@@ -1,3 +1,13 @@
+tlania-framework (5.0.0.35) trixie; urgency=medium
+
+  * Module pass converges in one apt run: modules whose package is not
+    configured yet are deferred and the trigger re-armed, modules wait for the
+    module defining their menu parent, a failed first install is rolled back
+    (tlania-dbprocess rollback) and retried, tlania-menuremove works without
+    the tlania-system ACL tables (T15.2c).
+
+ -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Sun, 22 Nov 2026 12:30:45 -0600
+
 tlania-framework (5.0.0.34) trixie; urgency=medium
 
   * T15.4d W4 follow-up:
