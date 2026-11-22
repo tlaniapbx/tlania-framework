@@ -22,15 +22,10 @@
 */
 
 /**
- * Función para obtener un detalle de los rpms que se encuentran instalados en el sistema.
- *
- *
- * @return  mixed   NULL si no se reconoce usuario, o el DNS con clave resuelta
- */
-/**
- * Divide una línea de /etc/redhat-release en array(name, major, minor). El nombre
- * es la línea sin su token de versión, p. ej. "AlmaLinux release 10.2
- * (Lavender Lion)" da array("AlmaLinux release (Lavender Lion)", "10", "2").
+ * Divide una línea de versión ("AlmaLinux release 10.2 (Lavender Lion)", el PRETTY_NAME de
+ * os-release, el contenido de /etc/tlania-release) en array(name, major, minor). El nombre
+ * es la línea sin su token de versión, p. ej. "AlmaLinux release 10.2 (Lavender Lion)" da
+ * array("AlmaLinux release (Lavender Lion)", "10", "2").
  */
 function tlaniautils_parse_release($sRelease)
 {
@@ -50,8 +45,101 @@ function tlaniautils_parse_release($sRelease)
     return array(implode(' ', $name), $major, $minor);
 }
 
+/**
+ * Row (name, version, '') of a release line: the name without its version token (see
+ * tlaniautils_parse_release()) and the whole version token, or $sVersion when given.
+ */
+function tlaniautils_release_row($sRelease, $sVersion = NULL)
+{
+    list($name) = tlaniautils_parse_release($sRelease);
+    if (is_null($sVersion)) {
+        $sVersion = preg_match('/(?:^|\s)(\d+(?:\.\d+)*)(?=\s|$)/', trim((string)$sRelease), $m) ? $m[1] : '';
+    }
+    return array($name, (string)$sVersion, '');
+}
+
+/**
+ * Fields of an os-release(5) file: KEY=value lines, value optionally in single or double
+ * quotes. Returns an empty array when the file is missing or unreadable.
+ */
+function tlaniautils_read_os_release($sPath)
+{
+    $fields = array();
+    if (!is_file($sPath) || !is_readable($sPath)) return $fields;
+    $text = file_get_contents($sPath);
+    if ($text === FALSE) return $fields;
+    foreach (preg_split('/\r?\n/', $text) as $line) {
+        if (!preg_match('/^\s*([A-Z0-9_]+)=(.*)$/', $line, $m)) continue;
+        $v = trim($m[2]);
+        if (strlen($v) >= 2 && ($v[0] == '"' || $v[0] == "'") && substr($v, -1) == $v[0])
+            $v = stripcslashes(substr($v, 1, -1));
+        $fields[$m[1]] = $v;
+    }
+    return $fields;
+}
+
+/**
+ * Distribution rows of the versions panel: the product (file.product_release) and the
+ * operating system (file.os_release: PRETTY_NAME, VERSION_ID). Missing files give no row.
+ */
+function tlaniautils_distro_rows()
+{
+    $rows = array();
+    $product = TlaniaPlatform::get('file.product_release');
+    if (is_file($product) && is_readable($product)) {
+        $line = trim((string)strtok((string)file_get_contents($product), "\n"));
+        if ($line !== '') $rows[] = tlaniautils_release_row($line);
+    }
+    $os = tlaniautils_read_os_release(TlaniaPlatform::get('file.os_release'));
+    $pretty = isset($os['PRETTY_NAME']) ? $os['PRETTY_NAME'] : (isset($os['NAME']) ? $os['NAME'] : '');
+    if ($pretty !== '')
+        $rows[] = tlaniautils_release_row($pretty, isset($os['VERSION_ID']) ? $os['VERSION_ID'] : NULL);
+    return $rows;
+}
+
+/**
+ * Installed packages as reported by bin.pkg_query (dpkg-query -W) for the given name
+ * patterns: array(name => array(name, version, release)), release empty for a native
+ * version. Packages that are not in the "installed" state are left out. The query runs as
+ * an argument vector, without a shell; its stderr ("no packages found matching ...") and
+ * exit status (1 when a pattern matches nothing) are ignored.
+ */
+function tlaniautils_installed_packages(array $patterns)
+{
+    $argv = array_merge(array(TlaniaPlatform::get('bin.pkg_query'), '-W', '-f',
+        '${Package} ${Version} ${db:Status-Status}'."\n"), $patterns);
+    $pipes = array();
+    $proc = proc_open($argv, array(0 => array('file', '/dev/null', 'r'), 1 => array('pipe', 'w'),
+        2 => array('file', '/dev/null', 'w')), $pipes);
+    if (!is_resource($proc)) return array();
+    $output = stream_get_contents($pipes[1]);
+    fclose($pipes[1]);
+    proc_close($proc);
+
+    $lines = preg_split('/\n/', (string)$output, -1, PREG_SPLIT_NO_EMPTY);
+    $packages = array();
+    foreach ($lines as $line) {
+        $fields = explode(' ', trim($line));
+        if (count($fields) != 3 || $fields[2] != 'installed' || $fields[1] === '') continue;
+        $p = strrpos($fields[1], '-');
+        $packages[$fields[0]] = ($p === FALSE)
+            ? array($fields[0], $fields[1], '')
+            : array($fields[0], substr($fields[1], 0, $p), substr($fields[1], $p + 1));
+    }
+    ksort($packages, SORT_STRING);
+    return $packages;
+}
+
+/**
+ * Detalle de los paquetes instalados para el panel de versiones: array(clase => lista de
+ * array(nombre, versión, release)). Los nombres lógicos de cada clase pasan por pkg.* de la
+ * capa de plataforma; un paquete no instalado no da fila.
+ */
 function obtenerDetallesRPMS()
 {
+    if (!class_exists('TlaniaPlatform', FALSE))
+        require_once dirname(__FILE__, 4).'/libs/TlaniaPlatform.class.php';
+
     $packageClass = array(
         'Kernel'    =>  NULL,
         'Tlania'   =>  array('tlania*'),
@@ -64,48 +152,59 @@ function obtenerDetallesRPMS()
         'DRIVERS'       =>  array('dahdi', 'rhino', 'wanpipe-util'),
 
     );
-    $sCommand = 'rpm -qa  --queryformat "%{name} %{version} %{release}\n"';
-    foreach ($packageClass as $packageLists) {
-    	if (is_array($packageLists)) $sCommand .= ' '.implode(' ', array_map('escapeshellarg', $packageLists));
-    }
-    $sCommand .= ' | sort -V';
-    $output = $retval = NULL;
-    exec($sCommand, $output, $retval);
-    $packageVersions = array();
-    foreach ($output as $s) {
-    	$fields = explode(' ', $s);
-        $packageVersions[$fields[0]] = $fields;
-    }
-
     $result = array();
+    $packageVersions = array();
+    try {
+        // logical name -> package name of this platform; "asterisk*" keeps its wildcard
+        $asterisk = TlaniaPlatform::pkg('asterisk');
+        $patterns = array();
+        foreach ($packageClass as $sTag => $packageLists) {
+            if (!is_array($packageLists)) continue;
+            foreach ($packageLists as $i => $name) {
+                $packageClass[$sTag][$i] = ($name == 'asterisk*') ? "$asterisk*" : TlaniaPlatform::pkg($name);
+                $patterns[] = $packageClass[$sTag][$i];
+            }
+        }
+        $packageVersions = tlaniautils_installed_packages($patterns);
+        $distro = tlaniautils_distro_rows();
+        if (count($distro) > 0) $result['Distro'] = $distro;
+    } catch (RuntimeException $e) {
+        // platform layer unreadable: the panel shows the kernel and empty classes
+        $asterisk = NULL;
+    }
 
-    if(is_readable('/etc/redhat-release')) {
-        $result['Distro'][] = tlaniautils_parse_release(file_get_contents('/etc/redhat-release'));
+    // packages that belong to another class are not listed again under Tlania
+    $claimed = array();
+    foreach ($packageVersions as $packageName => $fields) {
+        if (!is_null($asterisk) && str_starts_with($packageName, $asterisk)) $claimed[$packageName] = TRUE;
+    }
+    foreach ($packageClass as $sTag => $packageLists) {
+        if (is_array($packageLists) && !in_array($sTag, array('Tlania', 'Asterisk')))
+            foreach ($packageLists as $packageName) $claimed[$packageName] = TRUE;
     }
 
     foreach ($packageClass as $sTag => $packageLists) {
     	if (!isset($result[$sTag])) $result[$sTag] = array();
         if ($sTag == 'Kernel') {
-    		// Caso especial
-            $result[$sTag][] = explode(' ', trim(shell_exec('uname -s -r -i')));
+    		// Caso especial: uname -i no está definido en Debian ("unknown")
+            $result[$sTag][] = array(php_uname('s'), php_uname('r'), php_uname('m'));
     	} elseif ($sTag == 'Tlania') {
     		// El paquete Tlania debe ir primero
             if (isset($packageVersions['tlania']))
                 $result[$sTag][] = $packageVersions['tlania'];
             foreach ($packageVersions as $packageName => $fields) {
-            	if (str_starts_with($packageName, 'tlania-'))
+            	if (str_starts_with($packageName, 'tlania-') && !isset($claimed[$packageName]))
                     $result[$sTag][] = $fields;
             }
         } elseif ($sTag == 'Asterisk') {
             foreach ($packageVersions as $packageName => $fields) {
-                if (substr($packageName, 0, 8) == 'asterisk')
+                if (!is_null($asterisk) && str_starts_with($packageName, $asterisk))
                     $result[$sTag][] = $fields;
             }
     	} else {
     		foreach ($packageLists as $packageName)
-                $result[$sTag][] = isset($packageVersions[$packageName])
-                    ? $packageVersions[$packageName]
-                    : array($packageName, '(not installed)', ' ');
+                if (isset($packageVersions[$packageName]))
+                    $result[$sTag][] = $packageVersions[$packageName];
     	}
     }
     return $result;

@@ -639,15 +639,20 @@ function isPostfixToTlania2(){
     return $band;
 }
 
-// Esta función revisa las bases de datos del framework (acl.db, menu.db, settings.db, samples.db) en caso de que no existan y se encuentre su equivalente pero con extensión .rpmsave entonces se las renombra.
+// Esta función revisa las bases de datos del framework (acl.db, menu.db, settings.db, samples.db) en caso de que no existan (o estén vacías) y se encuentre su equivalente con extensión .rpmsave, .dpkg-old o .dpkg-dist (en ese orden) entonces se las renombra.
 // Esto se lo hace exclusivamente debido a la migración de las bases de datos .db del framework a archivos .sql ya que el último rpm generado que contenía las bases como .db las renombra a .rpmsave
 function checkFrameworkDatabases($dbdir)
 {
     $arrFrameWorkDatabases = array("acl.db","menu.db","samples.db","settings.db");
     foreach($arrFrameWorkDatabases as $database){
         if(!file_exists("$dbdir/$database") || filesize("$dbdir/$database")==0){
-            if(file_exists("$dbdir/$database.rpmsave"))
-                 rename("$dbdir/$database.rpmsave","$dbdir/$database");
+            // .rpmsave: a system restored from an EL backup; .dpkg-old/.dpkg-dist: dpkg
+            foreach (array('rpmsave', 'dpkg-old', 'dpkg-dist') as $suffix) {
+                if(file_exists("$dbdir/$database.$suffix")) {
+                    rename("$dbdir/$database.$suffix","$dbdir/$database");
+                    break;
+                }
+            }
         }
     }
 }

@@ -1,17 +1,4 @@
-#!/bin/sh
-
-# Verificar la existencia de /etc/init.d/wanrouter
-if [ ! -e /etc/init.d/wanrouter ] ; then
-        if [ -e /usr/sbin/wanrouter ] ; then
-                ln -s /usr/sbin/wanrouter /etc/init.d/wanrouter
-		service asterisk stop > /dev/null 2>&1
-		service dahdi stop > /dev/null 2>&1
-		service wanrouter stop > /dev/null 2>&1
-		service wanrouter start > /dev/null 2>&1
-		service dahdi start > /dev/null 2>&1
-		service asterisk start > /dev/null 2>&1
-        fi
-fi
+#!/bin/bash
 
 MSJ_NO_IP_DHCP="If you could not get a DHCP IP address please type setup and select \"Network configuration\" to set up a static IP."
 INTFCNET=`ls -A /sys/class/net/`
@@ -49,11 +36,11 @@ do
 	esac
 	let "cont++"
 done
-if [ "$IPADDR[@]" = "" ]; then
+if [ -z "${IPADDR[*]}" ]; then
    echo "https://<YOUR-IP(s)-HERE>"
    echo "$MSJ_NO_IP_DHCP"
 else
-   arr=$(echo ${IPADDR[@]} | tr " " "\n")
+   arr=$(echo "${IPADDR[@]}" | tr " " "\n")
    for IPs in $arr
    do
 	  echo "https://$IPs"

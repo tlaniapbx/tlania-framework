@@ -90,7 +90,6 @@ y reemplaza al paquete del nombre anterior al actualizar (`Obsoletes`/`Provides`
   los programas de `/usr/share/tlania/privileged`.
 - `tlania-dbprocess {install|update|delete} carpeta [versión-previa]`: aplica los esquemas SQL de un módulo.
 - `tlania-menumerge menu.xml` y `tlania-menuremove menú`: agregan o quitan menús de la interfaz.
-- `tlania-notification`, `tlania-add-yum-exclude archivo.repo patrón...`, `compareVersion` y
   `search_ami_admin_pwd` (usados por los scriptlets de los paquetes).
 - La configuración del sistema está en `/etc/tlania.conf`; el log de auditoría en `/var/log/tlania/`.
 
