@@ -52,8 +52,49 @@ $pDBACL = new paloDB($arrConf['tlania_dsn']['acl']);
 if (!empty($pDB->errMsg)) error_exit("ERROR DE DB: {$pDB->errMsg}\n");
 if (!empty($pDBACL->errMsg)) error_exit("ERROR DE DB: {$pDBACL->errMsg}\n");
 
+/**
+ * paloACL::deleteIdResource() deletes the rows of a resource from every ACL table, some of
+ * which (acl_user_profile, acl_module_privileges, acl_notification, sticky_note, ...) only
+ * tlania-system creates. Without tlania-system the first missing table made every menu
+ * removal fail (T15.2c): here the DELETE of a table that does not exist is skipped, as there
+ * is nothing to delete in it.
+ */
+class paloACLMissingTables extends paloACL
+{
+    function deleteIdResource($idresource)
+    {
+        $this->errMsg = '';
+        $rs = $this->_DB->fetchTable("SELECT name FROM sqlite_master WHERE type = 'table'", TRUE);
+        if (!is_array($rs)) return parent::deleteIdResource($idresource);
+        $tables = array();
+        foreach ($rs as $row) $tables[$row['name']] = TRUE;
+        // the same statements, in the same order, as paloACL::deleteIdResource(); the first
+        // two also read acl_module_privileges
+        $listaSQL = array(
+            array('acl_module_group_permissions', 'acl_module_privileges', 'DELETE FROM acl_module_group_permissions WHERE id_module_privilege IN (SELECT id FROM acl_module_privileges WHERE id_resource = ?)'),
+            array('acl_module_user_permissions', 'acl_module_privileges', 'DELETE FROM acl_module_user_permissions WHERE id_module_privilege IN (SELECT id FROM acl_module_privileges WHERE id_resource = ?)'),
+            array('acl_module_privileges', '', 'DELETE FROM acl_module_privileges WHERE id_resource = ?'),
+            array('acl_notification', '', 'DELETE FROM acl_notification WHERE id_resource = ?'),
+            array('acl_group_permission', '', 'DELETE FROM acl_group_permission WHERE id_resource = ?'),
+            array('acl_user_permission', '', 'DELETE FROM acl_user_permission WHERE id_resource = ?'),
+            array('acl_user_profile', '', 'DELETE FROM acl_user_profile WHERE id_resource = ?'),
+            array('acl_user_shortcut', '', 'DELETE FROM acl_user_shortcut WHERE id_resource = ?'),
+            array('sticky_note', '', 'DELETE FROM sticky_note WHERE id_resource = ?'),
+            array('acl_resource', '', 'DELETE FROM acl_resource WHERE id = ?'),
+        );
+        foreach ($listaSQL as $q) {
+            if (!isset($tables[$q[0]]) || ($q[1] != '' && !isset($tables[$q[1]]))) continue;
+            if (!$this->_DB->genQuery($q[2], array($idresource))) {
+                $this->errMsg = $this->_DB->errMsg;
+                return FALSE;
+            }
+        }
+        return TRUE;
+    }
+}
+
 $oMenu = new paloMenu($pDB);
-$oACL = new paloACL($pDBACL);
+$oACL = new paloACLMissingTables($pDBACL);
 
 $idmenu = $argv[1];
 

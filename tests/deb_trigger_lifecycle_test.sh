@@ -14,6 +14,12 @@
 #   - F4: purging tlania-framework keeps the records of removed modules (their later purge is
 #     served by the next framework install), and a joint purge (modules + framework in one
 #     dpkg run) deletes the module databases
+#   - T15.2c: without tlania-system (no acl_user_profile) menu removal works; one dpkg run that
+#     unpacks the framework and modules together defers the modules at the framework's
+#     configure and applies them in the "triggered" pass, a parent menu module before the
+#     child module named before it; a mysql module whose GRANT needs an account created later
+#     is rolled back (no half-created database, never "needs attention") and installed by
+#     the first pass after the account exists
 # Runs as root (.github/ci/asroot) with the built packages in $TLANIA_DEB_DIR (the F4 part
 # purges and reinstalls tlania-framework); leaves the modules purged and the framework installed.
 # Usage: bash tests/deb_trigger_lifecycle_test.sh
@@ -39,7 +45,8 @@ if [ "$(dpkg-query -W -f='${db:Status-Status}' tlania-framework-themes-extra 2>/
     FWPKGS="tlania-framework-themes-extra tlania-framework"
 fi
 STATE=/var/lib/tlania/modules; LOG=/var/log/tlania/module-sync.log
-MODS="tlania-zz-trigyes tlania-zz-trigno tlania-zz-trigatt tlania-zz-trigmy tlania-zz-trigf4 tlania-zz-trigkeep"
+MODS="tlania-zz-trigyes tlania-zz-trigno tlania-zz-trigatt tlania-zz-trigmy tlania-zz-trigf4 tlania-zz-trigkeep
+      tlania-zz-triga tlania-zz-trigp tlania-zz-triggr"
 T=$(mktemp -d)
 db_was_up=0; db_up && db_was_up=1
 cleanup() {
@@ -48,14 +55,27 @@ cleanup() {
     rm -f /var/www/db/tlaniazztrig*.db
     [ "$(dpkg-query -W -f='${db:Status-Status}' tlania-framework 2>/dev/null)" = installed ] \
         || dpkg -i "${FW[@]}" >/dev/null 2>&1
-    if db_up; then mariadb -e "DROP DATABASE IF EXISTS tlaniazztrigmy" >/dev/null 2>&1; fi
+    if db_up; then
+        mariadb -e "DROP DATABASE IF EXISTS tlaniazztrigmy; DROP DATABASE IF EXISTS tlaniazztriggr;
+            DROP USER IF EXISTS 'tlaniazzlate'@'localhost'" >/dev/null 2>&1
+    fi
+    [ "$had_profile" = 1 ] && acl_profile_tables
     [ "$db_was_up" = 1 ] || db_stop
     rm -rf "$T"
 }
 trap cleanup EXIT
 # shellcheck disable=SC2086
 dpkg --purge $MODS >/dev/null 2>&1
-acl_profile_tables
+# T15.2c: the menu removals of this test run without the tables only tlania-system creates
+# (the helper of deb_lib.sh may have created them for an earlier test; restored at the end)
+had_profile=0
+if [ "$(dpkg-query -W -f='${db:Status-Status}' tlania-system 2>/dev/null)" != installed ] \
+    && [ -n "$(sqlite3 /var/www/db/acl.db "select name from sqlite_master where name='acl_user_profile'")" ]; then
+    had_profile=1
+    runuser -u asterisk -- sqlite3 /var/www/db/acl.db "DROP TABLE acl_user_profile; DROP TABLE IF EXISTS acl_profile_properties;"
+fi
+check "T15.2c: acl.db has no acl_user_profile (framework only, as without tlania-system)" \
+    '[ "$(dpkg-query -W -f="\${db:Status-Status}" tlania-system 2>/dev/null)" = installed ] || [ -z "$(sqlite3 /var/www/db/acl.db "select name from sqlite_master where name='"'"'acl_user_profile'"'"'")" ]'
 menu() { sqlite3 /var/www/db/menu.db "select count(*) from menu where id='m$1'"; }
 rows() { sqlite3 "/var/www/db/$1.db" "select count(*) from t" 2>/dev/null; }
 passes() { grep -c " $1 " "$LOG" 2>/dev/null; }
@@ -137,8 +157,42 @@ else
     bad "F5: MariaDB starts"
 fi
 
+# --- T15.2c: one dpkg run unpacks the framework and the modules together ---------------------
+# (an apt-get install of the whole system: the framework's configure runs with the modules only
+# unpacked). tlania-zz-triga's menu hangs from tlania-zz-trigp's (name order is the wrong
+# order); tlania-zz-triggr's install script GRANTs to an account that does not exist yet.
+db_start || bad "T15.2c: MariaDB starts"
+mariadb -e "DROP USER IF EXISTS 'tlaniazzlate'@'localhost'" >/dev/null 2>&1
+PA=tlania-zz-triga; PP=tlania-zz-trigp; PG=tlania-zz-triggr
+MKMOD_PARENT=mtlaniazztrigp mkmoddeb "$T" "$PA" 1.0.1 tlaniazztriga sqlite3 no
+mkmoddeb "$T" "$PP" 1.0.1 tlaniazztrigp sqlite3 no
+MKMOD_SQL="GRANT SELECT ON tlaniazztriggr.* TO 'tlaniazzlate'@'localhost';" mkmoddeb "$T" "$PG" 1.0.1 tlaniazztriggr mysql no
+n0=$(wc -l < "$LOG")
+dpkg -i "${FW[@]}" "$T/${PA}_1.0.1.deb" "$T/${PP}_1.0.1.deb" "$T/${PG}_1.0.1.deb" > "$T/out" 2>&1; rc=$?
+tail -n +$((n0 + 1)) "$LOG" > "$T/log.new"
+check "T15.2c: one dpkg run with the framework and three modules succeeds" '[ "$rc" = 0 ]'
+check "T15.2c: the framework's configure deferred the unpacked modules" 'grep -q "$PA install deferred(package not configured yet)" "$T/log.new" && grep -q "$PP install deferred" "$T/log.new"'
+check "T15.2c: dpkg ran the triggered pass after configuring them" 'grep -q "Processing triggers for tlania-framework" "$T/out"'
+check "T15.2c: the parent module and then its child (named first) installed, menus present" \
+    'grep -n "install ok" "$T/log.new" | grep -E "$PP|$PA" | cut -d: -f2- | awk "{print \$2}" | tr "\n" " " | grep -qx "$PP $PA " && [ "$(menu tlaniazztrigp)" = 1 ] && [ "$(menu tlaniazztriga)" = 1 ]'
+check "T15.2c: no menumerge failure in the run" '! grep -q "failed(menumerge)" "$T/log.new"'
+check "T15.2c: the module whose GRANT fails: rolled back, no record, no database left" \
+    'grep -q "$PG install rolled-back" "$T/log.new" && [ ! -e "$STATE/$PG.version" ] && [ ! -e "$STATE/$PG.installing" ] && ! db_exists tlaniazztriggr'
+check "T15.2c: never needs attention, --check: pending install" \
+    '! grep -q "$PG attention" "$LOG" && tlania-module-sync --check 2>&1 | grep -q "pending: $PG (install)"'
+mariadb -e "CREATE USER 'tlaniazzlate'@'localhost'"
+tlania-module-sync > "$T/out" 2>&1; rc=$?
+check "T15.2c: the account exists: the next pass installs the module (database, GRANT, record)" \
+    '[ "$rc" = 0 ] && tail -1 "$LOG" | grep -q "$PG install ok" && db_exists tlaniazztriggr && [ "$(cat "$STATE/$PG.version")" = 1.0.1 ] && mariadb -N -e "show grants for '"'"'tlaniazzlate'"'"'@'"'"'localhost'"'"'" | grep -q tlaniazztriggr'
+check "T15.2c: --check exits 0 at the end" 'tlania-module-sync --check >/dev/null'
+dpkg -r "$PA" "$PP" > "$T/out" 2>&1; rc=$?
+check "T15.2c: removing the modules without acl_user_profile removes their menus (tlania-menuremove)" \
+    '[ "$rc" = 0 ] && [ "$(menu tlaniazztriga)" = 0 ] && [ "$(menu tlaniazztrigp)" = 0 ] && grep -q "$PA removed ok" "$LOG" && grep -q "$PP removed ok" "$LOG"'
+dpkg --purge "$PA" "$PP" "$PG" >/dev/null 2>&1
+mariadb -e "DROP USER IF EXISTS 'tlaniazzlate'@'localhost'" >/dev/null 2>&1
+
 # --- F4: records and module data across a framework purge -------------------------------------
-reinstall_fw() { dpkg -i "${FW[@]}" > "$T/fw.out" 2>&1; local r=$?; acl_profile_tables; return $r; }
+reinstall_fw() { dpkg -i "${FW[@]}" > "$T/fw.out" 2>&1; }
 P2=tlania-zz-trigf4; DB2=tlaniazztrigf4
 mkmoddeb "$T" "$P2" 1.0.1 "$DB2" sqlite3 no
 dpkg -i "$T/${P2}_1.0.1.deb" > "$T/out" 2>&1

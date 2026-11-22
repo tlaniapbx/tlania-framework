@@ -89,9 +89,9 @@ Reglas de seguridad (T15.2 F2, F7):
 */
 
 //Este script debe recibir al menos dos parámetros, la acción y la carpeta de la ruta, y para las actualizaciones debe recibir también la versión
-$arrActions = array("install","update","delete");
+$arrActions = array("install","update","delete","rollback");
 if (count($argv) < 3 || !in_array($argv[1], $arrActions)) {
-    fputs(STDERR, "Usage: $argv[0] {install|update|delete} path_folder_files_sqls [preversion [export_sql]]\n");
+    fputs(STDERR, "Usage: $argv[0] {install|update|delete|rollback} path_folder_files_sqls [preversion [export_sql]]\n");
     return 1;
 }
 
@@ -116,6 +116,8 @@ if(is_null($data)){
     exit(0);
 }
 
+if ($action == 'rollback') exit(rollbackInstall($data));
+
 //Ejecutar la acción para cada base de datos según el archivo db.info
 foreach($data as $key => $db) {
     deleteFileinFirstBoot($key,$action);
@@ -136,6 +138,63 @@ foreach($data as $key => $db) {
     }
 }
 exit($failed ? 1 : ($queued ? 3 : 0));
+
+/**
+ * rollback: undo a first install that failed (T15.2c). Only tlania-module-sync calls it, with
+ * the copy of the db.info of an install it started when none of those databases existed: what
+ * exists now was created by that install. Sections with ignore_backup on (shared databases,
+ * e.g. [acl] of tlania-system) are never touched. A queued install script of a section is
+ * removed from the first-boot spool, a sqlite file is unlinked (a symbolic link is removed,
+ * never followed) and a MariaDB database is dropped.
+ *
+ * @return int  0 done, 1 error, 3 MariaDB not running (nothing dropped: try again later)
+ */
+function rollbackInstall($data)
+{
+    $mysqlNeeded = FALSE;
+    foreach ($data as $key => $db) {
+        if (!empty($db['ignore_backup'])) continue;
+        if (!preg_match('/^[A-Za-z0-9_]+$/', $key)) {
+            fputs(STDERR, "ERR: rollback: invalid database name '$key'.\n");
+            return 1;
+        }
+        if (isset($db['engine']) && $db['engine'] == 'mysql') $mysqlNeeded = TRUE;
+    }
+    if ($mysqlNeeded && !ismysqlRunning()) {
+        fputs(STDERR, "WARN: rollback: MariaDB is not running.\n");
+        return 3;
+    }
+    $cred = $mysqlNeeded ? mysqlCredentials(getMysqlPassword()) : '';
+    if ($cred === FALSE) return 1;
+    $failed = FALSE;
+    foreach ($data as $key => $db) {
+        if (!empty($db['ignore_backup'])) continue;
+        deleteFileinFirstBoot($key, 'install');
+        switch (isset($db['engine']) ? $db['engine'] : '') {
+        case 'sqlite3':
+            $file = "/var/www/db/$key.db";
+            if (!is_link($file) && !file_exists($file)) break;
+            if (!unlink($file)) {
+                fputs(STDERR, "ERR: rollback: cannot remove $file.\n");
+                $failed = TRUE;
+            } else {
+                echo "rollback: $file removed\n";
+            }
+            break;
+        case 'mysql':
+            $output = $status = NULL;
+            exec("mysql $cred -e ".escapeshellarg("DROP DATABASE IF EXISTS `$key`").' 2>&1', $output, $status);
+            if ($status != 0) {
+                fputs(STDERR, "ERR: rollback: failed to drop database $key: ".implode(' ', $output)."\n");
+                $failed = TRUE;
+            } else {
+                echo "rollback: database $key dropped\n";
+            }
+            break;
+        }
+    }
+    return $failed ? 1 : 0;
+}
 
 /**
  * Función que analiza el archivo db.info. Este archivo debe tener el siguiente formato:

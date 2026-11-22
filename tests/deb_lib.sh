@@ -9,6 +9,8 @@
 #          [deletable yes|no]
 # -> <dir>/<pkg>_<version>.deb: the shape of a real module (installer directory, module.conf,
 # menu.xml, setup/db with db.info, the postrm purge request of the packaging guide)
+# Environment: MKMOD_PARENT the parent menu of its menu item (default system); MKMOD_SQL extra
+# SQL appended to the install script (e.g. a GRANT to an account created later)
 mkmoddeb() {
     local out=$1 p=$2 v=$3 db=$4 eng=$5 ign=$6 inst=${7:-none} del=${8:-yes} r d
     r=$(mktemp -d); d=$r/usr/share/tlania/module_installer/$p
@@ -45,7 +47,7 @@ SCRIPT
 <?xml version="1.0" encoding="UTF-8"?>
 <module>
   <menulist>
-    <menuitem menuid="m$db" desc="Test $db" parent="system" order="99">
+    <menuitem menuid="m$db" desc="Test $db" parent="${MKMOD_PARENT:-system}" order="99">
       <permissions>
         <group id="1" name="administrator" desc="total access"/>
       </permissions>
@@ -57,6 +59,7 @@ XML
         printf '[%s]\nignore_backup = %s\nengine = mysql\npath = /var/lib/mysql\ndeletable = yes\n' "$db" "$ign" > "$d/setup/db/db.info"
         printf 'CREATE DATABASE %s;\nUSE %s;\nCREATE TABLE t (id INTEGER PRIMARY KEY, v TEXT);\nINSERT INTO t VALUES (1, %s);\n' \
             "$db" "$db" "'seed'" > "$d/setup/db/install/$db/1_schema.sql"
+        [ -z "${MKMOD_SQL:-}" ] || printf '%s\n' "$MKMOD_SQL" >> "$d/setup/db/install/$db/1_schema.sql"
         mkdir -p "$d/setup/db/delete/$db"
         printf 'DROP DATABASE IF EXISTS %s;\n' "$db" > "$d/setup/db/delete/$db/1_drop.sql"
     else
@@ -100,10 +103,11 @@ db_stop() {
 }
 db_exists() { [ -n "$(mariadb -N -e "SHOW DATABASES LIKE '$1'" 2>/dev/null)" ]; }
 
-# tlania-menuremove (paloACL::deleteIdResource) deletes from acl_user_profile, a table only
-# tlania-system creates: on a framework-only system every menu removal fails (framework defect
-# reported with T15.2). The tables are created as tlania-system does, so the tests exercise
-# the trigger, not that defect.
+# tlania-menuremove (paloACL::deleteIdResource) deleted from acl_user_profile, a table only
+# tlania-system creates: before T15.2c every menu removal failed on a framework-only system.
+# tlania-menuremove now skips the ACL tables that do not exist (T15.2c, covered by
+# deb_trigger_lifecycle_test.sh without these tables); tests that still call this create the
+# tables as tlania-system does.
 acl_profile_tables() {
     [ -n "$(sqlite3 /var/www/db/acl.db "select name from sqlite_master where name='acl_user_profile'")" ] && return 0
     runuser -u asterisk -- sqlite3 /var/www/db/acl.db "CREATE TABLE IF NOT EXISTS acl_profile_properties (id_profile INTEGER NOT NULL,

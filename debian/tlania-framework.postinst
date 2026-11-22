@@ -159,9 +159,11 @@ case "$1" in
         fi
 
         # Module pass: databases, menus and installers of the framework itself and of every
-        # module already unpacked (D25). Absorbs a pending trigger of this package. A failing
-        # module never fails this script; it is retried on the next pass.
-        if ! tlania-module-sync; then
+        # module already configured (D25). Absorbs a pending trigger of this package. A module
+        # dpkg has only unpacked in this run is deferred: --rearm activates this package's
+        # trigger, so dpkg runs "triggered" (one more pass) after it configures them (T15.2c).
+        # A failing module never fails this script; it is retried on the next pass.
+        if ! tlania-module-sync --rearm; then
             echo "tlania-framework: tlania-module-sync reported problems; see /var/log/tlania/module-sync.log" >&2
         fi
         secret_db_modes "$php_user"
@@ -214,6 +216,7 @@ case "$1" in
         for trigger in $2; do
             case "$trigger" in
                 /usr/share/tlania/module_installer)
+                    # never --rearm here: a trigger activated while dpkg processes it loops
                     if ! tlania-module-sync; then
                         echo "tlania-framework: tlania-module-sync reported problems; see /var/log/tlania/module-sync.log" >&2
                     fi

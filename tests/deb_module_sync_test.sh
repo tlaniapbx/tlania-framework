@@ -9,7 +9,10 @@
 # remove (menus only, data kept), reinstall after remove, purge request, menu_obsolete,
 # installer=install|always|none, lock held, framework first, no file left in the installer dir,
 # a symbolic link planted as a database name (T15.2 F2), a lock file planted in /run/lock (F3),
-# SQL queued while MariaDB is down = pending until applied (F5).
+# SQL queued while MariaDB is down = pending until applied (F5); T15.2c: a module whose package
+# dpkg has only unpacked is deferred (--rearm activates the trigger), a child menu module named
+# before its parent module waits for it, a failed or interrupted first install is rolled back
+# and installed again by a later pass (never "needs attention").
 # Usage: bash tests/deb_module_sync_test.sh   (needs dpkg for dpkg --compare-versions, flock)
 set -u
 top=$(cd "$(dirname "$0")/.." && pwd)
@@ -36,7 +39,12 @@ mkdir -p "$B" "$INST" "$R/var/www/db" "$R/var/lib/mysql" "$R/run/lock" "$SPOOL"
 # does and creates the sqlite files of db.info on install; STUB_FAIL=<tool> makes a tool fail;
 # STUB_KILL=<tool> kills the pass (its parent) from inside the tool; STUB_QUEUE=<db> makes
 # dbprocess queue that mysql database for the first boot as the real one does when MariaDB is
-# down (spool file <db>_<action>.sql, exit 3); dbprocess logs the sections of the db.info it got
+# down (spool file <db>_<action>.sql, exit 3); dbprocess logs the sections of the db.info it got.
+# tlania-menumerge keeps the merged menu ids in $MENUDB and fails as the real one ("Requested
+# parent does not exist") for a parent that is neither there nor earlier in the same file.
+# tlania-dbprocess rollback removes the sqlite files of its db.info (exit STUB_ROLLBACK_RC);
+# STUB_FAILDB=<db>: install of that database creates it and then fails (a GRANT to an account
+# that does not exist yet) while the file $ACCOUNT is missing.
 cat > "$B/stub" <<'EOF'
 #!/bin/bash
 name=$(basename "$0")
@@ -47,6 +55,25 @@ else
 fi
 [ "${STUB_KILL:-}" = "$name" ] && kill -KILL "$PPID"
 [ "${STUB_FAIL:-}" = "$name" ] && exit 1
+if [ "$name" = tlania-menumerge ]; then
+    touch "$MENUDB"
+    while read -r id par; do
+        [ -n "$id" ] || continue
+        if [ -n "$par" ] && ! grep -qx "$par" "$MENUDB"; then
+            echo "ERR: failed to create menuitem $id - Requested parent does not exist" >&2; exit 1
+        fi
+        grep -qx "$id" "$MENUDB" || echo "$id" >> "$MENUDB"
+    done < <(tr '\n' ' ' < "$1" | grep -o '<menuitem[^>]*>' | sed 's/.*menuid="\([^"]*\)".*parent="\([^"]*\)".*/\1 \2/')
+fi
+if [ "$name" = tlania-dbprocess ] && [ "$1" = rollback ]; then
+    for db in $(sed -n 's/^\[\(.*\)\]$/\1/p' "$2/db.info"); do rm -f "$FAKEROOT/var/www/db/$db.db"; done
+    exit "${STUB_ROLLBACK_RC:-0}"
+fi
+if [ "$name" = tlania-dbprocess ] && [ "$1" = install ] && [ -n "${STUB_FAILDB:-}" ] && [ ! -e "$ACCOUNT" ] \
+    && grep -qx "\[$STUB_FAILDB\]" "$2/db.info"; then
+    : > "$FAKEROOT/var/www/db/$STUB_FAILDB.db"
+    echo "ERROR 1133 (28000): Can't find any matching row in the user table" >&2; exit 1
+fi
 if [ "$name" = tlania-dbprocess ]; then
     echo "-- sql" > "$2/1_sqlFile.sql"
     if [ "$1" = install ]; then
@@ -60,19 +87,24 @@ fi
 exit 0
 EOF
 chmod +x "$B/stub"
-for n in tlania-menumerge tlania-menuremove tlania-dbprocess installer; do ln -s stub "$B/$n"; done
+for n in tlania-menumerge tlania-menuremove tlania-dbprocess installer dpkg-trigger; do ln -s stub "$B/$n"; done
+# dpkg-query -W -f=FORMAT PKG: ${Version} from $VERSIONS, ${db:Status-Status} from $STATUSES
+# (default installed)
 cat > "$B/dpkg-query" <<'EOF'
-#!/bin/sh
-# dpkg-query -W -f='${Version}' PKG
+#!/bin/bash
 for last; do :; done
+fmt=${2#-f=}
 v=$(awk -v p="$last" '$1 == p { print $2 }' "$VERSIONS")
 [ -n "$v" ] || { echo "dpkg-query: no packages found matching $last" >&2; exit 1; }
-printf '%s' "$v"
+st=$(awk -v p="$last" '$1 == p { print $2 }' "$STATUSES"); st=${st:-installed}
+fmt=${fmt//'${Version}'/$v}; fmt=${fmt//'${db:Status-Status}'/$st}
+printf '%s' "$fmt"
 EOF
 chmod +x "$B/dpkg-query"
-export CALLS FAKEROOT=$R VERSIONS=$T/versions
+export CALLS FAKEROOT=$R VERSIONS=$T/versions STATUSES=$T/statuses MENUDB=$T/menudb ACCOUNT=$T/account
+: > "$T/statuses"
 export TLANIA_SYNC_ROOT=$R TLANIA_SYNC_BINDIR=$B TLANIA_SYNC_DPKG_QUERY=$B/dpkg-query \
-    TLANIA_SYNC_RUNAS=$B/installer TLANIA_SYNC_LOCK_WAIT=2
+    TLANIA_SYNC_DPKG_TRIGGER=$B/dpkg-trigger TLANIA_SYNC_RUNAS=$B/installer TLANIA_SYNC_LOCK_WAIT=2
 
 setver() { # pkg version
     grep -v "^$1 " "$T/versions" > "$T/v.new"; echo "$1 $2" >> "$T/v.new"; mv "$T/v.new" "$T/versions"
@@ -90,6 +122,21 @@ mkmod() { # pkg version db(yes|no) installer conf-extra...
     fi
     [ "$inst" = none ] || { mkdir -p "$d/setup"; echo '<?php' > "$d/setup/installer.php"; }
     setver "$pkg" "$ver"
+}
+setstatus() { # pkg dpkg-status
+    grep -v "^$1 " "$T/statuses" > "$T/s.new"; echo "$1 $2" >> "$T/s.new"; mv "$T/s.new" "$T/statuses"
+}
+setmenu() { # pkg "id:parent ..." -> menu.xml with those items (the parent may be empty)
+    local it
+    { echo '<?xml version="1.0"?>'; echo '<module><menulist>'
+      for it in $2; do printf '  <menuitem menuid="%s" desc="x" parent="%s" order="1"/>\n' "${it%%:*}" "${it#*:}"; done
+      echo '</menulist></module>'; } > "$INST/$1/menu.xml"
+}
+merged_before() { # first-pkg second-pkg: the menu.xml of the first was merged earlier
+    local a b
+    a=$(grep -n "^tlania-menumerge $INST/$1/menu.xml$" "$CALLS" | head -1 | cut -d: -f1)
+    b=$(grep -n "^tlania-menumerge $INST/$2/menu.xml$" "$CALLS" | head -1 | cut -d: -f1)
+    [ -n "$a" ] && [ -n "$b" ] && [ "$a" -lt "$b" ]
 }
 run() { : > "$CALLS"; sh "$SYNC" "$@" > "$T/out" 2>&1; echo $? > "$T/rc"; }
 rc() { cat "$T/rc"; }
@@ -291,6 +338,99 @@ run --check
 check "F5: --check exits 1 while the purge is pending" '[ "$(rc)" = 1 ]'
 run
 check "F5: next pass completes the purge" '[ -z "$(ls "$STATE" | grep "^tlania-q\.")" ] && [ "$(rc)" = 0 ]'
+
+# --- T15.2c (b): a child menu module named before its parent module waits for it -------------
+mkmod tlania-a-child 1.0.1 no none "menu_remove=cmenu"
+mkmod tlania-b-parent 1.0.1 no none "menu_remove=pmenu"
+setmenu tlania-a-child "cmenu:pmenu"
+setmenu tlania-b-parent "pmenu: pmenu2:pmenu"
+run
+check "T15.2c(b): child and parent applied in one pass, exit 0" '[ "$(rc)" = 0 ] && [ "$(rec tlania-a-child)" = 1.0.1 ] && [ "$(rec tlania-b-parent)" = 1.0.1 ]'
+check "T15.2c(b): the parent module's menu.xml is merged before the child's" 'merged_before tlania-b-parent tlania-a-child'
+check "T15.2c(b): no menumerge failure logged" '! grep -q "failed(menumerge)" "$T/out"'
+# a module whose parent menu belongs to a module that cannot be applied waits (pending)
+mkmod tlania-a-orphan 1.0.1 no none "menu_remove=omenu"
+mkmod tlania-b-broken 1.0.1 no none "colour=blue"
+setmenu tlania-a-orphan "omenu:bmenu"; setmenu tlania-b-broken "bmenu:"
+run
+check "T15.2c(b): child of a failing module: pending, its menu.xml not merged, no record" '[ "$(rc)" = 1 ] && ! grep -q "tlania-a-orphan/menu.xml" "$CALLS" && [ ! -e "$STATE/tlania-a-orphan.version" ] && grep -q "tlania-a-orphan wait pending(menu parent from tlania-b-broken)" "$T/out"'
+mkmod tlania-b-broken 1.0.1 no none; setmenu tlania-b-broken "bmenu:"
+run
+check "T15.2c(b): once the parent module applies, the same pass applies the child after it" '[ "$(rc)" = 0 ] && [ "$(rec tlania-a-orphan)" = 1.0.1 ] && merged_before tlania-b-broken tlania-a-orphan'
+# a menu item inside an XML comment (disabled) defines nothing: no wait for that module
+echo pcm >> "$MENUDB"   # a menu that exists already (e.g. one of the framework's)
+mkmod tlania-a-cmt 1.0.1 no none "menu_remove=cmt"
+mkmod tlania-b-cmt 1.0.1 no none "colour=blue"
+setmenu tlania-a-cmt "cmt:pcm"
+printf '<module><menulist>\n<!--\n  <menuitem menuid="pcm" desc="x" parent="" order="1"/>\n-->\n<menuitem menuid="bcmt" desc="x" parent="" order="1"/>\n</menulist></module>\n' > "$INST/tlania-b-cmt/menu.xml"
+run
+check "T15.2c(b): a commented-out menu item is no parent: the module is applied" '[ "$(rec tlania-a-cmt)" = 1.0.1 ] && ! grep -q "tlania-a-cmt wait" "$T/out"'
+rm -rf "$INST/tlania-b-cmt"; run
+# a loop of menu parents never hangs the pass: name order, as before
+mkmod tlania-loop1 1.0.1 no none; mkmod tlania-loop2 1.0.1 no none
+setmenu tlania-loop1 "l1:l2"; setmenu tlania-loop2 "l2:l1"
+run
+check "T15.2c(b): a loop of menu parents ends (both attempted, in name order)" 'merged_before tlania-loop1 tlania-loop2 && [ "$(rc)" = 1 ]'
+rm -rf "$INST/tlania-loop1" "$INST/tlania-loop2"; run
+
+# --- T15.2c (a): a module whose package is only unpacked is deferred --------------------------
+mkmod tlania-a-unp 1.0.1 yes none "menu_remove=umenu"
+mkmod tlania-a-uchild 1.0.1 no none "menu_remove=ucmenu"
+setmenu tlania-a-unp "umenu:"; setmenu tlania-a-uchild "ucmenu:umenu"
+setstatus tlania-a-unp unpacked
+run --rearm
+check "T15.2c(a): unpacked package: nothing applied (no dbprocess, no menu, no record)" '! grep -q "tlania-a-unp" "$CALLS" && [ ! -e "$STATE/tlania-a-unp.version" ] && [ ! -e "$R/var/www/db/tlania_a_unp.db" ]'
+check "T15.2c(a): its child module waits (pending), not merged" '! grep -q "tlania-a-uchild/menu.xml" "$CALLS" && [ ! -e "$STATE/tlania-a-uchild.version" ]'
+check "T15.2c(a): logged as deferred, the pass exits 1" 'grep -q "tlania-a-unp install deferred(package not configured yet)" "$R/var/log/tlania/module-sync.log" && [ "$(rc)" = 1 ]'
+check "T15.2c(a): --rearm activates the tlania-framework trigger once" '[ "$(grep -c "^dpkg-trigger --no-await /usr/share/tlania/module_installer$" "$CALLS")" = 1 ]'
+run --check
+check "T15.2c(a): --check names the unconfigured package" 'grep -q "pending: tlania-a-unp (install, package not configured)" "$T/out" && [ "$(rc)" = 1 ]'
+run
+check "T15.2c(a): without --rearm (the triggered pass) no trigger is activated" '! grep -q "^dpkg-trigger" "$CALLS" && [ ! -e "$STATE/tlania-a-unp.version" ]'
+setstatus tlania-a-unp installed
+run
+check "T15.2c(a): once configured, the next pass applies it and then its child" '[ "$(rc)" = 0 ] && [ "$(rec tlania-a-unp)" = 1.0.1 ] && [ "$(rec tlania-a-uchild)" = 1.0.1 ] && merged_before tlania-a-unp tlania-a-uchild && ! grep -q "^dpkg-trigger" "$CALLS"'
+setstatus tlania-a-unp half-configured
+run --rearm
+check "T15.2c(a): unconfigured but nothing to do (same version applied): no deferral, no trigger" '[ "$(rc)" = 0 ] && [ ! -s "$CALLS" ]'
+setstatus tlania-a-unp triggers-pending; setver tlania-a-unp 1.0.2
+run
+check "T15.2c(a): triggers-pending counts as configured" '[ "$(rec tlania-a-unp)" = 1.0.2 ] && [ "$(rc)" = 0 ]'
+
+# --- T15.2c (a): a first install that fails is rolled back and retried, never "attention" -----
+mkmod tlania-acct 1.0.1 yes none "menu_remove=acct"
+STUB_FAILDB=tlania_acct run
+check "T15.2c: failed install: no record, the pass exits 1" '[ "$(rc)" = 1 ] && [ ! -e "$STATE/tlania-acct.version" ]'
+check "T15.2c: failed install: rolled back with the db.info it installed, no database left" 'grep -q "^tlania-dbprocess rollback $STATE/tlania-acct.installing.d \[tlania_acct\]$" "$CALLS" && [ ! -e "$R/var/www/db/tlania_acct.db" ] && [ ! -e "$STATE/tlania-acct.installing" ]'
+check "T15.2c: failed install: no menu merged, logged as rolled back" '! grep -q "tlania-acct/menu.xml" "$CALLS" && grep -q "tlania-acct install rolled-back" "$R/var/log/tlania/module-sync.log"'
+run --check
+check "T15.2c: --check: pending install (not needs attention)" 'grep -q "pending: tlania-acct (install)" "$T/out"'
+STUB_FAILDB=tlania_acct run
+check "T15.2c: still failing: install tried again, never needs attention" 'grep -q "^tlania-dbprocess install .*tlania-acct" "$CALLS" && ! grep -qi "needs attention" "$T/out" && [ ! -e "$R/var/www/db/tlania_acct.db" ]'
+: > "$ACCOUNT"
+STUB_FAILDB=tlania_acct run
+check "T15.2c: the account exists now: the next pass installs it" '[ "$(rc)" = 0 ] && [ "$(rec tlania-acct)" = 1.0.1 ] && [ -e "$R/var/www/db/tlania_acct.db" ] && grep -q "tlania-acct install ok" "$R/var/log/tlania/module-sync.log"'
+rm -f "$ACCOUNT"
+# rollback with MariaDB down: the marker stays, the next pass rolls back and installs
+mkmod tlania-acct2 1.0.1 yes none "menu_remove=acct2"
+STUB_FAILDB=tlania_acct2 STUB_ROLLBACK_RC=3 run
+check "T15.2c: rollback pending (MariaDB down): marker kept, pending" '[ -e "$STATE/tlania-acct2.installing" ] && [ "$(rc)" = 1 ] && grep -q "tlania-acct2 install pending(rollback" "$T/out"'
+run --check
+check "T15.2c: --check: install after rollback" 'grep -q "pending: tlania-acct2 (install after rollback)" "$T/out"'
+run
+check "T15.2c: next pass: rollback, then install" 'grep -q "^tlania-dbprocess rollback $STATE/tlania-acct2.installing.d" "$CALLS" && grep -q "^tlania-dbprocess install .*tlania-acct2" "$CALLS" && [ "$(rec tlania-acct2)" = 1.0.1 ] && [ ! -e "$STATE/tlania-acct2.installing" ]'
+# pass killed inside dbprocess install (database half created, no record): rollback + install
+mkmod tlania-kill2 1.0.1 yes none "menu_remove=kill2"
+STUB_KILL=tlania-dbprocess run
+check "T15.2c: killed inside dbprocess install: marker left, no record" '[ -e "$STATE/tlania-kill2.installing" ] && [ ! -e "$STATE/tlania-kill2.version" ]'
+run
+check "T15.2c: after the killed install the next pass rolls back and installs (no attention)" '[ "$(rc)" = 0 ] && grep -q "^tlania-dbprocess rollback .*tlania-kill2" "$CALLS" && [ "$(rec tlania-kill2)" = 1.0.1 ] && ! grep -qi attention "$T/out"'
+# a failed install of a module removed before the retry: rolled back, nothing left
+mkmod tlania-gone 1.0.1 yes none "menu_remove=gone"
+STUB_FAILDB=tlania_gone STUB_ROLLBACK_RC=3 run
+rm -rf "$INST/tlania-gone"
+run
+check "T15.2c: module removed with a pending rollback: rolled back, no state left" '[ "$(rc)" = 0 ] && [ -z "$(ls "$STATE" | grep "^tlania-gone\.")" ] && [ ! -e "$R/var/www/db/tlania_gone.db" ]'
 
 # --- F3: a lock file planted in /run/lock (world-writable) never blocks the pass ------------
 : > "$R/run/lock/tlania-module-sync.lock"; chmod 000 "$R/run/lock/tlania-module-sync.lock"

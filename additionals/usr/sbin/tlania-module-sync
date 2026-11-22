@@ -16,9 +16,26 @@
 #   <pkg>.queued present               -> the SQL tlania-dbprocess queued while MariaDB was down
 #                                         is applied first (pending until it is)
 # then menu_obsolete ids removed, tlania-menumerge menu.xml, setup/installer.php as asterisk
-# (installer=always on every apply, installer=install only on install). tlania-framework's
-# own directory goes first, then the modules sorted by name. A failing module is logged,
-# keeps its old record and is retried on the next pass; the others go on.
+# (installer=always on every apply, installer=install only on install). A failing module is
+# logged, keeps its old record and is retried on the next pass; the others go on.
+#
+# Order and readiness (T15.2c): tlania-framework's own directory goes first. A module whose
+# package dpkg has only unpacked (not configured yet: its own postinst and the packages it
+# depends on may not be ready) is deferred, never applied; with --rearm (postinst configure)
+# the pass then activates the tlania-framework trigger, so dpkg runs one more pass after it
+# configures them. The other modules go in name order, except that a module whose menu.xml
+# names a parent menu defined by another module of the pass waits for that module; when that
+# module cannot be applied (deferred, failed, needs attention) and has no menus yet, the
+# module is pending and the next pass retries it. A loop of menu parents falls back to name
+# order.
+#
+# A failed first install never leaves a half-created database behind (it would need attention
+# forever): <pkg>.installing (with a copy of the db.info it installs) is written before
+# tlania-dbprocess install, and when the install fails, or a later pass finds the marker of an
+# interrupted one, "tlania-dbprocess rollback" drops the databases of that db.info (none of
+# them existed before: install only runs when no database of the module exists). The module
+# is then pending and installed again by the next pass (e.g. once the MariaDB account its
+# GRANT needs exists).
 #
 # SQL queued for the first boot (tlania-dbprocess exit 3: MariaDB not running) is pending, not
 # applied: the module is recorded (menus, installer) with <pkg>.queued and a copy of its db
@@ -37,19 +54,26 @@
 #   db=<relative folder with db.info> or empty
 # ids are separated by blanks or commas. Unknown keys and malformed lines fail the module.
 #
-# Usage: tlania-module-sync [--check]
+# Usage: tlania-module-sync [--check | --rearm]
 #   --check  apply nothing; exit 1 while any module is pending (needs install, update,
 #            removal, purge or attention), 0 otherwise
+#   --rearm  (postinst configure only) when a module is deferred because its package is not
+#            configured, activate the tlania-framework trigger (dpkg-trigger --no-await) so
+#            dpkg runs another pass after the configures of this run. Never from "triggered":
+#            a trigger that activates itself while dpkg processes it is a trigger loop.
 # Exit status: 0 all modules applied, 1 a module failed, is pending (queued SQL) or needs
 #              attention, 2 usage, 75 another pass holds the lock.
 # Environment (tests only): TLANIA_SYNC_ROOT prefixes every path; TLANIA_SYNC_BINDIR holds
-# the menu/DB tools; TLANIA_SYNC_DPKG_QUERY; TLANIA_SYNC_RUNAS runs installer.php;
+# the menu/DB tools; TLANIA_SYNC_DPKG_QUERY; TLANIA_SYNC_DPKG_TRIGGER; TLANIA_SYNC_RUNAS runs
+# installer.php;
 # TLANIA_SYNC_LOCK_WAIT seconds to wait for the lock (default 600).
 set -u
 
 R=${TLANIA_SYNC_ROOT:-}
 BIN=${TLANIA_SYNC_BINDIR:-/usr/bin}
 DPKG_QUERY=${TLANIA_SYNC_DPKG_QUERY:-dpkg-query}
+DPKG_TRIGGER=${TLANIA_SYNC_DPKG_TRIGGER:-dpkg-trigger}
+TRIGGER=/usr/share/tlania/module_installer
 INST=$R/usr/share/tlania/module_installer
 STATE=$R/var/lib/tlania/modules
 LOG=$R/var/log/tlania/module-sync.log
@@ -57,11 +81,12 @@ LOCK=$STATE/.lock
 SPOOL=$R/var/spool/tlania-mysqldbscripts
 FRAMEWORK=tlania-framework
 
-check_only=0
+check_only=0; rearm=0
 case "${1:-}" in
     '') ;;
     --check) check_only=1 ;;
-    *) echo "usage: tlania-module-sync [--check]" >&2; exit 2 ;;
+    --rearm) rearm=1 ;;
+    *) echo "usage: tlania-module-sync [--check | --rearm]" >&2; exit 2 ;;
 esac
 
 say() { printf '%s\n' "$*"; }
@@ -171,8 +196,17 @@ db_subset() { # src dst names...
 # Debian native version 5.0.0.30 -> the V-R form tlania-dbprocess compares (5.0.0-30)
 to_vr() { printf '%s\n' "$1" | sed 's/\.\([^.]*\)$/-\1/'; }
 
-# shellcheck disable=SC2016  # ${Version} is a dpkg-query format
-pkg_version() { "$DPKG_QUERY" -W -f='${Version}' "$1" 2>/dev/null; }
+# "<dpkg status> <version>" of a package, e.g. "installed 5.0.0.30", "unpacked 5.0.0.31"
+# shellcheck disable=SC2016  # ${...} is a dpkg-query format
+pkg_info() { "$DPKG_QUERY" -W -f='${db:Status-Status} ${Version}' "$1" 2>/dev/null; }
+# 0 when dpkg has configured the package: its postinst ran (a pending trigger of its own does
+# not matter here)
+pkg_configured() {
+    case "$(pkg_info "$1" | cut -d' ' -f1)" in
+        installed|triggers-pending|triggers-awaited) return 0 ;;
+    esac
+    return 1
+}
 
 write_file() { # path content: temp file + mv (atomic)
     printf '%s\n' "$2" > "$1.tmp.$$" && mv -f "$1.tmp.$$" "$1"
@@ -189,13 +223,15 @@ menuremove_ids() { # pkg ids... -> 1 when any removal failed (each one is still 
 }
 
 # --- decide ---------------------------------------------------------------------------------
-# sets action (install|update|retry|none|attention|error) and from (record) for an installed
-# module; retry = SQL queued by an earlier pass is still to be applied
+# sets action (install|update|retry|redo|none|attention|error) and from (record) for an
+# installed module; retry = SQL queued by an earlier pass is still to be applied; redo = a
+# first install failed or was interrupted: roll its databases back, then install again
 decide() { # pkg
     action=none; from=
     _dir=$INST/$1
     read_conf "$_dir/module.conf" "$1" || { action=error; return; }
-    ver=$(pkg_version "$1") || ver=
+    ver=$(pkg_info "$1") || ver=
+    ver=${ver#* }
     if [ -z "$ver" ]; then warn "$1: dpkg-query knows no version for it"; action=error; return; fi
     if [ -n "$m_db" ] && [ ! -f "$_dir/$m_db/db.info" ]; then
         warn "$1: module.conf: db=$m_db has no db.info"; action=error; return
@@ -211,6 +247,8 @@ decide() { # pkg
     elif [ -f "$STATE/$1.dbinstalled" ]; then
         # the databases were installed by an earlier pass that stopped before its record
         from=$(cat "$STATE/$1.dbinstalled"); action=update
+    elif [ -f "$STATE/$1.installing" ]; then
+        action=redo
     elif [ -n "$m_db" ] && db_any_exists "$_dir/$m_db"; then
         action=attention
     else
@@ -248,6 +286,25 @@ retry_queued() { # pkg -> 0 applied (or applied by the first boot), 1 still pend
     log "$_pkg" "$q_act" "ok(queued SQL applied)"
     return 0
 }
+# --- a first install that failed or was interrupted -------------------------------------------
+# <pkg>.installing: the Debian version being installed; <pkg>.installing.d: copy of the db
+# folder (db.info) it installs. Rollback drops exactly those databases: install only starts
+# when none of them exists, so whatever exists now was created by that install.
+rollback() { # pkg -> 0 rolled back (markers gone), 1 still pending
+    if [ ! -f "$STATE/$1.installing.d/db.info" ]; then
+        # the pass stopped before the copy was complete: tlania-dbprocess was not run yet
+        rm -rf "$STATE/$1.installing" "$STATE/$1.installing.d"; return 0
+    fi
+    "$BIN/tlania-dbprocess" rollback "$STATE/$1.installing.d"
+    case $? in
+        0) rm -rf "$STATE/$1.installing" "$STATE/$1.installing.d"
+           log "$1" install "rolled-back(retried by the next pass)"; return 0 ;;
+        3) warn "$1: MariaDB is not running: the rollback of the failed install waits for the next pass"
+           log "$1" install "pending(rollback, MariaDB not running)"; return 1 ;;
+        *) log "$1" install "failed(rollback)"; return 1 ;;
+    esac
+}
+
 queue() { # pkg action folder [from]: dbprocess queued SQL for the first boot (exit 3)
     rm -rf "$STATE/$1.queued.d"; cp -R "$3" "$STATE/$1.queued.d"
     rm -f "$STATE/$1.queued.d/1_sqlFile.sql"
@@ -260,6 +317,10 @@ apply() { # pkg
     decide "$pkg"
     if [ "$action" = retry ]; then
         retry_queued "$pkg" || return 1
+        decide "$pkg"
+    fi
+    if [ "$action" = redo ]; then
+        rollback "$pkg" || return 1
         decide "$pkg"
     fi
     case "$action" in
@@ -282,6 +343,10 @@ apply() { # pkg
         mkdir -p "$snap/$m_db"
         cp -R "$dir/$m_db/." "$snap/$m_db/"
         if [ "$action" = install ]; then
+            rm -rf "$STATE/$pkg.installing.d"
+            write_file "$STATE/$pkg.installing" "$ver"
+            mkdir -p "$STATE/$pkg.installing.d"
+            cp "$snap/$m_db/db.info" "$STATE/$pkg.installing.d/db.info"
             "$BIN/tlania-dbprocess" install "$snap/$m_db"; _rc=$?
             set -- install
         else
@@ -291,9 +356,15 @@ apply() { # pkg
         case $_rc in
             0) ;;
             3) queue "$pkg" "$1" "$snap/$m_db" ${2:+"$2"}; queued=1 ;;
-            *) rm -rf "$snap"; log "$pkg" "$action" "failed(dbprocess)"; return 1 ;;
+            *) rm -rf "$snap"; log "$pkg" "$action" "failed(dbprocess)"
+               # a half-created database would need attention forever: roll it back now
+               [ "$action" = install ] && rollback "$pkg"
+               return 1 ;;
         esac
-        [ "$action" = install ] && write_file "$STATE/$pkg.dbinstalled" "$ver"
+        if [ "$action" = install ]; then
+            write_file "$STATE/$pkg.dbinstalled" "$ver"
+            rm -rf "$STATE/$pkg.installing" "$STATE/$pkg.installing.d"
+        fi
     fi
     # obsolete ids may be long gone: a failure here is only a warning
     # shellcheck disable=SC2086  # ids are split on blanks on purpose
@@ -360,7 +431,8 @@ retire() { # pkg
                 fi
             done
         fi
-        rm -rf "$snapd" "$STATE/$pkg.d.new" "$STATE/$pkg.queued" "$STATE/$pkg.queued.d"
+        rm -rf "$snapd" "$STATE/$pkg.d.new" "$STATE/$pkg.queued" "$STATE/$pkg.queued.d" \
+            "$STATE/$pkg.installing" "$STATE/$pkg.installing.d"
         rm -f "$STATE/$pkg.version" "$STATE/$pkg.removed" "$STATE/$pkg.dbinstalled" "$STATE/$pkg.purge"
         log "$pkg" purged ok
     fi
@@ -377,11 +449,56 @@ installed_modules() {
     done
 }
 recorded_modules() { # modules with a record, an install marker or a purge request
-    for _f in "$STATE"/*.version "$STATE"/*.dbinstalled "$STATE"/*.purge; do
+    for _f in "$STATE"/*.version "$STATE"/*.dbinstalled "$STATE"/*.installing "$STATE"/*.purge; do
         [ -e "$_f" ] || continue
         _b=$(basename "$_f"); echo "${_b%.*}"
     done | sort -u
 }
+
+# --- menu parents -----------------------------------------------------------------------------
+# "<pkg> D <menuid>" for each menu a module defines and "<pkg> P <parent>" for each parent its
+# menu items name (menu.xml: <menuitem menuid="..." parent="...">)
+menu_info() { # pkg
+    [ -f "$INST/$1/menu.xml" ] || return 0
+    awk -v p="$1" '
+        function attr(s, n,    r) {
+            if (!match(s, "[ \t\r\n]" n "[ \t\r\n]*=[ \t\r\n]*\"[^\"]*\"")) return ""
+            r = substr(s, RSTART, RLENGTH); sub(/^[^"]*"/, "", r); sub(/"$/, "", r); return r
+        }
+        { s = s $0 "\n" }
+        END {
+            # XML comments hold disabled menu items: drop them first
+            while ((i = index(s, "<!--")) > 0) {
+                j = index(substr(s, i + 4), "-->")
+                if (j == 0) { s = substr(s, 1, i - 1); break }
+                s = substr(s, 1, i - 1) substr(s, i + j + 6)
+            }
+            n = split(s, part, "<")
+            for (k = 1; k <= n; k++) {
+                if (part[k] !~ /^menuitem[ \t\r\n\/>]/) continue
+                id = attr(part[k], "menuid"); par = attr(part[k], "parent")
+                if (id != "") print p, "D", id
+                if (par != "") print p, "P", par
+            }
+        }' "$INST/$1/menu.xml"
+}
+# prints the first module of the list (other than pkg) that defines a menu parent of pkg which
+# pkg does not define itself
+parent_owner() { # pkg "list"
+    printf '%s\n' "$MENUS" | awk -v p="$1" -v list=" $2 " '
+        $2 == "D" { def[$1 " " $3] = 1; owners[$3] = owners[$3] " " $1 }
+        $2 == "P" && $1 == p { par[$3] = 1 }
+        END {
+            for (x in par) {
+                if ((p " " x) in def) continue
+                n = split(owners[x], o, " ")
+                for (i = 1; i <= n; i++)
+                    if (o[i] != p && index(list, " " o[i] " ")) { print o[i]; exit }
+            }
+        }'
+}
+# 0 when the module's menus are in place (applied, not removed): modules under it can merge
+menus_present() { [ -f "$STATE/$1.version" ] && [ ! -e "$STATE/$1.removed" ]; }
 
 mkdir -p "$STATE" "$(dirname "$LOG")"
 chmod 0755 "$STATE"
@@ -397,25 +514,88 @@ if [ "$check_only" = 1 ]; then
     for p in $(installed_modules); do
         decide "$p" 2>/dev/null
         [ "$action" = retry ] && action="queued SQL"
+        [ "$action" = redo ] && action="install after rollback"
+        if [ "$action" != none ] && [ "$p" != "$FRAMEWORK" ] && ! pkg_configured "$p"; then
+            action="$action, package not configured"
+        fi
         [ "$action" = none ] || { say "pending: $p ($action)"; rc=1; }
     done
     for p in $(recorded_modules); do
         [ -d "$INST/$p" ] && continue
-        if [ ! -e "$STATE/$p.removed" ] || [ -e "$STATE/$p.purge" ]; then say "pending: $p (removal)"; rc=1; fi
+        if [ -f "$STATE/$p.installing" ] && [ ! -f "$STATE/$p.version" ] && [ ! -f "$STATE/$p.dbinstalled" ]; then
+            say "pending: $p (rollback)"; rc=1
+        elif [ ! -e "$STATE/$p.removed" ] || [ -e "$STATE/$p.purge" ]; then
+            say "pending: $p (removal)"; rc=1
+        fi
     done
     exit $rc
 fi
 
+# the framework's own directory first: its menus are the parents of most module menus
+modules=
 for p in $(installed_modules); do
     rm -f "$STATE/$p.purge"   # stale request: the package is installed again
-    apply "$p" || rc=1
+    if [ "$p" = "$FRAMEWORK" ]; then apply "$p" || rc=1; else modules="$modules $p"; fi
 done
+
+# modules dpkg has only unpacked are deferred (their postinst, and the packages they depend
+# on, may not be ready); one with nothing to do is just left alone
+ready=; blocked=; deferred=0
+for p in $modules; do
+    if pkg_configured "$p"; then ready="$ready $p"; continue; fi
+    decide "$p" 2>/dev/null
+    [ "$action" = none ] && continue
+    log "$p" "$action" "deferred(package not configured yet)"
+    deferred=1; rc=1
+    menus_present "$p" || blocked="$blocked $p"
+done
+
+# name order, a module after the module that defines its menu parent
+MENUS=$(for p in $modules; do menu_info "$p"; done)
+while [ -n "$ready" ]; do
+    next=; progress=0
+    # shellcheck disable=SC2086  # one module name per word
+    set -- $ready
+    while [ $# -gt 0 ]; do
+        p=$1; shift
+        q=$(parent_owner "$p" "$blocked")
+        if [ -n "$q" ]; then
+            # its parent menu is missing until $q is applied: tlania-menumerge would fail
+            log "$p" wait "pending(menu parent from $q)"
+            rc=1; progress=1; blocked="$blocked $p"; continue
+        fi
+        if [ -n "$(parent_owner "$p" "$* $next")" ]; then next="$next $p"; continue; fi
+        progress=1
+        if ! apply "$p"; then
+            rc=1
+            menus_present "$p" || blocked="$blocked $p"
+        fi
+    done
+    if [ "$progress" = 0 ]; then
+        # a loop of menu parents among the modules: name order, as before
+        for p in $next; do apply "$p" || rc=1; done
+        break
+    fi
+    ready=$next
+done
+
 for p in $(recorded_modules); do
     [ -d "$INST/$p" ] && continue
     if [ -f "$STATE/$p.version" ] || [ -f "$STATE/$p.dbinstalled" ]; then
         retire "$p" || rc=1
     else
+        # a failed first install of a module removed since: roll its databases back
+        if [ -f "$STATE/$p.installing" ]; then rollback "$p" || rc=1; fi
         rm -f "$STATE/$p.purge"   # purge request of a module never applied
     fi
 done
+
+if [ "$deferred" = 1 ] && [ "$rearm" = 1 ]; then
+    # postinst configure: dpkg runs "triggered" (one more pass) after this run's configures
+    if "$DPKG_TRIGGER" --no-await "$TRIGGER" 2>/dev/null; then
+        say "tlania-module-sync: deferred modules are applied by the next pass, after dpkg configures them"
+    else
+        warn "dpkg-trigger failed: the deferred modules are applied by the next pass (any later dpkg run or tlania-module-sync)"
+    fi
+fi
 exit $rc

@@ -112,8 +112,8 @@ Plantilla: `debian/tlania-framework.{postinst,prerm,postrm}` del piloto.
   interest-noawait /usr/share/tlania/module_installer
   interest-noawait /var/www/html
   ```
-- `postinst configure` y `postinst triggered` (nombre `/usr/share/tlania/module_installer`)
-  ejecutan `tlania-module-sync`; el nombre `/var/www/html` recarga php-fpm una vez por ejecución
+- `postinst configure` (`tlania-module-sync --rearm`) y `postinst triggered` (nombre
+  `/usr/share/tlania/module_installer`, `tlania-module-sync` sin opciones) ejecutan la pasada; el nombre `/var/www/html` recarga php-fpm una vez por ejecución
   de dpkg (sustituye al `%transfiletriggerin` de opcache).
 - `tlania-module-sync` (`additionals/usr/sbin/tlania-module-sync`): una pasada idempotente con
   `flock` en `/var/lib/tlania/modules/.lock`, registro por módulo en `/var/lib/tlania/modules/`
@@ -125,6 +125,8 @@ Plantilla: `debian/tlania-framework.{postinst,prerm,postrm}` del piloto.
 |---|---|
 | sin registro, ninguna base de `db.info` existe | `tlania-dbprocess install` |
 | sin registro, existe una base (o un enlace simbólico con su nombre) | nada; "needs attention"; `--check` sale con 1 (install la renombraría). Si los datos son del módulo: escribir la versión Debian de la que vienen en `<pkg>.dbinstalled` y ejecutar la pasada (hace `update` y fusiona los menús; escribir `<pkg>.version` dejaría el módulo sin menús) |
+| paquete del módulo solo desempaquetado (estado dpkg distinto de `installed`, `triggers-pending`, `triggers-awaited`) y algo que hacer | nada: `deferred(package not configured yet)`, pendiente; con `--rearm` activa el disparador (ver "Orden y paquetes sin configurar") |
+| `<pkg>.installing` (install anterior fallida o cortada) | `tlania-dbprocess rollback` con la copia del `db.info` de esa install, luego `install` |
 | `<pkg>.queued` (SQL en cola) | primero se reintenta el SQL en cola, solo de las bases en cola; pendiente hasta que se aplica |
 | registro menor que `dpkg-query -W` | `tlania-dbprocess update <registro como V-R>` |
 | registro igual | nada (ninguna herramienta se ejecuta) |
@@ -156,15 +158,65 @@ Después de la base: `menu_obsolete` (al aplicar el módulo), `tlania-menumerge 
 `installer=always` en cada aplicación, `install` solo en la primera). Un fallo de
 `installer.php` es un aviso: el registro se escribe igual (como el `%post` EL).
 
-Orden: primero el directorio de tlania-framework, luego los módulos por nombre. Un módulo que
-falla queda con su registro anterior, se reintenta en la siguiente pasada y no detiene a los
-demás; el `postinst` siempre termina con 0.
+### Orden y paquetes sin configurar (T15.2c)
+
+Primero el directorio de tlania-framework. Después, solo los módulos cuyo paquete dpkg ya
+configuró (`installed`, `triggers-pending` o `triggers-awaited`): un `apt-get install` de todo
+el sistema desempaqueta el framework y los módulos juntos, y el `configure` del framework (que
+absorbe el disparador de esos desempaquetados) corre antes de que se configuren los módulos y
+los paquetes de los que dependen. Un módulo solo desempaquetado se **difiere** (bitácora
+`deferred(package not configured yet)`; si ya tiene aplicada esa misma versión no se hace nada).
+`postinst configure` llama a la pasada con `--rearm`: si difirió algún módulo, activa el
+disparador del framework (`dpkg-trigger --no-await`) y dpkg ejecuta `postinst triggered` (una
+pasada más) después de configurar los paquetes de la ejecución. `postinst triggered` nunca usa
+`--rearm`: un disparador que se activa a sí mismo mientras dpkg lo procesa es un ciclo. Un
+paquete `triggers-pending` cumple `Depends` (dpkg 1.22), así que los módulos se configuran antes
+de esa pasada.
+
+Entre los módulos listos: orden por nombre, salvo que un módulo cuyo `menu.xml` nombra como
+`parent` un menú definido por el `menu.xml` de otro módulo de la pasada espera a ese módulo
+(p. ej. tlania-endpointconfig2 cuelga de `pbxconfig`, de tlania-pbx; los `menuitem` dentro de un
+comentario XML no cuentan). Si ese módulo no se puede
+aplicar (diferido, fallido, "needs attention") y aún no tiene sus menús, el que espera queda
+pendiente (`wait pending(menu parent from <pkg>)`) y lo reintenta la siguiente pasada. Un ciclo
+de padres vuelve al orden por nombre.
+
+Un módulo que falla queda con su registro anterior, se reintenta en la siguiente pasada y no
+detiene a los demás; el `postinst` siempre termina con 0.
+
+### Install fallida: rollback (T15.2c)
+
+Antes de `tlania-dbprocess install` la pasada escribe `<pkg>.installing` (versión) y
+`<pkg>.installing.d/db.info` (copia del `db.info` que instala). Si la install falla (p. ej. un
+`GRANT` a `asteriskuser`, que tlaniaPBX crea después: MariaDB `ERROR 1133`), o si una pasada
+posterior encuentra la marca de una install cortada, `tlania-dbprocess rollback` sobre esa
+copia borra lo que esa install creó: install solo empieza cuando no existe ninguna base del
+módulo, así que todo lo que existe ahora es suyo. Las secciones con `ignore_backup = yes` no se
+tocan. rollback quita el script en cola `<db>_install.sql`, borra el `.db` sqlite (un enlace se
+borra, no se sigue) y hace `DROP DATABASE IF EXISTS` de las bases MariaDB; sale con 3 si MariaDB
+no está en ejecución (la marca se queda: la siguiente pasada hace el rollback y la install). El
+módulo queda pendiente (`--check`: `pending: <pkg> (install)`), nunca "needs attention", y la
+primera pasada en que el `GRANT` funciona lo instala. Si el paquete se quita antes, la pasada hace
+el rollback y no deja estado.
+
+**Pendiente fuera de este repositorio**: la cuenta `asteriskuser` aparece cuando tlaniaPBX
+ejecuta `install_amp` (su disparador `tlaniapbx-install-amp`, o el primer arranque si MariaDB o
+Asterisk no corrían). Ninguna pasada de dpkg queda garantizada después de ese momento, así que
+tlania-framework debe instalar un gancho `/usr/share/tlania/post-install-amp.d/NN-tlania-module-sync`
+(root, 0755) que ejecute `tlania-module-sync`: el ejecutor `post-install-amp` de tlaniaPBX lo
+llama después de cada `install_amp` correcto, también en el primer arranque. Ver la sección 7.
 
 Archivos de estado en `/var/lib/tlania/modules/` (0755 root:root):
 `<pkg>.version` (versión Debian aplicada, escrita al final y de forma atómica), `<pkg>.d/`
 (copia de `module.conf` y de la carpeta `db`, porque al quitar el paquete sus archivos ya no
 están), `<pkg>.removed`, `<pkg>.purge`, `<pkg>.dbinstalled` (la base se instaló pero la pasada
-se cortó antes del registro: la siguiente hace `update`, nunca `install`).
+se cortó antes del registro: la siguiente hace `update`, nunca `install`), `<pkg>.installing` y
+`<pkg>.installing.d/` (install en curso, fallida o cortada: rollback y nueva install).
+
+`tlania-menuremove` funciona sin tlania-system: las tablas ACL que solo crea tlania-system
+(`acl_user_profile`, `acl_module_privileges`, `sticky_note`, …) se omiten al borrar el recurso
+de un menú si no existen (antes de T15.2c toda eliminación de menú fallaba con
+`no such table: acl_user_profile`).
 
 `tlania-dbprocess` escribe `1_sqlFile.sql` en la carpeta que recibe: la pasada le da la copia
 de `/var/lib/tlania/modules/<pkg>.d/`, nunca el directorio del paquete (dejaría un archivo sin
@@ -266,7 +318,10 @@ está editada se conserva. `postrm purge` hace lo que genera `dh_ucf` (borra el 
     interactiva) sobre el paquete instalado (como root).
   - `deb_trigger_lifecycle_test.sh`: ciclo de vida de módulos reales con dpkg (como root):
     `ignore_backup = yes` y `= no`, "needs attention", módulo mysql con MariaDB parado
-    (pendiente) y la purga del framework (separada y conjunta). Purga y reinstala el framework.
+    (pendiente), una ejecución de dpkg con el framework y tres módulos (diferidos en el
+    `configure`, padre de menú antes que el hijo, `GRANT` a una cuenta que aún no existe:
+    rollback y luego install), menús quitados sin `acl_user_profile` y la purga del framework
+    (separada y conjunta). Purga y reinstala el framework.
   - `deb_lib.sh`: funciones compartidas (módulos de juguete, MariaDB con o sin systemd); no es
     una prueba.
 
@@ -279,6 +334,13 @@ está editada se conserva. `postrm purge` hace lo que genera `dh_ucf` (borra el 
 ayudante mientras está instalado (los conffiles sobreviven a `remove`).
 
 ## 7. Desviaciones y pendientes para el padre
+
+- T15.2c: gancho `post-install-amp.d` de tlania-framework (ver "Install fallida: rollback"):
+  un módulo cuyo SQL necesita `asteriskuser` (tlania-pbx, tlania-endpointconfig2) queda pendiente
+  hasta la primera pasada posterior al `install_amp` de tlaniaPBX; sin el gancho, esa pasada
+  llega solo con la siguiente ejecución de dpkg que active el disparador o con
+  `tlania-module-sync` a mano. Contenido propuesto (`#!/bin/sh`, `tlania-module-sync || true`,
+  0755 root, instalado por `debian/tlania-framework.install`).
 
 - Distribución del changelog: `trixie`, no `tlania-13-testing` (R2). lintian da un error
   `bad-distribution-in-changes-file` sobre el `.changes` que ningún override alcanza; la suite de
