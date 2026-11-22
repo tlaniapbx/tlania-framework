@@ -14,6 +14,10 @@
 #   - F4: purging tlania-framework keeps the records of removed modules (their later purge is
 #     served by the next framework install), and a joint purge (modules + framework in one
 #     dpkg run) deletes the module databases
+#   - T15.5 D1: the order of an apt-get purge of the whole set (every package removed, all
+#     selected for purge, the framework's purge first) still deletes the module data
+#   - T15.5 D3: remove/purge of the framework turn off the Apache modules it enabled (and the
+#     PHP state of its ini files), never one another package enables or an enabled module needs
 #   - T15.2c: without tlania-system (no acl_user_profile) menu removal works; one dpkg run that
 #     unpacks the framework and modules together defers the modules at the framework's
 #     configure and applies them in the "triggered" pass, a parent menu module before the
@@ -46,7 +50,7 @@ if [ "$(dpkg-query -W -f='${db:Status-Status}' tlania-framework-themes-extra 2>/
 fi
 STATE=/var/lib/tlania/modules; LOG=/var/log/tlania/module-sync.log
 MODS="tlania-zz-trigyes tlania-zz-trigno tlania-zz-trigatt tlania-zz-trigmy tlania-zz-trigf4 tlania-zz-trigkeep
-      tlania-zz-triga tlania-zz-trigp tlania-zz-triggr"
+      tlania-zz-triga tlania-zz-trigp tlania-zz-triggr tlania-zz-apacheuser"
 T=$(mktemp -d)
 db_was_up=0; db_up && db_was_up=1
 cleanup() {
@@ -218,6 +222,62 @@ check "F4: joint purge: dpkg succeeds" '[ "$rc" = 0 ]'
 check "F4: joint purge deletes the module data (sqlite deletable = yes, mysql delete script)" '[ ! -e "/var/www/db/$DB2.db" ] && ! db_exists "$DB"'
 check "F4: joint purge keeps a database marked deletable = no" '[ -f "/var/www/db/$DB3.db" ]'
 check "F4: joint purge leaves no module record" '[ -z "$(ls "$STATE" 2>/dev/null | grep "^tlania-zz-")" ]'
+
+# --- T15.5 D3: what the framework turned on in Apache and PHP goes with its purge -------------
+D3MODS="headers proxy proxy_fcgi rewrite socache_shmcb ssl"
+any_on() { local m; for m in "$@"; do a2query -q -m "$m" 2>/dev/null && return 0; done; return 1; }
+all_on() { local m; for m in "$@"; do a2query -q -m "$m" 2>/dev/null || return 1; done; }
+apache_markers() { local m; for m in "$@"; do ls /var/lib/apache2/module/*/"$m" 2>/dev/null; done; }
+php_state() { find /var/lib/php/modules /etc/php/8.4 \( -name tlania -o -name tlania-timezone \
+    -o -name '*-tlania.ini' -o -name '*-tlania-timezone.ini' \) 2>/dev/null; }
+check "D3: framework purge turned off the Apache modules it enabled ($D3MODS)" '! any_on $D3MODS'
+check "D3: framework purge left no maintainer-script marker of them" '[ -z "$(apache_markers $D3MODS)" ]'
+check "D3: setenvif (enabled by apache2 itself) stays enabled" 'a2query -q -m setenvif'
+check "D3: framework purge left no PHP state of tlania/tlania-timezone (markers of cli and fpm, registry, links)" '[ -z "$(php_state)" ]'
+reinstall_fw; rc=$?
+check "framework installed again, --check exits 0" '[ "$rc" = 0 ] && tlania-module-sync --check >/dev/null'
+check "D3: the install records the Apache modules it enabled" \
+    '[ "$(sort /var/lib/tlania-framework/apache-modules 2>/dev/null | xargs)" = "$D3MODS" ] && all_on $D3MODS'
+
+# --- C (T15.5 D1, D3): the order of apt-get purge of the whole set ----------------------------
+# apt removes every package, sets the selection of all of them to purge and then purges them in
+# an order of its own: here the framework's purge runs before the modules' (T15.5 seam: the data
+# of agenda, control-panel, my-extension, reports and security stayed). A package of another
+# vendor enables rewrite and proxy_http (which depends on proxy): those stay on.
+PU=tlania-zz-apacheuser
+mkdir -p "$T/pu/DEBIAN"
+printf 'Package: %s\nVersion: 1.0\nArchitecture: all\nMaintainer: Tlania CI <ci@invalid>\nDepends: apache2\nDescription: throwaway Apache module user\n Not shipped.\n' "$PU" > "$T/pu/DEBIAN/control"
+cat > "$T/pu/DEBIAN/postinst" <<'SCRIPT'
+#!/bin/sh
+set -e
+if [ "$1" = configure ] && [ -e /usr/share/apache2/apache2-maintscript-helper ]; then
+    . /usr/share/apache2/apache2-maintscript-helper
+    apache2_invoke enmod rewrite
+    apache2_invoke enmod proxy_http
+fi
+exit 0
+SCRIPT
+chmod 755 "$T/pu/DEBIAN/postinst"
+dpkg-deb --root-owner-group -b "$T/pu" "$T/${PU}_1.0.deb" >/dev/null
+dpkg -i "$T/${PU}_1.0.deb" "$T/${P}_1.0.1.deb" "$T/${P2}_1.0.1.deb" > "$T/out" 2>&1; rc=$?
+check "C: modules and the other vendor's package installed" '[ "$rc" = 0 ] && db_exists "$DB" && [ -f "/var/www/db/$DB2.db" ] && all_on rewrite proxy proxy_http'
+# shellcheck disable=SC2086
+dpkg -r "$P" "$P2" $FWPKGS > "$T/out" 2>&1; rc=$?
+check "C: remove of the modules and the framework: dpkg succeeds" '[ "$rc" = 0 ]'
+check "D3: framework remove turns off headers proxy_fcgi socache_shmcb ssl (disabled_by_maint)" \
+    '! any_on headers proxy_fcgi socache_shmcb ssl && [ -e /var/lib/apache2/module/disabled_by_maint/ssl ]'
+check "D3: framework remove keeps rewrite (enabled by another package) and proxy (proxy_http needs it)" 'all_on rewrite proxy proxy_http'
+# shellcheck disable=SC2086
+printf '%s purge\n' $FWPKGS "$P" "$P2" | dpkg --set-selections
+# shellcheck disable=SC2086
+dpkg --purge $FWPKGS "$P" "$P2" > "$T/out" 2>&1; rc=$?
+check "D1: purge with the framework first (apt order, selections purge): dpkg succeeds" '[ "$rc" = 0 ]'
+check "D1: the framework served the purge of the modules purged after it: data deleted" '[ ! -e "/var/www/db/$DB2.db" ] && ! db_exists "$DB"'
+check "D1: no record, snapshot or request of the modules left" '[ -z "$(ls "$STATE" 2>/dev/null | grep "^tlania-zz-")" ] && [ ! -d "$STATE" ]'
+check "D3: framework purge leaves no marker of the modules it turned off" '[ -z "$(apache_markers headers proxy_fcgi socache_shmcb ssl)" ] && [ -z "$(php_state)" ]'
+check "D3: framework purge still keeps rewrite, proxy and proxy_http on" 'all_on rewrite proxy proxy_http'
+dpkg --purge "$PU" >/dev/null 2>&1
+a2dismod -p -f -q proxy_http rewrite proxy >/dev/null 2>&1
 reinstall_fw; rc=$?
 check "framework installed again at the end, --check exits 0" '[ "$rc" = 0 ] && tlania-module-sync --check >/dev/null'
 finish

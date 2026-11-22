@@ -13,6 +13,9 @@ STATE=/var/lib/tlania-framework
 # (T15.2 F6; same as tlania.sources of tlania-release).
 SSL_TEMPLATE=/usr/share/tlania-framework/tlania-ssl.conf
 SSL_SITE=/etc/apache2/sites-available/tlania-ssl.conf
+# Apache modules the site needs, with the ones a2enmod enables as their dependencies (proxy
+# for proxy_fcgi, socache_shmcb for ssl). Same list as postrm.
+APACHE_MODS="headers rewrite ssl socache_shmcb proxy_fcgi proxy setenvif"
 
 # Places the HTTPS site with ucf: local changes are kept without a prompt (the new template is
 # left next to it as .ucf-dist). Upgrade from 5.0.0.30, where the site was a dpkg conffile: an
@@ -132,8 +135,22 @@ case "$1" in
         if [ -e /usr/share/apache2/apache2-maintscript-helper ]; then
             # shellcheck source=/dev/null
             . /usr/share/apache2/apache2-maintscript-helper
+            # T15.5 D3: the modules this run turns on (with the ones a2enmod enables as
+            # dependencies: proxy, socache_shmcb) are recorded, so remove/purge turn off only
+            # what this package enabled. One already on (setenvif of apache2, a module of the
+            # administrator or of another package) is never recorded.
+            was_on=""
+            for mod in $APACHE_MODS; do
+                if a2query -q -m "$mod" 2>/dev/null; then was_on="$was_on $mod"; fi
+            done
             for mod in proxy_fcgi setenvif rewrite ssl headers; do
                 apache2_invoke enmod "$mod"
+            done
+            mkdir -p "$STATE"
+            for mod in $APACHE_MODS; do
+                case " $was_on " in *" $mod "*) continue ;; esac
+                a2query -q -m "$mod" 2>/dev/null || continue
+                grep -qx "$mod" "$STATE/apache-modules" 2>/dev/null || echo "$mod" >> "$STATE/apache-modules"
             done
             apache2_invoke enconf tlania
             apache2_invoke enconf tlania-htaccess

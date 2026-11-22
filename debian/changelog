@@ -1,3 +1,13 @@
+tlania-framework (5.0.0.36) trixie; urgency=medium
+
+  * A whole-set purge in one apt run serves the purge requests of modules dpkg
+    has selected for purge even when the framework is purged first (seam D1).
+  * Apache modules this install enabled are recorded and disabled on remove/purge
+    unless another package or an enabled module needs them; PHP conf state and
+    maint markers are cleared on purge (seam D3).
+
+ -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Mon, 23 Nov 2026 00:30:00 +0000
+
 tlania-framework (5.0.0.35) trixie; urgency=medium
 
   * Module pass converges in one apt run: modules whose package is not

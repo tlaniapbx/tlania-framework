@@ -13,6 +13,9 @@ set -e
 
 MODULES=/var/lib/tlania/modules
 SSL_SITE=/etc/apache2/sites-available/tlania-ssl.conf
+STATE=/var/lib/tlania-framework
+# Same list as postinst, in the order they are turned off: a module before its dependencies
+APACHE_MODS="headers rewrite ssl socache_shmcb proxy_fcgi proxy setenvif"
 
 # Joint purge (D40): a module purged in the same dpkg run as tlania-framework files its purge
 # request but no pass runs (the framework is being removed). Served here from the snapshot
@@ -29,7 +32,26 @@ db_rows() { # db.info -> "<name> <engine> <deletable> <path>"
         /^[ \t]*path[ \t]*=/ && n { pth[name[n]] = v }
         END { for (i = 1; i <= n; i++) print name[i], eng[name[i]], del[name[i]], pth[name[i]] }' "$1"
 }
+# T15.5 D1: apt-get purge of the whole set removes every package first and then purges them in
+# an order of its own (the selections are already "purge"): the framework's purge can run
+# before a module's, whose postrm would then file a request no pass serves any more. A module
+# with a record that dpkg has removed and selected for purge in this run gets its request
+# filed here, and is served with the others. A module only removed (selection deinstall)
+# keeps its data and its record (D40).
+file_pending_purges() {
+    for rec in "$MODULES"/*.version "$MODULES"/*.removed "$MODULES"/*.d; do
+        [ -e "$rec" ] || continue
+        pkg=$(basename "$rec"); pkg=${pkg%.*}
+        case "$pkg" in tlania-framework*|'') continue ;; esac
+        [ -e "$MODULES/$pkg.purge" ] && continue
+        case "$(dpkg-query -W -f='${db:Status-Want} ${db:Status-Status}' "$pkg" 2>/dev/null)" in
+            "purge config-files"|"purge not-installed")
+                : > "$MODULES/$pkg.purge" ;;
+        esac
+    done
+}
 serve_purge_requests() {
+    file_pending_purges
     for req in "$MODULES"/*.purge; do
         [ -e "$req" ] || continue
         pkg=$(basename "$req" .purge)
@@ -71,6 +93,46 @@ serve_purge_requests() {
     done
 }
 
+# T15.5 D3: the Apache modules the postinst recorded as enabled by this package
+# ($STATE/apache-modules) are turned off with apache2_invoke dismod (remove: disabled, marked
+# disabled_by_maint; purge: the marker goes too), the apache2-maintscript-helper way. One is
+# kept while another installed package enables it in its postinst (apache2_invoke enmod,
+# a2enmod) or an enabled module depends on it (a2dismod -f, which apache2_invoke runs, would
+# turn that module off too). Needs the helper sourced in the calling branch.
+apache_mod_wanted_elsewhere() { # mod
+    for f in /var/lib/dpkg/info/*.postinst; do
+        [ -f "$f" ] || continue
+        case "${f##*/}" in tlania-framework.postinst|tlania-framework:*.postinst) continue ;; esac
+        awk -v m="$1" '
+            /^[ \t]*#/ || /apache2_msg|echo|printf/ { next }
+            { has = 0; n = split($0, w, /[^A-Za-z0-9_]+/); for (i = 1; i <= n; i++) if (w[i] == m) has = 1 }
+            /apache2_invoke[ \t]+enmod|a2e[n]mod[ \t]/ { inv = 1; if (has) found = 1 }
+            /^[ \t]*for[ \t].*[ \t]in[ \t]/ && has { listed = 1 }
+            END { exit !(found || (inv && listed)) }' "$f" && return 0
+    done
+    return 1
+}
+apache_mod_has_dependents() { # mod
+    for l in /etc/apache2/mods-enabled/*.load; do
+        [ -e "$l" ] || continue
+        sed -n 's/^#[ \t]*Depends:[ \t]*//p' "$l" | tr -s ' \t' '\n' | grep -qx "$1" && return 0
+    done
+    return 1
+}
+release_apache_modules() {
+    [ -f "$STATE/apache-modules" ] || return 0
+    command -v apache2_invoke >/dev/null 2>&1 || return 0
+    for mod in $APACHE_MODS; do
+        grep -qx "$mod" "$STATE/apache-modules" || continue
+        if a2query -q -m "$mod" 2>/dev/null \
+                && { apache_mod_wanted_elsewhere "$mod" || apache_mod_has_dependents "$mod"; }; then
+            echo "tlania-framework: Apache module $mod left enabled (another package or module needs it)"
+            continue
+        fi
+        apache2_invoke dismod "$mod" || true
+    done
+}
+
 # Same list as postinst (owner of the override, path).
 statoverride_paths() {
     cat <<'LIST'
@@ -97,8 +159,25 @@ case "$1" in
             fi
             rm -f /var/lib/tlania-framework/index-html-removed
         fi
+        if [ -e /usr/share/apache2/apache2-maintscript-helper ]; then
+            # shellcheck source=/dev/null
+            . /usr/share/apache2/apache2-maintscript-helper
+            release_apache_modules
+        fi
         ;;
     purge)
+        # T15.5 D3: before $STATE (the list of modules) is deleted below
+        if [ -e /usr/share/apache2/apache2-maintscript-helper ]; then
+            # shellcheck source=/dev/null
+            . /usr/share/apache2/apache2-maintscript-helper
+            release_apache_modules
+        elif [ -f "$STATE/apache-modules" ]; then
+            # apache2 removed already: only its state markers of these modules are left
+            while read -r mod; do
+                printf '%s' "$mod" | grep -qE '^[a-z0-9_]+$' || continue
+                rm -f /var/lib/apache2/module/disabled_by_maint/"$mod" /var/lib/apache2/module/enabled_by_maint/"$mod"
+            done < "$STATE/apache-modules"
+        fi
         statoverride_paths | while read -r owner path; do
             if dpkg-statoverride --list "$path" 2>/dev/null | grep -q "^$owner "; then
                 dpkg-statoverride --remove "$path"
@@ -114,7 +193,7 @@ case "$1" in
         serve_purge_requests
         rmdir /var/www/db 2>/dev/null || true
         # only this package's records; the lock of the pass goes with them
-        rm -rf "$MODULES"/tlania-framework.* "$MODULES/.lock" /var/lib/tlania-framework
+        rm -rf "$MODULES"/tlania-framework.* "$MODULES/.lock" "$STATE"
         rmdir "$MODULES" /var/lib/tlania 2>/dev/null || true
         rm -f /etc/php/8.4/mods-available/tlania-timezone.ini
         rm -f /var/log/tlania/audit.log* /var/log/tlania/postfix_stats.log* /var/log/tlania/module-sync.log
@@ -125,13 +204,30 @@ case "$1" in
         if command -v deb-systemd-invoke >/dev/null; then
             deb-systemd-invoke try-reload-or-restart php8.4-fpm.service >/dev/null 2>&1 || true
         fi
-        if [ -e /usr/lib/php/php-maintscript-helper ]; then
-            # shellcheck source=/dev/null
-            . /usr/lib/php/php-maintscript-helper
-            for mod in tlania tlania-timezone; do
-                php_invoke dismod 8.4 ALL "$mod" 2>/dev/null || true
+        # T15.5 D3: the PHP module state of tlania and tlania-timezone (markers of every SAPI,
+        # registry, a link left in conf.d). php_invoke dismod ALL does nothing here: the ini
+        # files are gone, so phpquery reports nothing to do; phpdismod -p -s ALL clears the
+        # markers of one SAPI only; php-common may be removed already (apt purge of
+        # everything). phpdismod -p per SAPI when it is there, then the same state by hand.
+        for mod in tlania tlania-timezone; do
+            for d in /var/lib/php/modules/8.4/*/; do
+                [ -d "$d" ] || continue
+                sapi=$(basename "$d")
+                [ "$sapi" = registry ] && continue
+                if [ -x /usr/sbin/phpdismod ]; then
+                    phpdismod -v 8.4 -s "$sapi" -p -f -q "$mod" >/dev/null 2>&1 || true
+                fi
+                for m in enabled_by_maint disabled_by_maint enabled_by_admin disabled_by_admin; do
+                    rm -f "$d$m/$mod"
+                done
             done
-        fi
+            rm -f "/var/lib/php/modules/8.4/registry/$mod"
+            for l in /etc/php/8.4/*/conf.d/*-"$mod".ini; do
+                if [ -L "$l" ] && [ "$(readlink "$l")" = "/etc/php/8.4/mods-available/$mod.ini" ]; then
+                    rm -f "$l"
+                fi
+            done
+        done
         if [ -e /usr/share/apache2/apache2-maintscript-helper ]; then
             # shellcheck source=/dev/null
             . /usr/share/apache2/apache2-maintscript-helper
