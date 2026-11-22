@@ -1,21 +1,47 @@
-#!/usr/bin/env bash
+#!/bin/bash
+# shellcheck disable=SC2016,SC2034  # check() evaluates its condition text later, in eval (variables are read there)
 # /var/www/db holds acl.db (web users), settings.db, email.db...: it must not be
 # writable by every local account (T4.12/T4.13 of the Tlania plan). php-fpm and Asterisk
 # run as asterisk (owner); prosody reads acl.db read-only, so the directory stays
 # traversable (0755), never world-writable.
-# Usage: tests/www_db_mode_test.sh [repo] [built-rpm]
-root=${1:-$(cd "$(dirname "$0")/.." && pwd)}
-rpm=${2:-$(ls "$root"/ci-out/tlania-framework-[0-9]*.noarch.rpm 2>/dev/null | head -1)}
-spec="$root/tlania-framework.spec"
-fail=0
-check() { if eval "$2"; then echo "PASS: $1"; else echo "FAIL: $1"; fail=1; fi; }
-check "spec never makes /var/www/db world-writable" "! grep -qE 'chmod +0?7[0-7]7 +[^ ]*/var/www/db' \"$spec\""
-check "spec packages /var/www/db as a 0755 asterisk:asterisk directory" "grep -qE '^%dir %attr\\(0755, *asterisk, *asterisk\\) /var/www/db\$' \"$spec\""
-check "/var/www/backup is still packaged (previous behaviour)" "grep -qE '^/var/www/backup\$' \"$spec\""
-if [ -n "$rpm" ] && command -v rpm >/dev/null; then
-    mode=$(rpm -qp --qf '[%{FILEMODES:perms} %{FILEUSERNAME}:%{FILEGROUPNAME} %{FILENAMES}\n]' "$rpm" 2>/dev/null | awk '$3=="/var/www/db"{print $1" "$2}')
-    check "built RPM: /var/www/db is drwxr-xr-x asterisk:asterisk (got '$mode')" "[ \"$mode\" = 'drwxr-xr-x asterisk:asterisk' ]"
-else
-    echo "SKIP: no built RPM to inspect"
-fi
-exit $fail
+# The archive records every path as root:root (Rules-Requires-Root: no); postinst gives
+# /var/www/db to the PHP user with a dpkg statoverride. Checked on the built package: the
+# directory entry, and the statoverrides() list of the extracted postinst run for asterisk.
+# Packages: $TLANIA_DEB_DIR, the directory of the built .deb packages (exported by
+# .github/ci/deb13.sh). The test fails, never skips, when it is unset or holds no package.
+# Usage: bash tests/www_db_mode_test.sh
+set -u
+top=$(cd "$(dirname "$0")/.." && pwd)
+pass=0; fail=0
+ok()  { pass=$((pass + 1)); echo "PASS: $*"; }
+bad() { fail=$((fail + 1)); echo "FAIL: $*"; }
+check() { if eval "$2"; then ok "$1"; else bad "$1"; fi; }
+finish() { echo "tests: pass=$pass fail=$fail"; [ "$fail" -eq 0 ]; exit $?; }
+
+[ -n "${TLANIA_DEB_DIR:-}" ] || { bad "TLANIA_DEB_DIR names the directory of the built packages"; finish; }
+command -v dpkg-deb >/dev/null || { bad "dpkg-deb available"; finish; }
+ver=$(dpkg-parsechangelog -l "$top/debian/changelog" -S Version 2>/dev/null)
+[ -n "$ver" ] || { bad "version read from debian/changelog"; finish; }
+main=$TLANIA_DEB_DIR/tlania-framework_${ver}_all.deb
+[ -f "$main" ] || { bad "built package $(basename "$main") in $TLANIA_DEB_DIR"; finish; }
+T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+dpkg-deb -c "$main" | awk '{ print $1, $2, $6 }' | sed 's| \./| /|' > "$T/list"
+dpkg-deb -e "$main" "$T/ctl"
+mode() { awk -v p="$1" '$3 == p { print $1 }' "$T/list"; }
+
+check "/var/www/db shipped as a drwxr-xr-x directory (got '$(mode /var/www/db/)')" '[ "$(mode /var/www/db/)" = drwxr-xr-x ]'
+check "/var/www/backup is still shipped (previous behaviour)" '[ "$(mode /var/www/backup/)" = drwxr-xr-x ]'
+
+# statoverrides() of the postinst, run on its own: the owner and mode dpkg applies
+sed -n '/^statoverrides() {/,/^}/p' "$T/ctl/postinst" > "$T/fn"
+check "postinst defines statoverrides()" '[ -s "$T/fn" ]'
+list=$(sh -c ". '$T/fn'; statoverrides /var/lib/php/session-asterisk asterisk" 2>/dev/null)
+check "statoverride: /var/www/db is asterisk:asterisk 0755" \
+    'grep -qx "asterisk asterisk 0755 /var/www/db" <<< "$list"'
+check "no statoverride makes /var/www/db group- or world-writable" \
+    '! awk "\$4 == \"/var/www/db\" && \$3 !~ /^0?7[0-5][0-5]\$/" <<< "$list" | grep -q .'
+for s in preinst postinst prerm postrm; do
+    [ -f "$T/ctl/$s" ] || continue
+    check "$s never chmods /var/www/db world-writable" '! grep -qE "chmod +(-R +)?0?[0-7]?[0-7][2367] +[^ ]*/var/www/db" "$T/ctl/$s"'
+done
+finish

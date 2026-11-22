@@ -1,6 +1,6 @@
 #!/bin/sh
 # shellcheck disable=SC2015,SC2016  # pass/fail never fail; the stub scripts are literal text
-# Console MOTD additionals/usr/local/sbin/motd.sh (run by profile.d/login-info.sh at login):
+# Console MOTD additionals/usr/lib/tlania-framework/motd.sh (run by profile.d/login-info.sh at login):
 # - it no longer creates the SysV link /etc/init.d/wanrouter nor restarts asterisk, dahdi and
 #   wanrouter with "service" (EL init leftover, T14.7);
 # - it uses bash features (arrays, let, echo -e), so its interpreter is bash: on Debian
@@ -9,7 +9,7 @@
 #   no ln/service and still prints the banner and the access URL.
 # Usage: sh tests/motd_test.sh
 top=$(cd "$(dirname "$0")/.." && pwd)
-MOTD=$top/additionals/usr/local/sbin/motd.sh
+MOTD=$top/additionals/usr/lib/tlania-framework/motd.sh
 fails=0
 pass() { echo "PASS: $1"; }
 fail() { echo "FAIL: $1${2:+ ($2)}"; fails=$((fails + 1)); }

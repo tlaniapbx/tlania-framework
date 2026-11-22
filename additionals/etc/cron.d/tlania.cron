@@ -1,1 +1,1 @@
-*/5 * * * *  root /usr/bin/php -q /usr/local/tlania/sampler.php
+*/5 * * * *  root test -f /usr/share/tlania/sampler.php && /usr/bin/php -q /usr/share/tlania/sampler.php

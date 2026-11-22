@@ -63,7 +63,7 @@ check('About handler assigns PRODUCT_URL',
     strpos(file_get_contents("$html/modules/_tlaniautils/index.php"), "\$smarty->assign('PRODUCT_URL', PRODUCT_URL);") !== FALSE);
 
 check('unused *_warning_authentication.php page removed', glob("$html/*_warning_authentication.php") === array());
-check('console MOTD has no Patreon line', stripos(file_get_contents("$repo/additionals/usr/local/sbin/motd.sh"), 'patreon') === FALSE);
+check('console MOTD has no Patreon line', stripos(file_get_contents("$repo/additionals/usr/lib/tlania-framework/motd.sh"), 'patreon') === FALSE);
 
 array_map('unlink', glob("$scratch/[ck]/*") ?: array());
 @rmdir("$scratch/c"); @rmdir("$scratch/k"); @rmdir($scratch);

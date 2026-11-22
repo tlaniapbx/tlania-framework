@@ -60,7 +60,7 @@ Asterisk 24.
   derivado de la credencial guardada, que deja de valer al cambiar la contraseña. Se quitó
   `paloACL::authenticateUser()`; `createUser()` y `changePassword()` reciben la contraseña en
   claro. Prueba: `php tests/web_password_hash_test.php`.
-- **Spec RPM para EL10:**
+- **Spec RPM para EL10** (retirado de la rama `debian13`; queda en la etiqueta `el10-final`):
   - **Agrega:** `php >= 8.0`, `php-fpm`, `php-mysqlnd`, `php-mbstring`, `mariadb-server-any`
     (versiones 11.x de MariaDB), `chkconfig` e `initscripts-service`.
   - **Quita:** `php-imap`, `php-PHPMailer`, `ntp` y `php-Smarty`.
@@ -85,8 +85,8 @@ sudo apt-get install ./tlania-config-helpers_*_all.deb ./tlania-framework_*_all.
 ```
 
 La CI (`.github/workflows/deb13.yml`, `.github/ci/deb13.sh`) compila los paquetes en `debian:13`,
-los revisa con lintian, los instala y corre las pruebas de `tests/`. La CI de EL10 se retiró de
-la rama `debian13`; el estado EL10 (spec RPM y su CI) queda en la etiqueta `el10-final`.
+los revisa con lintian, los instala y corre las pruebas de `tests/`. El spec RPM y la CI de EL10
+se retiraron de la rama `debian13`; el estado EL10 queda en la etiqueta `el10-final`.
 
 **Comandos que instala:**
 

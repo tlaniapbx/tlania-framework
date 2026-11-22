@@ -25,3 +25,7 @@ additionals/usr/sbin/tlania-helper usr/sbin
 additionals/usr/sbin/tlania-service usr/sbin
 additionals/usr/sbin/tlania-module-sync usr/sbin
 debian/systemd/tlania-module-sync.conf usr/lib/systemd/system/mariadb.service.d
+additionals/usr/lib/tlania-framework/motd.sh usr/lib/tlania-framework
+additionals/etc/logrotate.d/tlaniaAudit etc/logrotate.d
+additionals/etc/logrotate.d/tlaniaEmailStats etc/logrotate.d
+additionals/etc/profile.d/login-info.sh etc/profile.d

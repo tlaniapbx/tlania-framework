@@ -10,27 +10,16 @@ PKG := debian/tlania-framework
 override_dh_auto_build override_dh_auto_test:
 	:
 
-# Renames and the R9 moves out of /usr/local (Debian policy 9.1.2):
+# Files the .install list cannot place (dh_install keeps the source name):
 # - cron ignores /etc/cron.d names with a dot (run-parts names): tlania.cron -> tlania;
-# - logrotate files lose their ".logrotate" suffix;
-# - sampler.php is shipped from its final source path (additionals/usr/share/tlania);
-#   motd.sh -> /usr/lib/tlania-framework; the two callers (cron file, login-info.sh) are
-#   rewritten here and only run the helper while it is installed (a removed package keeps its
-#   conffiles until purge).
-# TODO(T15.2d): move motd.sh, the logrotate renames and the caller edits into additionals/ and
-# drop the seds (needs tests/motd_test.sh, tests/product_links_test.php and the two callers).
+# - the sudoers drop-in: additionals/etc/sudoers -> /etc/sudoers.d/tlania, 0440.
+# The cron file and login-info.sh only run sampler.php and motd.sh while they are installed
+# (a removed package keeps its conffiles until purge); nothing shipped refers to /usr/local (R9).
 execute_after_dh_install:
 	rm -rf $(PKG)/var/www/html/themes/farsi_rtl
 	find $(PKG)/var/www/html -name Thumbs.db -delete
-	install -D -m 0644 additionals/etc/logrotate.d/tlaniaAudit.logrotate $(PKG)/etc/logrotate.d/tlaniaAudit
-	install -D -m 0644 additionals/etc/logrotate.d/tlaniaEmailStats.logrotate $(PKG)/etc/logrotate.d/tlaniaEmailStats
-	install -D -m 0755 additionals/usr/local/sbin/motd.sh $(PKG)/usr/lib/tlania-framework/motd.sh
-	install -d $(PKG)/etc/cron.d $(PKG)/etc/profile.d $(PKG)/etc/sudoers.d
-	sed 's|/usr/bin/php -q /usr/local/tlania/sampler.php|test -f /usr/share/tlania/sampler.php \&\& /usr/bin/php -q /usr/share/tlania/sampler.php|' \
-		additionals/etc/cron.d/tlania.cron > $(PKG)/etc/cron.d/tlania
-	sed 's|^/usr/local/sbin/motd.sh$$|[ -x /usr/lib/tlania-framework/motd.sh ] \&\& /usr/lib/tlania-framework/motd.sh|' \
-		additionals/etc/profile.d/login-info.sh > $(PKG)/etc/profile.d/login-info.sh
-	install -m 0440 additionals/etc/sudoers $(PKG)/etc/sudoers.d/tlania
+	install -D -m 0644 additionals/etc/cron.d/tlania.cron $(PKG)/etc/cron.d/tlania
+	install -D -m 0440 additionals/etc/sudoers $(PKG)/etc/sudoers.d/tlania
 	! grep -rq /usr/local/ $(PKG)/etc
 	visudo -cf $(PKG)/etc/sudoers.d/tlania
 
