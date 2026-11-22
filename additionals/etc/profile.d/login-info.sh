@@ -1,5 +1,7 @@
-#!/bin/bash
-exec 2>&1
+# /etc/profile.d/login-info.sh: login banner (system load, Asterisk, memory, disk).
+# Sourced by login shells, so it runs in a subshell: no variable leaks into the session and
+# the stderr redirection applies to the banner only, not to the whole login session.
+(
 [ -x /usr/lib/tlania-framework/motd.sh ] && /usr/lib/tlania-framework/motd.sh
 user=$(whoami)
 load=`cat /proc/loadavg | awk '{print $1" (1min) "$2" (5min) "$3" (15min)"}'`
@@ -47,4 +49,4 @@ printf "\033[1;35mSwap usage:  \033[1;32m %s\n" "$swap_usage"
 printf "\033[1;35mSSH logins:  \033[1;32m %d open sessions\n" "$users"
 printf "\033[1;35mProcesses:   \033[1;32m %d total, %d yours\n" "$processes_total" "$processes_user"
 printf "\e[m\n";
-
+) 2>&1

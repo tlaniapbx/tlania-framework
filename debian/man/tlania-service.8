@@ -1,0 +1,43 @@
+.TH TLANIA-SERVICE 8 "November 2026" "tlania-framework" "Tlania administration"
+.SH NAME
+tlania-service \- start, stop and query the services of Tlania for the web interface
+.SH SYNOPSIS
+.B tlania-service
+.I unit
+.I verb
+.SH DESCRIPTION
+.B tlania-service
+is the only way the Tlania web interface (user
+.BR asterisk )
+manages services as root; sudoers allows exactly
+.BI "sudo -n -u root /usr/sbin/tlania-service " "unit verb" .
+It runs
+.BI "systemctl " "verb unit"
+through
+.BR close-on-exec.pl .
+.PP
+The logical names of the interface are mapped to the units of the platform
+.RB ( /usr/share/tlania/platform.sh ):
+.BR httpd / apache2 ,
+.BR mysqld / mariadb ,
+.BR asterisk ,
+.B postfix
+and
+.BR prosody ;
+any other name is used as
+.IR unit .service.
+.SH VERBS
+.TP
+.BR status ", " is-active ", " is-enabled
+Allowed for any unit.
+.TP
+.BR start ", " stop ", " restart ", " reload ", " enable ", " disable
+Allowed only for the services the interface manages: asterisk, httpd, apache2, postfix,
+mariadb, mysqld, prosody, openfire, hylafax and tlania-portknock.
+.SH EXIT STATUS
+The exit status of
+.BR systemctl (1);
+2 when the unit name, the verb or the unit is refused (nothing runs).
+.SH SEE ALSO
+.BR systemctl (1),
+.BR sudo (8)

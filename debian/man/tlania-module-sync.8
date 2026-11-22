@@ -1,0 +1,54 @@
+.TH TLANIA-MODULE-SYNC 8 "November 2026" "tlania-framework" "Tlania administration"
+.SH NAME
+tlania-module-sync \- apply the installer directories of the Tlania modules
+.SH SYNOPSIS
+.B tlania-module-sync
+.RB [ \-\-check " | " \-\-rearm ]
+.SH DESCRIPTION
+.B tlania-module-sync
+makes one idempotent pass over
+.IR /usr/share/tlania/module_installer/<package>/ .
+The dpkg file trigger of tlania-framework and its postinst run it; an administrator may run
+it as root to retry a module that failed or is pending.
+.PP
+Per module, the record
+.I /var/lib/tlania/modules/<package>.version
+decides the action: install the databases of
+.I db.info
+(tlania-dbprocess install), update them from the recorded version, merge the menus
+(tlania-menumerge), run
+.I setup/installer.php
+as asterisk, remove the menus of a removed module (data kept) or delete its databases when
+the package is purged. A module whose package is unpacked but not configured is deferred. SQL
+queued while MariaDB is not running stays pending; the unit
+.B tlania-module-sync.service
+runs a pass when MariaDB starts. A failing module is logged in
+.IR /var/log/tlania/module-sync.log ,
+keeps its old record and is retried by the next pass.
+.PP
+The manifest
+.I module.conf
+holds
+.BR menu_remove= ,
+.BR menu_obsolete= ,
+.B installer=always|install|none
+and
+.B db=
+lines.
+.SH OPTIONS
+.TP
+.B \-\-check
+Apply nothing; exit 1 while any module is pending, 0 otherwise.
+.TP
+.B \-\-rearm
+For the postinst configure only: when a module is deferred, activate the tlania-framework
+trigger so that dpkg runs another pass.
+.SH EXIT STATUS
+0 all modules applied; 1 a module failed, is pending or needs attention; 2 usage error;
+75 another pass holds the lock.
+.SH FILES
+.I /usr/share/tlania/module_installer/
+.br
+.I /var/lib/tlania/modules/
+.br
+.I /var/log/tlania/module-sync.log

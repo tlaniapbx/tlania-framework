@@ -8,3 +8,70 @@ non-standard-apache2-configuration-name tlania*.conf != tlania-framework.conf [e
 # The interface needs Apache directives (proxy_fcgi, rewrite, DirectoryMatch): Apache is the
 # only supported web server (D28).
 web-application-works-only-with-apache * [etc/apache2/conf-available/*]
+# Vendored third-party code listed in THIRD_PARTY.md and debian/copyright (packaging guide 8.1,
+# "bundled libraries"): the pages load these exact versions (jQuery 3.7.1, jQuery UI 1.14.2 and
+# its 24 themes, Bootstrap 3.4.1 with the inherited patch in bootstrap.js) by relative URL from the
+# web root; the Debian libjs-* files are not served from there and carry other versions.
+embedded-javascript-library please use libjs-bootstrap [var/www/html/themes/tania/js/bootstrap.js]
+embedded-javascript-library please use libjs-bootstrap [var/www/html/themes/tania2/js/bootstrap.js]
+embedded-javascript-library please use libjs-bootstrap [var/www/html/themes/tania3/js/bootstrap.js]
+embedded-javascript-library please use libjs-jquery [var/www/html/libs/js/jquery/jquery-3.7.1.min.js]
+embedded-javascript-library please use libjs-jquery-ui [var/www/html/libs/js/jquery/css/*/jquery-ui.min.css]
+# Vendored PHP code listed in THIRD_PARTY.md and debian/copyright (packaging guide 8.1): Smarty
+# 5.8.5 is used behind TlaniaSmarty (Debian ships Smarty 3/4, whose API the templates do not
+# use); pbxapi/lib/markdown.php is the Markdown class of the bundled Fat-Free Framework (F3), not
+# the php-markdown library lintian suggests.
+embedded-php-library please use smarty3? [var/www/html/libs/smarty/libs/Smarty.class.php]
+embedded-php-library please use php-markdown [var/www/html/pbxapi/lib/markdown.php]
+# Icon fonts of the bundled web libraries (Font Awesome 4.4.0, Entypo, Bootstrap 3.4.1
+# Glyphicons): the theme CSS loads them by relative URL below the web root, which Apache serves
+# without following symbolic links into /usr/share/fonts; the Debian font packages carry other
+# versions (Font Awesome 4.7) and are not served by the web server.
+duplicate-font-file also in (fonts-entypo) [var/www/html/libs/font-icons/entypo/font/entypo.ttf]
+duplicate-font-file also in (fonts-font-awesome fonts-font-awesome) [var/www/html/libs/font-icons/font-awesome/fonts/*]
+duplicate-font-file also in (fonts-glyphicons-halflings fonts-glyphicons-halflings) [var/www/html/themes/*/fonts/glyphicons-halflings-regular.ttf]
+# The embedding flag (OS/2 fsType) is the one upstream set in these icon web fonts; browsers
+# load them through @font-face, documents never embed them, and the font files are shipped
+# unchanged from the upstream distributions (THIRD_PARTY.md).
+truetype-font-prohibits-installable-embedding (edit only) [var/www/html/libs/font-icons/entypo/font/entypo.ttf]
+truetype-font-prohibits-installable-embedding (preview/print only) [var/www/html/libs/font-icons/font-awesome/fonts/fontawesome-webfont.ttf]
+truetype-font-prohibits-installable-embedding (preview/print only) [var/www/html/themes/*/fonts/glyphicons-halflings-regular.ttf]
+# Upstream language files of the DHTML Calendar (jscalendar 1.0), written in legacy 8-bit
+# encodings (ISO-8859-x, Windows-125x, Big5) and served to the browser as bytes; they are
+# shipped unchanged from upstream (THIRD_PARTY.md).
+national-encoding [var/www/html/libs/js/jscalendar/lang/calendar-big5.js]
+national-encoding [var/www/html/libs/js/jscalendar/lang/calendar-ca.js]
+national-encoding [var/www/html/libs/js/jscalendar/lang/calendar-cs-win.js]
+national-encoding [var/www/html/libs/js/jscalendar/lang/calendar-es.js]
+national-encoding [var/www/html/libs/js/jscalendar/lang/calendar-fr.js]
+national-encoding [var/www/html/libs/js/jscalendar/lang/calendar-hu.js]
+national-encoding [var/www/html/libs/js/jscalendar/lang/calendar-ko.js]
+national-encoding [var/www/html/libs/js/jscalendar/lang/calendar-lt.js]
+national-encoding [var/www/html/libs/js/jscalendar/lang/calendar-lv.js]
+national-encoding [var/www/html/libs/js/jscalendar/lang/calendar-ru_win_.js]
+national-encoding [var/www/html/libs/js/jscalendar/lang/calendar-sp.js]
+national-encoding [var/www/html/libs/js/jscalendar/lang/calendar-sv.js]
+national-encoding [var/www/html/libs/js/jscalendar/lang/calendar-zh.js]
+# The cron job inherited from the RPM line (the dashboard sampler every five minutes) stays a
+# conffile the administrator may edit; cron is a dependency. Moving it to a systemd timer is a
+# behaviour change outside the packaging phase.
+missing-systemd-timer-for-cron-script [etc/cron.d/tlania]
+# close-on-exec.pl keeps its inherited name: tlania-helper, tlania-service, the sudoers rules and
+# the helpers of other Tlania packages (tlania-config-helpers) call it by this path.
+script-with-language-extension [usr/sbin/close-on-exec.pl]
+# Internal programs without a manual page, run by other programs of the platform and not by a
+# user: close-on-exec.pl (closes inherited descriptors before exec, for the root helpers),
+# compareVersion (version comparison for the install scripts), search_ami_admin_pwd (syncs the
+# AMI admin secret into /etc/tlania.conf), tlania-dbprocess, tlania-menumerge and
+# tlania-menuremove (run by tlania-module-sync and the module installers), tlania-notification
+# (posts a dashboard notice, run by services such as tlania-geoip-update) and tlania-helper (the
+# sudo entry point of the web interface, behind /usr/bin/tlania-helper). Their usage and exit
+# codes are documented in their headers.
+no-manual-page [usr/sbin/close-on-exec.pl]
+no-manual-page [usr/bin/compareVersion]
+no-manual-page [usr/bin/search_ami_admin_pwd]
+no-manual-page [usr/bin/tlania-dbprocess]
+no-manual-page [usr/bin/tlania-menumerge]
+no-manual-page [usr/bin/tlania-menuremove]
+no-manual-page [usr/bin/tlania-notification]
+no-manual-page [usr/sbin/tlania-helper]

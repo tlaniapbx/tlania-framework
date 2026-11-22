@@ -1,0 +1,52 @@
+.TH TLANIA-IMPORT 8 "November 2026" "tlania-framework" "Tlania administration"
+.SH NAME
+tlania-import \- load an export of an Issabel or Tlania RPM system into a new Tlania
+.SH SYNOPSIS
+.B tlania-import
+.RB [ \-\-dry\-run ]
+.RB [ \-\-passphrase\-file
+.IR file ]
+.RB [ \-\-keep\-admin\-password ]
+.I export
+.br
+.B tlania-import
+.BR \-\-status " | " \-\-rollback " | " \-\-help
+.SH DESCRIPTION
+.B tlania-import
+loads
+.IR export ,
+written by tlania-export on the old system, into this new Tlania. It runs as root.
+.I export
+is the export directory or the encrypted
+.I tlania-export-<UTC>.tar.gpg
+file. The export is untrusted input: it is copied into
+.I /var/tmp/tlania-import
+and every file is checked against its manifest and SHA256SUMS before anything changes.
+Only a new Tlania (no extension, trunk, mailbox or GUI user but admin) is accepted.
+.PP
+The steps, in order, are restore-point, mariadb, names, schema, sqlite, files, mail,
+dialplan, firewall, services and verify. Asterisk is stopped during the import and started at
+the end only if it was running. Report lines are written to standard output, tab-separated.
+.SH OPTIONS
+.TP
+.B \-\-dry\-run
+Check the export and every precondition and print what would be done; nothing is changed.
+.TP
+.BI \-\-passphrase\-file " file"
+Passphrase of an encrypted export (first line of
+.IR file ).
+.TP
+.B \-\-keep\-admin\-password
+Keep the GUI admin password of this system.
+.TP
+.B \-\-status
+Print the steps of the recorded import.
+.TP
+.B \-\-rollback
+Put back the restore point and remove the import state.
+.TP
+.BR \-h ", " \-\-help
+Print the usage text.
+.SH FILES
+.I /var/lib/tlania/import/
+(state, restore point and report)
