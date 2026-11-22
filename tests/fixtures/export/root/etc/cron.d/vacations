@@ -1,0 +1,2 @@
+# synthetic admin cron job
+0 1 * * * root /usr/local/bin/vacation-check

@@ -1,0 +1,3 @@
+#!/bin/sh
+# synthetic admin AGI
+echo VERBOSE hello

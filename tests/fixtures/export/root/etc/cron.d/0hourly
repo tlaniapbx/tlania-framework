@@ -1,0 +1,2 @@
+# synthetic packaged cron job
+01 * * * * root run-parts /etc/cron.hourly

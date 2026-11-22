@@ -1,0 +1,2 @@
+# synthetic root crontab
+*/5 * * * * /usr/local/bin/check
