@@ -335,19 +335,21 @@ ayudante mientras está instalado (los conffiles sobreviven a `remove`).
 
 ## 7. Desviaciones y pendientes para el padre
 
-- T15.2c: gancho `post-install-amp.d` de tlania-framework (ver "Install fallida: rollback"):
-  un módulo cuyo SQL necesita `asteriskuser` (tlania-pbx, tlania-endpointconfig2) queda pendiente
-  hasta la primera pasada posterior al `install_amp` de tlaniaPBX; sin el gancho, esa pasada
-  llega solo con la siguiente ejecución de dpkg que active el disparador o con
-  `tlania-module-sync` a mano. Contenido propuesto (`#!/bin/sh`, `tlania-module-sync || true`,
-  0755 root, instalado por `debian/tlania-framework.install`).
+- T15.2c: un módulo cuyo SQL necesita `asteriskuser` (tlania-pbx, tlania-endpointconfig2) queda
+  pendiente hasta la primera pasada posterior al `install_amp` de tlaniaPBX. Resuelto con el gancho
+  `post-install-amp.d/90-tlania-module-sync`, que entrega tlaniaPBX 2.12.0.28 (dueño de
+  `install_amp` y del directorio de ganchos): ejecuta `tlania-module-sync` después de cada
+  `install_amp` correcto, también en el primer arranque.
 
 - Distribución del changelog: `trixie`, no `tlania-13-testing` (R2). lintian da un error
   `bad-distribution-in-changes-file` sobre el `.changes` que ningún override alcanza; la suite de
   aptly se elige al publicar, no por este campo. Igual que tlania-asterisk, tlania-config-helpers y
   tlania-release.
-- Pendiente: los renombres y la edición de los llamadores de `sampler.php`/`motd.sh` deberían
-  hacerse en `additionals/` y borrar los `sed` de `debian/rules`.
+- R9 completado (T15.2d): las fuentes están en su ruta instalada (`additionals/usr/share/tlania/
+  sampler.php`, `additionals/usr/lib/tlania-framework/motd.sh`, `additionals/etc/logrotate.d/
+  tlaniaAudit`, `tlaniaEmailStats`) y los llamadores contienen su texto final; `debian/rules` ya no
+  reescribe rutas con `sed`. Quedan dos `install -D` porque `dh_install` conserva el nombre de
+  origen: `tlania.cron` → `/etc/cron.d/tlania` y el sudoers → `/etc/sudoers.d/tlania` (0440).
 - El CI no puede instalar `tlania-framework` sin el `.deb` de `tlania-config-helpers`: `deb13.sh`
   necesita instalar antes los `.deb` hermanos (orden tlania-asterisk → tlania-config-helpers →
   tlania-framework → el repositorio).
