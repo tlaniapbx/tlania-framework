@@ -1,0 +1,16 @@
+# Matches of the old name that stay in persisted data after the statements (T18.4 M7).
+# Tab separated, '#' lines are comments. Used by tlania-name-migration --scan: a match is
+# classified when one rule of its engine, database, table and column holds for the row.
+#   database, table, column  a name or * (any)
+#   where     SQL condition on the row that keeps it, or * (every row)
+#   reason    why the text stays
+#   source    where the match was found
+engine	database	table	column	where	reason	source
+mariadb	asterisk	tlaniapbx_settings	name	*	GUI label of a setting: package metadata that install_amp (tlaniapbx_settings_init) rewrites from initial_settings.csv in the schema step that runs after these statements (D45); a GUI backup restore keeps the old label until the next framework install	source (a): 14 rows
+mariadb	asterisk	tlaniapbx_settings	description	*	help text of a setting: package metadata rewritten from initial_settings.csv by install_amp like the label	source (a): 50 rows
+mariadb	asterisk	module_xml	data	*	cache of the upstream online module repository written by the module admin online check: third-party catalogue content, never read as configuration; M5p empties MODULE_REPO so it is not refreshed	source (a): 3 rows (module_repo, mod_serialized, xml)
+mariadb	asterisk	tlaniapbx_log	*	*	PBX engine log entries: history	rule (0 rows in source (a))
+mariadb	asteriskcdrdb	*	*	*	call history (CDR, CEL): contexts and application data of past calls are records and are never rewritten	source (a): cdr.dcontext 1, cdr.lastdata 5, cel.context 8, cel.appdata 5
+mariadb	endpointconfig	configlog	lastlog	*	log of past endpoint configurator runs (program name in the log lines): history	source (a): 1 row
+mariadb	roundcubedb	*	*	*	webmail user data (identities, contacts, preferences, sessions): text written by the users	rule (0 rows in source (a))
+sqlite	meet.db	emailconfig	content	instr("content", 'https://issabel.video') > 0 AND instr(lower(replace("content", 'https://issabel.video', '')), 'issabel') = 0	the only occurrence is the address of the external video service issabel.video, which Tlania ships unchanged in the default invitation (tlania-extras modules/meet/index.php:254)	source (a): 1 row

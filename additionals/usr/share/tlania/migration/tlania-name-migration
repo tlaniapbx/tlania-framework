@@ -1,0 +1,227 @@
+#!/usr/bin/php
+<?php
+/*
+ * tlania-name-migration: apply, preview, list or verify the name migration statements (T18.4,
+ * D7/D18) on imported or restored Issabel data. The statements are statements.tsv and the SQL
+ * files next to this script (see README.md); the runner is TlaniaNameMigration.class.php.
+ *
+ * Callers: tlania-import (after loading the MariaDB dumps, before the schema step, D45; and on
+ * the imported SQLite files) and backupengine (GUI restore of an Issabel backup).
+ */
+require_once __DIR__.'/TlaniaNameMigration.class.php';
+
+function usage($code)
+{
+    $s = <<<'TXT'
+Usage: tlania-name-migration [MODE] [--mariadb DB[,DB...] [CONNECTION]] [--sqlite FILE]...
+
+Applies the statements that rename the Issabel names in persisted data (MariaDB table
+issabelpbx_* -> tlaniapbx_*, data rows, SQLite keys and menu rows). Each statement has a
+guard: a second run, or data that already uses the Tlania names, changes nothing.
+
+Modes (default: apply):
+  --dry-run      print what would change (WOULD/SKIP per statement), change nothing
+  --list         print the statements (id, engine, database, table, source) and exit
+  --scan         list every remaining table/column name and text value containing "issabel"
+                 (any case), classified by keep.tsv; exit 3 when one is unclassified
+  --inventory    print the row count and checksum of every table (before/after comparisons)
+
+Targets:
+  --mariadb DB[,DB...]   MariaDB schemas (statements exist for: asterisk)
+  --sqlite FILE          a SQLite file; its statements are chosen by file name (settings.db,
+                         menu.db, acl.db, meet.db); repeatable
+
+Connection (MariaDB):
+  --socket PATH          Unix socket (default: the client default)
+  --host HOST --port N   TCP instead of the socket
+  --user USER            default root
+  --password-file FILE   first line is the password (never pass it in argv); default none
+                         (root over the socket uses unix_socket authentication)
+
+Output lines: APPLY, SKIP, WOULD, FAIL, ROLLBACK, SUMMARY (statements); KEPT, UNCLASSIFIED,
+SCAN (scan); TABLE (inventory). Nothing secret is printed: values are never shown.
+
+Exit status: 0 success; 1 a statement failed or conflicted (nothing of that statement was
+changed); 2 usage or setup error; 3 the scan found unclassified matches.
+TXT;
+    fwrite($code ? STDERR : STDOUT, $s."\n");
+    exit($code);
+}
+
+function fail_setup($msg)
+{
+    fwrite(STDERR, "tlania-name-migration: $msg\n");
+    exit(2);
+}
+
+$mode = 'apply';
+$mariadb = array();
+$sqlite = array();
+$conn = array('socket' => NULL, 'host' => NULL, 'port' => NULL, 'user' => 'root', 'password-file' => NULL);
+$args = array_slice($argv, 1);
+while (count($args)) {
+    $a = array_shift($args);
+    switch ($a) {
+    case '--help': case '-h':
+        usage(0);
+    case '--dry-run': case '--list': case '--scan': case '--inventory':
+        if ($mode !== 'apply') fail_setup('only one mode may be given');
+        $mode = substr($a, 2);
+        break;
+    case '--mariadb':
+        if (!count($args)) usage(2);
+        foreach (explode(',', array_shift($args)) as $db) {
+            if (!preg_match('/^[A-Za-z0-9_]+$/D', $db)) fail_setup("invalid database name: $db");
+            $mariadb[] = $db;
+        }
+        break;
+    case '--sqlite':
+        if (!count($args)) usage(2);
+        $sqlite[] = array_shift($args);
+        break;
+    case '--socket': case '--host': case '--port': case '--user': case '--password-file':
+        if (!count($args)) usage(2);
+        $conn[substr($a, 2)] = array_shift($args);
+        break;
+    default:
+        fwrite(STDERR, "tlania-name-migration: unknown argument: $a\n");
+        usage(2);
+    }
+}
+
+try {
+    $m = new TlaniaNameMigration(__DIR__);
+} catch (RuntimeException $e) {
+    fail_setup('invalid statement files: '.$e->getMessage());
+}
+$m->dryRun = ($mode === 'dry-run');
+$stop = getenv('TLANIA_MIGRATION_STOP_AFTER');    // test hook: behave as if killed after this id
+if ($stop !== FALSE && $stop !== '') $m->stopAfter = $stop;
+
+if ($mode === 'list') {
+    foreach (array('mariadb', 'sqlite') as $engine) foreach ($m->statements($engine) as $s)
+        printf("%s\t%s\t%s\t%s\t%s\n", $s['id'], $engine, $s['database'], $s['table'], $s['source']);
+    exit(0);
+}
+if (!count($mariadb) && !count($sqlite)) usage(2);
+
+function mariadb_pdo(array $conn)
+{
+    $dsn = 'mysql:charset=utf8mb4';
+    if (!is_null($conn['host'])) {
+        $dsn .= ';host='.$conn['host'].(is_null($conn['port']) ? '' : ';port='.(int)$conn['port']);
+    } elseif (!is_null($conn['socket'])) {
+        $dsn .= ';unix_socket='.$conn['socket'];
+    }
+    $password = '';
+    if (!is_null($conn['password-file'])) {
+        $s = @file_get_contents($conn['password-file']);
+        if ($s === FALSE) fail_setup('cannot read the password file');
+        $password = rtrim(strtok($s."\n", "\n"), "\r");
+    }
+    try {
+        $c = new PDO($dsn, $conn['user'], $password);
+    } catch (PDOException $e) {
+        fail_setup('cannot connect to MariaDB: '.$e->getMessage());
+    }
+    $c->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+    return $c;
+}
+
+function open_sqlite($path)
+{
+    if (is_link($path) || !is_file($path)) fail_setup("not a regular SQLite file: $path");
+    try {
+        $c = new PDO('sqlite:'.$path);
+    } catch (PDOException $e) {
+        fail_setup("cannot open $path: ".$e->getMessage());
+    }
+    $c->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+    return $c;
+}
+
+$rc = 0;
+$targets = array();
+if (count($mariadb)) {
+    $mc = mariadb_pdo($conn);
+    foreach ($mariadb as $db) $targets[] = array('mariadb', $db, $mc);
+}
+foreach ($sqlite as $path) $targets[] = array('sqlite', $path, NULL);
+
+$unclassified = 0;
+$shown = FALSE;
+foreach ($targets as $t) {
+    list($engine, $name, $c) = $t;
+    $label = ($engine === 'sqlite') ? basename($name) : $name;
+    if ($engine === 'sqlite') $c = open_sqlite($name);
+    try {
+        if ($engine === 'mariadb') {
+            $exists = $c->prepare('SELECT COUNT(*) FROM information_schema.schemata WHERE schema_name = ?');
+            $exists->execute(array($name));
+            if ((int)$exists->fetchColumn() == 0) {
+                print "SKIP mariadb $name: database absent\n";
+                continue;
+            }
+        }
+        switch ($mode) {
+        case 'apply':
+        case 'dry-run':
+            if (!count($m->statements($engine, $label))) {
+                print "SKIP $engine $label: no statements for this database\n";
+                break;
+            }
+            $sum = ($engine === 'mariadb') ? $m->runMariaDb($c, $name) : $m->runSqlite($c, $label);
+            if (!$sum['ok']) $rc = 1;
+            break;
+        case 'scan':
+            if (!$shown) {
+                print 'SCAN query per text column: MariaDB '.TlaniaNameMigration::leftoverSql('mariadb', '<table>', '<column>')
+                    .'; SQLite '.TlaniaNameMigration::leftoverSql('sqlite', '<table>', '<column>')
+                    .'; matches of a keep.tsv rule are counted as KEPT (AND NOT (<conditions>)); table and column'
+                    .' names from information_schema / sqlite_master'."\n";
+                $shown = TRUE;
+            }
+            $total = 0;
+            foreach ($m->scan($c, $engine, $label) as $f) {
+                $where = "$engine $label.{$f['table']}".($f['column'] === '' ? '' : ".{$f['column']}");
+                if ($f['kept'] > 0)
+                    printf("KEPT %s: %d of %d (%s)\n", $where, $f['kept'], $f['total'], implode('; ', $f['reasons']));
+                if ($f['unclassified'] > 0)
+                    printf("UNCLASSIFIED %s %s: %d\n", $f['kind'], $where, $f['unclassified']);
+                $total += $f['unclassified'];
+            }
+            printf("SCAN %s %s: %d unclassified\n", $engine, $label, $total);
+            $unclassified += $total;
+            break;
+        case 'inventory':
+            if ($engine === 'mariadb') {
+                $c->exec('USE '.TlaniaNameMigration::quoteIdent('mariadb', $name));
+                $tables = $c->query("SELECT table_name FROM information_schema.tables WHERE table_schema = DATABASE()"
+                    ." AND table_type = 'BASE TABLE' ORDER BY table_name")->fetchAll(PDO::FETCH_COLUMN);
+            } else {
+                $tables = $c->query("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name")
+                    ->fetchAll(PDO::FETCH_COLUMN);
+            }
+            foreach ($tables as $tb) {
+                $cols = array();
+                if ($engine === 'mariadb') {
+                    $sth = $c->prepare('SELECT column_name FROM information_schema.columns WHERE table_schema = DATABASE()'
+                        .' AND table_name = ? ORDER BY ordinal_position');
+                    $sth->execute(array($tb));
+                    $cols = $sth->fetchAll(PDO::FETCH_COLUMN);
+                } else {
+                    foreach ($c->query('PRAGMA table_info('.TlaniaNameMigration::quoteIdent('sqlite', $tb).')')
+                        ->fetchAll(PDO::FETCH_ASSOC) as $col) $cols[] = $col['name'];
+                }
+                $d = TlaniaNameMigration::tableDigest($c, $engine, $tb, $cols);
+                printf("TABLE %s %s.%s rows %d sha256 %s\n", $engine, $label, $tb, $d['rows'], $d['sha256']);
+            }
+            break;
+        }
+    } catch (Exception $e) {
+        print "FAIL $engine $label: ".$e->getMessage()."\n";
+        $rc = 1;
+    }
+}
+if ($mode === 'scan' && $rc == 0 && $unclassified > 0) $rc = 3;
+exit($rc);
