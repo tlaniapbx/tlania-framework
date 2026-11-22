@@ -1,0 +1,13 @@
+# Runs the Tlania module pass (tlania-module-sync) after MariaDB starts while a module has SQL
+# that tlania-dbprocess queued because MariaDB was not running (T15.2 F5): the queued
+# databases are created then, not only on the next dpkg run. Without queued SQL the condition
+# is false and nothing runs. Static unit: the drop-in mariadb.service.d/tlania-module-sync.conf
+# of tlania-framework makes mariadb.service want it; the package never starts it.
+[Unit]
+Description=Tlania module pass for SQL queued while MariaDB was down
+After=mariadb.service
+ConditionPathExistsGlob=/var/lib/tlania/modules/*.queued
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/tlania-module-sync

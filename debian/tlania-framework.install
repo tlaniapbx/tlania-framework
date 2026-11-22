@@ -1,11 +1,11 @@
 framework/html/* var/www/html
 framework/menu.xml usr/share/tlania/module_installer/tlania-framework
 framework/setup/db usr/share/tlania/module_installer/tlania-framework/setup
-debian/module.conf usr/share/tlania/module_installer/tlania-framework
+framework/module.conf usr/share/tlania/module_installer/tlania-framework
 framework/setup/usr/share/tlania/privileged/* usr/share/tlania/privileged
 additionals/etc/apache2/conf-available/tlania.conf etc/apache2/conf-available
 additionals/etc/apache2/conf-available/tlania-htaccess.conf etc/apache2/conf-available
-additionals/etc/apache2/sites-available/tlania-ssl.conf etc/apache2/sites-available
+additionals/etc/apache2/sites-available/tlania-ssl.conf usr/share/tlania-framework
 additionals/etc/php/8.4/mods-available/tlania.ini etc/php/8.4/mods-available
 additionals/etc/php/8.4/fpm/pool.d/tlania.conf etc/php/8.4/fpm/pool.d
 additionals/etc/php/8.4/fpm/pool.d/zz-tlania-www-off.conf etc/php/8.4/fpm/pool.d
@@ -20,4 +20,5 @@ additionals/usr/local/tlania/sampler.php usr/share/tlania
 additionals/usr/sbin/close-on-exec.pl usr/sbin
 additionals/usr/sbin/tlania-helper usr/sbin
 additionals/usr/sbin/tlania-service usr/sbin
-debian/tlania-module-sync usr/sbin
+additionals/usr/sbin/tlania-module-sync usr/sbin
+debian/systemd/tlania-module-sync.conf usr/lib/systemd/system/mariadb.service.d

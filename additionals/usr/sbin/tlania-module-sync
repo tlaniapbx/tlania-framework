@@ -268,7 +268,8 @@ apply() { # pkg
         attention)
             warn "$pkg needs attention: no record in $STATE but a database of its db.info exists;"
             warn "  not installing over it (tlania-dbprocess install would rename it). If the data is"
-            warn "  this module's, write its version to $STATE/$pkg.version and run tlania-module-sync."
+            warn "  this module's, write the Debian version it comes from to $STATE/$pkg.dbinstalled"
+            warn "  and run tlania-module-sync (update from that version, menus merged)."
             log "$pkg" attention "needs-attention"; return 1 ;;
     esac
     queued=0

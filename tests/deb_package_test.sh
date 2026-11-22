@@ -35,6 +35,8 @@ field() { dpkg-deb -f "$1" "$2"; }
 
 # --- control fields (D24, R2, R3) ---------------------------------------------------------
 check "version continues the RPM line (5.0.0-29 -> 5.0.0.30 or later)" 'dpkg --compare-versions "$ver" ge 5.0.0.30'
+check "Depends tlania-config-helpers (>= 5.0.0.10) (platform layer of the pilot)" 'field "$main" Depends | grep -q "tlania-config-helpers (>= 5.0.0.10)"'
+check "Depends ucf (the HTTPS site is ucf-managed, T15.2 F6)" 'tr "," "\n" <<< "$(field "$main" Depends)" | grep -qE "^ *ucf\$"'
 # R2 names tlania-13-testing, but lintian refuses an unknown distribution in .changes with an
 # error no override reaches (bad-distribution-in-changes-file); the aptly suite is chosen at
 # publication, not by this field (same as tlania-asterisk, tlania-config-helpers, tlania-release)
@@ -65,7 +67,9 @@ check "R9: nothing under /usr/local" '! awk "{print \$3}" "$T/list" | grep -q "^
 check "R9: nothing under /etc/init.d or /tftpboot" '! awk "{print \$3}" "$T/list" | grep -qE "^/(etc/init\.d|tftpboot)"'
 check "no lib64 path" '! grep -q lib64 "$T/list"'
 for p in /etc/apache2/conf-available/tlania.conf /etc/apache2/conf-available/tlania-htaccess.conf \
-         /etc/apache2/sites-available/tlania-ssl.conf \
+         /usr/share/tlania-framework/tlania-ssl.conf \
+         /usr/lib/systemd/system/tlania-module-sync.service \
+         /usr/lib/systemd/system/mariadb.service.d/tlania-module-sync.conf \
          /etc/php/8.4/mods-available/tlania.ini /etc/php/8.4/fpm/pool.d/tlania.conf \
          /etc/php/8.4/fpm/pool.d/zz-tlania-www-off.conf /etc/cron.d/tlania /etc/sudoers.d/tlania \
          /etc/logrotate.d/tlaniaAudit /etc/logrotate.d/tlaniaEmailStats /etc/profile.d/login-info.sh \
@@ -92,6 +96,10 @@ check "themes-extra ships no main theme" '! grep -qE "themes/tania[23]?/" "$T/xl
 check "sudoers.d/tlania is 0440" '[ "$(mode /etc/sudoers.d/tlania | cut -c1-10)" = "-r--r-----" ]'
 check "privileged helpers are 0755" '[ -z "$(grep " /usr/share/tlania/privileged/." "$T/list" | grep -v "^-rwxr-xr-x")" ] && grep -q " /usr/share/tlania/privileged/applychanges$" "$T/list"'
 check "tlania-module-sync is 0755" '[ "$(mode /usr/sbin/tlania-module-sync | cut -c1-10)" = "-rwxr-xr-x" ]'
+# T15.2 F9: data files (confs, menu.xml, db.info, *.sql, fonts, READMEs) are not executable;
+# only programs under bin/sbin, the privileged helpers, motd.sh and the PHP CLI tools are
+executable_data=$(awk '$1 ~ /^-..x/ { print $3 }' "$T/list" | grep -vE "^/usr/(s?bin|share/tlania/privileged)/|^/usr/lib/tlania-framework/motd\.sh$|^/var/www/html/.*\.(php|sh|pl|py|cgi)$")
+check "F9: no data file is executable${executable_data:+ (found: $(echo "$executable_data" | tr "\n" " " | head -c 300))}" '[ -z "$executable_data" ]'
 check "every path is root:root in the archive (Rules-Requires-Root: no, R7)" '[ -z "$(awk "\$2 != \"root/root\"" "$T/list")" ]'
 check "sudoers passes visudo" 'visudo -cf "$T/x/etc/sudoers.d/tlania" >/dev/null 2>&1'
 check "cron runs the sampler from /usr/share/tlania, only while it is installed" 'grep -q "test -f /usr/share/tlania/sampler.php && /usr/bin/php -q /usr/share/tlania/sampler.php" "$T/x/etc/cron.d/tlania"'
@@ -103,8 +111,9 @@ check "sysusers entry identical to tlania-asterisk (dynamic uid, home, bash)" \
     'grep -qx "u asterisk - \"Asterisk PBX\" /var/lib/asterisk /bin/bash" "$T/x/usr/lib/sysusers.d/tlania-framework.conf"'
 
 # --- conffiles (dpkg-managed) -----------------------------------------------------------------
+check "the HTTPS site is not shipped in /etc (ucf places it from the template)" '! has /etc/apache2/sites-available/tlania-ssl.conf && ! grep -q tlania-ssl "$T/ctl/conffiles"'
 for p in /etc/apache2/conf-available/tlania.conf /etc/apache2/conf-available/tlania-htaccess.conf \
-         /etc/apache2/sites-available/tlania-ssl.conf /etc/php/8.4/mods-available/tlania.ini \
+         /etc/php/8.4/mods-available/tlania.ini \
          /etc/php/8.4/fpm/pool.d/tlania.conf /etc/php/8.4/fpm/pool.d/zz-tlania-www-off.conf \
          /etc/cron.d/tlania /etc/sudoers.d/tlania /etc/logrotate.d/tlaniaAudit \
          /etc/logrotate.d/tlaniaEmailStats /etc/profile.d/login-info.sh; do
@@ -131,6 +140,13 @@ check "D40: no maintainer script runs tlania-dbprocess delete" '! grep -q "dbpro
 check "postrm purge reloads php-fpm (the tlania pool drop-in is gone, its workers must stop)" \
     'sed -n "/^    purge)/,/;;/p" "$T/ctl/postrm" | grep -q "deb-systemd-invoke try-reload-or-restart php8.4-fpm.service"'
 check "default-ssl is never enabled" '! grep -qE "(a2ensite|ensite) +default-ssl" "$T/ctl/postinst"'
+check "F8: no maintainer script calls an apache2 wrapper script (a2en*/a2dis*)" '! grep -qE "^[^#]*\ba2(en|dis)(mod|conf|site)\b" "$T/ctl/postinst" "$T/ctl/prerm" "$T/ctl/postrm"'
+check "F8: no lintian override of a maintainer-script tag" '! grep -qE "^[^#].*\[(postinst|prerm|postrm|preinst|config)(:|\])" "$top/debian/"*.lintian-overrides'
+check "F1: postinst never globs into a directory asterisk owns (no rm -rf <dir>/*)" '! grep -qE "rm -rf? [^ ]*/\*" "$T/ctl/postinst" "$T/ctl/postrm"'
+check "F6: postinst places the HTTPS site with ucf, local changes kept without a prompt" 'grep -q "UCF_FORCE_CONFFOLD=1 ucf " "$T/ctl/postinst" && grep -q "ucfr tlania-framework" "$T/ctl/postinst"'
+check "piuparts: postrm purge removes /etc/apache2/sites-available left empty when apache2 was purged first" 'sed -n "/^    purge)/,/^    upgrade|/p" "$T/ctl/postrm" | grep -q "rmdir /etc/apache2/sites-available /etc/apache2"'
+check "F4: postrm purge deletes only the records of tlania-framework" '! grep -qE "rm -rf? [^#]*/var/lib/tlania/modules( |\$)" "$T/ctl/postrm" && grep -q "\"\$MODULES\"/tlania-framework\.\*" "$T/ctl/postrm"'
+check "F7: tlania-dbprocess never builds a -p<password> argument" '! grep -qE "\"-p\\\$password|-p\\\$password" "$T/x/usr/bin/tlania-dbprocess" && grep -q "defaults-extra-file" "$T/x/usr/bin/tlania-dbprocess"'
 if command -v shellcheck >/dev/null; then
     check "shellcheck: maintainer scripts and tlania-module-sync" 'shellcheck -s sh "$T/ctl/postinst" "$T/ctl/prerm" "$T/ctl/postrm" "$T/x/usr/sbin/tlania-module-sync"'
 else

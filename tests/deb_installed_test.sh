@@ -44,7 +44,13 @@ check "php8.4-fpm.conf of php8.4-fpm stays disabled" '[ ! -e /etc/apache2/conf-e
 for m in proxy_fcgi setenvif rewrite ssl headers; do
     check "apache module $m enabled" '[ -e /etc/apache2/mods-enabled/$m.load ]'
 done
-check "Debian default-ssl site not enabled" '[ ! -e /etc/apache2/sites-enabled/default-ssl.conf ]'
+# Debian's default-ssl site belongs to apache2 and is left as the administrator set it (a
+# reverse dependency never calls the apache2 wrappers itself; T15.2 F8). Only the postinst of
+# 5.0.0.30 disabled it, leaving its own marker (prerm remove gives the site back).
+check "Debian default-ssl site untouched: not disabled by maintainer script (except by 5.0.0.30)" \
+    '[ ! -e /var/lib/apache2/site/disabled_by_maint/default-ssl ] || [ -e /var/lib/tlania-framework/default-ssl-was-enabled ]'
+check "HTTPS site placed by ucf and registered to tlania-framework (T15.2 F6)" '[ -f /etc/apache2/sites-available/tlania-ssl.conf ] && [ "$(ucfq -w /etc/apache2/sites-available/tlania-ssl.conf | cut -d: -f2)" = tlania-framework ]'
+check "the HTTPS site is the shipped template while unedited" 'cmp -s /etc/apache2/sites-available/tlania-ssl.conf /usr/share/tlania-framework/tlania-ssl.conf'
 if [ -f /etc/ssl/tlania/tlania.crt ] && [ -f /etc/ssl/tlania/tlania.key ]; then
     check "tlania-ssl site enabled (TLS pair present)" '[ -e /etc/apache2/sites-enabled/tlania-ssl.conf ]'
 else
@@ -60,6 +66,11 @@ check "Debian index.html removed (/ serves the application)" '[ ! -e /var/www/ht
 # --- the first pass (D25) --------------------------------------------------------------------------
 check "record of the framework = installed version" '[ "$(cat /var/lib/tlania/modules/tlania-framework.version)" = "$ver" ]'
 check "state directory 0755 root:root" '[ "$(own /var/lib/tlania/modules)" = "root:root 755" ]'
+check "the pass lock lives in the state directory, not in /run/lock (T15.2 F3)" '[ -f /var/lib/tlania/modules/.lock ] && [ ! -e /run/lock/tlania-module-sync.lock ]'
+check "MariaDB wants tlania-module-sync.service (queued SQL, T15.2 F5)" 'grep -qx "Wants=tlania-module-sync.service" /usr/lib/systemd/system/mariadb.service.d/tlania-module-sync.conf && grep -q "^ConditionPathExistsGlob=/var/lib/tlania/modules/\*.queued" /usr/lib/systemd/system/tlania-module-sync.service'
+if [ -d /run/systemd/system ]; then
+    check "F5: systemd loaded the drop-in after install (MariaDB wants the pass unit)" 'systemctl show mariadb -p Wants | grep -q tlania-module-sync.service'
+fi
 check "menu rows merged" '[ "$(sqlite3 /var/www/db/menu.db "select count(*) from menu")" -gt 0 ]'
 check "settings row tlania_version_release = package version" '[ "$(sqlite3 /var/www/db/settings.db "select value from settings where key=\"tlania_version_release\"")" = "$ver" ]'
 check "tlania-module-sync --check exits 0" 'tlania-module-sync --check >/dev/null'
@@ -69,6 +80,12 @@ sqlite3 /var/www/db/menu.db .dump > "$T/menu1"; sqlite3 /var/www/db/acl.db .dump
 touch "$T/stamp"; sleep 1
 tlania-module-sync > "$T/out" 2>&1; rc=$?
 check "second pass exits 0" '[ "$rc" = 0 ]'
-check "second pass changes no file (find -newer empty)" '[ -z "$(find /var/lib/tlania /var/www/db -newer "$T/stamp")" ]'
+# samples.db is written every 5 minutes by the cron sampler (/etc/cron.d/tlania), not by the
+# pass; its journal also touches the directory /var/www/db
+newer=$(find /var/lib/tlania /var/www/db -newer "$T/stamp" ! -name 'samples.db*')
+if [ -n "$(find /var/www/db -maxdepth 1 -name 'samples.db*' -newer "$T/stamp")" ]; then
+    newer=$(printf '%s\n' "$newer" | grep -vx /var/www/db)
+fi
+check "second pass changes no file (find -newer empty)" '[ -z "$newer" ]'
 check "menu.db and acl.db dumps identical" 'sqlite3 /var/www/db/menu.db .dump | cmp -s - "$T/menu1" && sqlite3 /var/www/db/acl.db .dump | cmp -s - "$T/acl1"'
 finish

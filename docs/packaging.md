@@ -9,14 +9,14 @@ están en `tlania-distro/odd/tasks/tlania-debian13.md` y en
 
 ```
 debian/
-  changelog                     5.0.0.30 trixie (ver "Distribución" en la sección 7)
+  changelog                     5.0.0.31 trixie (ver "Distribución" en la sección 7)
   control                       fuente + dos binarios, Architecture: all
   copyright                     DEP-5 a partir de LICENSE, NOTICE y THIRD_PARTY.md (R10)
   rules                         dh $@, sin compilación ni pruebas durante la construcción
   source/format                 3.0 (native)  (D24)
-  module.conf                   manifiesto del framework para la pasada de módulos
-  tlania-module-sync            la pasada (se instala en /usr/sbin)
   tlania-framework.install      origen -> destino de cada archivo
+  tlania-framework.tlania-module-sync.service  unidad estática: pasada al arrancar MariaDB
+  systemd/tlania-module-sync.conf              drop-in de mariadb.service (Wants= la unidad)
   tlania-framework.dirs         directorios vacíos que el paquete posee
   tlania-framework.sysusers     usuario asterisk (dh_installsysusers)
   tlania-framework.triggers     los dos activadores de archivo
@@ -39,6 +39,11 @@ debian/
   (W2): con `Depends` la instalación es imposible hoy; el framework funciona sin él (sin él no hay
   secreto JWT de pbxapi ni par TLS).
 - Sin `Provides/Replaces/Breaks/Conflicts` (R3).
+- La pasada y el manifiesto viven en el árbol fuente: `additionals/usr/sbin/tlania-module-sync`
+  y `framework/module.conf` (junto a `framework/menu.xml`).
+- Modos en git: los archivos de datos (confs de Apache, `menu.xml`, `db.info`, `*.sql`,
+  fuentes, README) son 0644; solo los programas son ejecutables (lintian
+  `executable-not-elf-or-script`; `tests/deb_package_test.sh` lo comprueba sobre el `.deb`).
 - Los renombres que `.install` no puede hacer (compat 13 sin dh-exec) van en
   `execute_after_dh_install` de `debian/rules`; los permisos que `dh_fixperms` cambiaría se
   restauran en `execute_after_dh_fixperms`.
@@ -77,6 +82,26 @@ Plantilla: `debian/tlania-framework.{postinst,prerm,postrm}` del piloto.
 - `#!/bin/sh` y ShellCheck limpio (`shellcheck -s sh`); cada `. archivo` lleva
   `# shellcheck source=/dev/null`.
 - Datos: `remove` y `upgrade` no borran nada; `purge` borra solo lo que el paquete creó (D40).
+- Ningún override de lintian sobre etiquetas de scripts del mantenedor (T15.6): si una
+  etiqueta salta, se cambia el script. Ojo: lintian lee también comentarios y mensajes (un
+  `echo "...a2dissite..."` basta para `apache2-reverse-dependency-calls-wrapper-script`).
+
+### Reglas de seguridad (verificador de T15.2)
+
+1. **root nunca sigue una ruta que asterisk puede cambiar.** En un directorio de asterisk
+   (`/var/www/db`, `/var/www/html/var`, `/etc/asterisk`) root no expande comodines
+   (`rm -rf dir/*`), no escribe, no crea y no hace `chown` siguiendo enlaces. Lo que vive allí
+   se lee, escribe y borra **como asterisk** (`runuser -u asterisk -- find … -mindepth 1
+   -delete`, `runuser -u asterisk -- sqlite3 …`, identidad efectiva de asterisk en PHP), y un
+   nombre que es un enlace simbólico cuenta como existente o se rechaza. `rm`/`find -delete`
+   sobre una ruta concreta son seguros (no siguen enlaces); el comodín no.
+2. **Ningún secreto en argv** (`ps` lo muestra a todos): la contraseña de root de MariaDB va en
+   un archivo de opciones 0600 (`--defaults-extra-file`, borrado al terminar) o root entra por
+   `unix_socket` sin contraseña. Nunca `mysql -p<contraseña>`.
+3. **Ningún candado en `/run/lock`** (1777: cualquier usuario puede crearlo antes y bloquear la
+   pasada): el de la pasada es `/var/lib/tlania/modules/.lock` (directorio 0755 de root), abierto
+   en modo anexar (tomarlo no cambia el archivo).
+4. **ucf para archivos que edita un ayudante**: `tlania-ssl.conf` ya no es conffile (sección 3b).
 
 ## 3. El mecanismo de activadores (D25)
 
@@ -90,21 +115,38 @@ Plantilla: `debian/tlania-framework.{postinst,prerm,postrm}` del piloto.
 - `postinst configure` y `postinst triggered` (nombre `/usr/share/tlania/module_installer`)
   ejecutan `tlania-module-sync`; el nombre `/var/www/html` recarga php-fpm una vez por ejecución
   de dpkg (sustituye al `%transfiletriggerin` de opcache).
-- `tlania-module-sync` (hoy en `debian/tlania-module-sync`, ver sección 7): una pasada
-  idempotente con `flock` en `/run/lock/tlania-module-sync.lock`, registro por módulo en
-  `/var/lib/tlania/modules/` y bitácora en `/var/log/tlania/module-sync.log`.
+- `tlania-module-sync` (`additionals/usr/sbin/tlania-module-sync`): una pasada idempotente con
+  `flock` en `/var/lib/tlania/modules/.lock`, registro por módulo en `/var/lib/tlania/modules/`
+  y bitácora en `/var/log/tlania/module-sync.log`.
 
 ### Tabla de decisión
 
 | Estado | Acción |
 |---|---|
 | sin registro, ninguna base de `db.info` existe | `tlania-dbprocess install` |
-| sin registro, existe una base | nada; "needs attention"; `--check` sale con 1 (install la renombraría) |
+| sin registro, existe una base (o un enlace simbólico con su nombre) | nada; "needs attention"; `--check` sale con 1 (install la renombraría). Si los datos son del módulo: escribir la versión Debian de la que vienen en `<pkg>.dbinstalled` y ejecutar la pasada (hace `update` y fusiona los menús; escribir `<pkg>.version` dejaría el módulo sin menús) |
+| `<pkg>.queued` (SQL en cola) | primero se reintenta el SQL en cola, solo de las bases en cola; pendiente hasta que se aplica |
 | registro menor que `dpkg-query -W` | `tlania-dbprocess update <registro como V-R>` |
 | registro igual | nada (ninguna herramienta se ejecuta) |
 | estado `removed` y el paquete vuelve | `update` + menús de nuevo |
 | registro presente, directorio ausente | `tlania-menuremove` de `menu_remove`, estado `removed`, datos intactos |
 | petición `<pkg>.purge` | además `tlania-dbprocess delete` sobre la copia guardada, borra el registro |
+
+SQL en cola (MariaDB parado): `tlania-dbprocess` sale con **3** cuando nada falló pero dejó un
+script en `/var/spool/tlania-mysqldbscripts` (0 = aplicado, 1 = error). La pasada lo trata como
+**pendiente**, nunca como instalado: registra el módulo (menús, instalador) junto con
+`<pkg>.queued` (`install` o `update <V-R>`) y una copia de su carpeta `db` (`<pkg>.queued.d`),
+sale con 1, y `--check` dice `pending: <pkg> (queued SQL)`. Cada pasada siguiente reintenta solo
+las bases en cola; si el primer arranque ya aplicó el script (el archivo de la cola ya no está),
+la espera termina sin volver a ejecutarlo. Una purga con MariaDB parado deja la petición y el
+registro: la siguiente pasada la completa. Quién vuelve a pasar: cualquier ejecución de dpkg que
+active el disparador y `tlania-module-sync.service`, unidad estática que el drop-in
+`mariadb.service.d/tlania-module-sync.conf` (`Wants=`) arranca con MariaDB
+(`After=mariadb.service`, `ConditionPathExistsGlob=/var/lib/tlania/modules/*.queued`: sin cola
+no hace nada). `postinst configure` ejecuta `systemctl daemon-reload` (con systemd) para que el
+drop-in cuente ya: `dh_installsystemd --no-start` no lo añade para una unidad estática y systemd
+no tiene disparador dpkg para unidades. Si tlania-firstboot aplica la cola en el primer arranque a la vez, `dbprocess`
+borra el archivo de la cola antes de ejecutarlo (ventana mínima, aceptada).
 
 Después de la base: `menu_obsolete` (al aplicar el módulo), `tlania-menumerge menu.xml` e
 `installer.php` como asterisk (`setsid -w runuser -u asterisk -- /usr/bin/php …`;
@@ -144,6 +186,35 @@ secciones sqlite marcadas `deletable = yes` en `db.info`. Las secciones con
 `ignore_backup = yes` (bases compartidas, p. ej. `[acl]` de tlania-system) no cuentan como
 "base existente" en la tabla de decisión: dbprocess instala en ellas sin renombrarlas.
 
+### Purga de tlania-framework y registros de módulos (D40)
+
+- `postrm purge` del framework borra **solo** sus registros (`tlania-framework.*`) y el candado;
+  los de los módulos se quedan.
+- **Purga conjunta** (módulos y framework en la misma ejecución de dpkg, p. ej. `apt purge`
+  de todo): el `postrm purge` de cada módulo deja su petición y no hay pasada; el `postrm purge`
+  del framework atiende las peticiones pendientes con la copia guardada (`<pkg>.d`): borra los
+  `.db` sqlite con `deletable = yes` y ejecuta `delete/<db>/*.sql` de las bases mysql como root
+  por `unix_socket`. Si MariaDB no responde, la petición y el registro se quedan.
+- **Módulo purgado después del framework** (quitado, framework purgado, módulo purgado): sin
+  framework no hay quien borre; la petición queda en `/var/lib/tlania/modules` y la atiende la
+  primera pasada de una instalación posterior del framework. Sin reinstalación, los datos se
+  quedan (como con dbconfig-common cuando su ayudante ya no está). Para borrar todo: purgar los
+  módulos antes que el framework o en la misma orden.
+
+### 3b. `tlania-ssl.conf` con ucf
+
+El sitio HTTPS lo editan los ayudantes de certificados (`ServerName`): como conffile, la
+siguiente actualización no interactiva que cambiara el archivo fallaba (rc 100, paquete `iU`).
+Ahora el paquete trae la plantilla `/usr/share/tlania-framework/tlania-ssl.conf` (origen:
+`additionals/etc/apache2/sites-available/tlania-ssl.conf`) y el `postinst` la coloca antes de
+habilitar el sitio con `UCF_FORCE_CONFFOLD=1 ucf <plantilla> <destino>` + `ucfr`: un cambio
+local se conserva sin preguntar (la plantilla nueva queda como `.ucf-dist`). Se llama a `ucf` a
+mano (no `dh_ucf`) porque el sitio debe existir antes de `apache2_invoke ensite`, y el
+fragmento de `dh_ucf` va en `#DEBHELPER#`, al final. `Depends: ucf`. Desde 5.0.0.30 (conffile):
+si la copia está sin editar (md5 igual al que registró dpkg) se reemplaza por la plantilla; si
+está editada se conserva. `postrm purge` hace lo que genera `dh_ucf` (borra el sitio y sus
+`.ucf-*`, `ucf --purge`, `ucfr --purge`).
+
 ## 4. Lo que cada componente debe declarar
 
 1. El directorio `/usr/share/tlania/module_installer/<paquete binario>/` (sin versión) con
@@ -179,14 +250,22 @@ secciones sqlite marcadas `deletable = yes` en `db.info`. Las secciones con
   `tlania-config_helpers` (las sincroniza el padre; no se editan).
 - `.github/ci/deps`: `logrotate`, `shellcheck`.
 - `.github/ci/asroot`: `tests/logrotate_test.sh`, `tests/deb_installed_test.sh`,
-  `tests/deb_trigger_lifecycle_test.sh`.
+  `tests/deb_root_safety_test.sh`, `tests/deb_trigger_lifecycle_test.sh`.
 - Pruebas del piloto (nombres `tests/deb_*`):
   - `deb_module_sync_test.sh`: la pasada contra una raíz falsa (`TLANIA_SYNC_ROOT`) con
     herramientas simuladas que registran sus argumentos; corre como usuario normal.
   - `deb_package_test.sh`: campos de control, activadores, contenido, modos, conffiles y scripts
     del `.deb` en `$TLANIA_DEB_DIR`; falla (no se salta) si la variable no está definida.
   - `deb_installed_test.sh`: estado tras la instalación (como root).
-  - `deb_trigger_lifecycle_test.sh`: ciclo de vida de un módulo real con dpkg (como root).
+  - `deb_root_safety_test.sh`: las pruebas de ataque del verificador de T15.2 (enlace en
+    `templates_c`, enlace colgante como nombre de base, candado en `/run/lock`, contraseña en
+    argv, enlace en `/etc/asterisk/manager.conf`, sitio HTTPS editado + actualización no
+    interactiva) sobre el paquete instalado (como root).
+  - `deb_trigger_lifecycle_test.sh`: ciclo de vida de módulos reales con dpkg (como root):
+    `ignore_backup = yes` y `= no`, "needs attention", módulo mysql con MariaDB parado
+    (pendiente) y la purga del framework (separada y conjunta). Purga y reinstala el framework.
+  - `deb_lib.sh`: funciones compartidas (módulos de juguete, MariaDB con o sin systemd); no es
+    una prueba.
 
 ## 6. Rutas movidas (R9)
 
@@ -202,19 +281,22 @@ ayudante mientras está instalado (los conffiles sobreviven a `remove`).
   `bad-distribution-in-changes-file` sobre el `.changes` que ningún override alcanza; la suite de
   aptly se elige al publicar, no por este campo. Igual que tlania-asterisk, tlania-config-helpers y
   tlania-release.
-- Fuera de la superficie de este trabajo (se deja hecho de forma provisional en `debian/`):
-  `tlania-module-sync` debería vivir en `additionals/usr/sbin/` y `module.conf` junto a
-  `framework/menu.xml`; los renombres y la edición de los llamadores de `sampler.php`/`motd.sh`
-  deberían hacerse en `additionals/` y borrar los `sed` de `debian/rules`.
+- Pendiente: los renombres y la edición de los llamadores de `sampler.php`/`motd.sh` deberían
+  hacerse en `additionals/` y borrar los `sed` de `debian/rules`.
 - El CI no puede instalar `tlania-framework` sin el `.deb` de `tlania-config-helpers`: `deb13.sh`
   necesita instalar antes los `.deb` hermanos (orden tlania-asterisk → tlania-config-helpers →
   tlania-framework → el repositorio).
 - El sitio `tlania-ssl` se habilita solo cuando existen `file.tls_cert` y `file.tls_key`; hasta
   entonces Apache sigue arrancando (sin HTTPS). tlania-firstboot (W2) debe ejecutar
   `a2ensite tlania-ssl` y recargar Apache después de generar el par.
-- `tlania-ssl.conf` es un conffile y los ayudantes de certificados insertan `ServerName` en él:
-  dpkg preguntará en la siguiente actualización que cambie el archivo. Conviene mover el
-  `ServerName` a un archivo generado incluido por el sitio.
+- `default-ssl` de Debian (de apache2, deshabilitado en una instalación normal) ya no se
+  deshabilita: `apache2_invoke dissite` solo actúa en `prerm`/`postrm` con `remove`/`purge`
+  (código de `apache2-maintscript-helper`), y llamar a `a2dissite` exige un override de una
+  etiqueta de script del mantenedor (prohibido, T15.6). Si está habilitado, `postinst` avisa:
+  ambos sitios responden en 443 y Apache usa el primero (`default-ssl`, mismo DocumentRoot, con
+  el certificado snakeoil). Desviación de lo que decía D26/S-WEB ("packaging runs a2dissite"):
+  decisión del padre. La imagen `tlania/base:deb13` lo habilita (`a2ensite -q default-ssl`).
+  Un sistema que venga de 5.0.0.30 recupera `default-ssl` en `prerm remove` (marcador de .30).
 
 ## 8. Errores encontrados por el camino
 
@@ -237,7 +319,22 @@ ayudante mientras está instalado (los conffiles sobreviven a `remove`).
 - Tras `purge`, sin recargar php-fpm el pool `tlania` seguía corriendo como asterisk: `postrm
   purge` recarga `php8.4-fpm.service` (nombre literal).
 - `remove` deja los conffiles (pool, cron, profile.d): el cron y `login-info.sh` comprueban que el
-  ayudante exista; el pool sigue activo hasta `purge` (semántica normal de conffiles).
+  ayudante exista; **el pool `tlania` sigue en marcha como asterisk hasta `purge`** (su drop-in
+  es conffile; sin `index.php` no sirve nada). Es la semántica normal de conffiles.
+- `index.html` de Debian: `postinst` lo borra solo si es idéntico al de apache2 y deja un
+  marcador; `postrm remove` lo restaura (si `/` está libre y apache2 sigue instalado). Un sistema
+  que venga de 5.0.0.30 no tiene marcador: allí no se restaura.
+- Heredados de Issabel (en EL el usuario web era dueño del web root), corregidos en 5.0.0.31:
+  `postinst` vaciaba `templates_c/*` como root y `tlania-menumerge` borraba `*.php` por un
+  enlace plantado; `tlania-dbprocess` ejecutaba sqlite3 y `chown` como root a través de un
+  enlace colgante en `/var/www/db` (creó un script en `/etc/profile.d` de asterisk);
+  `mysql -p<contraseña>` en argv; `search_ami_admin_pwd` escribía y hacía `chown` como root a
+  través de un enlace en `/etc/asterisk/manager.conf` (ahora trabaja allí con la identidad
+  efectiva de asterisk).
+- La pasada daba por instalado un módulo cuyo SQL `dbprocess` había dejado en cola con MariaDB
+  parado (la cola solo la aplica el primer arranque): ahora es pendiente.
+- `tlania-dbprocess` crea `/var/spool/tlania-mysqldbscripts` (0755) si falta: es de
+  tlania-firstboot, que es `Recommends`.
 - En el CI de GitHub (`debian:13` sin systemd) `deb-systemd-invoke` no hace nada y la
   configuración no falla; `/run/lock` puede no existir en un chroot: la pasada lo crea.
 - piuparts: `sudo` se niega a desinstalarse cuando root no tiene contraseña, y piuparts quita

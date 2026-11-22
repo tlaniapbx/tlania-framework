@@ -2,9 +2,32 @@
 # postinst of tlania-framework (T15.2c; R4, R6, R7, R8; D25, D26, D28, D40, D46)
 # Nothing here edits a file of another package: the web stack is configured by enabling
 # drop-ins this package ships (apache2 conf/site, php mods-available, fpm pool.d).
+# Root never follows a path asterisk can change (T15.2 F1, F2): what lives in a directory
+# asterisk owns (/var/www/db, /var/www/html/var) is read, written and deleted as asterisk.
 set -e
 
 PLATFORM=/usr/share/tlania/platform.sh
+STATE=/var/lib/tlania-framework
+# The HTTPS site is edited by the certificate helpers (ServerName): not a dpkg conffile but a
+# ucf-managed copy of this template, so an edited site never stops an unattended upgrade
+# (T15.2 F6; same as tlania.sources of tlania-release).
+SSL_TEMPLATE=/usr/share/tlania-framework/tlania-ssl.conf
+SSL_SITE=/etc/apache2/sites-available/tlania-ssl.conf
+
+# Places the HTTPS site with ucf: local changes are kept without a prompt (the new template is
+# left next to it as .ucf-dist). Upgrade from 5.0.0.30, where the site was a dpkg conffile: an
+# unedited copy (md5 equal to the one dpkg recorded) is replaced by the template.
+install_ssl_site() {
+    if [ -f "$SSL_SITE" ] && [ -z "$(ucfq -w "$SSL_SITE" 2>/dev/null | cut -d: -f2)" ]; then
+        old=$(dpkg-query -W -f='${Conffiles}\n' tlania-framework 2>/dev/null \
+            | awk -v f="$SSL_SITE" '$1 == f { print $2 }')
+        if [ -n "$old" ] && [ "$(md5sum < "$SSL_SITE" | cut -d' ' -f1)" = "$old" ]; then
+            rm -f "$SSL_SITE"
+        fi
+    fi
+    UCF_FORCE_CONFFOLD=1 ucf "$SSL_TEMPLATE" "$SSL_SITE"
+    ucfr tlania-framework "$SSL_SITE"
+}
 
 # Paths and owners the archive cannot record (Rules-Requires-Root: no, R7). dpkg applies a
 # statoverride on every later unpack too, so an upgrade never resets them.
@@ -62,11 +85,16 @@ case "$1" in
         [ -e /var/log/tlania/audit.log ] || install -o "$php_user" -g "$php_user" -m 0640 /dev/null /var/log/tlania/audit.log
         [ -e /var/log/tlania/postfix_stats.log ] || install -o root -g root -m 0640 /dev/null /var/log/tlania/postfix_stats.log
 
+        mkdir -p "$STATE"
         # S-WEB: Debian's stock page hides index.php at "/". Removed only while it is
-        # byte-identical to the copy apache2 installed (an edited page is the admin's).
+        # byte-identical to the copy apache2 installed (an edited page is the admin's);
+        # postrm remove puts it back.
         if cmp -s /var/www/html/index.html /usr/share/apache2/default-site/index.html; then
             rm -f /var/www/html/index.html
+            : > "$STATE/index-html-removed"
         fi
+
+        install_ssl_site
 
         write_timezone_ini "$tz_ini"
 
@@ -92,17 +120,14 @@ case "$1" in
             done
             apache2_invoke enconf tlania
             apache2_invoke enconf tlania-htaccess
-            # Tlania's own HTTPS site replaces Debian's default-ssl (a conffile of apache2,
-            # never edited; only its link in sites-enabled is removed and restored on remove).
-            mkdir -p /var/lib/tlania-framework
-            # apache2_invoke dissite acts only in prerm/postrm, so a2dissite is called
-            # directly, in maintainer mode (-m), which prerm undoes with ensite.
+            # Debian's default-ssl site (apache2's, disabled on a stock install) is left as the
+            # administrator set it: apache2_invoke disables a site only in prerm/postrm, and a
+            # reverse dependency must not call the apache2 wrapper scripts itself (lintian
+            # apache2-reverse-dependency-calls-wrapper-script). Both sites answer on port 443
+            # and Apache uses the first one, default-ssl.
             if [ -e /etc/apache2/sites-enabled/default-ssl.conf ]; then
-                : > /var/lib/tlania-framework/default-ssl-was-enabled
-                a2dissite -m -q default-ssl
-                # shellcheck disable=SC2034  # read by apache2_reload of the helper
-                APACHE2_NEED_ACTION=1
-                apache2_reload reload || true
+                echo "tlania-framework: Debian's default-ssl site is enabled and answers on port 443" \
+                     "before $site: disable default-ssl to serve the Tlania site"
             fi
             if [ -f "$tls_cert" ] && [ -f "$tls_key" ]; then
                 apache2_invoke ensite "$site"
@@ -110,6 +135,13 @@ case "$1" in
                 echo "tlania-framework: $tls_cert or $tls_key missing: site $site left disabled" \
                      "(tlania-firstboot creates the pair and enables it)"
             fi
+        fi
+
+        # systemd loads the drop-in mariadb.service.d/tlania-module-sync.conf (MariaDB wants
+        # tlania-module-sync.service, T15.2 F5): dh_installsystemd --no-start adds no
+        # daemon-reload for a static unit, and systemd has no dpkg trigger for unit files
+        if [ -d /run/systemd/system ]; then
+            systemctl --system daemon-reload >/dev/null || true
         fi
 
         # Module pass: databases, menus and installers of the framework itself and of every
@@ -125,19 +157,20 @@ case "$1" in
         find /var/www/db -maxdepth 1 -type f -size 0 \( -name 'acl_*' -o -name 'menu_*' \
             -o -name 'samples_*' -o -name 'settings_*' \) -delete
 
-        # version shown in the "About" page
-        if [ -f /var/www/db/settings.db ]; then
+        # version shown in the "About" page (written as asterisk: /var/www/db is its directory)
+        if [ -f /var/www/db/settings.db ] && [ ! -L /var/www/db/settings.db ]; then
             ver=$(dpkg-query -W -f='${Version}' tlania-framework)
-            sqlite3 /var/www/db/settings.db \
+            runuser -u "$php_user" -- sqlite3 /var/www/db/settings.db \
                 "UPDATE settings SET value = '$ver' WHERE key = 'tlania_version_release';
                  INSERT INTO settings (key, value) SELECT 'tlania_version_release', '$ver'
                  WHERE NOT EXISTS (SELECT 1 FROM settings WHERE key = 'tlania_version_release');" \
                 || echo "tlania-framework: could not record the version in settings.db" >&2
         fi
 
-        if [ -n "$2" ]; then
-            # Smarty recompiles every template after an upgrade
-            rm -rf /var/www/html/var/templates_c/*
+        if [ -n "$2" ] && [ -d /var/www/html/var/templates_c ] && [ ! -L /var/www/html/var/templates_c ]; then
+            # Smarty recompiles every template after an upgrade. /var/www/html/var belongs to
+            # asterisk: the cache is emptied as asterisk, and find never follows a link.
+            runuser -u "$php_user" -- find /var/www/html/var/templates_c -mindepth 1 -delete || true
         fi
 
         # pbxapi JWT secret in /etc/tlania.conf (tlania-firstboot's tool; Phase 4 fix)

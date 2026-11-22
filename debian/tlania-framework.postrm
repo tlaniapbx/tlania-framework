@@ -1,11 +1,75 @@
 #!/bin/sh
 # postrm of tlania-framework (T15.2c, R4, D40). remove and upgrade keep every database and
 # record. purge deletes only what this package created: its own databases (db.info of the
-# framework), the module records under /var/lib/tlania/modules, its generated ini, its logs,
-# the PHP sessions of its pool and its statoverrides. Databases of modules, /var/www/backup
-# (user backups) and /var/lib/tlania/backupengine (tlania-system) are never touched.
+# framework), its own records under /var/lib/tlania/modules (tlania-framework.*), its
+# generated ini, its logs, the PHP sessions of its pool, the ucf-managed HTTPS site and its
+# statoverrides. The records of the modules stay (T15.2 F4): a removed module purged later
+# keeps its purge request until a pass runs again. Module data is deleted only for a module
+# whose purge was requested and not served yet (a module purged in the same dpkg run, when no
+# pass can run any more): the "joint purge" below. /var/www/backup (user backups) and
+# /var/lib/tlania/backupengine (tlania-system) are never touched.
 # Nothing else is assumed installed here (R4): no platform layer, only literal paths.
 set -e
+
+MODULES=/var/lib/tlania/modules
+SSL_SITE=/etc/apache2/sites-available/tlania-ssl.conf
+
+# Joint purge (D40): a module purged in the same dpkg run as tlania-framework files its purge
+# request but no pass runs (the framework is being removed). Served here from the snapshot
+# the pass saved (<pkg>.d), the same deletion a pass does: the sqlite files db.info marks
+# deletable = yes and the delete/<db>/*.sql scripts of its mysql databases (root through the
+# unix socket). A request that cannot be served (MariaDB unreachable) stays with its record.
+db_rows() { # db.info -> "<name> <engine> <deletable> <path>"
+    awk '
+        /^[ \t]*\[.*\][ \t]*$/ { s = $0; gsub(/^[ \t]*\[|\][ \t]*$/, "", s); name[++n] = s
+                                eng[s] = "-"; del[s] = "no"; pth[s] = "/var/www/db"; next }
+        { v = $0; sub(/^[^=]*=[ \t]*/, "", v); gsub(/[ \t"]/, "", v) }
+        /^[ \t]*engine[ \t]*=/ && n { eng[name[n]] = v }
+        /^[ \t]*deletable[ \t]*=/ && n { del[name[n]] = v }
+        /^[ \t]*path[ \t]*=/ && n { pth[name[n]] = v }
+        END { for (i = 1; i <= n; i++) print name[i], eng[name[i]], del[name[i]], pth[name[i]] }' "$1"
+}
+serve_purge_requests() {
+    for req in "$MODULES"/*.purge; do
+        [ -e "$req" ] || continue
+        pkg=$(basename "$req" .purge)
+        snap=$MODULES/$pkg.d
+        db=$(sed -n 's/^[ \t]*db[ \t]*=[ \t]*//p' "$snap/module.conf" 2>/dev/null | tr -d ' \t\r')
+        case "$db" in /*|*..*) db= ;; esac
+        if [ -n "$db" ] && [ -f "$snap/$db/db.info" ]; then
+            if ! db_rows "$snap/$db/db.info" | while read -r n e del path; do
+                case "$n$path" in *..*) continue ;; esac
+                case "$e" in
+                    sqlite3)
+                        # rm never follows a link. "if", not "&&": a last row with
+                        # deletable = no must not make the loop report a failure
+                        if [ "$del" = yes ]; then rm -f "$path/$n.db"; fi
+                        ;;
+                    mysql)
+                        # the order the pass uses: numeric prefix before the first "_"
+                        scripts=$(cd "$snap/$db/delete/$n" 2>/dev/null \
+                            && for f in *.sql; do [ -f "$f" ] && echo "$f"; done | sort -t_ -k1,1n)
+                        [ -n "$scripts" ] || continue
+                        client=$(command -v mariadb || command -v mysql || true)
+                        # shellcheck disable=SC2086  # file names of the snapshot, no blanks
+                        if [ -z "$client" ] || ! (cd "$snap/$db/delete/$n" && cat $scripts) \
+                                | "$client" -u root >/dev/null 2>&1; then
+                            echo "tlania-framework: $pkg: MariaDB not reachable, database $n kept" \
+                                 "(purge request kept in $MODULES)" >&2
+                            exit 1
+                        fi
+                        ;;
+                esac
+            done; then
+                continue
+            fi
+        fi
+        rm -rf "$snap" "$MODULES/$pkg.d.new" "$MODULES/$pkg.queued.d"
+        rm -f "$MODULES/$pkg.version" "$MODULES/$pkg.removed" "$MODULES/$pkg.dbinstalled" \
+              "$MODULES/$pkg.queued" "$req"
+        echo "tlania-framework: purged the data of $pkg (purge request of the same run)"
+    done
+}
 
 # Same list as postinst (owner of the override, path).
 statoverride_paths() {
@@ -21,10 +85,18 @@ LIST
 
 case "$1" in
     remove)
-        # generated caches of the web interface (Smarty), not data
+        # generated caches of the web interface (Smarty), not data. rm and find never follow
+        # a link: a link planted by asterisk in its own directories is removed, not followed.
         rm -rf /var/www/html/var/templates_c /var/www/html/var/cache
         find /var/www/html/cache /var/www/html/templates_c -mindepth 1 -delete 2>/dev/null || true
         rmdir /var/www/html/var /var/www/html/cache /var/www/html/templates_c 2>/dev/null || true
+        # Debian's stock page comes back when postinst removed it and "/" is free again
+        if [ -e /var/lib/tlania-framework/index-html-removed ]; then
+            if [ ! -e /var/www/html/index.html ] && [ -f /usr/share/apache2/default-site/index.html ]; then
+                cp /usr/share/apache2/default-site/index.html /var/www/html/index.html
+            fi
+            rm -f /var/lib/tlania-framework/index-html-removed
+        fi
         ;;
     purge)
         statoverride_paths | while read -r owner path; do
@@ -39,14 +111,15 @@ case "$1" in
             find /var/www/db -maxdepth 1 -type f -size 0 \( -name 'acl_*' -o -name 'menu_*' \
                 -o -name 'samples_*' -o -name 'settings_*' \) -delete
         fi
+        serve_purge_requests
         rmdir /var/www/db 2>/dev/null || true
-        rm -rf /var/lib/tlania/modules /var/lib/tlania-framework
-        rmdir /var/lib/tlania 2>/dev/null || true
+        # only this package's records; the lock of the pass goes with them
+        rm -rf "$MODULES"/tlania-framework.* "$MODULES/.lock" /var/lib/tlania-framework
+        rmdir "$MODULES" /var/lib/tlania 2>/dev/null || true
         rm -f /etc/php/8.4/mods-available/tlania-timezone.ini
         rm -f /var/log/tlania/audit.log* /var/log/tlania/postfix_stats.log* /var/log/tlania/module-sync.log
         rmdir /var/log/tlania 2>/dev/null || true
         rm -rf /var/log/tlania-php /var/lib/php/session-asterisk
-        rm -f /run/lock/tlania-module-sync.lock
         # dpkg just deleted the pool drop-ins (conffiles): stop the tlania pool workers and
         # give the stock www pool back. Literal unit name: no platform layer at purge (R4).
         if command -v deb-systemd-invoke >/dev/null; then
@@ -66,6 +139,15 @@ case "$1" in
             apache2_invoke disconf tlania-htaccess || true
             apache2_invoke disconf tlania || true
         fi
+        # the ucf-managed HTTPS site (what dh_ucf generates for a purge)
+        for ext in '' '~' '%' .bak .ucf-new .ucf-old .ucf-dist; do
+            rm -f "$SSL_SITE$ext"
+        done
+        if command -v ucf >/dev/null; then ucf --purge "$SSL_SITE"; fi
+        if command -v ucfr >/dev/null; then ucfr --purge tlania-framework "$SSL_SITE"; fi
+        # apache2 purged first (piuparts, apt purge of everything) could not delete its
+        # directory while the site was in it: remove what is left empty (never a non-empty one)
+        rmdir /etc/apache2/sites-available /etc/apache2 2>/dev/null || true
         ;;
     upgrade|failed-upgrade|abort-install|abort-upgrade|disappear)
         ;;

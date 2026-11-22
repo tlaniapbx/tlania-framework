@@ -18,7 +18,8 @@ case "$1" in
             apache2_invoke dissite tlania-ssl || true
             apache2_invoke disconf tlania-htaccess || true
             apache2_invoke disconf tlania || true
-            # give Debian's HTTPS site back when postinst had disabled it
+            # give Debian's HTTPS site back when the postinst of 5.0.0.30 disabled it (later
+            # versions leave it alone)
             if [ -e /var/lib/tlania-framework/default-ssl-was-enabled ]; then
                 apache2_invoke ensite default-ssl || true
                 rm -f /var/lib/tlania-framework/default-ssl-was-enabled

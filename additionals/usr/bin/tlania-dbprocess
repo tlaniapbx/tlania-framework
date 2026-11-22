@@ -75,6 +75,19 @@ Este script instala, actualiza y elimina bases de datos.
 */
 
 
+/*
+Estado de salida: 0 todo aplicado; 1 algún error; 3 nada falló pero algún script de MariaDB
+quedó en /var/spool/tlania-mysqldbscripts porque MariaDB no estaba en ejecución (pendiente: lo
+aplica la siguiente ejecución o el primer arranque; tlania-module-sync lo trata como pendiente).
+
+Reglas de seguridad (T15.2 F2, F7):
+- root nunca escribe ni cambia el dueño de un archivo a través de una ruta que otro usuario
+  puede cambiar: /var/www/db es de asterisk, así que una base sqlite que es un enlace simbólico
+  se rechaza, y sqlite3 se ejecuta como el dueño del directorio de la base;
+- la contraseña de root de MariaDB nunca va en la línea de órdenes (visible en ps): se pasa en
+  un archivo de opciones 0600 (--defaults-extra-file) que se borra al terminar.
+*/
+
 //Este script debe recibir al menos dos parámetros, la acción y la carpeta de la ruta, y para las actualizaciones debe recibir también la versión
 $arrActions = array("install","update","delete");
 if (count($argv) < 3 || !in_array($argv[1], $arrActions)) {
@@ -96,7 +109,8 @@ $path_folder = $_SERVER['argv'][2];
 $version     = isset($_SERVER['argv'][3])?$_SERVER['argv'][3]:false;
 $sql_export  = isset($_SERVER['argv'][4])?$_SERVER['argv'][4]:false;
 $data        = getDatabaseData($path_folder);
-$result      = 0;
+$failed      = FALSE;
+$queued      = FALSE;
 if(is_null($data)){
     echo "WARN: No databases were found in file db.info\n";
     exit(0);
@@ -112,14 +126,16 @@ foreach($data as $key => $db) {
         if($sql_export==false)
             $password = getMysqlPassword();
         $success = createSQLFile($action,$path_folder,$key,$db["engine"],$sql_export,$password,$version,$db["ignore_backup"]);
-        if($success)
-           $result = executeSQL($db,$path_folder,$sql_export,$key,$action,$password);
-        //Si ocurre algún error el archivo SQL se copiará a la ruta de FirstBoot
-        if(!$success || !$result)
-            $result = copyToFirstBoot($path_folder,$key,$action);
+        $result = $success ? executeSQL($db,$path_folder,$sql_export,$key,$action,$password) : FALSE;
+        if (is_null($result)) {
+            // MariaDB no está en ejecución: el script queda para el primer arranque (pendiente)
+            if (copyToFirstBoot($path_folder,$key,$action)) $queued = TRUE; else $failed = TRUE;
+        } elseif (!$result) {
+            $failed = TRUE;
+        }
     }
 }
-exit($result ? 0 : 1);
+exit($failed ? 1 : ($queued ? 3 : 0));
 
 /**
  * Función que analiza el archivo db.info. Este archivo debe tener el siguiente formato:
@@ -236,6 +252,7 @@ function renameDatabase($engine, $dbName, $password, $path_folder)
     fputs(STDERR, "WARN: database $dbName already exists, renaming to $dbNewName...\n");
     switch ($engine) {
     case 'sqlite3':
+        // rename() mueve la entrada del directorio (un enlace se renombra, no se sigue)
         return rename("/var/www/db/$dbName.db","/var/www/db/$dbNewName");
     case 'mysql':
         if (!ismysqlRunning()) {
@@ -250,11 +267,8 @@ function renameDatabase($engine, $dbName, $password, $path_folder)
             return FALSE;
         }
 
-        if($password!='') {
-            $mysqlcred = '-u root '.escapeshellarg("-p$password");
-        } else {
-            $mysqlcred = '-u root ';
-        }
+        $mysqlcred = mysqlCredentials($password);
+        if ($mysqlcred === FALSE) return FALSE;
         $cmdarray = array(
             array(
                 'create dumpfile for',
@@ -342,10 +356,10 @@ function executeSQL($data, $path_folder, $sql_export, $dbName, $action, $passwor
         return TRUE;
     }
 
-    // Verificar si mysql está detenido
+    // Verificar si mysql está detenido: el script queda para el primer arranque (NULL)
     if ($data['engine'] == 'mysql' && !ismysqlRunning()) {
-        fputs(STDERR, "WARN: mysqld not running.\n");
-        return FALSE;
+        fputs(STDERR, "WARN: mysqld not running: $action of database $dbName queued.\n");
+        return NULL;
     }
 
     // Construir y ejecutar el comando
@@ -353,16 +367,23 @@ function executeSQL($data, $path_folder, $sql_export, $dbName, $action, $passwor
     switch ($data['engine']) {
     case 'sqlite3':
         $datafile = "$data[path]/$dbName.db";
-        $command = 'sqlite3 '.
-            escapeshellarg($datafile).' '.
-            escapeshellarg(".read $fullpath");
+        if (is_link($datafile)) {
+            fputs(STDERR, "ERR: $datafile is a symbolic link: refusing action $action on database $dbName.\n");
+            return FALSE;
+        }
+        // Como root, sqlite3 corre como el dueño del directorio de la base (asterisk en
+        // /var/www/db): nada creado o escrito allí sigue un enlace que ese usuario plantó.
+        $runas = dbDirectoryRunAs($data['path']);
+        if ($runas === FALSE) return FALSE;
+        if ($runas !== '' && file_exists($datafile) && !adoptFile($datafile, $runas)) return FALSE;
+        $command = ($runas !== '' ? 'runuser -u '.escapeshellarg($runas).' -- ' : '').
+            'sqlite3 '.escapeshellarg($datafile).' < '.escapeshellarg($fullpath);
         break;
     case 'mysql':
-        $command = 'mysql -uroot ';
-        if($password!='') {
-            $command.=escapeshellarg("-p$password");
-        }
-        $command.=' '.escapeshellarg(databaseExists('mysql', $dbName) ? $dbName : '').' < '.
+        $mysqlcred = mysqlCredentials($password);
+        if ($mysqlcred === FALSE) return FALSE;
+        $command = "mysql $mysqlcred ".
+            escapeshellarg(databaseExists('mysql', $dbName) ? $dbName : '').' < '.
             escapeshellarg($fullpath);
         break;
     default:
@@ -378,18 +399,97 @@ function executeSQL($data, $path_folder, $sql_export, $dbName, $action, $passwor
     }
 
     unlink($fullpath);
-    if ($data["engine"] == "sqlite3") {
-        if (!chown($datafile, "asterisk")) {
-            fputs(STDERR, "ERR: failed to change owner on $datafile to asterisk.\n");
-            return FALSE;
-        }
-        if (!chgrp($datafile, "asterisk")) {
-            fputs(STDERR, "ERR: failed to change group on $datafile to asterisk.\n");
-            return FALSE;
-        }
-    }
     //echo "The action $action was successfull for database $dbName\n";
     return TRUE;
+}
+
+/**
+ * Indica si el proceso corre como root (uid efectivo 0).
+ */
+function runningAsRoot()
+{
+    if (function_exists('posix_geteuid')) return (posix_geteuid() == 0);
+    return (trim((string)shell_exec('id -u')) === '0');
+}
+
+/**
+ * Usuario con el que root ejecuta sqlite3 sobre una base de $dir: el dueño del directorio
+ * cuando no es root (asterisk en /var/www/db). Cadena vacía: se ejecuta como el proceso
+ * actual (no es root, o el directorio es de root y nadie más puede plantar enlaces en él).
+ *
+ * @return string|bool  nombre de usuario, '' o FALSE si el directorio no sirve
+ */
+function dbDirectoryRunAs($dir)
+{
+    if (!runningAsRoot()) return '';
+    $st = @lstat($dir);
+    if ($st === FALSE || is_link($dir) || !is_dir($dir)) {
+        fputs(STDERR, "ERR: database directory $dir is missing or a symbolic link.\n");
+        return FALSE;
+    }
+    if ($st['uid'] == 0) {
+        if (($st['mode'] & 0022) == 0) return '';
+        fputs(STDERR, "ERR: database directory $dir is writable by other users.\n");
+        return FALSE;
+    }
+    $pw = function_exists('posix_getpwuid') ? posix_getpwuid($st['uid']) : FALSE;
+    if (!is_array($pw)) {
+        $name = trim((string)shell_exec('getent passwd '.(int)$st['uid'].' | cut -d: -f1'));
+        if ($name === '') {
+            fputs(STDERR, "ERR: owner {$st['uid']} of $dir has no user name.\n");
+            return FALSE;
+        }
+        return $name;
+    }
+    return $pw['name'];
+}
+
+/**
+ * Una base existente que no es del usuario $user (p. ej. creada por root en una versión
+ * anterior) pasa a ser suya sin seguir enlaces (lchown), para que sqlite3 pueda escribirla.
+ */
+function adoptFile($datafile, $user)
+{
+    $st = @lstat($datafile);
+    if ($st === FALSE || ($st['mode'] & 0170000) != 0100000) {
+        fputs(STDERR, "ERR: $datafile is not a regular file.\n");
+        return FALSE;
+    }
+    $pw = function_exists('posix_getpwnam') ? posix_getpwnam($user) : FALSE;
+    if (is_array($pw) && $st['uid'] == $pw['uid']) return TRUE;
+    if (!lchown($datafile, $user) || !lchgrp($datafile, $user)) {
+        fputs(STDERR, "ERR: failed to change owner on $datafile to $user.\n");
+        return FALSE;
+    }
+    return TRUE;
+}
+
+/**
+ * Credenciales de root de MariaDB para mysql/mysqldump sin la contraseña en la línea de
+ * órdenes. Sin contraseña: root entra por unix_socket (Debian). Con contraseña: un archivo de
+ * opciones 0600 (tempnam crea el archivo con modo 0600) que se borra al terminar el proceso.
+ *
+ * @return string|bool  argumentos para la línea de órdenes, o FALSE si no se pudo crear
+ */
+function mysqlCredentials($password)
+{
+    static $cred = NULL;
+    if ($password == '') return '-u root';
+    if (!is_null($cred)) return $cred;
+    $file = tempnam(sys_get_temp_dir(), 'tlania-dbprocess-');
+    if ($file === FALSE) {
+        fputs(STDERR, "ERR: cannot create the MariaDB option file.\n");
+        return FALSE;
+    }
+    chmod($file, 0600);
+    register_shutdown_function(function () use ($file) { @unlink($file); });
+    $quoted = str_replace(array('\\', '"'), array('\\\\', '\\"'), $password);
+    if (FALSE === file_put_contents($file, "[client]\nuser=root\npassword=\"$quoted\"\n")) {
+        fputs(STDERR, "ERR: cannot write the MariaDB option file.\n");
+        return FALSE;
+    }
+    $cred = '--defaults-extra-file='.escapeshellarg($file);
+    return $cred;
 }
 
 /**
@@ -403,7 +503,13 @@ function executeSQL($data, $path_folder, $sql_export, $dbName, $action, $passwor
 function copyToFirstBoot($path_folder, $dbName, $action)
 {
     $srcpath = "$path_folder/1_sqlFile.sql";
-    $dstpath = "/var/spool/tlania-mysqldbscripts/{$dbName}_{$action}.sql";
+    $spool = "/var/spool/tlania-mysqldbscripts";
+    $dstpath = "$spool/{$dbName}_{$action}.sql";
+    // el directorio es de tlania-firstboot (Recommends): sin él, se crea igual que su .dirs
+    if (!is_dir($spool) && !@mkdir($spool, 0755, TRUE)) {
+        fputs(STDERR, "ERR: cannot create $spool.\n");
+        return FALSE;
+    }
     if (!rename($srcpath, $dstpath)) {
         fputs(STDERR, "ERR: failed to move $srcpath to FirstBoot.\n");
         return FALSE;

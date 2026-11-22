@@ -33,7 +33,8 @@ Depends: ${misc:Depends},
          sqlite3,
          ssl-cert,
          sudo,
-         tlania-config-helpers (>= 5.0.0.9)
+         tlania-config-helpers (>= 5.0.0.10),
+         ucf
 Recommends: tlania-firstboot
 Description: Tlania web administration framework
  The web interface of the Tlania PBX distribution: login, users and

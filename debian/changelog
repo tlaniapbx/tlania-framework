@@ -1,3 +1,31 @@
+tlania-framework (5.0.0.31) trixie; urgency=medium
+
+  * Root never follows a path asterisk can change (T15.2 verifier F1, F2):
+    the Smarty cache is emptied as asterisk (postinst, tlania-menumerge);
+    tlania-dbprocess refuses a sqlite database that is a symbolic link and
+    runs sqlite3 as the owner of the database directory; the module pass
+    counts a dangling link as an existing database (needs attention).
+  * No secret in argv (F7): tlania-dbprocess passes the MariaDB root
+    password in a 0600 option file (--defaults-extra-file).
+  * The pass lock moves from /run/lock to /var/lib/tlania/modules/.lock
+    (F3).
+  * Purging tlania-framework keeps the records of the modules; a module
+    purged in the same run has its data deleted by the framework purge
+    (F4).
+  * SQL queued while MariaDB is down is pending, not installed (F5):
+    tlania-dbprocess exits 3, the pass retries it and --check reports it;
+    tlania-module-sync.service runs a pass when MariaDB starts (postinst
+    reloads systemd so the mariadb.service drop-in applies at once).
+  * tlania-ssl.conf is managed with ucf (F6): the certificate helpers'
+    ServerName never stops an unattended upgrade.
+  * Debian's default-ssl site is left as the administrator set it (F8,
+    no a2dissite from a reverse dependency); index.html is restored on
+    remove (F11); data files installed 0644 (F9).
+  * tlania-module-sync and module.conf live in the source tree; Depends
+    tlania-config-helpers (>= 5.0.0.10).
+
+ -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Sun, 22 Nov 2026 18:00:00 +0000
+
 tlania-framework (5.0.0.30) trixie; urgency=medium
 
   * First Debian package (Phase 15, T15.2). Version 5.0.0.30 continues the

@@ -32,6 +32,11 @@ execute_after_dh_install:
 	! grep -rq /usr/local/ $(PKG)/etc
 	visudo -cf $(PKG)/etc/sudoers.d/tlania
 
+# tlania-module-sync.service: a pass whenever MariaDB starts while SQL is queued (T15.2 F5).
+# Never started by the package: postinst runs the pass itself.
+override_dh_installsystemd:
+	dh_installsystemd --name=tlania-module-sync --no-start
+
 # dh_fixperms would make the root helpers and scripts under /usr/share non-executable
 execute_after_dh_fixperms:
 	chmod 0755 $(PKG)/usr/share/tlania/privileged/* $(PKG)/usr/sbin/* $(PKG)/usr/bin/*
