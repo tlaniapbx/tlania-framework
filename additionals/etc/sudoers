@@ -1,11 +1,8 @@
 asterisk ALL = NOPASSWD: /sbin/shutdown
-# Los servicios solo se manejan mediante generic-cloexec, que acepta nombres de unidad simples y una
-# lista corta de verbos. Un /sbin/service (o chkconfig) sin restricción permitía al usuario web ejecutar
-# cualquier archivo como root: "service ../../../tmp/x --full-restart". "service NAME *"
-# tampoco es suficiente: "*" coincide con cualquier cantidad de argumentos y service lee
-# un "X --full-restart" final como nombre del servicio, por lo que los argumentos se
-# fijan con una expresión regular anclada (sudo >= 1.9.10) o se listan de forma literal.
-asterisk ALL = NOPASSWD: /sbin/service ^generic-cloexec [A-Za-z0-9_.@][A-Za-z0-9_.@-]* (start|stop|restart|reload|status|enable|disable|is-active|is-enabled)$
-# Marcador de call center (repositorio callcenter): nombre de servicio y verbos fijos
-asterisk ALL = NOPASSWD: /sbin/service tlaniadialer start, /sbin/service tlaniadialer stop, /sbin/service tlaniadialer restart, /sbin/service tlaniadialer status
+# Services are managed only through /usr/sbin/tlania-service, which accepts a simple unit name
+# and a short verb list. An unrestricted /sbin/service (or chkconfig) let the web user run any
+# file as root: "service ../../../tmp/x --full-restart". "COMMAND NAME *" is not enough either:
+# "*" matches any number of arguments, so the arguments are pinned with an anchored regular
+# expression (sudo >= 1.9.10) matched against the arguments joined by spaces.
+asterisk ALL = NOPASSWD: /usr/sbin/tlania-service ^[A-Za-z0-9_.@][A-Za-z0-9_.@-]* (start|stop|restart|reload|status|enable|disable|is-active|is-enabled)$
 asterisk ALL = NOPASSWD: /usr/sbin/tlania-helper

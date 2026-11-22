@@ -1,0 +1,85 @@
+<?php
+/*
+ * load_theme() (framework/html/libs/misc.lib.php) picks the first valid theme of one fixed
+ * order. It used to read /etc/centos-release or /etc/redhat-release to pick an order for EL5;
+ * without those files (Debian) $output was undefined and PHP warned on every page (T14.1:
+ * no OS sniffing at call sites). Each case runs in a child process with stub configs and a
+ * stub paloDB (no settings database), with warnings turned into failures.
+ * Usage: php tests/theme_pick_test.php
+ */
+$failures = 0;
+function check($name, $ok, $detail = '')
+{
+    global $failures;
+    echo ($ok ? 'PASS' : 'FAIL'), ": $name", ($ok || $detail === '' ? '' : " ($detail)"), "\n";
+    if (!$ok) $failures++;
+}
+
+$misc = dirname(__DIR__).'/framework/html/libs/misc.lib.php';
+$src = file_get_contents($misc);
+check('misc.lib.php does not read /etc/centos-release or /etc/redhat-release',
+    strpos($src, 'centos-release') === FALSE && strpos($src, 'redhat-release') === FALSE);
+
+function make_base($themes, $settingsTheme = NULL)
+{
+    $b = sys_get_temp_dir().'/theme_pick_test.'.getmypid().'.'.mt_rand();
+    mkdir("$b/configs", 0700, TRUE);
+    mkdir("$b/libs", 0700, TRUE);
+    file_put_contents("$b/configs/default.conf.php",
+        '<?php $arrConf["tlania_dsn"]["settings"] = "sqlite3:////nonexistent/settings.db";');
+    $paloDB = '<?php class paloDB { public $errMsg; private $t;'
+        .' function __construct($dsn) { $this->t = '.var_export($settingsTheme, TRUE).';'
+        .' $this->errMsg = is_null($this->t) ? "no database" : ""; }'
+        .' function getFirstRowQuery($q, $a = FALSE, $p = array()) { return strpos($q, "COUNT") ? array(1) : array($this->t); }'
+        .' function genQuery($q, $p = array()) { file_put_contents(__DIR__."/saved", $p[0]); return TRUE; } }';
+    file_put_contents("$b/libs/paloSantoDB.class.php", $paloDB);
+    foreach ($themes as $t) {
+        mkdir("$b/themes/$t/_common", 0700, TRUE);
+        foreach (array('index.tpl', '_menu.tpl', 'login.tpl') as $f) touch("$b/themes/$t/_common/$f");
+    }
+    return $b;
+}
+function rm_tree($d)
+{
+    if (!is_dir($d)) { @unlink($d); return; }
+    foreach (scandir($d) as $e) if ($e !== '.' && $e !== '..') rm_tree("$d/$e");
+    rmdir($d);
+}
+function pick($base)
+{
+    // the GUI loads configs/default.conf.php at file scope before load_theme() runs
+    $code = 'set_error_handler(function ($n, $s, $f, $l) { echo "WARNING: $s at $f:$l\n"; return TRUE; });'
+        .' error_reporting(E_ALL); require_once '.var_export("$base/configs/default.conf.php", TRUE).';'
+        .' require '.var_export($GLOBALS['misc'], TRUE).';'
+        .' echo "THEME=", load_theme('.var_export("$base/", TRUE).'), "\n";';
+    $p = proc_open(array(PHP_BINARY, '-r', $code), array(1 => array('pipe', 'w'), 2 => array('pipe', 'w')), $pipes);
+    $out = stream_get_contents($pipes[1]).stream_get_contents($pipes[2]);
+    proc_close($p);
+    return $out;
+}
+
+$cases = array(
+    // themes present, settings theme, expected
+    array(array('tania', 'tania2', 'tania3', 'farsi_rtl'), NULL, 'tania3'),
+    array(array('tania', 'tania2', 'farsi_rtl'), NULL, 'tania2'),
+    array(array('tania', 'farsi_rtl'), NULL, 'tania'),
+    array(array('farsi_rtl'), NULL, 'farsi_rtl'),
+    array(array('tania', 'tania3', 'farsi_rtl'), 'farsi_rtl', 'farsi_rtl'),
+    array(array('tania', 'tania3'), 'nosuchtheme', 'tania3'),
+);
+foreach ($cases as $c) {
+    list($themes, $setting, $want) = $c;
+    $base = make_base($themes, $setting);
+    $out = pick($base);
+    $label = 'themes '.implode(',', $themes).', setting '.var_export($setting, TRUE);
+    check("$label: picks $want", strpos($out, "THEME=$want\n") !== FALSE, trim($out));
+    check("$label: no PHP warning or notice", strpos($out, 'WARNING:') === FALSE && stripos($out, 'Warning') === FALSE, trim($out));
+    if (!is_null($setting)) {
+        $saved = @file_get_contents("$base/libs/saved");
+        check("$label: a changed choice is saved", $setting === $want ? $saved === FALSE : $saved === $want, var_export($saved, TRUE));
+    }
+    rm_tree($base);
+}
+
+echo $failures ? "$failures FAILED\n" : "ALL PASS\n";
+exit($failures ? 1 : 0);

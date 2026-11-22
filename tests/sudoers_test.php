@@ -1,9 +1,11 @@
 <?php
 /*
- * El usuario asterisk (interfaz web) solo puede ejecutar comandos de root mediante helpers que
- * validan sus argumentos. Un "/sbin/service" o "/sbin/chkconfig" sin restricción le permite
- * ejecutar cualquier archivo como root: "service ../../../var/tmp/x --full-restart" ejecuta
- * /etc/init.d/../../../var/tmp/x (uid 0 verificado en el laboratorio).
+ * The asterisk user (web GUI) may run root commands only through helpers that validate their
+ * arguments. An unrestricted "/sbin/service" or "/sbin/chkconfig" let it run any file as root:
+ * "service ../../../var/tmp/x --full-restart" runs /etc/init.d/../../../var/tmp/x (uid 0,
+ * verified in the lab). Services go through /usr/sbin/tlania-service (T14.3a), allowed by one
+ * anchored regex rule (sudo >= 1.9.10) on a simple unit name and a short verb list.
+ * Usage: php tests/sudoers_test.php
  */
 $failures = 0;
 function check($name, $ok, $detail = '')
@@ -13,70 +15,119 @@ function check($name, $ok, $detail = '')
     if (!$ok) $failures++;
 }
 
-$file = dirname(__DIR__).'/additionals/etc/sudoers';
+$top = dirname(__DIR__);
+$file = "$top/additionals/etc/sudoers";
+$prefix = 'asterisk ALL = NOPASSWD: ';
 $rules = array();
-$serviceRules = array();
+$lines = array();
 foreach (file($file, FILE_IGNORE_NEW_LINES) as $line) {
     $line = trim($line);
     if ($line === '' || $line[0] === '#') continue;
+    $lines[] = $line;
     $rules[] = preg_replace('/\s+/', ' ', $line);
 }
 
+$commands = array();
 foreach ($rules as $r) {
-    check("rule is NOPASSWD for asterisk only: $r", strpos($r, 'asterisk ALL = NOPASSWD: ') === 0);
-    $cmd = substr($r, strlen('asterisk ALL = NOPASSWD: '));
+    check("rule is NOPASSWD for asterisk only: $r", strpos($r, $prefix) === 0);
+    $cmd = substr($r, strlen($prefix));
     check("no bare service/chkconfig: $cmd", !preg_match('#^/sbin/(service|chkconfig)$#', $cmd));
     check("no chkconfig at all: $cmd", strpos($cmd, 'chkconfig') === FALSE);
-    if (strpos($cmd, '/sbin/service') === 0) {
-        /* "service <fixed> *" no es suficiente: "*" coincide con cualquier cantidad de
-           argumentos y service vuelve a leer "X --full-restart" como el
-           nombre del servicio, por lo que los argumentos deben fijarse exactamente o mediante una expresión regular anclada */
-        check("service rule has no wildcard: $cmd", strpos($cmd, '*') === FALSE
-            || preg_match('#^/sbin/service \^.*\$$#', $cmd));
-        $serviceRules[] = substr($cmd, strlen('/sbin/service '));
-    }
+    check("no /sbin/service rule any more: $cmd", strpos($cmd, '/sbin/service') !== 0);
+    check("no generic-cloexec word: $cmd", strpos($cmd, 'generic-cloexec') === FALSE);
+    check("no wildcard argument list: $cmd", strpos($cmd, '*') === FALSE || preg_match('#^\S+ \^.*\$$#', $cmd));
+    foreach (array_map('trim', explode(',', $cmd)) as $c) $commands[] = $c;
+}
+foreach ($lines as $l) {
+    check("no SETENV tag: $l", stripos($l, 'SETENV') === FALSE);
+    check("no Defaults line (env_keep etc.): $l", stripos($l, 'Defaults') !== 0);
+    check("TLANIA_PLATFORM_FILE never kept: $l", strpos($l, 'TLANIA_PLATFORM') === FALSE);
 }
 
-/* coincidencia de sudo para "/sbin/service <args>": una lista de argumentos que empieza con ^
-   and ending with $ is an extended regex over the joined arguments, anything
-   else must match literally */
-function service_allowed($args)
+/* The sorted command list before T14.3a and after it differ only by the service lines. */
+$wrapperRule = '/usr/sbin/tlania-service ^[A-Za-z0-9_.@][A-Za-z0-9_.@-]* (start|stop|restart|reload|status|enable|disable|is-active|is-enabled)$';
+$before = array(
+    '/sbin/shutdown',
+    '/sbin/service ^generic-cloexec [A-Za-z0-9_.@][A-Za-z0-9_.@-]* (start|stop|restart|reload|status|enable|disable|is-active|is-enabled)$',
+    '/sbin/service tlaniadialer start', '/sbin/service tlaniadialer stop',
+    '/sbin/service tlaniadialer restart', '/sbin/service tlaniadialer status',
+    '/usr/sbin/tlania-helper',
+);
+$removed = array_values(array_filter($before, function ($c) { return strpos($c, '/sbin/service ') === 0; }));
+$want = array_values(array_diff($before, $removed));
+$want[] = $wrapperRule;
+sort($want);
+$got = $commands;
+sort($got);
+check('sorted command list = before minus the /sbin/service lines plus the tlania-service rule',
+    $got === $want, implode(' | ', $got));
+check('/sbin/shutdown and /usr/sbin/tlania-helper unchanged',
+    in_array('/sbin/shutdown', $commands, TRUE) && in_array('/usr/sbin/tlania-helper', $commands, TRUE));
+
+/* sudo matching for "<command> <args>": an argument list starting with ^ and ending with $ is
+   an extended regex over the arguments joined by spaces, anything else matches literally */
+function command_allowed($command, $args)
 {
-    global $serviceRules;
-    foreach ($serviceRules as $r) {
-        foreach (array_map('trim', explode(',', $r)) as $alt) {
-            $alt = preg_replace('#^/sbin/service #', '', $alt);
-            if ($alt !== '' && $alt[0] === '^') {
-                if (preg_match('#'.str_replace('#', '\#', $alt).'#', $args)) return TRUE;
-            } elseif ($alt === $args) {
-                return TRUE;
-            }
+    global $commands;
+    foreach ($commands as $c) {
+        $parts = explode(' ', $c, 2);
+        if ($parts[0] !== $command) continue;
+        $spec = isset($parts[1]) ? $parts[1] : '';
+        if ($spec !== '' && $spec[0] === '^') {
+            if (preg_match('#'.str_replace('#', '\#', $spec).'#', $args)) return TRUE;
+        } elseif ($spec === '' || $spec === $args) {
+            return TRUE;
         }
     }
     return FALSE;
 }
-foreach (array('generic-cloexec asterisk status', 'generic-cloexec tlaniadialer start',
-               'generic-cloexec fail2ban restart', 'generic-cloexec sshd is-active',
-               'tlaniadialer start', 'tlaniadialer stop') as $a) {
-    check("sudo allows: service $a", service_allowed($a));
+function service_allowed($args)
+{
+    return command_allowed('/usr/sbin/tlania-service', $args);
 }
-foreach (array('generic-cloexec ../../../var/tmp/x --full-restart',
-               'generic-cloexec x ../../../var/tmp/x --full-restart',
-               'generic-cloexec asterisk status --full-restart', 'generic-cloexec asterisk ../x',
-               'generic-cloexec -x status', 'generic-cloexec a/b status',
-               'tlaniadialer ../../x --full-restart', 'tlaniadialer start --full-restart',
-               '../../../var/tmp/x --full-restart') as $a) {
-    check("sudo refuses: service $a", !service_allowed($a));
+foreach (array('asterisk status', 'asterisk restart', 'httpd restart', 'apache2 reload', 'mysqld restart',
+               'fail2ban restart', 'sshd is-active', 'tlania-portknock enable') as $a) {
+    check("sudo allows: tlania-service $a", service_allowed($a));
+}
+foreach (array('../../../var/tmp/x --full-restart', 'x ../../../var/tmp/x --full-restart',
+               'asterisk status --full-restart', 'asterisk ../x', '-x status', 'a/b status',
+               'asterisk link', 'asterisk edit', 'asterisk mask', 'asterisk unmask', 'asterisk daemon-reload',
+               'asterisk status x', 'asterisk restart now', 'asterisk', '') as $a) {
+    check("sudo refuses: tlania-service $a", !service_allowed($a));
+}
+foreach (array('generic-cloexec asterisk status', 'tlaniadialer start', '../../../var/tmp/x --full-restart') as $a) {
+    check("sudo refuses: /sbin/service $a", !command_allowed('/sbin/service', $a));
 }
 
-/* generic-cloexec debe seguir rechazando rutas y verbos desconocidos */
-$gc = dirname(__DIR__).'/additionals/etc/init.d/generic-cloexec';
+/* tlania-service itself refuses paths and unknown verbs (it is the real guard: sudo joins the
+   arguments with spaces, so one argument "asterisk status" also matches the rule above) */
+$ts = "$top/additionals/usr/sbin/tlania-service";
 foreach (array(array('../../../var/tmp/x', 'start'), array('asterisk', '--full-restart'),
-               array('a/b', 'start'), array('-x', 'start'), array('asterisk', 'link')) as $a) {
-    $p = proc_open(array('bash', $gc, $a[0], $a[1]), array(1 => array('pipe', 'w'), 2 => array('pipe', 'w')), $pipes);
+               array('a/b', 'start'), array('-x', 'start'), array('asterisk', 'link'),
+               array('asterisk', 'edit'), array('asterisk', 'mask'), array('asterisk status', ''),
+               array('fail2ban', 'stop'), array('nftables', 'disable'), array('tlania-firewall', 'stop')) as $a) {
+    if (!is_file($ts)) { check("tlania-service refuses '{$a[0]} {$a[1]}'", FALSE, 'missing'); continue; }
+    $p = proc_open(array('bash', $ts, $a[0], $a[1]), array(1 => array('pipe', 'w'), 2 => array('pipe', 'w')), $pipes);
     stream_get_contents($pipes[1]); stream_get_contents($pipes[2]);
     $rc = proc_close($p);
-    check("generic-cloexec refuses '{$a[0]} {$a[1]}'", $rc == 2, "rc=$rc");
+    check("tlania-service refuses '{$a[0]} {$a[1]}'", $rc == 2, "rc=$rc");
+}
+
+/* visudo syntax check */
+$visudo = NULL;
+foreach (array('/usr/sbin/visudo', '/usr/bin/visudo', '/sbin/visudo') as $v) {
+    if (is_executable($v)) {
+        $visudo = $v;
+        break;
+    }
+}
+if (is_null($visudo)) {
+    echo "SKIP: visudo -cf additionals/etc/sudoers (visudo is not installed here)\n";
+} else {
+    $p = proc_open(array($visudo, '-cf', $file), array(1 => array('pipe', 'w'), 2 => array('pipe', 'w')), $pipes);
+    $out = stream_get_contents($pipes[1]).stream_get_contents($pipes[2]);
+    $rc = proc_close($p);
+    check('visudo -cf additionals/etc/sudoers', $rc == 0, trim($out));
 }
 
 echo $failures ? "$failures FAILED\n" : "ALL PASS\n";

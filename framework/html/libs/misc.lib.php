@@ -308,18 +308,8 @@ function load_theme($ruta_base='')
             $settings_theme = NULL;
     }
 
-    // Verificar si los temas existen en el orden indicado
-    if(is_file("/etc/centos-release")) {
-        $output=file("/etc/centos-release");
-    } else if(is_file("/etc/redhat-release")) {
-        $output=file("/etc/redhat-release");
-    }
-	$ver = explode(" ",$output[0]);
-    if(intval($ver[3])==5) {
-	    $available_themes = array('elastixneo', 'tania3', 'tania2', 'tania', 'blackmin', 'giox', 'default');
-    } else {
-	    $available_themes = array('tania3', 'tania2', 'tania', 'elastixneo', 'blackmin', 'giox', 'default');
-	}
+    // Themes are tried in one fixed order (no OS sniffing; the EL5 order is gone)
+    $available_themes = array('tania3', 'tania2', 'tania', 'elastixneo', 'blackmin', 'giox', 'default');
     if (!is_null($settings_theme)) array_unshift($available_themes, $settings_theme);
     foreach ($available_themes as $theme) {
         if (_load_theme_is_theme_dir_valid($ruta_base."themes/$theme")) {

@@ -1,0 +1,43 @@
+#!/bin/bash
+# tlania-service UNIT VERB: the only way the web GUI (user asterisk) manages services as root.
+# sudoers allows exactly: sudo -n -u root /usr/sbin/tlania-service <unit> <verb>
+# (replaces the generic-cloexec init script that ran behind /sbin/service, T14.3a).
+# - UNIT: a simple unit name; the logical names of the GUI map to the platform's units
+#   (httpd/apache2 -> unit.apache, mysqld/mariadb -> unit.mariadb, asterisk, postfix, prosody
+#   through /usr/share/tlania/platform.sh); any other name is used as given.
+# - VERB: status, is-active and is-enabled for any unit; start, stop, restart, reload, enable
+#   and disable only for the services the GUI manages, so the GUI user cannot stop or disable
+#   tlania-firewall, nftables, fail2ban...
+# Every refusal exits 2 before anything runs.
+
+SERVICE=$1
+shift
+case "$SERVICE" in
+    ''|*[!A-Za-z0-9_.@-]*|-*) echo "tlania-service: invalid service name" >&2; exit 2 ;;
+esac
+case "$1" in
+    status|is-active|is-enabled) ;;
+    start|stop|restart|reload|enable|disable)
+        case "$SERVICE" in
+            asterisk|httpd|apache2|postfix|mariadb|mysqld|prosody|openfire|hylafax|tlania-portknock) ;;
+            *) echo "tlania-service: service not managed by Tlania: $SERVICE" >&2; exit 2 ;;
+        esac ;;
+    *) echo "tlania-service: action not allowed: $1" >&2; exit 2 ;;
+esac
+
+# as root only the installed platform data file counts
+[ "$(id -u)" -eq 0 ] && unset TLANIA_PLATFORM_FILE
+case "$SERVICE" in
+    httpd|apache2) KEY=apache ;;
+    mysqld|mariadb) KEY=mariadb ;;
+    asterisk|postfix|prosody) KEY=$SERVICE ;;
+    *) KEY= ;;
+esac
+if [ -n "$KEY" ]; then
+    # shellcheck source=/dev/null
+    . /usr/share/tlania/platform.sh || exit 2
+    UNIT=$(platform_unit "$KEY") || { echo "tlania-service: no unit for $SERVICE" >&2; exit 2; }
+else
+    UNIT=$SERVICE.service
+fi
+exec /usr/sbin/close-on-exec.pl /usr/bin/systemctl "$1" "$UNIT"

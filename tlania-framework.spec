@@ -192,9 +192,14 @@ chmod 755 $RPM_BUILD_ROOT/usr/sbin/tlania-helper
 chmod 755 $RPM_BUILD_ROOT/usr/bin/tlania-helper
 
 
-# Archivos generic-cloexec y close-on-exec.pl
+# Service wrapper (tlania-service) and close-on-exec.pl
 mv $RPM_BUILD_DIR/%{name}-%{version}/additionals/usr/sbin/close-on-exec.pl            $RPM_BUILD_ROOT/usr/sbin/
-mv $RPM_BUILD_DIR/%{name}-%{version}/additionals/etc/init.d/generic-cloexec           $RPM_BUILD_ROOT/etc/init.d/
+install -m 0755 $RPM_BUILD_DIR/%{name}-%{version}/additionals/usr/sbin/tlania-service $RPM_BUILD_ROOT/usr/sbin/tlania-service
+
+# Platform layer (T14.1): root-owned data, shell twin and class outside the web root
+install -D -m 0644 $RPM_BUILD_DIR/%{name}-%{version}/additionals/usr/share/tlania/platform.d/debian13.conf $RPM_BUILD_ROOT/usr/share/tlania/platform.d/debian13.conf
+install -D -m 0644 $RPM_BUILD_DIR/%{name}-%{version}/additionals/usr/share/tlania/platform.sh $RPM_BUILD_ROOT/usr/share/tlania/platform.sh
+install -D -m 0644 $RPM_BUILD_DIR/%{name}-%{version}/additionals/usr/share/tlania/libs/TlaniaPlatform.class.php $RPM_BUILD_ROOT/usr/share/tlania/libs/TlaniaPlatform.class.php
 
 #Logrotate
 mkdir -p    $RPM_BUILD_ROOT/etc/logrotate.d/
@@ -506,7 +511,7 @@ rm -rf $RPM_BUILD_ROOT
 %config(noreplace) /etc/logrotate.d/tlaniaAudit.logrotate
 %config(noreplace) /etc/logrotate.d/tlaniaEmailStats.logrotate
 %config /etc/httpd/conf.d/tlania-htaccess.conf
-/etc/init.d/generic-cloexec
+/usr/sbin/tlania-service
 %defattr(755, root, root)
 /usr/share/tlania/privileged/*
 %defattr(770, root, asterisk, 770)
