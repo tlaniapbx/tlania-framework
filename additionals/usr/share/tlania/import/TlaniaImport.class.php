@@ -49,6 +49,11 @@ class TlaniaImport
     const ETC_GENERATED = 'res_fax.conf res_fax_digium.conf musiconhold_additional.conf chan_dahdi_groups.conf manager.conf tlaniapbx.conf issabelpbx.conf';
     const ETC_MODULE_CUSTOM = 'cdr_custom.conf cel_custom.conf cdr_sqlite3_custom.conf cel_sqlite3_custom.conf';
     const NAME_SQLITE = 'settings.db menu.db acl.db meet.db';
+    // SQLite files holding secrets (state-inventory.md section 3: GUI password hashes, mailbox and
+    // mailing list passwords, FTP backup password): installed 0640, never readable by others (T18.6 F6)
+    const SECRET_SQLITE = 'acl.db email.db FTP.db';
+    // export layout (manifest-v1 section 2): every member of the root-only copy matches it
+    const LAYOUT = '#^(manifest\.json|SHA256SUMS|astdb\.txt|mariadb|sqlite|astdb|files|report|mariadb/[^/]+\.sql|sqlite/[^/]+\.db|astdb/(astdb\.sqlite3|astdb)|files/[^/]+\.tar|report/[a-z-]+\.txt)$#D';
 
     public $root = '';          // fake root of the tests; '' on a real system
     public $test = FALSE;
@@ -61,7 +66,8 @@ class TlaniaImport
     private $dbPass = NULL;
     private $dbSocket = NULL;
     private $state = NULL;
-    private $export = NULL;     // directory of the (decrypted) export
+    private $export = NULL;     // root-only copy of the export (the only one read after the check)
+    private $exportPath = NULL; // the export as given on the command line
     private $manifest = NULL;
     private $exportSha = NULL;
     private $plan = array();
@@ -84,7 +90,14 @@ class TlaniaImport
 
     /* ---------------------------------------------------------------- basics ------------ */
 
-    public function say($s) { call_user_func($this->out, $s); }
+    public function say($s) { call_user_func($this->out, self::clean($s)); }
+    /* text of the export (manifest, report files, member names) without control characters: no
+     * terminal escape sequence reaches the screen, the log or the report (T18.6 F5). Tabs and
+     * newlines stay; C0, DEL and the UTF-8 C1 controls go. */
+    public static function clean($s)
+    {
+        return preg_replace('/[\x00-\x08\x0b-\x1f\x7f]|\xc2[\x80-\x9f]/', '', (string)$s);
+    }
     private function note($s) { $this->notes[] = $s; $this->say("  $s"); }
     private function refuse($s) { throw new TlaniaImportRefused($s); }
     private function fail($s) { throw new TlaniaImportFailed($s); }
@@ -289,19 +302,24 @@ class TlaniaImport
 
     /* ---------------------------------------------------------------- export ------------ */
 
-    // validated export: decrypts a .tar.gpg into /var/tmp first; refuses on any finding
+    /* Validated export (T18.6 F2): the export is first copied into a new root-only directory
+     * under /var/tmp/tlania-import (a .tar.gpg decrypted, a directory archived), every member
+     * through the be_safe_extract rules, and only that copy is checked and read afterwards: a
+     * member changed or swapped for a link in the original after the check changes nothing. */
     public function openExport($sPath)
     {
         $sPath = rtrim($sPath, '/');
+        $this->exportPath = $sPath;
         if (is_dir($sPath) && !is_link($sPath)) {
             if (!empty($this->opt['passphrase-file'])) $this->say('note: --passphrase-file is ignored, the export is a directory');
-            $this->export = $sPath;
+            $tar = $this->packDir($sPath);
         } elseif (is_file($sPath) && !is_link($sPath) && preg_match('/\.tar\.gpg$/', $sPath)) {
             if (empty($this->opt['passphrase-file'])) $this->refuse("$sPath is encrypted: give --passphrase-file FILE");
-            $this->export = $this->decrypt($sPath, $this->opt['passphrase-file']);
+            $tar = $this->decrypt($sPath, $this->opt['passphrase-file']);
         } else {
             $this->refuse("$sPath is neither an export directory nor a tlania-export-*.tar.gpg file");
         }
+        $this->export = $this->unpack($tar);
         $v = tlania_export_validate($this->export, $this->map, 'be_tar_list');
         if (count($v['errors']) > 0) {
             $lines = array_slice($v['errors'], 0, 20);
@@ -316,10 +334,134 @@ class TlaniaImport
     private function workDir()
     {
         if (!is_null($this->work)) return $this->work;
+        $sBase = $this->p(self::WORK_DIR);
+        $bNew = !file_exists($sBase) && !is_link($sBase);
         $base = be_work_base();   // /var/tmp/tlania-import, root-only (checks every ancestor)
         $this->work = be_private_dir($base, 'run');
         be_remove_on_exit($this->work);
+        // a base created by this run goes too when it is empty (a dry run leaves nothing behind)
+        if ($bNew) register_shutdown_function(function () use ($base) { @rmdir($base); });
         return $this->work;
+    }
+
+    // bytes a copy of the export may take under the work directory: the copy and its archive
+    // both live there for a moment, and a tenth of the free space is never used (T18.6 F3)
+    private function copyLimit()
+    {
+        return (int)floor($this->freeBytes($this->p(self::WORK_DIR)) * 0.45);
+    }
+
+    /* Runs $argv with its standard output written to the new file $sOut (0600) and stops it as
+     * soon as more than $iLimit bytes came: a decompression bomb never fills the disk. Returns the
+     * exit code, or -2 when the limit was reached. */
+    private function runCapped(array $argv, $sOut, $iLimit, &$sErr)
+    {
+        $old = umask(0077);
+        $h = @fopen($sOut, 'x');
+        umask($old);
+        if ($h === FALSE) $this->fail("cannot create $sOut");
+        $pipes = NULL;
+        $proc = @proc_open($argv, array(0 => array('file', '/dev/null', 'r'), 1 => array('pipe', 'w'), 2 => array('pipe', 'w')), $pipes);
+        if (!is_resource($proc)) { fclose($h); return -1; }
+        $n = 0;
+        $sErr = '';
+        $bOver = FALSE;
+        $open = array(1 => $pipes[1], 2 => $pipes[2]);
+        // both pipes through select: a command writing much to stderr never blocks
+        while (count($open) && !$bOver) {
+            $r = array_values($open); $wr = NULL; $ex = NULL;
+            if (stream_select($r, $wr, $ex, NULL) === FALSE) break;
+            foreach ($r as $p) {
+                $k = array_search($p, $open, TRUE);
+                $chunk = fread($p, 1048576);
+                if ($chunk === '' || $chunk === FALSE) { fclose($p); unset($open[$k]); continue; }
+                if ($k == 2) { if (strlen($sErr) < 65536) $sErr .= $chunk; continue; }
+                $n += strlen($chunk);
+                if ($n > $iLimit || fwrite($h, $chunk) !== strlen($chunk)) { $bOver = TRUE; break; }
+            }
+        }
+        fclose($h);
+        if ($bOver) proc_terminate($proc, 9);
+        foreach ($open as $p) fclose($p);
+        $rc = proc_close($proc);
+        if ($bOver) { @unlink($sOut); return -2; }
+        return $rc;
+    }
+
+    // a directory only root (the running user in the tests) can change: owner and not writable by
+    // group or others; a sticky ancestor (/tmp) is fine, its entries cannot be renamed by others
+    private function privileged($st)
+    {
+        return $st['uid'] == 0 || ($this->test && $st['uid'] == posix_geteuid());
+    }
+
+    /* The export directory as one archive in the work directory. A directory of another user is
+     * archived as that user (a link or a swap then reaches only what that user may read); a
+     * directory of root is archived by root only when nobody else can change the tree. */
+    private function packDir($sGiven)
+    {
+        // the real path: its ancestors are directories (a link among them is resolved once here)
+        $sDir = realpath($sGiven);
+        $st = ($sDir === FALSE) ? FALSE : lstat($sDir);
+        if ($st === FALSE || ($st['mode'] & 0170000) != 0040000) $this->refuse("$sGiven is not a readable directory");
+        if ($this->privileged($st)) {
+            $sPath = '';
+            $parts = explode('/', trim($sDir, '/'));
+            foreach ($parts as $k => $sPart) {
+                $sPath .= '/'.$sPart;
+                $a = @lstat($sPath);
+                $bLast = ($k == count($parts) - 1);
+                if ($a === FALSE || !$this->privileged($a) || (($a['mode'] & 0022) && ($bLast || !($a['mode'] & 01000)))) {
+                    $this->refuse("$sDir is not safe to read as root: $sPath is not owned by root or is writable by group or others"
+                        .' (copy the export into a directory only root can change)');
+                }
+            }
+            $bad = array();
+            try {
+                $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($sDir, FilesystemIterator::SKIP_DOTS),
+                    RecursiveIteratorIterator::SELF_FIRST);
+                foreach ($it as $f) {
+                    if ($f->isLink() || !$f->isDir()) continue;
+                    $a = lstat($f->getPathname());
+                    if (!$this->privileged($a) || ($a['mode'] & 0022)) $bad[] = substr($f->getPathname(), strlen($sDir) + 1);
+                }
+            } catch (UnexpectedValueException $e) {
+                $this->refuse("cannot read $sGiven: ".$e->getMessage());
+            }
+            if (count($bad)) $this->refuse("$sDir is not safe to read as root: not owned by root or writable by group or others: "
+                .implode(', ', array_slice($bad, 0, 5)).' (copy the export into a directory only root can change)');
+        } else {
+            $pw = posix_getpwuid($st['uid']);
+            if ($pw === FALSE) $this->refuse("$sDir belongs to uid {$st['uid']}, which has no user name: copy it into a directory of root");
+        }
+        $names = array();
+        foreach ((array)@scandir($sDir) as $n) if ($n !== '.' && $n !== '..') $names[] = $n;
+        if (count($names) == 0) $this->refuse("$sGiven is empty or unreadable: not an export");
+        // GNU tar never follows a link while it archives (no -h): a link is archived as a link
+        $argv = array_merge(array('tar', '--format=posix', '-C', $sDir, '-cf', '-', '--'), $names);
+        if (!$this->privileged($st)) $argv = $this->asUser($pw['name'], $argv);
+        $w = $this->workDir();
+        $tar = "$w/export.tar";
+        $err = '';
+        $rc = $this->runCapped($argv, $tar, $this->copyLimit(), $err);
+        if ($rc == -2) $this->refuse('not enough free space under '.self::WORK_DIR.": $sDir is larger than the free space allows"
+            .' (the import checks and reads a copy of it)');
+        if ($rc != 0) $this->refuse("cannot copy $sDir".($this->privileged($st) ? '' : ' as its owner '.$pw['name']).': '.self::clean(strtok(trim($err), "\n")));
+        return $tar;
+    }
+
+    // the archive of the export unpacked in the work directory (be_safe_extract, layout only)
+    private function unpack($tar)
+    {
+        $stage = $this->workDir().'/export';
+        mkdir($stage, 0700);
+        $layout = self::LAYOUT;
+        $members = be_safe_extract('export', $tar, $stage, function ($n, $t) use ($layout) {
+            return preg_match($layout, $n) === 1;
+        });
+        @unlink($tar);
+        if ($members === FALSE) $this->refuse('the export is not a valid archive or holds a member outside the export layout (see the message above)');
+        return $stage;
     }
 
     private function decrypt($sFile, $sPass)
@@ -332,19 +474,15 @@ class TlaniaImport
         mkdir($home, 0700);
         $tar = "$w/export.tar";
         $out = NULL;
-        $rc = $this->run(array($this->cmd($gpg), '--homedir', $home, '--batch', '--no-tty', '--quiet', '--pinentry-mode',
-            'loopback', '--passphrase-file', $sPass, '--decrypt', '--output', $tar, '--', $sFile), $out);
-        $this->run(array('gpgconf', '--homedir', $home, '--kill', 'all'), $out);
-        if ($rc != 0 || !is_file($tar)) $this->refuse('cannot decrypt '.basename($sFile).': wrong passphrase, or not a tlania-export file');
-        $stage = "$w/export";
-        mkdir($stage, 0700);
-        $layout = '#^(manifest\.json|SHA256SUMS|astdb\.txt|mariadb|sqlite|astdb|files|report|mariadb/[^/]+\.sql|sqlite/[^/]+\.db|astdb/(astdb\.sqlite3|astdb)|files/[^/]+\.tar|report/[a-z-]+\.txt)$#D';
-        $members = be_safe_extract('export', $tar, $stage, function ($n, $t) use ($layout) {
-            return preg_match($layout, $n) === 1;
-        });
-        @unlink($tar);
-        if ($members === FALSE) $this->refuse('the decrypted export is not a valid archive (see the message above)');
-        return $stage;
+        $err = '';
+        $limit = $this->copyLimit();
+        $rc = $this->runCapped(array($this->cmd($gpg), '--homedir', $home, '--batch', '--no-tty', '--quiet', '--pinentry-mode',
+            'loopback', '--passphrase-file', $sPass, '--decrypt', '--output', '-', '--', $sFile), $tar, $limit, $err);
+        $this->run(array($this->cmd('/usr/bin/gpgconf'), '--homedir', $home, '--kill', 'all'), $out);
+        if ($rc == -2) $this->refuse('not enough free space under '.self::WORK_DIR
+            .": the decrypted export is larger than the free space allows (stopped after $limit bytes)");
+        if ($rc != 0 || !is_file($tar)) { @unlink($tar); $this->refuse('cannot decrypt '.basename($sFile).': wrong passphrase, or not a tlania-export file'); }
+        return $tar;
     }
 
     /* ---------------------------------------------------------------- plan -------------- */
@@ -684,7 +822,7 @@ class TlaniaImport
     {
         $m = $this->manifest;
         $this->say('dry run: nothing is changed');
-        $this->say(sprintf('export: %s, format 1, written %s by tlania-export %s', $this->export, $m['created_utc'], $m['tool_version']));
+        $this->say(sprintf('export: %s, format 1, written %s by tlania-export %s', $this->exportPath, $m['created_utc'], $m['tool_version']));
         $this->say(sprintf('source: %s (%s %s, %s, names %s), GUI %s %s', $m['source']['family'], $m['source']['os_id'],
             $m['source']['os_version'], $m['source']['arch'], $m['source']['names'], $m['versions']['gui_package'],
             (string)$m['versions']['gui']));
@@ -831,6 +969,8 @@ class TlaniaImport
     {
         if (!isset($this->state['flags']['asterisk_was_active'])) {
             $this->state['flags']['asterisk_was_active'] = $this->unitActive('asterisk');
+            // saved before the stop: a resumed run or --rollback starts Asterisk again (T18.6 F4)
+            $this->writeState();
         }
         if ($this->unitActive('asterisk')) $this->unitDo('stop', 'asterisk');
         else $this->note('Asterisk is not running');
@@ -1169,6 +1309,7 @@ class TlaniaImport
             $name = basename($this->target($e['item']));
             list($u) = $this->owner($e['item']);
             list(, $fm) = $this->modes($e['item']);
+            if (in_array($name, explode(' ', self::SECRET_SQLITE), TRUE)) $fm &= 0640;
             if (is_dir($t)) $this->sqliteSideFiles($u, "$t/$name");
             $how = $this->install('sqlite/'.$q['name'], $e['item'], $t,
                 array(array('rel' => $name, 'type' => 'f', 'mode' => $fm, 'src' => $this->export.'/'.$q['file'])), 'overwrite');
@@ -1697,7 +1838,7 @@ class TlaniaImport
         }
         $f = "$d/import-".gmdate('Ymd\THis\Z').'.txt';
         $old = umask(0077);
-        file_put_contents($f, implode("\n", $r)."\n");
+        file_put_contents($f, self::clean(implode("\n", $r))."\n");
         umask($old);
         $this->note('report written: '.self::STATE_DIR.'/report/'.basename($f));
     }

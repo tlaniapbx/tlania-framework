@@ -58,6 +58,16 @@ write_timezone_ini() { # file
     fi
 }
 
+# The SQLite files holding secrets (GUI password hashes, mailbox and mailing list passwords, the
+# FTP backup password) are never readable by others (T18.6 F6): 0640 for the ones the module pass
+# created 0644. Run as the owner of /var/www/db (asterisk), so a link there is never followed by
+# root; find -type f skips links. Same list as SECRET_SQLITE of tlania-import.
+secret_db_modes() { # php-user
+    [ -d /var/www/db ] && [ ! -L /var/www/db ] || return 0
+    runuser -u "$1" -- find /var/www/db -maxdepth 1 -type f \( -name acl.db -o -name email.db -o -name FTP.db \) \
+        -perm /0027 -exec chmod 0640 {} + || echo "tlania-framework: could not set mode 0640 on the secret databases" >&2
+}
+
 case "$1" in
     configure)
         # The asterisk user must exist before the ownership below. dh_installsysusers
@@ -150,6 +160,7 @@ case "$1" in
         if ! tlania-module-sync; then
             echo "tlania-framework: tlania-module-sync reported problems; see /var/log/tlania/module-sync.log" >&2
         fi
+        secret_db_modes "$php_user"
 
         # tlania-dbprocess loads default.conf.php, which opens settings.db before installing
         # it, so a first install renames that empty file to settings_<date>: drop such empty
@@ -196,6 +207,10 @@ case "$1" in
                     if ! tlania-module-sync; then
                         echo "tlania-framework: tlania-module-sync reported problems; see /var/log/tlania/module-sync.log" >&2
                     fi
+                    # a module (tlania-email_admin) may have created email.db in this pass
+                    # shellcheck source=/dev/null
+                    . "$PLATFORM"
+                    secret_db_modes "$(platform_get user.php)"
                     ;;
                 /var/www/html)
                     # a package changed PHP files: reset the opcache once per dpkg run

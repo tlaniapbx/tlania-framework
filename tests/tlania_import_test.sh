@@ -20,6 +20,9 @@
 # Runs as a plain user; scratch state lives in mktemp -d and is removed on exit.
 set -u
 LC_ALL=C; export LC_ALL
+# the fake root is created as a real system has it (root's umask): the work directory under
+# /var/tmp needs ancestors nobody else can write (be_work_base), whatever the caller's umask
+umask 022
 here=$(cd "$(dirname "$0")/.." && pwd)
 repo=${1:-$here}
 tool=$repo/additionals/usr/bin/tlania-import
@@ -91,7 +94,9 @@ STUB=$scratch/stub; bin=$scratch/bin; mkdir -p "$STUB" "$bin"
 stub() { printf '#!/bin/bash\necho "%s $*" >> "$STUB/argv.log"\n%s\n' "$1" "$2" > "$bin/$1"; chmod +x "$bin/$1"; }
 stub runuser 'while [ $# -gt 0 ] && [ "$1" != "--" ]; do shift; done; shift; exec "$@"'
 stub setsid '[ "$1" = -w ] && shift; exec "$@"'
-stub systemctl 'u=${!#}; case "$1" in is-active) [ -e "$STUB/up-$u" ] ;; start|restart) touch "$STUB/up-$u" ;; stop) rm -f "$STUB/up-$u" ;; esac'
+# swap.sh (run once, at the first systemctl call: after the export check) and killonstop (kill -9 of
+# the import right after Asterisk is stopped) are the T18.6 verifier probes
+stub systemctl 'u=${!#}; [ -f "$STUB/swap.sh" ] && { bash "$STUB/swap.sh"; rm -f "$STUB/swap.sh"; }; case "$1" in is-active) [ -e "$STUB/up-$u" ] ;; start|restart) touch "$STUB/up-$u" ;; stop) rm -f "$STUB/up-$u"; if [ -f "$STUB/killonstop" ]; then rm -f "$STUB/killonstop"; kill -9 $PPID; fi ;; esac'
 stub dpkg-query 'cat "$STUB/dpkg" 2> /dev/null'
 stub saslpasswd2 'u=${!#}; pw=$(cat); printf "%s %s\n" "$u" "$(printf %s "$pw" | sha256sum | cut -c1-16)" >> "$STUB/sasl.log"'
 stub fwconfig ':'
@@ -283,6 +288,7 @@ check "/etc/asterisk: extensions_override_issabelpbx.conf content carried to ext
 check "files: voicemail, monitor, sounds, MOH, AGI and TFTP (/tftpboot -> /srv/tftp) in their Debian paths" "[ -f '$R/var/spool/asterisk/voicemail/default/100/INBOX/msg0000.wav' ] && [ -f '$R/var/spool/asterisk/monitor/rec-20261120-100-101.wav' ] && [ -f '$R/var/lib/asterisk/sounds/custom/welcome.wav' ] && [ -f '$R/var/lib/asterisk/moh/default/tune.wav' ] && [ -f '$R/var/lib/asterisk/agi-bin/custom.agi' ] && [ -f '$R/srv/tftp/SEP000000000001.cnf.xml' ]"
 check "files: modes masked by the path map (0664 files in the voicemail tree, no setuid)" "[ -z \"\$(find '$R/var/spool/asterisk/voicemail' -type f -perm /7113)\" ]"
 check "files: the content equals the source" "cmp -s '$fx/export/root/var/lib/asterisk/moh/default/tune.wav' '$R/var/lib/asterisk/moh/default/tune.wav'"
+check "sqlite: the files holding secrets (acl.db, email.db) are 0640, the others keep the path-map mode 0644 (T18.6 F6)" "[ \"\$(stat -c %a '$R/var/www/db/acl.db')\" = 640 ] && [ \"\$(stat -c %a '$R/var/www/db/email.db')\" = 640 ] && [ \"\$(stat -c %a '$R/var/www/db/settings.db')\" = 644 ]"
 check "files: report-only items are never installed (gui-modules-extra, cron-d-admin, queued scripts)" "[ ! -e '$R/var/www/html/admin/modules/thirdparty' ] && [ ! -e '$R/etc/cron.d/vacations' ] && [ ! -e '$R/var/spool/issabel-mysqldbscripts' ]"
 if [ "$PYGDBM" = 1 ]; then
     check "mail: the GNU dbm sasldb accounts recreated with saslpasswd2, the cyrus admin of the new system kept" "[ \"\$(cut -d' ' -f1 '$STUB/sasl.log')\" = alice@example.test ] && [ \"\$(cut -d' ' -f2 '$STUB/sasl.log')\" = \"\$(printf %s '$MAILPW' | sha256sum | cut -c1-16)\" ] && grep -q '^saslpasswd2 -p -c -f $R/etc/sasldb2 -u example.test -- alice@example.test\$' '$STUB/argv.log'"
@@ -342,6 +348,54 @@ if [ -n "$GPG" ] && [ -n "${ENC:-}" ]; then
     fresh; run --passphrase-file "$scratch/pass" "$ENC"
     check "an encrypted export imports; nothing decrypted is left under /var/tmp" "[ $rc = 0 ] && [ \"\$(stepstatus)\" = '$alldone' ] && [ -z \"\$(ls -A '$R/var/tmp/tlania-import' 2> /dev/null)\" ]"
 fi
+
+echo "# hostile exports (T18.6 verifier findings)"
+fixsha() { # rel: its sha256/bytes in the manifest of the bad export, then SHA256SUMS
+    php -r '$f = $argv[1]; $d = dirname($f); $rel = $argv[2]; $m = json_decode(file_get_contents($f), TRUE);
+        $h = hash_file("sha256", "$d/$rel"); $b = filesize("$d/$rel");
+        foreach ($m["sqlite"] as $k => $x) if ($x["file"] === $rel) { $m["sqlite"][$k]["sha256"] = $h; $m["sqlite"][$k]["bytes"] = $b; }
+        foreach ($m["mariadb"]["databases"] as $k => $x) if ($x["file"] === $rel) { $m["mariadb"]["databases"][$k]["sha256"] = $h; $m["mariadb"]["databases"][$k]["bytes"] = $b; }
+        foreach ($m["reports"] as $k => $x) if ($x["file"] === $rel) $m["reports"][$k]["sha256"] = $h;
+        file_put_contents($f, json_encode($m, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)."\n");' "$scratch/bad/manifest.json" "$1"
+    resum
+}
+MARK=$scratch/pwned-by-dump
+# F1: a mysql client command in a dump (the shell escape \!) never runs
+fresh; dbb=$(dbsnap); rm -f "$MARK"; mkx
+{ printf '\\! touch %s\n' "$MARK"; cat "$EXP/mariadb/asteriskcdrdb.sql"; } > "$scratch/bad/mariadb/asteriskcdrdb.sql"; fixsha mariadb/asteriskcdrdb.sql
+run --dry-run "$scratch/bad"; rc1=$rc; out1=$out; run "$scratch/bad"
+check "F1: a dump line starting with a client command (\\!) is refused by the export check, dry run and import, and never runs" "[ $rc1 = 1 ] && echo \"\$out1\" | grep -q 'client command' && refused 'mariadb/asteriskcdrdb.sql line 1 starts with the client command' && [ ! -e '$MARK' ]"
+fresh; rm -f "$MARK"; mkx
+# without the "enable the sandbox mode" line of a recent mariadb-dump (an EL7/EL8 dump has none)
+{ grep -v 'enable the sandbox mode' "$EXP/mariadb/asteriskcdrdb.sql"; printf 'SELECT 1; \\! touch %s\n' "$MARK"; } > "$scratch/bad/mariadb/asteriskcdrdb.sql"; fixsha mariadb/asteriskcdrdb.sql
+run "$scratch/bad"
+check "F1: a client command inside a dump line: the client runs with --sandbox, the mariadb step fails and nothing runs" "[ $rc = 1 ] && echo \"\$out\" | grep -qP '^STEP\\tmariadb\\tfailed' && [ ! -e '$MARK' ]"
+# F2: the import reads only its own root-only copy of the export
+echo 'TOP-SECRET-line' > "$scratch/secret.txt"
+fresh; mkx; printf "rm -f '%s'; ln -s '%s' '%s'\n" "$scratch/bad/sqlite/settings.db" "$scratch/secret.txt" "$scratch/bad/sqlite/settings.db" > "$STUB/swap.sh"
+run "$scratch/bad"
+check "F2: a member swapped for a symbolic link after the export check: the import uses its own copy (rc=$rc)" "[ $rc = 0 ] && [ ! -e '$STUB/swap.sh' ] && [ -L '$scratch/bad/sqlite/settings.db' ] && ! grep -q TOP-SECRET '$R/var/www/db/settings.db' && [ \"\$(sqlite3 '$R/var/www/db/settings.db' \"select value from settings where key = 'language'\")\" = es ]"
+fresh; dbb=$(dbsnap); mkx; chmod go+w "$scratch/bad/sqlite"; run "$scratch/bad"
+check "F2: an export directory with a subdirectory writable by others is refused" "refused 'writable by group or others: sqlite'"
+# F3: decryption stops at the size the free space allows
+if [ -n "$GPG" ]; then
+    mkdir -p "$scratch/bomb" "$scratch/gh"; chmod 700 "$scratch/gh"
+    head -c 64M /dev/zero | gpg --homedir "$scratch/gh" --batch --quiet --pinentry-mode loopback --passphrase-file "$scratch/pass" -z 9 --symmetric -o "$scratch/bomb/tlania-export-bomb.tar.gpg" 2> /dev/null
+    fresh; export TLANIA_IMPORT_FREE_BYTES=20000000
+    ( mx=0; while [ ! -e "$scratch/bomb/stop" ]; do v=$(du -sb "$R/var/tmp" 2> /dev/null | cut -f1); [ "${v:-0}" -gt "$mx" ] && mx=$v && echo "$mx" > "$scratch/bomb/peak"; sleep 0.05; done ) & DUP=$!
+    run --dry-run --passphrase-file "$scratch/pass" "$scratch/bomb/tlania-export-bomb.tar.gpg"; touch "$scratch/bomb/stop"; wait $DUP
+    peak=$(cat "$scratch/bomb/peak" 2> /dev/null || echo 0)
+    check "F3: a decompression bomb is stopped at the size the free space allows (peak $peak bytes under /var/tmp), nothing left" "[ $rc = 1 ] && echo \"\$out\" | grep -q 'larger than the free space allows' && [ $peak -le 20000000 ] && [ -z \"\$(ls -A '$R/var/tmp/tlania-import' 2> /dev/null)\" ]"
+fi
+# F4: the previous state of Asterisk survives a kill right after it is stopped
+fresh; touch "$STUB/killonstop"; run "$EXP"; rc1=$rc; run "$EXP"
+check "F4: killed right after Asterisk is stopped, the resumed import starts it again (rc $rc1 then $rc)" "[ $rc1 != 0 ] && [ $rc = 0 ] && [ -e '$STUB/up-asterisk.service' ] && grep -qP '^asterisk\\tactive$' '$R/var/lib/tlania/import/restore-point/units.tsv'"
+# F5: control characters of the export never reach the terminal or the report
+fresh; mkx; printf 'eth9 PWNED-TITLE\033]0;x\007\033[2J\n' >> "$scratch/bad/report/network.txt"; fixsha report/network.txt
+php -r '$f = $argv[1]; $m = json_decode(file_get_contents($f), TRUE); $m["warnings"][0]["text"] .= "\033[31m"; file_put_contents($f, json_encode($m, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)."\n");' "$scratch/bad/manifest.json"; resum
+run --dry-run "$scratch/bad"; rc1=$rc; esc1=$(printf '%s' "$out" | grep -c $'\033'); run "$scratch/bad"; esc2=$(printf '%s' "$out" | grep -c $'\033')
+rep=$(ls "$R"/var/lib/tlania/import/report/import-*.txt 2> /dev/null | head -1)
+check "F5: no control character of the report files or the manifest printed, logged or written to the report" "[ $rc1 = 0 ] && [ $esc1 = 0 ] && [ $rc = 0 ] && [ $esc2 = 0 ] && grep -q 'PWNED-TITLE' '$rep' && ! grep -q \$'\\033' '$rep' '$R/var/log/tlania/import.log'"
 
 echo "# path map seam"
 pm=${TLANIA_PATH_MAP:-$ws/tlania-distro/docs/migration/path-map.tsv}

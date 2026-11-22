@@ -36,6 +36,22 @@ escribe) → `mariadb` → `names` (sentencias de D7/D18, antes del esquema: D45
 Asterisk se detiene solo en `restore-point`, se arranca para `install_amp` y `retrieve_conf` y
 queda en marcha al final solo si lo estaba antes (D46: nunca se reinicia por otra causa).
 
+## Entrada no confiable (veredicto T18.6)
+
+- La exportación se copia primero en un directorio nuevo solo de root bajo
+  `/var/tmp/tlania-import` (un `.tar.gpg` descifrado, un directorio archivado con `tar`), con las
+  reglas de `be_safe_extract`; solo esa copia se comprueba y se lee después (F2). Un directorio de
+  otro usuario se archiva como ese usuario; uno de root se rechaza si él, un subdirectorio o un
+  ancestro (salvo uno con sticky bit, como `/tmp`) es de otro usuario o escribible por grupo u
+  otros.
+- La copia y el descifrado se detienen en el 45 % del espacio libre de `/var/tmp` (F3).
+- Los volcados se cargan con el cliente en modo `--sandbox` (`be_mysql_load_untrusted`, también la
+  restauración de respaldos de la GUI) y el validador rechaza un volcado con un comando del
+  cliente (`\!`, `\.`, `system`, `source`, `tee`, `pager`...) al principio de una línea (F1).
+- El estado previo de Asterisk se guarda antes de detenerlo (F4); los caracteres de control de la
+  exportación nunca llegan a la pantalla, al registro ni al informe (F5); `acl.db`, `email.db` y
+  `FTP.db` (secretos) se instalan 0640 (F6).
+
 ## Estado y reversión
 
 - `/var/lib/tlania/import/state` (JSON, 0600): sha256 del `SHA256SUMS` de la exportación, estado

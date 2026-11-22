@@ -1,3 +1,23 @@
+tlania-framework (5.0.0.32) trixie; urgency=medium
+
+  * tlania-import is installed (/usr/bin/tlania-import, /usr/share/tlania/
+    import and the name migration statements in /usr/share/tlania/
+    migration); Depends gnupg, python3, python3-gdbm, sasl2-bin; Suggests
+    tlania-system (its backupengine is the import's loader).
+  * tlania-import, T18.6 verifier findings: dumps are loaded with the
+    client in --sandbox mode (backupengine) and a dump line starting with
+    a client command refuses the export (F1); the export is copied into a
+    root-only directory, a directory of another user read as that user,
+    and only the copy is checked and read (F2); the copy and the
+    decryption stop at the size the free space allows (F3); the previous
+    state of Asterisk is saved before it is stopped (F4); control
+    characters of the export are never printed, logged or written to the
+    report (F5); acl.db, email.db and FTP.db are installed 0640 (F6).
+  * postinst: acl.db, email.db and FTP.db created 0644 by the module pass
+    are set to 0640, as asterisk (F6).
+
+ -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Sun, 22 Nov 2026 20:00:00 +0000
+
 tlania-framework (5.0.0.31) trixie; urgency=medium
 
   * Root never follows a path asterisk can change (T15.2 verifier F1, F2):

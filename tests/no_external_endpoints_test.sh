@@ -34,6 +34,8 @@ allowed_path() {
         # migration readers: they match the old upstream URLs of the source system in order to
         # remove them (D12, no phone-home) or read the RPM source system (T18.2, T18.4)
         additionals/usr/bin/tlania-export|additionals/usr/share/tlania/migration/*) return 0 ;;
+        # the same migration readers in the package build tree (CI builds inside the source tree)
+        debian/tlania-framework/usr/share/tlania/migration/*) return 0 ;;
         tests/tlania_export_test.sh|tests/migration_statements_test.sh|tests/backup_issabel5_restore_test.php) return 0 ;;
         tests/fixtures/export/*|tests/fixtures/issabel5/*) return 0 ;;
         *.min.js|*/node_modules/*|node_modules/*|package-lock.json|*/package-lock.json) return 0 ;;

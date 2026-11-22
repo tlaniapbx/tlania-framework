@@ -22,8 +22,12 @@ usage: tlania-import [--dry-run] [--passphrase-file FILE] [--keep-admin-password
 Load EXPORT, written by tlania-export on the old Issabel or Tlania system, into this new Tlania.
 EXPORT is the export directory or the tlania-export-<UTC>.tar.gpg file (then --passphrase-file
 is required; the first line of FILE is the passphrase, never given on the command line).
-Run it as root. The export is untrusted input: every file is checked against its manifest and
-SHA256SUMS and every archive member against the path map before anything changes.
+Run it as root. The export is untrusted input: it is first copied into /var/tmp/tlania-import
+(root only; an export directory of another user is read as that user, one of root must not be
+writable by anybody else) and only that copy is used: every file is checked against its
+manifest and SHA256SUMS, every archive member against the path map and every dump for mysql
+client commands before anything changes. Dumps are loaded by an unprivileged client in
+--sandbox mode. The copy needs free space under /var/tmp (2x the export).
 
 Only a new Tlania is accepted (v1 has no merge mode): no extension, device or trunk, no GUI
 user but admin, no mailbox, first boot finished. A source newer than this system is refused.
@@ -155,9 +159,9 @@ try {
     if ($rc == 0) print TI_PROG.": import finished; report and restore point in /var/lib/tlania/import\n";
     exit($rc);
 } catch (TlaniaImportRefused $e) {
-    fwrite(STDERR, TI_PROG.': refused: '.$e->getMessage()."\n");
+    fwrite(STDERR, TI_PROG.': refused: '.TlaniaImport::clean($e->getMessage())."\n");
     exit(1);
 } catch (TlaniaImportFailed $e) {
-    fwrite(STDERR, TI_PROG.': '.$e->getMessage()."\n");
+    fwrite(STDERR, TI_PROG.': '.TlaniaImport::clean($e->getMessage())."\n");
     exit(1);
 }

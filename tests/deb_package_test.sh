@@ -98,7 +98,7 @@ check "privileged helpers are 0755" '[ -z "$(grep " /usr/share/tlania/privileged
 check "tlania-module-sync is 0755" '[ "$(mode /usr/sbin/tlania-module-sync | cut -c1-10)" = "-rwxr-xr-x" ]'
 # T15.2 F9: data files (confs, menu.xml, db.info, *.sql, fonts, READMEs) are not executable;
 # only programs under bin/sbin, the privileged helpers, motd.sh and the PHP CLI tools are
-executable_data=$(awk '$1 ~ /^-..x/ { print $3 }' "$T/list" | grep -vE "^/usr/(s?bin|share/tlania/privileged)/|^/usr/lib/tlania-framework/motd\.sh$|^/var/www/html/.*\.(php|sh|pl|py|cgi)$")
+executable_data=$(awk '$1 ~ /^-..x/ { print $3 }' "$T/list" | grep -vE "^/usr/(s?bin|share/tlania/privileged)/|^/usr/lib/tlania-framework/motd\.sh$|^/usr/share/tlania/import/sasldb-records$|^/usr/share/tlania/migration/tlania-name-migration$|^/var/www/html/.*\.(php|sh|pl|py|cgi)$")
 check "F9: no data file is executable${executable_data:+ (found: $(echo "$executable_data" | tr "\n" " " | head -c 300))}" '[ -z "$executable_data" ]'
 check "every path is root:root in the archive (Rules-Requires-Root: no, R7)" '[ -z "$(awk "\$2 != \"root/root\"" "$T/list")" ]'
 check "sudoers passes visudo" 'visudo -cf "$T/x/etc/sudoers.d/tlania" >/dev/null 2>&1'

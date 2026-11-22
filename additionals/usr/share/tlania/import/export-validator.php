@@ -53,6 +53,42 @@ function tlania_export_relpath_ok($s)
     return TRUE;
 }
 
+/* First mysql client command of a dump (T18.6 F1), as "line N starts with the client command X",
+ * or NULL. The client runs its commands (\! system, \. source, tee, pager, connect, edit) from
+ * the dump it reads; mysqldump never writes one: a backslash command at the start of a line, or a
+ * named one at the start of a statement, refuses the export. tlania-import also loads with
+ * --sandbox, which aborts at a command anywhere in a line. Read in 64 KiB pieces (a dump line
+ * can be any length). */
+function tlania_export_dump_client_command($sFile)
+{
+    $h = @fopen($sFile, 'rb');
+    if ($h === FALSE) return 'unreadable';
+    $iLine = 1;
+    $bLineStart = TRUE;
+    $bStatementStart = TRUE;     // the previous code line ended a statement (or this is line 1)
+    $sFound = NULL;
+    while (is_null($sFound) && ($s = fgets($h, 65536)) !== FALSE) {
+        $bEnd = (substr($s, -1) === "\n");
+        if ($bLineStart) {
+            $t = ltrim($s, " \t");
+            if ($t !== '' && $t[0] === '\\') {
+                $sFound = "line $iLine starts with the client command ".json_encode(substr($t, 0, 2));
+            } elseif ($bStatementStart
+                && preg_match('/^(system|source|tee|pager|edit|connect)(\s|;|$)/i', $t, $m)) {
+                $sFound = "line $iLine starts with the client command ".json_encode($m[1]);
+            }
+            $code = rtrim($t);
+            if ($code !== '' && strncmp($code, '--', 2) != 0 && $code[0] !== '#') $bStatementStart = FALSE;
+        }
+        $code = rtrim($s);
+        if ($bEnd && $code !== '' && substr($code, -1) === ';') $bStatementStart = TRUE;
+        $bLineStart = $bEnd;
+        if ($bEnd) $iLine++;
+    }
+    fclose($h);
+    return $sFound;
+}
+
 function tlania_export_validate($sDir, array $map, $tarList)
 {
     $err = array();
@@ -68,7 +104,7 @@ function tlania_export_validate($sDir, array $map, $tarList)
         $out['errors'][] = 'no manifest.json';
         return $out;
     }
-    if (substr($raw, 0, 3) === "\xEF\xBB\xBF") $e('manifest.json starts with a BOM');
+    if (strpos($raw, "\xEF\xBB\xBF") === 0) $e('manifest.json starts with a BOM');
     $m = json_decode($raw, TRUE, 64);
     if (!is_array($m)) {
         $out['errors'][] = 'manifest.json is not valid JSON: '.json_last_error_msg();
@@ -264,6 +300,12 @@ function tlania_export_validate($sDir, array $map, $tarList)
         if ($rel !== 'manifest.json' && !isset($refs[$rel])) $e("file without a manifest entry: $rel");
     }
     foreach ($sums as $rel => $h) if (!isset($all[$rel])) $e("SHA256SUMS names a missing file: $rel");
+    // dumps: no mysql client command (T18.6 F1)
+    foreach ($all as $rel => $one) {
+        if (!preg_match('#^mariadb/[^/]+\.sql$#D', $rel)) continue;
+        $c = tlania_export_dump_client_command("$sDir/$rel");
+        if (!is_null($c)) $e("$rel $c (the import never runs client commands)");
+    }
     foreach ($refs as $rel => $h) {
         if (!isset($sums[$rel])) $e("manifest file missing: $rel");
         elseif ($sums[$rel] !== $h) $e("manifest sha256 differs from SHA256SUMS: $rel");
