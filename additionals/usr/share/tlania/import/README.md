@@ -1,0 +1,59 @@
+# `tlania-import` (T18.3)
+
+Importa en un Tlania nuevo (Debian 13) una exportación escrita por `tlania-export` en el sistema
+RPM antiguo. Contratos: `docs/migration/manifest-v1.md`, `path-map.tsv` y `state-inventory.md` de
+tlania-distro; `path-map.tsv` de este directorio es una copia del contrato (la prueba
+`tests/tlania_import_test.sh` la compara con el original).
+
+| Archivo | Contenido |
+|---|---|
+| `/usr/bin/tlania-import` | la orden: opciones, registro en `/var/log/tlania/import.log` |
+| `TlaniaImport.class.php` | los pasos, el estado, el punto de restauración y la reversión |
+| `export-validator.php` | comprobación de una exportación (reglas 1-5 de manifest-v1 §3); la misma lógica que `tests/tlania_export_test.sh --validate` |
+| `sasldb-records` | lector del sasldb de origen (GNU dbm de EL10 o Berkeley DB) para recrear las cuentas con `saslpasswd2 -p` |
+| `path-map.tsv` | mapa de rutas instalado |
+
+## Reutilización de backupengine (primera casilla de T18.3)
+
+Decisión: `tlania-import` carga `backupengine` de tlania-system **como biblioteca PHP**
+(`TLANIA_HELPER_NO_MAIN`, el mismo gancho que usan sus pruebas) y llama a sus funciones; no hay
+una segunda implementación de la extracción, de la carga de bases de datos ni de la restauración
+del correo. Se usan `be_tar_list`/`be_safe_extract`, `be_restore_writer`/`be_install_items`,
+`be_mysql_load_untrusted`/`be_mysql_strip_definer_views`, `be_admin_credentials_read/write`,
+`postrestore_em_db`, `prerestore_em_mailbox`, `postrestore_em_mailbox`, `be_email_fix_sasldb`,
+`be_name_migration_etc`, `be_legacy_dialplan_findings`, `be_legacy_sip_counts`, `load_keys` y
+`change_ami_password`. Descartado: un subcomando nuevo de backupengine (exigía cambiar
+tlania-system y pasarle un directorio preparado con un formato propio). Consecuencia: el paquete
+tlania-framework necesita tlania-system instalado para importar; sin él, la orden se niega con un
+mensaje que lo nombra.
+
+## Orden de los pasos
+
+`restore-point` (detiene Asterisk y guarda volcados y copias de todo lo que la importación
+escribe) → `mariadb` → `names` (sentencias de D7/D18, antes del esquema: D45) → `schema`
+(registros de versión de los módulos desde el origen, `tlania-module-sync`, `install_amp`) →
+`sqlite` → `files` → `mail` → `dialplan` → `firewall` → `services` → `verify`.
+Asterisk se detiene solo en `restore-point`, se arranca para `install_amp` y `retrieve_conf` y
+queda en marcha al final solo si lo estaba antes (D46: nunca se reinicia por otra causa).
+
+## Estado y reversión
+
+- `/var/lib/tlania/import/state` (JSON, 0600): sha256 del `SHA256SUMS` de la exportación, estado
+  y horas de cada paso. Una nueva ejecución con la misma exportación continúa en el primer paso no
+  terminado; con todo terminado no hace nada; otra exportación se rechaza.
+- `/var/lib/tlania/import/restore-point/` (0700, con su `SHA256SUMS`): volcados de cada base de
+  datos del sistema nuevo, tar de cada ruta que la importación escribe (o la marca de que no
+  existía), `nft list ruleset` y el estado de las unidades. `--rollback` lo verifica, lo
+  restaura, reinicia los servicios que estaban en marcha y borra el estado; el punto de
+  restauración se conserva hasta la siguiente importación.
+- Informe: `/var/lib/tlania/import/report/import-<UTC>.txt` (0600). En la salida estándar, líneas
+  separadas por tabuladores para el arnés de T18.5: `STEP`, `ITEM`, `REMOVED`, `WARNING`.
+
+## Pruebas
+
+`tests/tlania_import_test.sh` (raíz falsa, MariaDB privado) y `tests/restore_safety_test.php`
+(exportaciones manipuladas). Ganchos solo de prueba, ignorados como root:
+`TLANIA_IMPORT_ROOT`, `TLANIA_IMPORT_BACKUPENGINE`, `TLANIA_IMPORT_PLATFORM_CLASS`,
+`TLANIA_IMPORT_PLATFORM_FILE`, `TLANIA_IMPORT_DB_SOCKET`, `TLANIA_IMPORT_FREE_BYTES`.
+`TLANIA_IMPORT_FAIL_AT=<paso>` provoca un fallo al empezar ese paso y se respeta también como
+root, porque el ensayo de reversión de T18.5 lo usa en el destino del laboratorio.

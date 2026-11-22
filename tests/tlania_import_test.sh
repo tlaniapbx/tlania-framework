@@ -1,0 +1,354 @@
+#!/bin/bash
+# shellcheck disable=SC2015,SC2016,SC2034,SC2317,SC2012,SC2030,SC2031,SC2094  # check strings are eval'd later; PHP code is literal text; the subshell PATH is meant to be local; SHA256SUMS is excluded from its own input
+# tlania-import on a fake root (phase 18 T18.3 of the Tlania plan).
+#
+#   tests/tlania_import_test.sh [repo]
+#
+# Every case starts from a fresh fake target root (TLANIA_IMPORT_ROOT) and a fresh set of
+# synthetic "new Tlania" databases (tests/fixtures/import/target.sql) in a private MariaDB
+# started by this script as a plain user (socket in the scratch directory, no network). The
+# exports are written by the real tlania-export of this repository from its own synthetic
+# fixtures (tests/fixtures/export/, plus tests/fixtures/import/source-extra.sql and a jail file),
+# with the real MariaDB client and dumper. systemctl, runuser, setsid, dpkg-query, saslpasswd2,
+# fwconfig, fb_client, tlania-module-sync, install_amp, retrieve_conf, asterisk, rpm, df, nft
+# are stubs that log their argv; sqlite3, tar, gpg, python3 and PHP are real.
+# Needs: php (pdo_mysql, pdo_sqlite), sqlite3, tar, mariadbd + mariadb-install-db (SKIP without
+# them), the sibling checkouts ../tlania-system (backupengine) and ../tlania-config_helpers
+# (platform layer), or TLANIA_BACKUPENGINE / TLANIA_PLATFORM_CLASS / TLANIA_PLATFORM_FILE.
+# Optional: gpg (encrypted export case), python3 with dbm.gnu (sasldb conversion case),
+# ../tlania-distro/docs/migration/path-map.tsv (seam with the contract).
+# Runs as a plain user; scratch state lives in mktemp -d and is removed on exit.
+set -u
+LC_ALL=C; export LC_ALL
+here=$(cd "$(dirname "$0")/.." && pwd)
+repo=${1:-$here}
+tool=$repo/additionals/usr/bin/tlania-import
+exporter=$here/additionals/usr/bin/tlania-export
+fx=$here/tests/fixtures
+ws=$(dirname "$here")
+ENGINE=${TLANIA_BACKUPENGINE:-$ws/tlania-system/setup/usr/share/tlania/privileged/backupengine}
+PCLASS=${TLANIA_PLATFORM_CLASS:-$ws/tlania-config_helpers/platform/TlaniaPlatform.class.php}
+PFILE=${TLANIA_PLATFORM_FILE:-$ws/tlania-config_helpers/platform/platform.d/debian13.conf}
+
+fail=0
+check() { # label command
+    if eval "$2"; then echo "PASS: $1"; else echo "FAIL: $1"; fail=1; fi
+}
+if [ "$(id -u)" = 0 ]; then echo "SKIP: run as a plain user (the fake root is ignored as root)"; exit 0; fi
+for c in php sqlite3 tar; do command -v "$c" > /dev/null || { echo "SKIP: $c not installed"; exit 0; }; done
+php -r 'exit(extension_loaded("pdo_mysql") && extension_loaded("pdo_sqlite") ? 0 : 1);' || { echo "SKIP: php without pdo_mysql/pdo_sqlite"; exit 0; }
+BASEPATH=$PATH
+MDB=$(PATH=$BASEPATH:/usr/sbin:/usr/libexec command -v mariadbd || true)
+MDI=$(PATH=$BASEPATH:/usr/sbin:/usr/bin command -v mariadb-install-db || true)
+CLI=$(command -v mariadb || command -v mysql || true)
+DUMP=$(command -v mariadb-dump || command -v mysqldump || true)
+if [ -z "$MDB" ] || [ -z "$MDI" ] || [ -z "$CLI" ] || [ -z "$DUMP" ]; then echo "SKIP: mariadbd/mariadb-install-db/client not installed"; exit 0; fi
+for f in "$ENGINE" "$PCLASS" "$PFILE"; do
+    [ -f "$f" ] || { echo "FAIL: $f not found (sibling checkout of tlania-system / tlania-config_helpers)"; exit 1; }
+done
+if [ ! -x "$tool" ]; then
+    echo "FAIL: $tool does not exist"; exit 1
+fi
+PYGDBM=0; command -v python3 > /dev/null && python3 -I -c 'import dbm.gnu' 2> /dev/null && PYGDBM=1
+GPG=$(command -v gpg || true)
+
+scratch=$(mktemp -d)
+cleanup() {
+    [ -z "${LIVE_PID:-}" ] || { kill "$LIVE_PID" 2> /dev/null; wait "$LIVE_PID" 2> /dev/null; }
+    chmod -R u+rwx "$scratch" 2> /dev/null; rm -rf "$scratch"
+}
+trap cleanup EXIT
+PW='te"st\pw#1'            # synthetic MariaDB root password (quote, backslash, '#')
+SRCADMIN='source-admin-pass-1'
+MAILPW='mail-S3cret-pw-1'
+PASS_LINE='synthetic passphrase 1'
+SECRETS=("$PW" 'source-ami-secret-1' 'target-ami-secret-1' 'ext-secret-S3cr3t-100' "$MAILPW" "$PASS_LINE")
+
+# ---------------------------------------------------------------- private MariaDB ------
+L=$scratch/mdb; mkdir -p "$L"; SOCK=$L/sock
+"$MDI" --no-defaults --auth-root-authentication-method=normal --datadir="$L/data" > "$L/install.log" 2>&1
+"$MDB" --no-defaults --datadir="$L/data" --socket="$SOCK" --skip-networking --innodb-flush-log-at-trx-commit=0 --innodb-doublewrite=0 --skip-log-bin --pid-file="$L/pid" --log-error="$L/err.log" & LIVE_PID=$!
+for _ in $(seq 150); do [ -S "$SOCK" ] && break; sleep 0.2; done
+[ -S "$SOCK" ] || { echo "FAIL: the private MariaDB did not start"; cat "$L/err.log"; exit 1; }
+"$CLI" --no-defaults -S "$SOCK" -uroot -e "DROP DATABASE IF EXISTS test; ALTER USER root@localhost IDENTIFIED BY '$(printf '%s' "$PW" | sed "s/[\\\\']/\\\\&/g")';"
+printf '[client]\nuser=root\npassword="%s"\nsocket=%s\n' "$(printf '%s' "$PW" | sed 's/[\\"]/\\&/g')" "$SOCK" > "$L/my.cnf"
+db() { "$CLI" --defaults-file="$L/my.cnf" -N -B "$@"; }
+dbsnap() { # checksum of every non-system database (structure and rows)
+    local d
+    for d in $(db -e "SELECT schema_name FROM information_schema.schemata WHERE schema_name NOT IN ('mysql','sys','information_schema','performance_schema') ORDER BY 1"); do
+        echo "== $d"; "$DUMP" --defaults-file="$L/my.cnf" --skip-dump-date --skip-comments --order-by-primary --databases "$d" | sed 's/ AUTO_INCREMENT=[0-9]*//'
+    done | sha256sum | cut -c1-64
+}
+dropall() {
+    local d
+    for d in $(db -e "SELECT schema_name FROM information_schema.schemata WHERE schema_name NOT IN ('mysql','sys','information_schema','performance_schema')"); do
+        db -e "DROP DATABASE \`$d\`"
+    done
+}
+
+# ---------------------------------------------------------------- stubs ----------------
+STUB=$scratch/stub; bin=$scratch/bin; mkdir -p "$STUB" "$bin"
+stub() { printf '#!/bin/bash\necho "%s $*" >> "$STUB/argv.log"\n%s\n' "$1" "$2" > "$bin/$1"; chmod +x "$bin/$1"; }
+stub runuser 'while [ $# -gt 0 ] && [ "$1" != "--" ]; do shift; done; shift; exec "$@"'
+stub setsid '[ "$1" = -w ] && shift; exec "$@"'
+stub systemctl 'u=${!#}; case "$1" in is-active) [ -e "$STUB/up-$u" ] ;; start|restart) touch "$STUB/up-$u" ;; stop) rm -f "$STUB/up-$u" ;; esac'
+stub dpkg-query 'cat "$STUB/dpkg" 2> /dev/null'
+stub saslpasswd2 'u=${!#}; pw=$(cat); printf "%s %s\n" "$u" "$(printf %s "$pw" | sha256sum | cut -c1-16)" >> "$STUB/sasl.log"'
+stub fwconfig ':'
+stub fb_client ':'
+stub tlania-module-sync ':'
+stub install_amp 'printf "CREATE TABLE IF NOT EXISTS asterisk.tlaniapbx_settings (keyword VARCHAR(50) NOT NULL PRIMARY KEY, value VARCHAR(255));\n" | "$STUB_CLI" --defaults-file="$STUB_CNF"; [ -n "${IPBX_INSTALL_DBPASS:-}" ] && echo "install_amp got a password" >> "$STUB/argv.log"; exit 0'
+stub retrieve_conf ':'
+# backupengine runs "mysql -h localhost DB" for the untrusted load; Debian's client configuration
+# names the system socket, so the private server's socket is added on the command line
+printf '#!/bin/bash\nexec %s --socket="$TLANIA_IMPORT_DB_SOCKET" "$@"\n' "$CLI" > "$bin/mysql"; chmod +x "$bin/mysql"
+stub asterisk ':'
+stub nft 'case "$1" in list) cat "$STUB/nft" 2> /dev/null ;; -f) cp "$2" "$STUB/nft.loaded" ;; esac'
+stub gpgconf ':'
+stub rpm 'case "$1" in -qa) if [ "${2:-}" = --qf ]; then printf "issabel-framework\t5.0.0-19\nasterisk\t24.0.0-1.el10\nissabelPBX\t2.11.0-60\n"; else echo issabel-framework-5.0.0-19.noarch; fi ;; -q) echo -n 5.0.0-19 ;; -qf) exit 1 ;; esac'
+stub df 'echo "Filesystem 1024-blocks Used Available Capacity Mounted on"; echo "fake 100000000 1 50000000 1% /"'
+stub php-version ':'
+printf '#!/bin/bash\necho -n 8.5.1\n' > "$bin/php-stub"; chmod +x "$bin/php-stub"
+stub ip 'echo "2: eth0 inet 192.0.2.10/24"'
+stub hostname 'echo pbx.example.test'
+export STUB STUB_CLI="$CLI" STUB_CNF="$L/my.cnf"
+
+# ---------------------------------------------------------------- exports --------------
+# tlania-export of a synthetic EL10 Issabel (its own fixtures) with the real client and dumper
+make_export() { # out-dir [extra tlania-export options...]
+    local out=$1 S=$scratch/src; shift
+    rm -rf "$S"; cp -a "$fx/export/root" "$S"
+    mkdir -p "$S/var/www/db" "$S/var/lib/asterisk" "$S/etc/fail2ban/jail.d"
+    cp "$fx/import/jail/issabel.conf" "$S/etc/fail2ban/jail.d/issabel.conf"
+    printf 'NAME="AlmaLinux"\nID="almalinux"\nID_LIKE="rhel centos fedora"\nVERSION_ID="10.1"\n' > "$S/etc/os-release"
+    printf 'mysqlrootpwd=%s\n' "$PW" > "$S/etc/issabel.conf"
+    sqlite3 "$S/var/www/db/acl.db" "CREATE TABLE acl_user (id INTEGER PRIMARY KEY, name varchar(50), description varchar(180), md5_password varchar(50), extension varchar(20));
+        INSERT INTO acl_user VALUES (1, 'admin', 'admin', '$(printf %s "$SRCADMIN" | md5sum | cut -c1-32)', ''), (2, 'operator', 'op', '$(printf %s op-pass | md5sum | cut -c1-32)', '100');
+        CREATE TABLE acl_resource (id INTEGER PRIMARY KEY, name varchar(50), description varchar(180));
+        INSERT INTO acl_resource VALUES (1, 'pbxconfig', 'PBX'), (2, '_issabelutils', 'Utils'), (3, 'thirdparty_mod', 'Third');"
+    sqlite3 "$S/var/www/db/menu.db" "CREATE TABLE menu (id varchar(40), IdParent varchar(40), Link varchar(250), Name varchar(250), Type varchar(20), order_no Integer);
+        INSERT INTO menu VALUES ('pbxconfig', '', '', 'PBX', '', 1), ('_issabelutils', 'pbxconfig', '', 'Utils', 'module', 2), ('thirdparty_mod', '', '', 'Third', 'module', 3);"
+    sqlite3 "$S/var/www/db/settings.db" "CREATE TABLE settings (key varchar(32), value varchar(32)); INSERT INTO settings VALUES ('issabel_version_release', '5.0.0-19'), ('language', 'es');"
+    sqlite3 "$S/var/www/db/email.db" "CREATE TABLE domain (id INTEGER PRIMARY KEY, domain_name varchar(50)); CREATE TABLE accountuser (id INTEGER PRIMARY KEY, id_domain INTEGER, username varchar(50), password varchar(50), quota INTEGER);
+        INSERT INTO domain VALUES (1, 'example.test'); INSERT INTO accountuser VALUES (1, 1, 'alice@example.test', '', 50000);"
+    sqlite3 "$S/var/www/db/iptables.db" "CREATE TABLE tmp_execute (id integer primary key, exec_in_sys integer, first_time integer); INSERT INTO tmp_execute VALUES (1, 1, 0);
+        CREATE TABLE whitelist (ip_address TEXT, note TEXT); CREATE TABLE port (id integer primary key, name varchar(15), protocol varchar(7), details varchar(50), comment varchar(100));
+        INSERT INTO port VALUES (5, 'SSH', 'TCP', '22', '22'), (9, 'ALT', 'TCP', '2222', '2222');
+        CREATE TABLE filter (id integer primary key, traffic varchar(15), eth_in varchar(15), eth_out varchar(15), ip_source varchar(50), ip_destiny varchar(50), protocol varchar(10), sport varchar(20), dport varchar(20), icmp_type varchar(50), number_ip varchar(25), target varchar(15), rule_order integer, activated integer, state varchar(50));
+        INSERT INTO filter VALUES (1, 'INPUT', 'ANY', '', '0.0.0.0/0', '0.0.0.0/0', 'TCP', 'ANY', '5', '', '', 'ACCEPT', 1, 1, ''), (2, 'INPUT', 'ANY', '', '0.0.0.0/0', '0.0.0.0/0', 'ALL', '', '', '', '', 'REJECT', 2, 1, '');"
+    sqlite3 "$S/var/lib/asterisk/astdb.sqlite3" "CREATE TABLE astdb (key varchar(256), value varchar(256), PRIMARY KEY (key)); INSERT INTO astdb VALUES ('/AMPUSER/100/cidname', 'Test One'), ('/DND/100', 'YES'), ('/CF/100', '200');"
+    if [ "$PYGDBM" = 1 ]; then
+        rm -f "$S/etc/sasl2/sasldb2"
+        MAILPW=$MAILPW python3 -I -c 'import dbm.gnu, os, sys
+d = dbm.gnu.open(sys.argv[1], "c")
+d[b"alice@example.test\0example.test\0userPassword"] = os.environ["MAILPW"].encode()
+d[b"cyrus\0example.test\0userPassword"] = b"source-cyrus-pw"
+d[b"alice@example.test\0example.test\0cmusaslsecretOTP"] = b"ignored"
+d.close()' "$S/etc/sasl2/sasldb2"
+    fi
+    dropall
+    db < "$fx/export/source.sql"; db asterisk < "$fx/import/source-extra.sql"
+    mkdir -p "$scratch/ebin"; rm -f "$scratch/ebin"/*; cp -a "$bin"/. "$scratch/ebin/"; mv "$scratch/ebin/php-stub" "$scratch/ebin/php"
+    (export PATH=$scratch/ebin:$BASEPATH TLANIA_EXPORT_ROOT=$S TLANIA_EXPORT_DB_SOCKET=$SOCK; "$exporter" --output "$out" "$@") > "$scratch/export.out" 2>&1
+}
+
+# ---------------------------------------------------------------- target ---------------
+fresh() { # a new Tlania: fake root, databases, stub state
+    R=$scratch/root
+    chmod -R u+rwx "$R" 2> /dev/null; rm -rf "$R" "$STUB"; mkdir -p "$STUB"
+    mkdir -p "$R"/etc/asterisk "$R"/var/www/db "$R"/var/lib/asterisk/{sounds/custom,moh,agi-bin,bin} "$R"/var/spool/asterisk/{voicemail,monitor} \
+        "$R"/srv/tftp "$R"/etc/ssl/tlania "$R"/etc/postfix "$R"/var/spool/cyrus/mail "$R"/var/lib/cyrus "$R"/var/tmp "$R"/var/lib/tlania \
+        "$R"/var/log "$R"/etc/fail2ban/jail.d "$R"/usr/share/tlania/module_installer/tlania-framework "$R"/var/lib/tlania-firstboot
+    chmod 0700 "$R"
+    printf 'mysqlrootpwd=%s\namiadminpwd=target-ami-secret-1\ncyrususerpwd=synthetic\n' "$PW" > "$R/etc/tlania.conf"
+    printf 'AMPBIN=/var/lib/asterisk/bin\n' > "$R/etc/amportal.conf"
+    printf '[general]\n[admin]\nsecret = target-ami-secret-1\nread = all\n' > "$R/etc/asterisk/manager.conf"
+    printf '; empty overrides of a new system\n' > "$R/etc/asterisk/extensions_override_tlaniapbx.conf"
+    printf '; generated by TlaniaPBX\n' > "$R/etc/asterisk/extensions_additional.conf"
+    printf 'mail_owner = postfix\n' > "$R/etc/postfix/main.cf"
+    sqlite3 "$R/var/www/db/acl.db" "CREATE TABLE acl_user (id INTEGER PRIMARY KEY, name varchar(50), description varchar(180), md5_password varchar(50), extension varchar(20));
+        INSERT INTO acl_user VALUES (1, 'admin', 'admin', '$(printf %s target-admin-pass | md5sum | cut -c1-32)', '');
+        CREATE TABLE acl_resource (id INTEGER PRIMARY KEY, name varchar(50), description varchar(180)); INSERT INTO acl_resource VALUES (1, 'pbxconfig', 'PBX');"
+    sqlite3 "$R/var/www/db/menu.db" "CREATE TABLE menu (id varchar(40), IdParent varchar(40), Link varchar(250), Name varchar(250), Type varchar(20), order_no Integer); INSERT INTO menu VALUES ('pbxconfig', '', '', 'PBX', '', 1);"
+    sqlite3 "$R/var/www/db/settings.db" "CREATE TABLE settings (key varchar(32), value varchar(32)); INSERT INTO settings VALUES ('tlania_version_release', '5.0.0-30');"
+    sqlite3 "$R/var/www/db/email.db" "CREATE TABLE domain (id INTEGER PRIMARY KEY, domain_name varchar(50)); CREATE TABLE accountuser (id INTEGER PRIMARY KEY, id_domain INTEGER, username varchar(50), password varchar(50), quota INTEGER);"
+    sqlite3 "$R/var/lib/asterisk/astdb.sqlite3" "CREATE TABLE astdb (key varchar(256), value varchar(256), PRIMARY KEY (key)); INSERT INTO astdb VALUES ('/new/system', '1');"
+    printf 'tlania-framework\t5.0.0.30\tinstalled\ntlaniapbx\t2.12.0.26\tinstalled\ntlania-asterisk\t24.0.0.1\tinstalled\n' > "$STUB/dpkg"
+    printf 'table inet tlania { }\n' > "$STUB/nft"
+    touch "$STUB/up-asterisk.service"
+    dropall; db < "$fx/import/target.sql"
+    export TLANIA_IMPORT_ROOT=$R TLANIA_IMPORT_BACKUPENGINE=$ENGINE TLANIA_IMPORT_PLATFORM_CLASS=$PCLASS \
+        TLANIA_IMPORT_PLATFORM_FILE=$PFILE TLANIA_IMPORT_DB_SOCKET=$SOCK PATH=$bin:$BASEPATH
+    unset TLANIA_IMPORT_FAIL_AT TLANIA_IMPORT_FREE_BYTES SSH_CONNECTION
+}
+run() { out=$("$tool" "$@" 2>&1); rc=$?; }
+snapshot() { (cd "$R" && find . \( -type d -printf '%p %y %m %l\n' \) -o -printf '%p %y %m %s %l\n' | sort; find . -type f -print0 | sort -z | xargs -0 -r sha256sum) }
+# the fake root without the import's own bookkeeping (state, restore point, report, log)
+snapshot_data() { snapshot | grep -v -e ' \./var/lib/tlania/import' -e '^\./var/lib/tlania/import' -e 'var/log/tlania' -e '\./var/tmp/tlania-import' -e '^\./var/log '; }
+stepstatus() { php -r '$s = json_decode(file_get_contents($argv[1]), true); $o = array(); foreach ($s["steps"] as $k => $v) $o[] = "$k=".$v["status"]; echo implode(" ", $o);' "$R/var/lib/tlania/import/state"; }
+q() { db -e "$1"; }
+alldone='restore-point=done mariadb=done names=done schema=done sqlite=done files=done mail=done dialplan=done firewall=done services=done verify=done'
+
+EXP=$scratch/export
+make_export "$EXP"
+[ -f "$EXP/manifest.json" ] || { echo "FAIL: tlania-export did not write the test export"; cat "$scratch/export.out"; exit 1; }
+if [ -n "$GPG" ]; then
+    printf '%s\n' "$PASS_LINE" > "$scratch/pass"
+    make_export "$scratch/enc" --passphrase-file "$scratch/pass"
+    ENC=$(ls "$scratch"/enc/*.tar.gpg 2> /dev/null | head -1)
+fi
+check "test exports written by tlania-export" "[ -f '$EXP/SHA256SUMS' ]"
+
+echo "# usage and root"
+fresh
+run; check "no EXPORT: usage, exit 2" "[ $rc = 2 ] && echo \"\$out\" | grep -q usage"
+run --frobnicate "$EXP"; check "unknown option: exit 2" "[ $rc = 2 ]"
+run --status --rollback; check "--status with --rollback: exit 2" "[ $rc = 2 ]"
+run --help; check "--help exits 0 and documents the exit codes and steps" "[ $rc = 0 ] && echo \"\$out\" | grep -q '^ *2 ' && echo \"\$out\" | grep -q 'restore-point' && echo \"\$out\" | grep -q -- '--keep-admin-password'"
+out=$(env -u TLANIA_IMPORT_ROOT "$tool" "$EXP" 2>&1); rc=$?
+check "as a plain user without a fake root: refuses, exit 2" "[ $rc = 2 ] && echo \"\$out\" | grep -q 'must run as root'"
+run --status; check "--status without an import" "[ $rc = 0 ] && echo \"\$out\" | grep -q 'no import recorded'"
+
+echo "# dry run"
+fresh; before=$(snapshot); dbb=$(dbsnap); run --dry-run "$EXP"
+check "--dry-run exits 0 (rc=$rc: $(echo "$out" | tail -3))" "[ $rc = 0 ]"
+check "--dry-run changes nothing: fake root and databases unchanged, no state, no log" "[ \"\$(snapshot)\" = \"\$before\" ] && [ \"\$(dbsnap)\" = '$dbb' ] && [ ! -e '$R/var/lib/tlania/import' ] && [ ! -e '$R/var/log/tlania' ]"
+items() { php -r '$m = json_decode(file_get_contents($argv[1]), true); $i = array(); foreach ($m["mariadb"]["databases"] as $d) $i[] = $d["item"] ?: "mariadb:".$d["name"]; foreach ($m["sqlite"] as $d) $i[] = $d["item"] ?: "sqlite/".$d["name"]; foreach ($m["files"] as $d) $i[] = $d["item"]; if ($m["astdb"]) $i[] = "astdb"; foreach ($m["skipped"] as $d) $i[] = $d["item"]; sort($i); echo implode("\n", $i), "\n";' "$1"; }
+listed() { echo "$out" | awk -F'\t' '$1 == "ITEM" { print $2 }' | sort; }
+check "--dry-run lists every manifest item exactly once" "[ \"\$(listed)\" = \"\$(items '$EXP/manifest.json')\" ]"
+check "--dry-run names the actions (load, copy to PATH as OWNER, convert, regenerate, report only)" "echo \"\$out\" | grep -E '^mariadb-asterisk +mariadb +[0-9]+ +load' > /dev/null && echo \"\$out\" | grep -E '^asterisk-voicemail +files .*copy to /var/spool/asterisk/voicemail as asterisk:asterisk 0775/0664' > /dev/null && echo \"\$out\" | grep -E '^tftp-root .*copy to /srv/tftp' > /dev/null && echo \"\$out\" | grep -E '^mail-sasldb +mail .*convert' > /dev/null && echo \"\$out\" | grep -E '^tlania-conf .*regenerate' > /dev/null && echo \"\$out\" | grep -E '^gui-modules-extra .*report only' > /dev/null"
+check "--dry-run repeats the warnings of the export and lists the name statements" "echo \"\$out\" | grep -q 'inconsistent_snapshot mariadb-asterisk' && echo \"\$out\" | grep -q 'secrets_in_clear' && echo \"\$out\" | grep -qE '^ +M1[[:space:]]'"
+check "--dry-run prints the network identity and cron jobs as reported, never applied" "echo \"\$out\" | grep -q 'network identity of the source (reported, not applied)' && echo \"\$out\" | grep -q '192.0.2.10'"
+check "--dry-run: preconditions met" "echo \"\$out\" | grep -q 'preconditions: all met'"
+
+echo "# refusals (exit 1, nothing changed)"
+refused() { [ "$rc" = 1 ] && echo "$out" | grep -q -- "$1" && [ ! -e "$R/var/lib/tlania/import/state" ] && [ "$(dbsnap)" = "$dbb" ]; }
+mkx() { rm -rf "$scratch/bad"; cp -a "$EXP" "$scratch/bad"; chmod -R u+w "$scratch/bad"; }
+resum() { (cd "$scratch/bad" && find . -type f ! -name SHA256SUMS -printf '%P\0' | sort -z | xargs -0 sha256sum > SHA256SUMS); }
+fresh; dbb=$(dbsnap); mkx; sed -i 's/"format": 1,/"format": 2,/' "$scratch/bad/manifest.json"; resum; run "$scratch/bad"
+check "format 2 is refused" "refused 'format is not 1'"
+fresh; mkx; echo x >> "$scratch/bad/report/network.txt"; run "$scratch/bad"
+check "a file that does not match SHA256SUMS is refused" "refused 'sha256 mismatch: report/network.txt'"
+fresh; mkx; echo x > "$scratch/bad/report/extra.txt"; run "$scratch/bad"
+check "a file absent from SHA256SUMS and the manifest is refused" "refused 'file not in SHA256SUMS: report/extra.txt'"
+fresh; mkx; rm "$scratch/bad/files/tftp-root.tar"; run "$scratch/bad"
+check "a manifest file that is missing is refused" "refused 'files/tftp-root.tar'"
+fresh; db -e "INSERT INTO asterisk.users VALUES ('200', 'x')"; dbb=$(dbsnap); run "$EXP"
+check "not new: an extension exists" "refused 'asterisk.users has 1 rows'"
+fresh; dbb=$(dbsnap); sqlite3 "$R/var/www/db/acl.db" "INSERT INTO acl_user VALUES (5, 'bob', '', '', '')"; run "$EXP"
+check "not new: a GUI user besides admin" "refused 'acl_user has 1 users besides the built-in admin'"
+fresh; dbb=$(dbsnap); sqlite3 "$R/var/www/db/email.db" "INSERT INTO accountuser VALUES (1, 1, 'x@y.test', '', 0)"; run "$EXP"
+check "not new: a mailbox exists" "refused 'email.db has 1 mailboxes'"
+fresh; dbb=$(dbsnap); touch "$R/var/lib/tlania-firstboot/pending"; run "$EXP"
+check "not new: first boot not finished" "refused 'first boot has not finished'"
+fresh; dbb=$(dbsnap); export TLANIA_IMPORT_FREE_BYTES=10; run "$EXP"
+check "free space < 2x the export is refused" "refused 'not enough free space'"
+fresh; dbb=$(dbsnap); printf 'tlania-framework\t5.0.0.10\tinstalled\n' > "$STUB/dpkg"; run "$EXP"
+check "a source newer than this system is refused (package versions)" "refused 'issabel-framework 5.0.0-19 is newer than tlania-framework 5.0.0.10'"
+fresh; dbb=$(dbsnap); run --dry-run "$EXP.nope"
+check "a missing export is refused" "[ $rc = 1 ] && echo \"\$out\" | grep -q 'neither an export directory'"
+if [ -n "$GPG" ] && [ -n "${ENC:-}" ]; then
+    fresh; dbb=$(dbsnap); printf 'wrong\n' > "$scratch/wrong"; run --dry-run --passphrase-file "$scratch/wrong" "$ENC"
+    check "a wrong passphrase is refused" "refused 'wrong passphrase'"
+    run --dry-run "$ENC"
+    check "an encrypted export without --passphrase-file is refused" "refused 'give --passphrase-file'"
+    before=$(snapshot); run --dry-run --passphrase-file "$scratch/pass" "$ENC"
+    check "encrypted export: --dry-run decrypts under /var/tmp and leaves nothing behind (rc=$rc)" "[ $rc = 0 ] && [ -z \"\$(ls -A '$R/var/tmp/tlania-import' 2> /dev/null)\" ]"
+    check "the passphrase never appears in a command line or the output" "! grep -qF '$PASS_LINE' '$STUB/argv.log' 2> /dev/null && ! echo \"\$out\" | grep -qF '$PASS_LINE'"
+else
+    echo "SKIP: gpg not installed (encrypted export cases)"
+fi
+
+echo "# full import"
+fresh; pre=$(snapshot_data); predb=$(dbsnap); run "$EXP"; full=$out
+check "import exits 0 (rc=$rc: $(echo "$out" | tail -4 | tr '\n' '|'))" "[ $rc = 0 ]"
+check "state: every step done, the export sha256 recorded" "[ \"\$(stepstatus)\" = '$alldone' ] && grep -q \"\$(sha256sum '$EXP/SHA256SUMS' | cut -c1-64)\" '$R/var/lib/tlania/import/state'"
+check "state file and log are 0600, the import directory and restore point 0700" "[ \"\$(stat -c %a '$R/var/lib/tlania/import/state')\" = 600 ] && [ \"\$(stat -c %a '$R/var/log/tlania/import.log')\" = 600 ] && [ \"\$(stat -c %a '$R/var/lib/tlania/import')\" = 700 ] && [ \"\$(stat -c %a '$R/var/lib/tlania/import/restore-point')\" = 700 ]"
+check "the restore point verifies against its own SHA256SUMS" "(cd '$R/var/lib/tlania/import/restore-point' && sha256sum -c --quiet SHA256SUMS)"
+check "the restore point holds the dumps of the new system and the copies of /var/www/db, /etc/asterisk, /etc/tlania.conf" "[ -s '$R/var/lib/tlania/import/restore-point/mariadb/asterisk.sql' ] && grep -qx 'dir	paths/[0-9]*.tar	/var/www/db' '$R/var/lib/tlania/import/restore-point/paths.tsv' && grep -qP '^dir\tpaths/\d+\.tar\t/etc/asterisk$' '$R/var/lib/tlania/import/restore-point/paths.tsv' && grep -qP '^file\tpaths/\d+\.tar\t/etc/tlania.conf$' '$R/var/lib/tlania/import/restore-point/paths.tsv'"
+check "Asterisk stopped by the restore-point step, started for install_amp and retrieve_conf, never restarted" "[ \"\$(grep -c '^systemctl restart' '$STUB/argv.log')\" = 0 ] && grep -q '^systemctl stop asterisk.service' '$STUB/argv.log' && [ -e '$STUB/up-asterisk.service' ]"
+check "mariadb: every table has the manifest row count" "[ \"\$(q 'SELECT COUNT(*) FROM asteriskcdrdb.cdr')\" = 4 ] && [ \"\$(q 'SELECT COUNT(*) FROM asterisk.users')\" = 2 ] && [ \"\$(q 'SELECT COUNT(*) FROM endpointconfig.endpoint')\" = 1 ] && [ \"\$(q 'SELECT COUNT(*) FROM asterisk.fax_details')\" = 1 ]"
+check "mariadb: the database without a path-map row is not loaded" "[ -z \"\$(q \"SELECT schema_name FROM information_schema.schemata WHERE schema_name = 'third_party'\")\" ]"
+check "mariadb: the DEFINER view is dropped, tables and engines kept (MyISAM latin1 not converted)" "[ -z \"\$(q \"SELECT table_name FROM information_schema.views WHERE table_schema = 'asterisk'\")\" ] && [ \"\$(q \"SELECT CONCAT(engine, ' ', table_collation) FROM information_schema.tables WHERE table_schema = 'asterisk' AND table_name = 'fax_details'\")\" = 'MyISAM latin1_swedish_ci' ]"
+check "D45: one settings table, tlaniapbx_settings with the 5 imported rows (install_amp ran after the rename)" "[ \"\$(q \"SELECT GROUP_CONCAT(table_name) FROM information_schema.tables WHERE table_schema = 'asterisk' AND table_name LIKE '%pbx_settings'\")\" = tlaniapbx_settings ] && [ \"\$(q 'SELECT COUNT(*) FROM asterisk.tlaniapbx_settings')\" = 5 ] && grep -q '^install_amp --dbuser=root --scripted' '$STUB/argv.log'"
+check "D18 rows renamed: notifications module, VIEW keyword" "[ \"\$(q \"SELECT COUNT(*) FROM asterisk.notifications WHERE module = 'tlaniapbx'\")\" = 1 ] && [ \"\$(q \"SELECT COUNT(*) FROM asterisk.tlaniapbx_settings WHERE keyword = 'VIEW_TLANIAPBX'\")\" = 1 ]"
+check "the install_amp password reaches it through the environment only" "grep -q 'install_amp got a password' '$STUB/argv.log' && ! grep -F 'install_amp' '$STUB/argv.log' | grep -qF 'pw#1'"
+check "schema: module record set from the source version (issabel-framework 5.0.0-19 -> 5.0.0.19), tlania-module-sync run" "[ \"\$(cat '$R/var/lib/tlania/modules/tlania-framework.version')\" = 5.0.0.19 ] && grep -q '^tlania-module-sync' '$STUB/argv.log'"
+check "sqlite: copiar files replaced, D18 keys renamed (settings, menu, acl)" "[ \"\$(sqlite3 '$R/var/www/db/settings.db' \"select group_concat(key) from settings order by key\")\" = 'tlania_version_release,language' ] && [ \"\$(sqlite3 '$R/var/www/db/acl.db' \"select count(*) from acl_resource where name = '_tlaniautils'\")\" = 1 ] && [ \"\$(sqlite3 '$R/var/www/db/menu.db' \"select count(*) from menu where id like '%issabel%' or IdParent like '%issabel%'\")\" = 0 ]"
+check "sqlite: iptables.db and acl.db imported together, ids kept" "[ \"\$(sqlite3 '$R/var/www/db/acl.db' 'select group_concat(id) from acl_user')\" = '1,2' ] && [ \"\$(sqlite3 '$R/var/www/db/iptables.db' 'select count(*) from filter')\" = 2 ]"
+check "sqlite: the source GUI admin hash is imported and still logs in (web_password_hash_test behaviour)" "php -r 'require \"$here/framework/html/libs/paloSantoDB.class.php\"; require \"$here/framework/html/libs/paloSantoACL.class.php\"; \$d = new paloDB(\"sqlite3:///$R/var/www/db/acl.db\"); \$a = new paloACL(\$d); exit(\$a->checkPassword(\"admin\", \"$SRCADMIN\") && !\$a->checkPassword(\"admin\", \"target-admin-pass\") ? 0 : 1);' > /dev/null 2>&1"
+check "astdb: the source keys replace the new system's" "[ \"\$(sqlite3 '$R/var/lib/asterisk/astdb.sqlite3' 'select count(*) from astdb')\" = 3 ] && [ \"\$(sqlite3 '$R/var/lib/asterisk/astdb.sqlite3' \"select value from astdb where key = '/CF/100'\")\" = 200 ]"
+check "/etc/asterisk: only administrator data files copied; generated ones never" "[ -f '$R/etc/asterisk/extensions_custom.conf' ] && [ -f '$R/etc/asterisk/voicemail.conf' ] && [ ! -e '$R/etc/asterisk/res_fax.conf' ] && [ ! -e '$R/etc/asterisk/cdr_custom.conf' ] && [ ! -e '$R/etc/asterisk/sip.conf' ] && grep -q 'generated by TlaniaPBX' '$R/etc/asterisk/extensions_additional.conf' && [ \"\$(grep -c 'secret' '$R/etc/asterisk/manager.conf')\" = 1 ]"
+check "/etc/asterisk: extensions_override_issabelpbx.conf content carried to extensions_override_tlaniapbx.conf" "cmp -s '$R/etc/asterisk/extensions_override_issabelpbx.conf' '$R/etc/asterisk/extensions_override_tlaniapbx.conf'"
+check "files: voicemail, monitor, sounds, MOH, AGI and TFTP (/tftpboot -> /srv/tftp) in their Debian paths" "[ -f '$R/var/spool/asterisk/voicemail/default/100/INBOX/msg0000.wav' ] && [ -f '$R/var/spool/asterisk/monitor/rec-20261120-100-101.wav' ] && [ -f '$R/var/lib/asterisk/sounds/custom/welcome.wav' ] && [ -f '$R/var/lib/asterisk/moh/default/tune.wav' ] && [ -f '$R/var/lib/asterisk/agi-bin/custom.agi' ] && [ -f '$R/srv/tftp/SEP000000000001.cnf.xml' ]"
+check "files: modes masked by the path map (0664 files in the voicemail tree, no setuid)" "[ -z \"\$(find '$R/var/spool/asterisk/voicemail' -type f -perm /7113)\" ]"
+check "files: the content equals the source" "cmp -s '$fx/export/root/var/lib/asterisk/moh/default/tune.wav' '$R/var/lib/asterisk/moh/default/tune.wav'"
+check "files: report-only items are never installed (gui-modules-extra, cron-d-admin, queued scripts)" "[ ! -e '$R/var/www/html/admin/modules/thirdparty' ] && [ ! -e '$R/etc/cron.d/vacations' ] && [ ! -e '$R/var/spool/issabel-mysqldbscripts' ]"
+if [ "$PYGDBM" = 1 ]; then
+    check "mail: the GNU dbm sasldb accounts recreated with saslpasswd2, the cyrus admin of the new system kept" "[ \"\$(cut -d' ' -f1 '$STUB/sasl.log')\" = alice@example.test ] && [ \"\$(cut -d' ' -f2 '$STUB/sasl.log')\" = \"\$(printf %s '$MAILPW' | sha256sum | cut -c1-16)\" ] && grep -q '^saslpasswd2 -p -c -f $R/etc/sasldb2 -u example.test -- alice@example.test\$' '$STUB/argv.log'"
+else
+    echo "SKIP: python3 dbm.gnu not available (sasldb conversion case)"
+fi
+check "mail: accounts and spool skipped when email_admin is not installed, and reported" "grep -q 'skipped accounts and spool: tlania-email_admin is not installed' '$R/var/log/tlania/import.log'"
+check "dialplan: need_reload cleared, AMI secret of this system in settings, ampusers and manager.conf, retrieve_conf as asterisk" "[ \"\$(q \"SELECT value FROM asterisk.admin WHERE variable = 'need_reload'\")\" = false ] && [ \"\$(q \"SELECT value FROM asterisk.tlaniapbx_settings WHERE keyword = 'AMPMGRPASS'\")\" = target-ami-secret-1 ] && [ \"\$(q \"SELECT password_sha1 = SHA1('target-ami-secret-1') FROM asterisk.ampusers WHERE username = 'admin'\")\" = 1 ] && grep -q '^secret = target-ami-secret-1' '$R/etc/asterisk/manager.conf' && grep -q '^runuser -u .* -- retrieve_conf' '$STUB/argv.log'"
+check "firewall: fwconfig --load and fb_client setjail per jail with the source ignoreip" "grep -qx 'fwconfig --load' '$STUB/argv.log' && grep -qx 'fb_client setjail sshd --ignoreip=127.0.0.1/8 198.51.100.7' '$STUB/argv.log' && grep -qx 'fb_client setjail asterisk --ignoreip=198.51.100.0/24' '$STUB/argv.log'"
+rep=$(ls "$R"/var/lib/tlania/import/report/import-*.txt 2> /dev/null | head -1)
+check "verify: the report lists every step, the counts, the name scan and the reported items" "[ -n '$rep' ] && grep -q 'mariadb asterisk: [0-9]* of [0-9]* tables with the manifest row count' '$rep' && grep -q 'names: 0 unclassified' '$rep' && grep -q 'report/network.txt (reported, never applied)' '$rep' && grep -q 'gui-modules-extra: report only' '$rep'"
+leak=0; for s in "${SECRETS[@]}"; do grep -rqF -- "$s" "$R/var/log/tlania" "$R/var/lib/tlania/import/report" "$R/var/lib/tlania/import/state" && { echo "  secret found: ${s:0:4}..."; leak=1; }; done
+check "no seeded secret in the log, the report or the state (passwords, AMI secret, extension secret, mailbox password)" "[ $leak = 0 ]"
+leak=0; for s in "${SECRETS[@]}"; do grep -qF -- "$s" "$STUB/argv.log" && leak=1; done
+check "no seeded secret in any command line of the stubs" "[ $leak = 0 ]"
+check "status prints the step table" "out=\$('$tool' --status 2>&1) && echo \"\$out\" | grep -qP '^STEP\\tverify\\tdone'"
+
+check "report lines: STEP per step, ITEM per item (network-identity and crontabs report), WARNING per warning, REMOVED parsable" "[ \"\$(echo \"\$full\" | grep -cP '^STEP\\t')\" = 11 ] && echo \"\$full\" | grep -qP '^ITEM\\tnetwork-identity\\treport\\t' && echo \"\$full\" | grep -qP '^ITEM\\tcrontabs\\treport\\t' && echo \"\$full\" | grep -qP '^ITEM\\tmariadb-asterisk\\trename\\t' && echo \"\$full\" | grep -qP '^ITEM\\ttftp-root\\tcopy\\t' && echo \"\$full\" | grep -qP '^ITEM\\ttlania-conf\\tregenerate\\t' && echo \"\$full\" | grep -qP '^WARNING\\tinconsistent_snapshot\\tmariadb-asterisk\\t' && [ \"\$(echo \"\$full\" | grep -cP '^WARNING\\t')\" = \"\$(php -r 'echo count(json_decode(file_get_contents(\"$EXP/manifest.json\"), true)[\"warnings\"]);')\" ]"
+echo "# second run"
+s1=$(snapshot_data); d1=$(dbsnap); l1=$(cat "$R/var/log/tlania/import.log"); run "$EXP"
+check "a second run with the same export: nothing to do, exit 0 (rc=$rc)" "[ $rc = 0 ] && echo \"\$out\" | grep -q 'already imported'"
+check "a second run changes nothing (fake root, databases, log)" "[ \"\$(snapshot_data)\" = \"\$s1\" ] && [ \"\$(dbsnap)\" = '$d1' ] && [ \"\$(cat '$R/var/log/tlania/import.log')\" = \"\$l1\" ]"
+make_export "$scratch/export2" > /dev/null; fresh_db_keep=1
+db -e "DROP DATABASE IF EXISTS third_party"
+run "$scratch/export2"
+check "another export while an import is recorded is refused" "[ $rc = 1 ] && echo \"\$out\" | grep -q 'an import of another export is recorded'"
+
+echo "# rollback"
+fresh; pre=$(snapshot_data); predb=$(dbsnap); run "$EXP"
+check "import for the rollback case exits 0" "[ $rc = 0 ]"
+run --rollback
+check "--rollback exits 0 (rc=$rc: $(echo "$out" | tail -2 | tr '\n' '|'))" "[ $rc = 0 ]"
+check "--rollback: every database equal to the restore point (imported ones dropped, new ones reloaded)" "[ \"\$(dbsnap)\" = '$predb' ]"
+check "--rollback: the fake root equal to the restore point (paths, modes, sizes, content)" "diff <(echo \"\$pre\") <(snapshot_data) > '$scratch/rb.diff' || { head -20 '$scratch/rb.diff'; false; }"
+check "--rollback: state removed, Asterisk running again, nftables ruleset restored" "[ ! -e '$R/var/lib/tlania/import/state' ] && [ -e '$STUB/up-asterisk.service' ] && grep -q 'flush ruleset' '$STUB/nft.loaded'"
+run "$EXP"
+check "after a rollback the same export imports again" "[ $rc = 0 ] && [ \"\$(stepstatus)\" = '$alldone' ]"
+
+echo "# injected failure at each step, then a new run finishes"
+for st in restore-point mariadb names schema sqlite files mail dialplan firewall services verify; do
+    fresh; TLANIA_IMPORT_FAIL_AT=$st run "$EXP"; rc1=$rc; out1=$out
+    st1=$(stepstatus 2> /dev/null)
+    run "$EXP"
+    check "fail at $st: exit 1 with a STEP failed line, state '$st=failed', the next run finishes" "[ $rc1 = 1 ] && echo \"\$out1\" | grep -qP '^STEP\\t$st\\tfailed' && echo '$st1' | grep -qw '$st=failed' && [ $rc = 0 ] && [ \"\$(stepstatus)\" = '$alldone' ] && [ \"\$(q 'SELECT COUNT(*) FROM asterisk.tlaniapbx_settings')\" = 5 ]"
+done
+fresh; TLANIA_IMPORT_FAIL_AT=sqlite run "$EXP"; run --rollback
+check "fail at sqlite then --rollback: databases back to the new system" "[ $rc = 0 ] && [ \"\$(q 'SELECT COUNT(*) FROM asterisk.users')\" = 0 ] && [ \"\$(sqlite3 '$R/var/www/db/settings.db' 'select key from settings')\" = tlania_version_release ]"
+
+echo "# options"
+fresh; run --keep-admin-password "$EXP"
+check "--keep-admin-password keeps the admin of this system" "[ $rc = 0 ] && [ \"\$(sqlite3 '$R/var/www/db/acl.db' \"select md5_password from acl_user where name = 'admin'\")\" = \"\$(printf %s target-admin-pass | md5sum | cut -c1-32)\" ] && [ \"\$(sqlite3 '$R/var/www/db/acl.db' \"select count(*) from acl_user where name = 'operator'\")\" = 1 ]"
+fresh; export SSH_CONNECTION='203.0.113.5 50000 192.0.2.10 2222'; run "$EXP"; unset SSH_CONNECTION
+check "an SSH connection the imported rules would cut: the firewall is not applied, the import finishes" "[ $rc = 0 ] && ! grep -qx 'fwconfig --load' '$STUB/argv.log' && grep -q 'firewall NOT applied: a REJECT rule matches tcp/2222 before any ACCEPT' '$R/var/log/tlania/import.log'"
+fresh; export SSH_CONNECTION='203.0.113.5 50000 192.0.2.10 22'; run "$EXP"; unset SSH_CONNECTION
+check "an SSH connection the imported rules admit: the firewall is applied" "[ $rc = 0 ] && grep -qx 'fwconfig --load' '$STUB/argv.log'"
+if [ -n "$GPG" ] && [ -n "${ENC:-}" ]; then
+    fresh; run --passphrase-file "$scratch/pass" "$ENC"
+    check "an encrypted export imports; nothing decrypted is left under /var/tmp" "[ $rc = 0 ] && [ \"\$(stepstatus)\" = '$alldone' ] && [ -z \"\$(ls -A '$R/var/tmp/tlania-import' 2> /dev/null)\" ]"
+fi
+
+echo "# path map seam"
+pm=${TLANIA_PATH_MAP:-$ws/tlania-distro/docs/migration/path-map.tsv}
+if [ -f "$pm" ]; then
+    check "the installed path map equals the contract path-map.tsv" "cmp -s '$pm' '$repo/additionals/usr/share/tlania/import/path-map.tsv'"
+else
+    echo "SKIP: path-map.tsv not found ($pm)"
+fi
+check "the export validator agrees with tests/tlania_export_test.sh --validate on the test export" "bash '$here/tests/tlania_export_test.sh' --validate '$EXP' '$repo/additionals/usr/share/tlania/import/path-map.tsv' > /dev/null"
+exit $fail

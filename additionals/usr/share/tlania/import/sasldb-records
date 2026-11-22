@@ -1,0 +1,48 @@
+#!/usr/bin/python3 -I
+# sasldb-records FORMAT FILE: print the userPassword records of a Cyrus SASL sasldb as
+# "user\0realm\0password\0" triples on stdout, for tlania-import (T18.3, state-inventory P2).
+#
+# FORMAT is gdbm (EL9/EL10 sasl2: GNU dbm, unreadable by Debian's Berkeley DB sasl2) or bdb
+# (EL7/EL8, Berkeley DB). The file is untrusted input: it is opened read-only and only its keys
+# "user\0realm\0userPassword" are used; every other property is ignored. Nothing is written to
+# disk and nothing goes to argv: tlania-import reads this pipe and feeds each password to
+# saslpasswd2 -p on stdin. Needs python3-gdbm for gdbm; bdb needs a dbm.ndbm built on Berkeley DB.
+import sys
+
+
+def main():
+    if len(sys.argv) != 3 or sys.argv[1] not in ("gdbm", "bdb"):
+        sys.stderr.write("usage: sasldb-records gdbm|bdb FILE\n")
+        return 2
+    fmt, path = sys.argv[1], sys.argv[2]
+    try:
+        if fmt == "gdbm":
+            import dbm.gnu as mod
+            db = mod.open(path, "ru")
+        else:
+            import dbm.ndbm as mod
+            db = mod.open(path[:-3] if path.endswith(".db") else path, "r")
+    except ImportError as e:
+        sys.stderr.write("cannot read a %s sasldb: %s (install python3-gdbm)\n" % (fmt, e))
+        return 1
+    except Exception as e:  # noqa: BLE001 - any open failure is reported, never a traceback
+        sys.stderr.write("cannot open the sasldb as %s: %s\n" % (fmt, type(e).__name__))
+        return 1
+    out = sys.stdout.buffer
+    count = 0
+    for key in sorted(db.keys()):
+        parts = key.split(b"\0")
+        if len(parts) != 3 or parts[2] != b"userPassword" or not parts[0]:
+            continue
+        value = db[key]
+        if b"\0" in parts[0] + parts[1] or b"\0" in value:
+            continue
+        out.write(parts[0] + b"\0" + parts[1] + b"\0" + value + b"\0")
+        count += 1
+    db.close()
+    out.flush()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

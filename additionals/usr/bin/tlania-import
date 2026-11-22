@@ -1,0 +1,163 @@
+#!/usr/bin/php
+<?php
+/*
+ * tlania-import: load an export of an Issabel/Tlania RPM system (written there by tlania-export)
+ * into this new Tlania (Debian 13). Phase 18, T18.3; the code is
+ * /usr/share/tlania/import/TlaniaImport.class.php, the format tlania-distro
+ * docs/migration/manifest-v1.md.
+ */
+error_reporting(E_ALL);
+ini_set('display_errors', 'stderr');
+
+const TI_PROG = 'tlania-import';
+
+function ti_help()
+{
+    print <<<'TXT'
+usage: tlania-import [--dry-run] [--passphrase-file FILE] [--keep-admin-password] EXPORT
+       tlania-import --status
+       tlania-import --rollback
+       tlania-import --help
+
+Load EXPORT, written by tlania-export on the old Issabel or Tlania system, into this new Tlania.
+EXPORT is the export directory or the tlania-export-<UTC>.tar.gpg file (then --passphrase-file
+is required; the first line of FILE is the passphrase, never given on the command line).
+Run it as root. The export is untrusted input: every file is checked against its manifest and
+SHA256SUMS and every archive member against the path map before anything changes.
+
+Only a new Tlania is accepted (v1 has no merge mode): no extension, device or trunk, no GUI
+user but admin, no mailbox, first boot finished. A source newer than this system is refused.
+
+Steps, in order: restore-point (Asterisk stopped, then dumps and copies of everything the import
+writes, in /var/lib/tlania/import/restore-point), mariadb (each database dropped and loaded),
+names (D7/D18 name statements, before the schema step), schema (module upgrades from the
+source versions, install_amp), sqlite (/var/www/db, menus merged for the modules installed
+here), files (path map, owner by name), mail (sasldb accounts, spool, reconstruct), dialplan
+(regenerated, never copied), firewall (iptables.db applied unless it would lock out this SSH
+connection; fail2ban ignoreip), services, verify (report in /var/lib/tlania/import/report).
+Asterisk is stopped during the import and started at the end only if it was running.
+
+Options:
+  --dry-run               check the export and every precondition and print, per item, what
+                          would be done (load, rename, copy to PATH as OWNER, regenerate, report
+                          only, skipped), the warnings of the export and the name statements;
+                          nothing is changed.
+  --passphrase-file FILE  passphrase of an encrypted export (decrypted under /var/tmp only).
+  --keep-admin-password   keep the GUI admin password of this system instead of the source's.
+  --status                print the steps of the recorded import.
+  --rollback              put back the restore point (databases, files, nftables ruleset),
+                          restart the services that were running and remove the state.
+  -h, --help              this text.
+
+Report lines on stdout, tab-separated (read by the rehearsal harness): STEP <step> <done|
+failed|skipped|would-run> [detail]; ITEM <item> <load|rename|copy|regenerate|report|skipped>
+<detail>; REMOVED <menu id> not-installed; WARNING <code> <item|-> <text>.
+
+A failed step leaves /var/lib/tlania/import/state: run tlania-import again with the same export
+to continue (finished steps are not repeated), or --rollback. Another export is refused while
+an import is recorded. Log: /var/log/tlania/import.log (0600). Nothing secret is printed.
+
+Exit status:
+  0  imported (or nothing left to do, or --dry-run found every precondition met)
+  1  refused (a precondition or the export check failed; nothing was changed), or a
+     step failed (STEP <step> failed; the state file names it: run again or --rollback)
+  2  wrong usage, or not run as root
+
+TXT;
+    exit(0);
+}
+
+function ti_usage($s = NULL)
+{
+    if (!is_null($s)) fwrite(STDERR, TI_PROG.": $s\n");
+    fwrite(STDERR, "usage: tlania-import [--dry-run] [--passphrase-file FILE] [--keep-admin-password] EXPORT\n"
+        ."       tlania-import --status | --rollback | --help\n");
+    exit(2);
+}
+
+$opt = array('dry-run' => FALSE, 'passphrase-file' => NULL, 'keep-admin-password' => FALSE);
+$mode = 'import';
+$export = NULL;
+$args = array_slice($argv, 1);
+while (count($args)) {
+    $a = array_shift($args);
+    if ($a === '-h' || $a === '--help') ti_help();
+    elseif ($a === '--dry-run') $opt['dry-run'] = TRUE;
+    elseif ($a === '--keep-admin-password') $opt['keep-admin-password'] = TRUE;
+    elseif ($a === '--status' || $a === '--rollback') { if ($mode !== 'import') ti_usage('only one of --status and --rollback'); $mode = substr($a, 2); }
+    elseif ($a === '--passphrase-file') { if (!count($args) || $args[0] === '') ti_usage('--passphrase-file needs a value'); $opt['passphrase-file'] = array_shift($args); }
+    elseif (strncmp($a, '--passphrase-file=', 18) == 0 && strlen($a) > 18) $opt['passphrase-file'] = substr($a, 18);
+    elseif ($a === '--') { if (count($args) != 1 || !is_null($export)) ti_usage(); $export = array_shift($args); }
+    elseif ($a !== '' && $a[0] === '-') ti_usage("unknown option: $a");
+    elseif (is_null($export)) $export = $a;
+    else ti_usage('only one EXPORT');
+}
+if ($mode === 'import' && is_null($export)) ti_usage('EXPORT is missing');
+if ($mode !== 'import' && (!is_null($export) || $opt['dry-run'])) ti_usage("--$mode takes no EXPORT and no --dry-run");
+
+$bRoot = (posix_geteuid() == 0);
+$root = $bRoot ? '' : rtrim((string)getenv('TLANIA_IMPORT_ROOT'), '/');
+if (!$bRoot && $root === '') {
+    fwrite(STDERR, TI_PROG.": must run as root\n");
+    exit(2);
+}
+$dir = $bRoot ? '/usr/share/tlania/import' : realpath(__DIR__.'/../share/tlania/import');
+umask(0077);
+
+/* A real import or rollback runs in a child whose stdout and stderr (including the messages of
+ * the backupengine functions) are copied to the log; the parent prints them too. */
+$bLog = ($mode === 'rollback' || ($mode === 'import' && !$opt['dry-run']));
+if ($bLog && getenv('TLANIA_IMPORT_CHILD') !== '1') {
+    $env = getenv();
+    $env['TLANIA_IMPORT_CHILD'] = '1';
+    $pipes = NULL;
+    $proc = proc_open(array_merge(array(PHP_BINARY, __FILE__), array_slice($argv, 1)),
+        array(0 => array('file', '/dev/null', 'r'), 1 => array('pipe', 'w'), 2 => array('pipe', 'w')), $pipes, NULL, $env);
+    if (!is_resource($proc)) { fwrite(STDERR, TI_PROG.": cannot start\n"); exit(1); }
+    $log = NULL;
+    $sLog = $root.'/var/log/tlania/import.log';
+    $open = function () use (&$log, $sLog) {
+        if (!is_null($log)) return;
+        if (!is_dir(dirname($sLog))) @mkdir(dirname($sLog), 0755, TRUE);
+        $log = @fopen($sLog, 'a');
+        if ($log) { @chmod($sLog, 0600); fwrite($log, '=== '.gmdate('Y-m-d\TH:i:s\Z').' '.implode(' ', array_slice($GLOBALS['argv'], 1))."\n"); }
+        else $log = FALSE;
+    };
+    $streams = array(1 => $pipes[1], 2 => $pipes[2]);
+    while (count($streams)) {
+        $r = array_values($streams); $w = NULL; $x = NULL;
+        if (stream_select($r, $w, $x, NULL) === FALSE) break;
+        foreach ($r as $s) {
+            $k = array_search($s, $streams, TRUE);
+            $chunk = fread($s, 65536);
+            if ($chunk === '' || $chunk === FALSE) { fclose($s); unset($streams[$k]); continue; }
+            fwrite(($k == 1) ? STDOUT : STDERR, $chunk);
+            $open();
+            if ($log) fwrite($log, $chunk);
+        }
+    }
+    $rc = proc_close($proc);
+    if ($rc == 10) { print TI_PROG.": this export is already imported (every step is done): nothing to do\n"; $rc = 0; }
+    exit($rc);
+}
+
+require_once "$dir/export-validator.php";
+require_once "$dir/TlaniaImport.class.php";
+
+$imp = new TlaniaImport($dir, $opt, function ($s) { print $s."\n"; });
+try {
+    $imp->load();
+    if ($mode === 'status') exit($imp->status());
+    if ($mode === 'rollback') exit($imp->rollback());
+    $imp->openExport($export);
+    if ($opt['dry-run']) exit($imp->dryRun());
+    $rc = $imp->import($export);
+    if ($rc == 0) print TI_PROG.": import finished; report and restore point in /var/lib/tlania/import\n";
+    exit($rc);
+} catch (TlaniaImportRefused $e) {
+    fwrite(STDERR, TI_PROG.': refused: '.$e->getMessage()."\n");
+    exit(1);
+} catch (TlaniaImportFailed $e) {
+    fwrite(STDERR, TI_PROG.': '.$e->getMessage()."\n");
+    exit(1);
+}
