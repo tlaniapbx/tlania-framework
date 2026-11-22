@@ -6,24 +6,35 @@
 # user could stop or disable tlania-firewall, nftables or fail2ban.
 # Refusals exit 2 before anything runs. Logical names map to units through the platform layer
 # (httpd/apache2 -> unit.apache, mysqld/mariadb -> unit.mariadb).
+# The platform layer ships in tlania-config-helpers (D42): the test needs the sibling checkout
+# ../tlania-config_helpers next to this repository and fails when it is missing.
 # The test runs a copy of the wrapper whose fixed paths (platform.sh, close-on-exec.pl) point
-# at this checkout and at a stub that prints the command it would run.
+# at the sibling checkout and at a stub that prints the command it would run.
 # Usage: bash tests/generic_cloexec_test.sh
 top=$(cd "$(dirname "$0")/.." && pwd)
 SRC=$top/additionals/usr/sbin/tlania-service
-DATA=$top/additionals/usr/share/tlania/platform.d/debian13.conf
-EL10=$top/tests/fixtures/platform.d/test-el10.conf
+LAYER=$(dirname "$top")/tlania-config_helpers
+PSH=$LAYER/platform/platform.sh
+DATA=$LAYER/platform/platform.d/debian13.conf
+EL10=$LAYER/tests/fixtures/platform.d/test-el10.conf
 fails=0
 check() { if "$@"; then echo "PASS: ${*:2}"; else echo "FAIL: ${*:2}"; fails=$((fails + 1)); fi; }
 
 if [ ! -f "$SRC" ]; then
     echo "FAIL: additionals/usr/sbin/tlania-service exists"; echo "1 check(s) failed"; exit 1
 fi
+for f in "$PSH" "$DATA" "$EL10"; do
+    if [ ! -f "$f" ]; then
+        echo "FAIL: platform layer file $f is missing: clone tlania-config_helpers next to" \
+             "tlania-framework (../tlania-config_helpers, branch debian13)"
+        echo "1 check(s) failed"; exit 1
+    fi
+done
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 printf '#!/bin/sh\necho "RUN $*"\n' > "$tmp/close-on-exec.pl"
 chmod 755 "$tmp/close-on-exec.pl"
-sed -e "s#/usr/share/tlania/platform.sh#$top/additionals/usr/share/tlania/platform.sh#g" \
+sed -e "s#/usr/share/tlania/platform.sh#$PSH#g" \
     -e "s#/usr/sbin/close-on-exec.pl#$tmp/close-on-exec.pl#g" "$SRC" > "$tmp/tlania-service"
 GC=$tmp/tlania-service
 export TLANIA_PLATFORM_FILE=$DATA

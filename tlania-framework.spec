@@ -196,10 +196,8 @@ chmod 755 $RPM_BUILD_ROOT/usr/bin/tlania-helper
 mv $RPM_BUILD_DIR/%{name}-%{version}/additionals/usr/sbin/close-on-exec.pl            $RPM_BUILD_ROOT/usr/sbin/
 install -m 0755 $RPM_BUILD_DIR/%{name}-%{version}/additionals/usr/sbin/tlania-service $RPM_BUILD_ROOT/usr/sbin/tlania-service
 
-# Platform layer (T14.1): root-owned data, shell twin and class outside the web root
-install -D -m 0644 $RPM_BUILD_DIR/%{name}-%{version}/additionals/usr/share/tlania/platform.d/debian13.conf $RPM_BUILD_ROOT/usr/share/tlania/platform.d/debian13.conf
-install -D -m 0644 $RPM_BUILD_DIR/%{name}-%{version}/additionals/usr/share/tlania/platform.sh $RPM_BUILD_ROOT/usr/share/tlania/platform.sh
-install -D -m 0644 $RPM_BUILD_DIR/%{name}-%{version}/additionals/usr/share/tlania/libs/TlaniaPlatform.class.php $RPM_BUILD_ROOT/usr/share/tlania/libs/TlaniaPlatform.class.php
+# The platform layer (/usr/share/tlania/libs, platform.sh, platform.d) ships in
+# tlania-config-helpers (D42); the web stub in /var/www/html/libs loads it from there.
 
 #Logrotate
 mkdir -p    $RPM_BUILD_ROOT/etc/logrotate.d/

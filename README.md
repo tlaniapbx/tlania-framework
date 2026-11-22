@@ -252,7 +252,7 @@ lo causa.
 - SELinux: el módulo `tlania` deja que prosody lea la base de usuarios web (solo lectura); con enforcing el login XMPP fallaba siempre.
 - Tras actualizar cualquier paquete que instala archivos web se recarga PHP-FPM: `rpmbuild` fija las fechas de los archivos a la del changelog y el opcache seguía ejecutando el código anterior.
 - Login con doble factor: el token JWT de pbxapi se pide con la contraseña, queda pendiente y se entrega al validar el código (antes los usuarios con doble factor no tenían token).
-- `generic-cloexec` (servicios vía sudo para la interfaz): solo puede arrancar, detener, habilitar o deshabilitar los servicios que administra Tlania; antes el usuario de la web podía detener el firewall, nftables o fail2ban.
+- `/usr/sbin/tlania-service` (reemplaza a `generic-cloexec`): es la única vía por la que la interfaz web administra servicios como root, con `sudo -n -u root /usr/sbin/tlania-service <unidad> <verbo>`. Cualquier unidad admite `status`, `is-active` e `is-enabled`; `start`, `stop`, `restart`, `reload`, `enable` y `disable` solo se permiten para los servicios que administra Tlania (antes el usuario de la web podía detener el firewall, nftables o fail2ban). Los nombres lógicos de la web (`httpd`, `mysqld`) se traducen a la unidad de la plataforma con la capa de plataforma (`/usr/share/tlania/platform.sh`), que instala el paquete `tlania-config-helpers`; la regla de sudoers fija el nombre y el verbo con una expresión regular anclada y no existe ninguna regla para `/sbin/service`.
 
 Créditos y licencia
 ----

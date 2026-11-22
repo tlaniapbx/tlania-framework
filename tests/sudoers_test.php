@@ -113,6 +113,18 @@ foreach (array(array('../../../var/tmp/x', 'start'), array('asterisk', '--full-r
     check("tlania-service refuses '{$a[0]} {$a[1]}'", $rc == 2, "rc=$rc");
 }
 
+/* additionals/utilities/sudo-config.sh (manual setup helper) adds no rule beyond the sudoers
+   file: no unrestricted /sbin/service and no generic-cloexec (T14.3a) */
+$cfg = "$top/additionals/utilities/sudo-config.sh";
+$cfgText = is_file($cfg) ? file_get_contents($cfg) : '';
+check('sudo-config.sh exists', $cfgText !== '');
+check('sudo-config.sh adds no /sbin/service rule', strpos($cfgText, '/sbin/service') === FALSE);
+check('sudo-config.sh never mentions generic-cloexec', strpos($cfgText, 'generic-cloexec') === FALSE);
+preg_match_all('#NOPASSWD:\s*([^\s"\x27]+)#', $cfgText, $m);
+foreach (array_unique($m[1]) as $c) {
+    check("sudo-config.sh only adds a command of the sudoers file: $c", in_array($c, $commands, TRUE));
+}
+
 /* visudo syntax check */
 $visudo = NULL;
 foreach (array('/usr/sbin/visudo', '/usr/bin/visudo', '/sbin/visudo') as $v) {

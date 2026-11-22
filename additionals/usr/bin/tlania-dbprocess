@@ -546,7 +546,7 @@ function ismysqlRunning()
 {
     // La instalación desde ISO de CentOS 7 se ejecuta en chroot, lo que rompe /sbin/service.
     // MariaDB >= 10.5 nombra su proceso de servidor mariadbd; las anteriores, mysqld.
-    return (strlen(trim((string)shell_exec('/sbin/pidof mariadbd mysqld'))) > 0);
+    return (strlen(trim((string)shell_exec('pidof mariadbd mysqld'))) > 0);
 }
 
 /**
