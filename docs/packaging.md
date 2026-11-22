@@ -324,7 +324,7 @@ ayudante mientras está instalado (los conffiles sobreviven a `remove`).
 - `index.html` de Debian: `postinst` lo borra solo si es idéntico al de apache2 y deja un
   marcador; `postrm remove` lo restaura (si `/` está libre y apache2 sigue instalado). Un sistema
   que venga de 5.0.0.30 no tiene marcador: allí no se restaura.
-- Heredados de Issabel (en EL el usuario web era dueño del web root), corregidos en 5.0.0.31:
+- Heredados de la línea RPM (en EL el usuario web era dueño del web root), corregidos en 5.0.0.31:
   `postinst` vaciaba `templates_c/*` como root y `tlania-menumerge` borraba `*.php` por un
   enlace plantado; `tlania-dbprocess` ejecutaba sqlite3 y `chown` como root a través de un
   enlace colgante en `/var/www/db` (creó un script en `/etc/profile.d` de asterisk);
