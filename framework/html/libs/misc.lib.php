@@ -514,10 +514,11 @@ function obtenerClaveCyrusAdmin($ruta_base='', $archivo='/etc/tlania.conf')
  *
  * @param   string  $sNombreUsuario     Nombre de usuario para interrogar
  * @param   string  $ruta_base          Ruta base para inclusión de librerías
+ * @param   string  $sTlaniaConf        Tlania configuration file (tests); root's password source
  *
- * @return  mixed   NULL si no se reconoce usuario, o la clave en plaintext
+ * @return  mixed   NULL si no se reconoce usuario (or, for root, when the file is missing), o la clave en plaintext
  */
-function obtenerClaveConocidaMySQL($sNombreUsuario, $ruta_base='')
+function obtenerClaveConocidaMySQL($sNombreUsuario, $ruta_base='', $sTlaniaConf='/etc/tlania.conf')
 {
     if(file_exists($ruta_base.'libs/paloSantoConfig.class.php'))
     	require_once $ruta_base.'libs/paloSantoConfig.class.php';
@@ -529,8 +530,9 @@ function obtenerClaveConocidaMySQL($sNombreUsuario, $ruta_base='')
 
     switch ($sNombreUsuario) {
     case 'root':
-        if(is_file("/etc/tlania.conf")) {
-            $pConfig = new paloConfig("/etc", "tlania.conf", "=", "[[:space:]]*=[[:space:]]*");
+        $ret = NULL;    // no configuration file: NULL, as before, without an undefined variable
+        if(is_file($sTlaniaConf)) {
+            $pConfig = new paloConfig(dirname($sTlaniaConf), basename($sTlaniaConf), "=", "[[:space:]]*=[[:space:]]*");
             $listaParam = $pConfig->leer_configuracion(FALSE);
             if (isset($listaParam['mysqlrootpwd'])) {
                 $ret = $listaParam['mysqlrootpwd']['valor'];
