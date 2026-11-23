@@ -167,6 +167,7 @@ INSERT INTO issabelpbx_settings (keyword, value, name, description, options, def
  ('AMPDBENGINE', 'mysql', 'Database Engine', 'IssabelPBX database', '', 'mysql', 'System'),
  ('AMPMGRPASS', 'synthetic-ami-secret', 'Asterisk Manager Password', '', '', 'amp111', 'Asterisk Manager'),
  ('BRAND_TITLE_LOWER', 'issabelpbx', 'lower case admin value of another keyword', '', '', '', 'Styling');
+UPDATE issabelpbx_settings SET emptyok = 0 WHERE keyword = 'MODULE_REPO';
 CREATE TABLE issabelpbx_log (id int NOT NULL AUTO_INCREMENT PRIMARY KEY, time datetime, section varchar(50), level varchar(20), status int, message text) ENGINE=$eng DEFAULT CHARSET=$cs;
 INSERT INTO issabelpbx_log (time, section, level, status, message) VALUES ('2026-01-01 10:00:00', 'retrieve_conf', 'devel-debug', 0, 'IssabelPBX reload'), ('2026-01-01 10:01:00', 'core', 'error', 1, 'other');
 CREATE TABLE issabelpbx_users (id int NOT NULL PRIMARY KEY, username varchar(150)) ENGINE=$eng DEFAULT CHARSET=$cs;
@@ -220,6 +221,7 @@ check "M5m IPBXDBUGFILE default path renamed" "[ \"\$(get IPBXDBUGFILE)\" = 'IPB
 check "M5n IPBX_LOG_FILE administrator path kept, defaultval renamed" "[ \"\$(get IPBX_LOG_FILE)\" = 'IPBX_LOG_FILE|/srv/logs/pbx.log|/var/log/asterisk/tlaniapbx.log|' ]"
 check "M5o PDFAUTHOR www.issabel.org -> TlaniaPBX" "[ \"\$(get PDFAUTHOR)\" = 'PDFAUTHOR|TlaniaPBX|TlaniaPBX|' ]"
 check "M5p MODULE_REPO old repository default emptied (D12)" "[ \"\$(get MODULE_REPO)\" = 'MODULE_REPO|||' ]"
+check "M5p MODULE_REPO may stay empty: emptyok 0 -> 1 like a fresh install (T18.5 D1)" "[ \"\$(db -e \"SELECT emptyok FROM asterisk.tlaniapbx_settings WHERE keyword = BINARY 'MODULE_REPO'\")\" = 1 ]"
 check "M5q PHP_ERROR_HANDLER_OUTPUT option token renamed" "[ \"\$(get PHP_ERROR_HANDLER_OUTPUT)\" = 'PHP_ERROR_HANDLER_OUTPUT|tlaniapbxlog|tlaniapbxlog|dbug,tlaniapbxlog,off' ]"
 check "rows without a statement are untouched (secret, case-insensitive look-alike value)" "[ \"\$(get AMPMGRPASS)\" = 'AMPMGRPASS|synthetic-ami-secret|amp111|' ] && [ \"\$(get BRAND_TITLE_LOWER)\" = 'BRAND_TITLE_LOWER|issabelpbx||' ]"
 check "M6 notifications module issabelpbx -> tlaniapbx, other modules kept" "[ \"\$(db -e \"SELECT GROUP_CONCAT(CONCAT(module, '/', id) ORDER BY id) FROM asterisk.notifications\")\" = 'tlaniapbx/NEWUPDATES,tlaniapbx/NOEMAIL,retrieve_conf/SYMLINKNOTICE' ]"

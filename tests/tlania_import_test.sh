@@ -102,7 +102,10 @@ stub saslpasswd2 'u=${!#}; pw=$(cat); printf "%s %s\n" "$u" "$(printf %s "$pw" |
 stub fwconfig ':'
 stub fb_client ':'
 stub tlania-module-sync ':'
-stub install_amp 'printf "CREATE TABLE IF NOT EXISTS asterisk.tlaniapbx_settings (keyword VARCHAR(50) NOT NULL PRIMARY KEY, value VARCHAR(255));\n" | "$STUB_CLI" --defaults-file="$STUB_CNF"; [ -n "${IPBX_INSTALL_DBPASS:-}" ] && echo "install_amp got a password" >> "$STUB/argv.log"; exit 0'
+stub prosodygroup ':'
+# install_amp also stands for the running webmail: Roundcube's garbage collection deletes the
+# expired sessions after the load (T18.5 D2); $STUB/rc-users makes it lose a user row as well
+stub install_amp 'printf "CREATE TABLE IF NOT EXISTS asterisk.tlaniapbx_settings (keyword VARCHAR(50) NOT NULL PRIMARY KEY, value VARCHAR(255));\n" | "$STUB_CLI" --defaults-file="$STUB_CNF"; printf "DELETE FROM roundcubedb.session WHERE changed < \x272026-06-01\x27;\n" | "$STUB_CLI" --defaults-file="$STUB_CNF" 2> /dev/null; [ -f "$STUB/rc-users" ] && printf "DELETE FROM roundcubedb.users;\n" | "$STUB_CLI" --defaults-file="$STUB_CNF"; [ -n "${IPBX_INSTALL_DBPASS:-}" ] && echo "install_amp got a password" >> "$STUB/argv.log"; exit 0'
 stub retrieve_conf ':'
 # backupengine runs "mysql -h localhost DB" for the untrusted load; Debian's client configuration
 # names the system socket, so the private server's socket is added on the command line
@@ -300,6 +303,8 @@ check "dialplan: need_reload cleared, AMI secret of this system in settings, amp
 check "firewall: fwconfig --load and fb_client setjail per jail with the source ignoreip" "grep -qx 'fwconfig --load' '$STUB/argv.log' && grep -qx 'fb_client setjail sshd --ignoreip=127.0.0.1/8 198.51.100.7' '$STUB/argv.log' && grep -qx 'fb_client setjail asterisk --ignoreip=198.51.100.0/24' '$STUB/argv.log'"
 rep=$(ls "$R"/var/lib/tlania/import/report/import-*.txt 2> /dev/null | head -1)
 check "verify: the report lists every step, the counts, the name scan and the reported items" "[ -n '$rep' ] && grep -q 'mariadb asterisk: [0-9]* of [0-9]* tables with the manifest row count' '$rep' && grep -q 'names: 0 unclassified' '$rep' && grep -q 'report/network.txt (reported, never applied)' '$rep' && grep -q 'gui-modules-extra: report only' '$rep'"
+check "services (T18.5 D4): prosodygroup run once as root after the import (Prosody reads acl.db, roster rebuilt)" "[ \"\$(grep -c '^prosodygroup' '$STUB/argv.log')\" = 1 ] && grep -q 'XMPP: Prosody may read the imported acl.db' '$rep'"
+check "verify (T18.5 D2): roundcubedb.session purged by Roundcube (3 -> 1 rows) passes as a session/cache table and is reported" "[ \"\$(q 'SELECT COUNT(*) FROM roundcubedb.session')\" = 1 ] && grep -q 'roundcubedb.session: 1, manifest 3 (session/cache table: Roundcube deletes expired rows)' '$rep' && grep -q 'mariadb roundcubedb: 2 of 2 tables with the manifest row count' '$rep'"
 leak=0; for s in "${SECRETS[@]}"; do grep -rqF -- "$s" "$R/var/log/tlania" "$R/var/lib/tlania/import/report" "$R/var/lib/tlania/import/state" && { echo "  secret found: ${s:0:4}..."; leak=1; }; done
 check "no seeded secret in the log, the report or the state (passwords, AMI secret, extension secret, mailbox password)" "[ $leak = 0 ]"
 leak=0; for s in "${SECRETS[@]}"; do grep -qF -- "$s" "$STUB/argv.log" && leak=1; done
@@ -326,6 +331,10 @@ check "--rollback: the fake root equal to the restore point (paths, modes, sizes
 check "--rollback: state removed, Asterisk running again, nftables ruleset restored" "[ ! -e '$R/var/lib/tlania/import/state' ] && [ -e '$STUB/up-asterisk.service' ] && grep -q 'flush ruleset' '$STUB/nft.loaded'"
 run "$EXP"
 check "after a rollback the same export imports again" "[ $rc = 0 ] && [ \"\$(stepstatus)\" = '$alldone' ]"
+
+echo "# verify: only session/cache tables may lose rows (T18.5 D2)"
+fresh; touch "$STUB/rc-users"; run "$EXP"
+check "a data table that lost rows after the load (roundcubedb.users 1 -> 0) still fails verify (rc=$rc)" "[ $rc = 1 ] && echo \"\$out\" | grep -qP '^STEP\\tverify\\tfailed' && echo \"\$out\" | grep -q 'mariadb roundcubedb.users: 0, manifest 1'"
 
 echo "# injected failure at each step, then a new run finishes"
 for st in restore-point mariadb names schema sqlite files mail dialplan firewall services verify; do
@@ -421,5 +430,9 @@ if [ -f "$pm" ]; then
 else
     echo "SKIP: path-map.tsv not found ($pm)"
 fi
+# T18.5 D6: the members of /srv/tftp are written as asterisk (the endpointconfig2 postinst copies
+# the phone files as user.php, the endpoint configurator writes as asterisk, tlania-import as the
+# writer of that asterisk-writable directory); the directory itself is root:asterisk 0775 (tmpfiles.d)
+check "path map: tftp-root members owned asterisk:asterisk, as written on the target" "awk -F'\\t' '\$1 == \"tftp-root\" { print \$8 }' '$repo/additionals/usr/share/tlania/import/path-map.tsv' | grep -qx 'asterisk:asterisk'"
 check "the export validator agrees with tests/tlania_export_test.sh --validate on the test export" "bash '$here/tests/tlania_export_test.sh' --validate '$EXP' '$repo/additionals/usr/share/tlania/import/path-map.tsv' > /dev/null"
 exit $fail

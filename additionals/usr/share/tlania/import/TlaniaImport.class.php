@@ -51,6 +51,10 @@ class TlaniaImport
     const ETC_GENERATED = 'res_fax.conf res_fax_digium.conf musiconhold_additional.conf chan_dahdi_groups.conf manager.conf tlaniapbx.conf issabelpbx.conf';
     const ETC_MODULE_CUSTOM = 'cdr_custom.conf cel_custom.conf cdr_sqlite3_custom.conf cel_sqlite3_custom.conf';
     const NAME_SQLITE = 'settings.db menu.db acl.db meet.db';
+    // session and cache tables of the webmail: Roundcube deletes expired rows itself (its garbage
+    // collection, roundcube-gc, the next login), so after the load their row count may differ
+    // from the manifest; verify only requires the table (T18.5 D2)
+    const VOLATILE_TABLES = 'roundcubedb.session roundcubedb.cache roundcubedb.cache_shared roundcubedb.cache_index roundcubedb.cache_thread roundcubedb.cache_messages';
     // SQLite files holding secrets (state-inventory.md section 3: GUI password hashes, mailbox and
     // mailing list passwords, FTP backup password): installed 0640, never readable by others (T18.6 F6)
     const SECRET_SQLITE = 'acl.db email.db FTP.db';
@@ -1800,6 +1804,20 @@ class TlaniaImport
             $this->note('Asterisk was not running before the import: left stopped');
         }
         if (!empty($this->state['flags']['tls_imported']) && $this->unitActive('apache')) $this->unitDo('reload', 'apache');
+        // XMPP (tlania-prosody-auth): the imported acl.db was installed asterisk:asterisk 0640, which
+        // Prosody cannot read, and the shared roster still lists the users of the new system. Its
+        // root helper gives acl.db the prosody group and rebuilds the roster (T18.5 D4).
+        $priv = '/usr/share/tlania/privileged/prosodygroup';
+        if (!$this->have($priv)) {
+            $this->note('skipped prosodygroup: tlania-prosody-auth is not installed');
+        } else {
+            $out = NULL;
+            if ($this->run(array($this->cmd($priv)), $out) == 0) {
+                $this->note('XMPP: Prosody may read the imported acl.db, shared roster rebuilt (prosodygroup)');
+            } else {
+                $this->note('XMPP NOT ready: prosodygroup failed ('.implode(' ', (array)$out).'); run /usr/share/tlania/privileged/prosodygroup as root');
+            }
+        }
     }
 
     private function stepVerify()
@@ -1817,6 +1835,11 @@ class TlaniaImport
                 $n = isset($counts[$name]) ? $counts[$name] : NULL;
                 if ($n === $t['rows'] || ($t['live'] && !is_null($n))) { $eq++; continue; }
                 if ($name === 'tlaniapbx_settings' && $n >= $t['rows']) { $eq++; continue; }
+                if (!is_null($n) && in_array("{$d['name']}.$name", explode(' ', self::VOLATILE_TABLES), TRUE)) {
+                    $eq++;
+                    $lines[] = "mariadb {$d['name']}.$name: $n, manifest {$t['rows']} (session/cache table: Roundcube deletes expired rows)";
+                    continue;
+                }
                 $lines[] = "mariadb {$d['name']}.$name: ".(is_null($n) ? 'missing' : $n).", manifest {$t['rows']}";
             }
             $lines[] = sprintf('mariadb %s: %d of %d tables with the manifest row count', $d['name'], $eq, count($d['tables']));

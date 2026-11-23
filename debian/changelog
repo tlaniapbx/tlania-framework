@@ -1,3 +1,12 @@
+tlania-framework (5.0.0.37) trixie; urgency=medium
+
+  * T18.5 migration defects: imported settings with empty values allowed
+    (D1); Roundcube session/cache tables only checked for existence (D2);
+    import services step runs prosodygroup (D4); tftp-root owned by
+    asterisk in the path map (D6).
+
+ -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Mon, 23 Nov 2026 01:30:00 +0000
+
 tlania-framework (5.0.0.36) trixie; urgency=medium
 
   * A whole-set purge in one apt run serves the purge requests of modules dpkg

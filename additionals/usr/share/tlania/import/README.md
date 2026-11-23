@@ -36,6 +36,15 @@ escribe) → `mariadb` → `names` (sentencias de D7/D18, antes del esquema: D45
 Asterisk se detiene solo en `restore-point`, se arranca para `install_amp` y `retrieve_conf` y
 queda en marcha al final solo si lo estaba antes (D46: nunca se reinicia por otra causa).
 
+- `services` ejecuta, si tlania-prosody-auth está instalado, su helper `prosodygroup`: da a
+  `acl.db` (importado `asterisk:asterisk` 0640) el grupo `prosody`, para que Prosody pueda leer
+  las contraseñas web, y reconstruye el roster compartido con los usuarios importados (T18.5 D4).
+- `verify` compara el número de filas de cada tabla con el manifiesto. Excepciones: las tablas
+  vivas del manifiesto (`cdr`, `cel`, `queue_log`), `tlaniapbx_settings` (`install_amp` agrega
+  claves) y las tablas de sesión y caché de Roundcube (`roundcubedb.session`, `cache`,
+  `cache_shared`, `cache_index`, `cache_thread`, `cache_messages`): Roundcube borra solo las filas
+  caducadas, así que basta con que la tabla exista; el informe muestra los dos números (T18.5 D2).
+
 ## Entrada no confiable (veredicto T18.6)
 
 - La exportación se copia primero en un directorio nuevo solo de root bajo

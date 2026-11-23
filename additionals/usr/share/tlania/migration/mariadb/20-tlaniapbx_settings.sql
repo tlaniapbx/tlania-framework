@@ -51,8 +51,10 @@ UPDATE `tlaniapbx_settings` SET `value` = IF(BINARY `value` IN ('/var/log/asteri
 -- @id M5o
 UPDATE `tlaniapbx_settings` SET `value` = IF(BINARY `value` IN ('www.issabel.org', 'IssabelPBX'), 'TlaniaPBX', `value`), `defaultval` = IF(BINARY `defaultval` IN ('www.issabel.org', 'IssabelPBX'), 'TlaniaPBX', `defaultval`) WHERE (`keyword` = BINARY 'PDFAUTHOR' AND (BINARY `value` IN ('www.issabel.org', 'IssabelPBX') OR BINARY `defaultval` IN ('www.issabel.org', 'IssabelPBX')));
 
+-- MODULE_REPO may be empty (emptyok=1 as in tlaniaPBX initial_settings.csv): an emptied value
+-- with the source's emptyok=0 fails the tlaniapbx_conf validation in install_amp (T18.5 D1)
 -- @id M5p
-UPDATE `tlaniapbx_settings` SET `value` = IF(BINARY `value` IN ('http://cloud.issabel.org,http://cloud2.issabel.org'), '', `value`), `defaultval` = IF(BINARY `defaultval` IN ('http://cloud.issabel.org,http://cloud2.issabel.org'), '', `defaultval`) WHERE (`keyword` = BINARY 'MODULE_REPO' AND (BINARY `value` IN ('http://cloud.issabel.org,http://cloud2.issabel.org') OR BINARY `defaultval` IN ('http://cloud.issabel.org,http://cloud2.issabel.org')));
+UPDATE `tlaniapbx_settings` SET `value` = IF(BINARY `value` IN ('http://cloud.issabel.org,http://cloud2.issabel.org'), '', `value`), `defaultval` = IF(BINARY `defaultval` IN ('http://cloud.issabel.org,http://cloud2.issabel.org'), '', `defaultval`), `emptyok` = 1 WHERE (`keyword` = BINARY 'MODULE_REPO' AND (BINARY `value` IN ('http://cloud.issabel.org,http://cloud2.issabel.org') OR BINARY `defaultval` IN ('http://cloud.issabel.org,http://cloud2.issabel.org')));
 
 -- PHP_ERROR_HANDLER_OUTPUT is a select: 'issabelpbxlog' is one of its option tokens, not
 -- administrator text, so the token is renamed whatever was chosen
