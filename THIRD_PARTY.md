@@ -17,7 +17,6 @@ Paths are relative to `framework/html/` unless they start with `additionals/`.
 | Firebase PHP-JWT | not stated | BSD-3-Clause (header) | `pbxapi/models/Firebase/JWT/` |
 | Parsedown | 1.8.0 | MIT (header; its LICENSE file is not bundled) | `pbxapi/Parsedown.php` |
 | Services_JSON (PEAR) | not stated | BSD (header) | `libs/JSON.php` |
-| PEAR DB sqlite3 driver | not stated | PHP-3.0 (header) | `additionals/usr/share/pear/DB/sqlite3.php` |
 
 ## JavaScript and CSS
 

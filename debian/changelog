@@ -1,3 +1,14 @@
+tlania-framework (5.0.0.42) trixie; urgency=medium
+
+  * FX-57: drop vendored dead code that nothing loads and that fails
+    PHPCompatibility: the F3 Web\Pingback plug-in (pbxapi/lib/web/pingback.php,
+    xmlrpc_* was removed from PHP 8) and the PEAR DB sqlite3 driver
+    (additionals/usr/share/pear/DB/sqlite3.php, sqlite extension removed;
+    paloDB uses PDO). THIRD_PARTY.md and debian/copyright no longer list it.
+  * FX-56: tests/no_issabel/keep.txt regenerated without the dead rules.
+
+ -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Mon, 23 Nov 2026 05:30:00 +0000
+
 tlania-framework (5.0.0.41) trixie; urgency=medium
 
   * T18.2: ship tlania-export as /usr/bin/tlania-export with its man page
