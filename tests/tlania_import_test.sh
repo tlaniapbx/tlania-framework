@@ -96,7 +96,7 @@ stub runuser 'while [ $# -gt 0 ] && [ "$1" != "--" ]; do shift; done; shift; exe
 stub setsid '[ "$1" = -w ] && shift; exec "$@"'
 # swap.sh (run once, at the first systemctl call: after the export check) and killonstop (kill -9 of
 # the import right after Asterisk is stopped) are the T18.6 verifier probes
-stub systemctl 'u=${!#}; [ -f "$STUB/swap.sh" ] && { bash "$STUB/swap.sh"; rm -f "$STUB/swap.sh"; }; case "$1" in is-active) [ -e "$STUB/up-$u" ] ;; start|restart) touch "$STUB/up-$u" ;; stop) rm -f "$STUB/up-$u"; if [ -f "$STUB/killonstop" ]; then rm -f "$STUB/killonstop"; kill -9 $PPID; fi ;; esac'
+stub systemctl 'u=${!#}; [ -f "$STUB/swap.sh" ] && { bash "$STUB/swap.sh"; rm -f "$STUB/swap.sh"; }; case "$1" in is-active) [ -e "$STUB/up-$u" ] ;; start|restart) touch "$STUB/up-$u"; if [ "$u" = asterisk.service ] && [ -f "$STUB/purge-registrar" ]; then q=$(printf "\x27"); sqlite3 "$(sed -n 1p "$STUB/purge-registrar")" "DELETE FROM astdb WHERE key LIKE ${q}/registrar/%${q} OR key = ${q}$(sed -n 2p "$STUB/purge-registrar")${q}"; fi ;; stop) rm -f "$STUB/up-$u"; if [ -f "$STUB/killonstop" ]; then rm -f "$STUB/killonstop"; kill -9 $PPID; fi ;; esac'
 stub dpkg-query 'cat "$STUB/dpkg" 2> /dev/null'
 stub saslpasswd2 'u=${!#}; pw=$(cat); printf "%s %s\n" "$u" "$(printf %s "$pw" | sha256sum | cut -c1-16)" >> "$STUB/sasl.log"'
 stub fwconfig ':'
@@ -106,7 +106,8 @@ stub prosodygroup ':'
 # install_amp also stands for the running webmail: Roundcube's garbage collection deletes the
 # expired sessions after the load (T18.5 D2); $STUB/rc-users makes it lose a user row as well
 stub install_amp 'printf "CREATE TABLE IF NOT EXISTS asterisk.tlaniapbx_settings (keyword VARCHAR(50) NOT NULL PRIMARY KEY, value VARCHAR(255));\n" | "$STUB_CLI" --defaults-file="$STUB_CNF"; printf "DELETE FROM roundcubedb.session WHERE changed < \x272026-06-01\x27;\n" | "$STUB_CLI" --defaults-file="$STUB_CNF" 2> /dev/null; [ -f "$STUB/rc-users" ] && printf "DELETE FROM roundcubedb.users;\n" | "$STUB_CLI" --defaults-file="$STUB_CNF"; [ -n "${IPBX_INSTALL_DBPASS:-}" ] && echo "install_amp got a password" >> "$STUB/argv.log"; exit 0'
-stub retrieve_conf ':'
+# retrieve_conf ends with needreload() (need_reload = true), as the real one (T18.5 FX-34)
+stub retrieve_conf 'printf "UPDATE asterisk.admin SET value = \x27true\x27 WHERE variable = \x27need_reload\x27;\n" | "$STUB_CLI" --defaults-file="$STUB_CNF"'
 # backupengine runs "mysql -h localhost DB" for the untrusted load; Debian's client configuration
 # names the system socket, so the private server's socket is added on the command line
 printf '#!/bin/bash\nexec %s --socket="$TLANIA_IMPORT_DB_SOCKET" "$@"\n' "$CLI" > "$bin/mysql"; chmod +x "$bin/mysql"
@@ -144,7 +145,7 @@ make_export() { # out-dir [extra tlania-export options...]
         INSERT INTO port VALUES (5, 'SSH', 'TCP', '22', '22'), (9, 'ALT', 'TCP', '2222', '2222');
         CREATE TABLE filter (id integer primary key, traffic varchar(15), eth_in varchar(15), eth_out varchar(15), ip_source varchar(50), ip_destiny varchar(50), protocol varchar(10), sport varchar(20), dport varchar(20), icmp_type varchar(50), number_ip varchar(25), target varchar(15), rule_order integer, activated integer, state varchar(50));
         INSERT INTO filter VALUES (1, 'INPUT', 'ANY', '', '0.0.0.0/0', '0.0.0.0/0', 'TCP', 'ANY', '5', '', '', 'ACCEPT', 1, 1, ''), (2, 'INPUT', 'ANY', '', '0.0.0.0/0', '0.0.0.0/0', 'ALL', '', '', '', '', 'REJECT', 2, 1, '');"
-    sqlite3 "$S/var/lib/asterisk/astdb.sqlite3" "CREATE TABLE astdb (key varchar(256), value varchar(256), PRIMARY KEY (key)); INSERT INTO astdb VALUES ('/AMPUSER/100/cidname', 'Test One'), ('/DND/100', 'YES'), ('/CF/100', '200');"
+    sqlite3 "$S/var/lib/asterisk/astdb.sqlite3" "CREATE TABLE astdb (key varchar(256), value varchar(256), PRIMARY KEY (key)); INSERT INTO astdb VALUES ('/AMPUSER/100/cidname', 'Test One'), ('/DND/100', 'YES'), ('/CF/100', '200'), ('/registrar/contact/100;@0a1b', '{\"expiration_time\":\"1795400000\"}');"
     if [ "$PYGDBM" = 1 ]; then
         rm -f "$S/etc/sasl2/sasldb2"
         MAILPW=$MAILPW python3 -I -c 'import dbm.gnu, os, sys
@@ -285,7 +286,7 @@ check "schema: module record set from the source version (issabel-framework 5.0.
 check "sqlite: copiar files replaced, D18 keys renamed (settings, menu, acl)" "[ \"\$(sqlite3 '$R/var/www/db/settings.db' \"select group_concat(key) from settings order by key\")\" = 'tlania_version_release,language' ] && [ \"\$(sqlite3 '$R/var/www/db/acl.db' \"select count(*) from acl_resource where name = '_tlaniautils'\")\" = 1 ] && [ \"\$(sqlite3 '$R/var/www/db/menu.db' \"select count(*) from menu where id like '%issabel%' or IdParent like '%issabel%'\")\" = 0 ]"
 check "sqlite: iptables.db and acl.db imported together, ids kept" "[ \"\$(sqlite3 '$R/var/www/db/acl.db' 'select group_concat(id) from acl_user')\" = '1,2' ] && [ \"\$(sqlite3 '$R/var/www/db/iptables.db' 'select count(*) from filter')\" = 2 ]"
 check "sqlite: the source GUI admin hash is imported and still logs in (web_password_hash_test behaviour)" "php -r 'require \"$here/framework/html/libs/paloSantoDB.class.php\"; require \"$here/framework/html/libs/paloSantoACL.class.php\"; \$d = new paloDB(\"sqlite3:///$R/var/www/db/acl.db\"); \$a = new paloACL(\$d); exit(\$a->checkPassword(\"admin\", \"$SRCADMIN\") && !\$a->checkPassword(\"admin\", \"target-admin-pass\") ? 0 : 1);' > /dev/null 2>&1"
-check "astdb: the source keys replace the new system's" "[ \"\$(sqlite3 '$R/var/lib/asterisk/astdb.sqlite3' 'select count(*) from astdb')\" = 3 ] && [ \"\$(sqlite3 '$R/var/lib/asterisk/astdb.sqlite3' \"select value from astdb where key = '/CF/100'\")\" = 200 ]"
+check "astdb: the source keys replace the new system's" "[ \"\$(sqlite3 '$R/var/lib/asterisk/astdb.sqlite3' 'select count(*) from astdb')\" = 4 ] && [ \"\$(sqlite3 '$R/var/lib/asterisk/astdb.sqlite3' \"select value from astdb where key = '/CF/100'\")\" = 200 ]"
 check "/etc/asterisk: only administrator data files copied; generated ones never" "[ -f '$R/etc/asterisk/extensions_custom.conf' ] && [ -f '$R/etc/asterisk/voicemail.conf' ] && [ ! -e '$R/etc/asterisk/res_fax.conf' ] && [ ! -e '$R/etc/asterisk/cdr_custom.conf' ] && [ ! -e '$R/etc/asterisk/sip.conf' ] && grep -q 'generated by TlaniaPBX' '$R/etc/asterisk/extensions_additional.conf' && [ \"\$(grep -c 'secret' '$R/etc/asterisk/manager.conf')\" = 1 ]"
 check "/etc/asterisk: extensions_override_issabelpbx.conf content carried to extensions_override_tlaniapbx.conf" "cmp -s '$R/etc/asterisk/extensions_override_issabelpbx.conf' '$R/etc/asterisk/extensions_override_tlaniapbx.conf'"
 check "files: voicemail, monitor, sounds, MOH, AGI and TFTP (/tftpboot -> /srv/tftp) in their Debian paths" "[ -f '$R/var/spool/asterisk/voicemail/default/100/INBOX/msg0000.wav' ] && [ -f '$R/var/spool/asterisk/monitor/rec-20261120-100-101.wav' ] && [ -f '$R/var/lib/asterisk/sounds/custom/welcome.wav' ] && [ -f '$R/var/lib/asterisk/moh/default/tune.wav' ] && [ -f '$R/var/lib/asterisk/agi-bin/custom.agi' ] && [ -f '$R/srv/tftp/SEP000000000001.cnf.xml' ]"
@@ -299,7 +300,7 @@ else
     echo "SKIP: python3 dbm.gnu not available (sasldb conversion case)"
 fi
 check "mail: accounts and spool skipped when email_admin is not installed, and reported" "grep -q 'skipped accounts and spool: tlania-email_admin is not installed' '$R/var/log/tlania/import.log'"
-check "dialplan: need_reload cleared, AMI secret of this system in settings, ampusers and manager.conf, retrieve_conf as asterisk" "[ \"\$(q \"SELECT value FROM asterisk.admin WHERE variable = 'need_reload'\")\" = false ] && [ \"\$(q \"SELECT value FROM asterisk.tlaniapbx_settings WHERE keyword = 'AMPMGRPASS'\")\" = target-ami-secret-1 ] && [ \"\$(q \"SELECT password_sha1 = SHA1('target-ami-secret-1') FROM asterisk.ampusers WHERE username = 'admin'\")\" = 1 ] && grep -q '^secret = target-ami-secret-1' '$R/etc/asterisk/manager.conf' && grep -q '^runuser -u .* -- retrieve_conf' '$STUB/argv.log'"
+check "dialplan: need_reload cleared after retrieve_conf and the reload (no pending Apply Config), AMI secret of this system in settings, ampusers and manager.conf, retrieve_conf as asterisk" "[ \"\$(q \"SELECT value FROM asterisk.admin WHERE variable = 'need_reload'\")\" = false ] && [ \"\$(q \"SELECT value FROM asterisk.tlaniapbx_settings WHERE keyword = 'AMPMGRPASS'\")\" = target-ami-secret-1 ] && [ \"\$(q \"SELECT password_sha1 = SHA1('target-ami-secret-1') FROM asterisk.ampusers WHERE username = 'admin'\")\" = 1 ] && grep -q '^secret = target-ami-secret-1' '$R/etc/asterisk/manager.conf' && grep -q '^runuser -u .* -- retrieve_conf' '$STUB/argv.log'"
 check "firewall: fwconfig --load and fb_client setjail per jail with the source ignoreip" "grep -qx 'fwconfig --load' '$STUB/argv.log' && grep -qx 'fb_client setjail sshd --ignoreip=127.0.0.1/8 198.51.100.7' '$STUB/argv.log' && grep -qx 'fb_client setjail asterisk --ignoreip=198.51.100.0/24' '$STUB/argv.log'"
 rep=$(ls "$R"/var/lib/tlania/import/report/import-*.txt 2> /dev/null | head -1)
 check "verify: the report lists every step, the counts, the name scan and the reported items" "[ -n '$rep' ] && grep -q 'mariadb asterisk: [0-9]* of [0-9]* tables with the manifest row count' '$rep' && grep -q 'names: 0 unclassified' '$rep' && grep -q 'report/network.txt (reported, never applied)' '$rep' && grep -q 'gui-modules-extra: report only' '$rep'"
@@ -335,6 +336,14 @@ check "after a rollback the same export imports again" "[ $rc = 0 ] && [ \"\$(st
 echo "# verify: only session/cache tables may lose rows (T18.5 D2)"
 fresh; touch "$STUB/rc-users"; run "$EXP"
 check "a data table that lost rows after the load (roundcubedb.users 1 -> 0) still fails verify (rc=$rc)" "[ $rc = 1 ] && echo \"\$out\" | grep -qP '^STEP\\tverify\\tfailed' && echo \"\$out\" | grep -q 'mariadb roundcubedb.users: 0, manifest 1'"
+
+echo "# verify: registrations that expired between export and import (T18.5 rerun)"
+# Asterisk drops the /registrar/ contacts whose expiration passed when it starts after the copy
+fresh; printf '%s\n' "$R/var/lib/asterisk/astdb.sqlite3" > "$STUB/purge-registrar"; run "$EXP"
+check "expired /registrar/ contacts dropped by Asterisk are not a verify failure (rc=$rc)" "[ $rc = 0 ] && echo \"\$out\" | grep -q 'astdb: 3 keys, manifest 4 (3 without the /registrar/ contacts'"
+check "every other astdb key is still verified" "[ \"\$(sqlite3 '$R/var/lib/asterisk/astdb.sqlite3' \"select count(*) from astdb where key not like '/registrar/%'\")\" = 3 ]"
+fresh; printf '%s\n/CF/100\n' "$R/var/lib/asterisk/astdb.sqlite3" > "$STUB/purge-registrar"; run "$EXP"
+check "a lost key outside /registrar/ still fails verify (rc=$rc)" "[ $rc = 1 ] && echo \"\$out\" | grep -qP '^STEP\\tverify\\tfailed.*astdb'"
 
 echo "# injected failure at each step, then a new run finishes"
 for st in restore-point mariadb names schema sqlite files mail dialplan firewall services verify; do

@@ -1,0 +1,89 @@
+<?php
+/*
+ * import_cyrus_shadow_test.php: the mail step of tlania-import on a Cyrus 3 target that stores
+ * mailboxes by id (uuid/ layout). postrestore_em_db creates an empty INBOX per account of the
+ * imported email.db with a new unique id; the imported spool brings the same mailbox under the
+ * source's id. reconstruct -P registers every cyrus.header in sorted order, so the empty one
+ * could win and IMAP listed 0 messages (T18.5 FX-35, source (b): "imap ok:3 -> ok:0").
+ * TlaniaImport::dropShadowedMailboxes removes only the empty mailboxes created by the import
+ * whose name an imported header also carries; anything else is kept.
+ */
+require_once dirname(__DIR__).'/additionals/usr/share/tlania/import/TlaniaImport.class.php';
+
+$fail = 0;
+function check($name, $ok, $detail = '')
+{
+    global $fail;
+    echo ($ok ? 'PASS' : 'FAIL').": $name".($ok || $detail === '' ? '' : " ($detail)")."\n";
+    if (!$ok) $fail = 1;
+}
+
+$magic = "\xa1\x02\x8b\x0dCyrus mailbox header\n\"The best thing about this system was that it had lots of goals.\"\n\t--Jim Morris on Andrew\n";
+function header3($name, $id)
+{
+    global $magic;
+    return $magic."%(T e N $name I $id Q $name A %(cyrus lrswipkxtecda))\n";
+}
+function mkbox($spool, $rel, $header, array $msgs = array())
+{
+    @mkdir("$spool/$rel", 0700, TRUE);
+    file_put_contents("$spool/$rel/cyrus.header", $header);
+    file_put_contents("$spool/$rel/cyrus.index", 'idx');
+    foreach ($msgs as $m) file_put_contents("$spool/$rel/$m", "Subject: m\n\nbody\n");
+}
+function rrm($d)
+{
+    if (!file_exists($d) && !is_link($d)) return;
+    if (is_dir($d) && !is_link($d)) { foreach (scandir($d) as $f) if ($f !== '.' && $f !== '..') rrm("$d/$f"); rmdir($d); }
+    else unlink($d);
+}
+
+$w = sys_get_temp_dir().'/cyrus-shadow-'.getmypid();
+$spool = "$w/mail";
+@mkdir($spool, 0700, TRUE);
+
+// header names: Cyrus 3 (N field) and legacy paths of Cyrus 2.4/3.0 spools
+check('name from a Cyrus 3 header (N field)',
+    TlaniaImport::cyrusHeaderName($spool, 'uuid/x/y/xyz', header3('example.test!user.alice', 'xyz')) === 'example.test!user.alice');
+$legacy = $magic."user.bob\t4f2c\n\n";
+check('name of a legacy header from its path (virtual domain, hashed)',
+    TlaniaImport::cyrusHeaderName($spool, 'domain/e/example.test/b/user/bob', $legacy) === 'example.test!user.bob');
+check('name of a legacy header from its path (no domain, hashed, subfolder)',
+    TlaniaImport::cyrusHeaderName($spool, 'b/user/bob/Sent', $legacy) === 'user.bob.Sent');
+check('unknown layout: no name (never matched, never removed)',
+    TlaniaImport::cyrusHeaderName($spool, 'stage./odd', $legacy) === NULL);
+
+// a system mailbox that existed before the import, untouched
+mkbox($spool, 'uuid/k/e/keep0', header3('example.test!user.root', 'keep0'));
+$before = TlaniaImport::cyrusHeaders($spool);
+// postrestore_em_db: one empty INBOX per imported account, new ids
+mkbox($spool, 'uuid/v/u/vnew1', header3('migtest.invalid!user.mig1', 'vnew1'));
+mkbox($spool, 'uuid/n/o/nosrc', header3('migtest.invalid!user.nospool', 'nosrc'));   // account without spool in the export
+mkbox($spool, 'uuid/m/s/msgs1', header3('migtest.invalid!user.carol', 'msgs1'), array('1.'));   // not empty: kept
+$created = array_diff_key(TlaniaImport::cyrusHeaders($spool), $before);
+check('the empty mailboxes created by the import are recorded', count($created) == 3, implode(',', array_keys($created)));
+// the imported spool: the same mailboxes under the source's ids (and a legacy one for carol)
+mkbox($spool, 'uuid/c/7/c79a91b0-a608-42e8-aae0-153105660c99', header3('migtest.invalid!user.mig1', 'c79a91b0-a608-42e8-aae0-153105660c99'), array('1.', '2.', '3.'));
+mkbox($spool, 'domain/m/migtest.invalid/c/user/carol', $magic."user.carol\tabc\n\n", array('1.'));
+
+$removed = TlaniaImport::dropShadowedMailboxes($spool, $created);
+check('the empty new mailbox shadowed by an imported one is removed', !file_exists("$spool/uuid/v/u/vnew1"));
+check('removal reported by name', $removed === array('migtest.invalid!user.mig1'), json_encode($removed));
+check('the imported mailbox and its messages stay', is_file("$spool/uuid/c/7/c79a91b0-a608-42e8-aae0-153105660c99/3."));
+check('an account without an imported mailbox keeps its new empty INBOX', is_file("$spool/uuid/n/o/nosrc/cyrus.header"));
+check('a created mailbox that holds messages is never removed', is_file("$spool/uuid/m/s/msgs1/1."));
+check('a mailbox that existed before the import is never removed', is_file("$spool/uuid/k/e/keep0/cyrus.header"));
+check('after it, one header per mailbox name for mig1',
+    count(array_keys(TlaniaImport::cyrusHeaders($spool), 'migtest.invalid!user.mig1', TRUE)) == 1);
+
+// a symlinked mailbox directory is never followed
+$out = "$w/outside"; @mkdir($out, 0700);
+file_put_contents("$out/cyrus.header", header3('migtest.invalid!user.dave', 'lnk'));
+@mkdir("$spool/uuid/l/n", 0700, TRUE); symlink($out, "$spool/uuid/l/n/lnk");
+$created2 = array('uuid/l/n/lnk' => 'migtest.invalid!user.dave');
+mkbox($spool, 'uuid/d/a/dave0', header3('migtest.invalid!user.dave', 'dave0'), array('1.'));
+TlaniaImport::dropShadowedMailboxes($spool, $created2);
+check('a symlinked mailbox directory is not followed or emptied', is_file("$out/cyrus.header"));
+
+rrm($w);
+exit($fail);

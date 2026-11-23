@@ -1572,13 +1572,77 @@ class TlaniaImport
             return;
         }
         $dummy = array();
+        $spool = rtrim($this->p($this->platform('dir.cyrus_partition')), '/');
+        $before = self::cyrusHeaders($spool);
         if (!postrestore_em_db('mail/em_db', $dummy, '')) $this->fail('creating the mail domains and accounts failed (see the messages above)');
         if (count($trees)) {
             prerestore_em_mailbox('mail/em_mailbox', $dummy, '');
+            // the empty INBOXes postrestore_em_db just created by id; an imported mailbox of the same
+            // name must be the one reconstruct -P registers (T18.5 FX-35)
+            $created = array_diff_key(self::cyrusHeaders($spool), $before);
             foreach ($trees as $e) $this->installFileItem($e, 'overwrite');
+            $shadowed = self::dropShadowedMailboxes($spool, $created);
+            if (count($shadowed)) $this->note(count($shadowed).' empty new mailbox(es) replaced by the imported one(s): '.implode(', ', $shadowed));
             if (!postrestore_em_mailbox('mail/em_mailbox', $dummy, '')) $this->fail('rebuilding the mailboxes failed (see the messages above)');
             $this->note('mail spool copied, reconstructed and quotas recounted');
         }
+    }
+
+    /**
+     * Mailbox name of a cyrus.header: the N field of a Cyrus 3 header (any layout), else derived
+     * from the legacy path of Cyrus 2.4/3.0 ([h/]user/LOCAL[/folder...] or
+     * domain/h/DOMAIN/[h/]user/LOCAL[/folder...]); NULL when neither applies.
+     */
+    public static function cyrusHeaderName($sSpool, $sRelDir, $sHeader)
+    {
+        if (preg_match('/^%\(.*?\bN ([^\s()"{}]+)/m', $sHeader, $m)) return $m[1];
+        $regs = NULL;
+        if (preg_match('#^domain/[^/]/([^/]+)/(?:[^/]/)?(user/[^/]+(?:/[^/]+)*)$#D', $sRelDir, $regs))
+            return $regs[1].'!'.str_replace('/', '.', $regs[2]);
+        if (preg_match('#^(?:[^/]/)?(user/[^/]+(?:/[^/]+)*)$#D', $sRelDir, $regs))
+            return str_replace('/', '.', $regs[1]);
+        return NULL;
+    }
+
+    /** Every mailbox directory of the spool (relative path => name or NULL); links are not followed. */
+    public static function cyrusHeaders($sSpool)
+    {
+        $list = array();
+        if (!is_dir($sSpool) || is_link($sSpool)) return $list;
+        $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($sSpool, FilesystemIterator::SKIP_DOTS));
+        foreach ($it as $f) {
+            if ($f->getFilename() !== 'cyrus.header' || $f->isLink() || !$f->isFile()) continue;
+            $sRel = substr($f->getPath(), strlen($sSpool) + 1);
+            $list[$sRel] = self::cyrusHeaderName($sSpool, $sRel, (string)@file_get_contents($f->getPathname(), FALSE, NULL, 0, 4096));
+        }
+        ksort($list, SORT_STRING);
+        return $list;
+    }
+
+    /**
+     * Remove the mailboxes of $created (created by the import before the spool was copied) that hold
+     * no message and whose name another header of the spool now carries: reconstruct -P registers
+     * each header in path order, so the empty one would otherwise replace the imported mailbox.
+     * Returns the names removed. A directory that is a link or holds anything but cyrus.* is kept.
+     */
+    public static function dropShadowedMailboxes($sSpool, array $created)
+    {
+        $removed = array();
+        $all = self::cyrusHeaders($sSpool);
+        foreach ($created as $sRel => $sName) {
+            if (is_null($sName) || !isset($all[$sRel]) || $all[$sRel] !== $sName) continue;
+            $other = FALSE;
+            foreach ($all as $r => $n) if ($r !== $sRel && !isset($created[$r]) && $n === $sName) $other = TRUE;
+            $d = "$sSpool/$sRel";
+            if (!$other || is_link($d) || !is_dir($d)) continue;
+            $files = array_diff(scandir($d), array('.', '..'));
+            $bOnlyMeta = TRUE;
+            foreach ($files as $f) if (strpos($f, 'cyrus.') !== 0 || is_link("$d/$f") || !is_file("$d/$f")) $bOnlyMeta = FALSE;
+            if (!$bOnlyMeta) continue;
+            foreach ($files as $f) unlink("$d/$f");
+            if (@rmdir($d)) $removed[] = $sName;
+        }
+        return $removed;
     }
 
     private function sqliteEntry($sName)
@@ -1664,7 +1728,6 @@ class TlaniaImport
         $amp = $this->amportal();
         $bin = $amp['AMPBIN'];
         $pdo = $this->dbSetup();
-        $pdo->exec("UPDATE asterisk.admin SET value = 'false' WHERE variable = 'need_reload'");
         // AMI/ARI secret of this system (/etc/tlania.conf), as backupengine's postrestore_as_db
         $keys = load_keys();
         if (isset($keys['amiadminpwd'])) {
@@ -1689,6 +1752,9 @@ class TlaniaImport
         $rc = $this->run($this->asUser('asterisk', array($this->cmd("$bin/retrieve_conf"))), $out);
         if ($rc != 0) $this->fail("retrieve_conf exited $rc");
         $this->run($this->asUser('asterisk', array($this->cmd('/usr/sbin/asterisk'), '-rx', 'core reload')), $out);
+        // retrieve_conf ends with needreload(): the configuration it wrote is now loaded, so no
+        // "Apply Config" is pending (the GUI clears it the same way after its reload; T18.5 FX-34)
+        $pdo->exec("UPDATE asterisk.admin SET value = 'false' WHERE variable = 'need_reload'");
         $this->note('dialplan regenerated (retrieve_conf as asterisk), Asterisk reloaded; generated files were never copied');
     }
 
@@ -1857,9 +1923,20 @@ class TlaniaImport
             if (!$ok) $bad[] = 'sqlite '.$e['sqlite']['name'];
         }
         foreach ($this->planOf('astdb') as $e) {
-            $n = $this->sqliteCount($this->p($this->target('astdb')), 'SELECT COUNT(*) FROM astdb');
-            $lines[] = "astdb: $n keys, manifest ".(int)$this->manifest['astdb']['keys'];
-            if ($n !== $this->manifest['astdb']['keys']) $bad[] = 'astdb';
+            $f = $this->p($this->target('astdb'));
+            $n = $this->sqliteCount($f, 'SELECT COUNT(*) FROM astdb');
+            if ($n === $this->manifest['astdb']['keys']) {
+                $lines[] = "astdb: $n keys, manifest ".(int)$this->manifest['astdb']['keys'];
+                continue;
+            }
+            // Asterisk drops the /registrar/ contacts whose expiration passed between the export and
+            // the start after the copy: compare the other keys with the exported file
+            $vol = "SELECT COUNT(*) FROM astdb WHERE key NOT LIKE '/registrar/%'";
+            $nk = $this->sqliteCount($f, $vol);
+            $sk = $this->sqliteCount($this->export.'/'.$this->manifest['astdb']['file'], $vol);
+            $lines[] = "astdb: $n keys, manifest ".(int)$this->manifest['astdb']['keys']
+                .(is_null($sk) ? '' : " ($nk without the /registrar/ contacts, export $sk)");
+            if (is_null($sk) || is_null($nk) || $nk !== $sk) $bad[] = 'astdb';
         }
         foreach ($this->planOf('file') as $e) {
             $t = $this->p($this->target($e['item']));

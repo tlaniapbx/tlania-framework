@@ -44,6 +44,15 @@ queda en marcha al final solo si lo estaba antes (D46: nunca se reinicia por otr
   claves) y las tablas de sesión y caché de Roundcube (`roundcubedb.session`, `cache`,
   `cache_shared`, `cache_index`, `cache_thread`, `cache_messages`): Roundcube borra solo las filas
   caducadas, así que basta con que la tabla exista; el informe muestra los dos números (T18.5 D2).
+  En astdb, si el número de claves difiere del manifiesto, se comparan las claves fuera de
+  `/registrar/` con el archivo exportado: Asterisk borra al arrancar los contactos registrados
+  que caducaron entre la exportación y la importación.
+- `dialplan` deja `asterisk.admin.need_reload` en `false` después de `retrieve_conf` (que lo pone en
+  `true`) y de recargar Asterisk: tras la importación no queda pendiente "Aplicar cambios".
+- `mail`: con Cyrus 3 por id (`uuid/`), `postrestore_em_db` crea un INBOX vacío por cuenta antes de
+  copiar el spool; los buzones vacíos que creó la importación y que llevan el mismo nombre que un
+  buzón importado se eliminan antes de `reconstruct -P`, que si no podía registrar el vacío en
+  lugar del importado (T18.5 FX-35).
 
 ## Entrada no confiable (veredicto T18.6)
 
