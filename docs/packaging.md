@@ -72,13 +72,12 @@ Plantilla: `debian/tlania-framework.{postinst,prerm,postrm}` del piloto.
 - Servicios: `deb-systemd-invoke` (respeta `policy-rc.d`), nunca `systemctl enable|start|restart`
   a mano (R8). `deb-systemd-invoke try-reload-or-restart` funciona: el envoltorio pasa toda acción
   distinta de start/restart/stop a `systemctl`.
-- Ningún `sed -i` sobre archivos de otro paquete (R6). Acciones del `%post` EL eliminadas: `sed`
-  sobre `httpd.conf`, `php.conf`, `www.conf`, `tlania.ini`; `elastix.repo`/`CentOS-Base.repo` y
-  `tlania-add-yum-exclude`; SELinux; reubicación de sesiones de `/tmp`; `chown -R asterisk
-  /var/www/html` (el web root queda de root; solo `var/`, `cache/` y `templates_c/` son de
-  asterisk); el `sed` de la clave de pbxapi (el marcador ya no existe: el secreto JWT vive en
-  `/etc/tlania.conf`, lo genera `tlania-admin-passwords --ensure-jwt-secret`); el `amportal
-  restart` tras `search_ami_admin_pwd` (D46: un paquete nunca reinicia Asterisk).
+- Ningún `sed -i` sobre archivos de otro paquete (R6): la configuración de Apache, PHP y PHP-FPM
+  va en drop-ins propios. `postinst` tampoco cambia el dueño de `/var/www/html` (el web root es de
+  root; solo `var/`, `cache/` y `templates_c/` son de asterisk), ni reescribe la clave de pbxapi
+  (el secreto JWT vive en `/etc/tlania.conf`, lo genera `tlania-admin-passwords
+  --ensure-jwt-secret`), ni ejecuta `amportal restart` tras `search_ami_admin_pwd` (D46: un
+  paquete nunca reinicia Asterisk).
 - `#!/bin/sh` y ShellCheck limpio (`shellcheck -s sh`); cada `. archivo` lleva
   `# shellcheck source=/dev/null`.
 - Datos: `remove` y `upgrade` no borran nada; `purge` borra solo lo que el paquete creó (D40).
@@ -162,7 +161,7 @@ borra el archivo de la cola antes de ejecutarlo (ventana mínima, aceptada).
 Después de la base: `menu_obsolete` (al aplicar el módulo), `tlania-menumerge menu.xml` e
 `installer.php` como asterisk (`setsid -w runuser -u asterisk -- /usr/bin/php …`;
 `installer=always` en cada aplicación, `install` solo en la primera). Un fallo de
-`installer.php` es un aviso: el registro se escribe igual (como el `%post` EL).
+`installer.php` es un aviso: el registro se escribe igual.
 
 ### Orden y paquetes sin configurar (T15.2c)
 
@@ -390,7 +389,7 @@ ayudante mientras está instalado (los conffiles sobreviven a `remove`).
   asterisk no puede escribir (de root, quizá conffile de otro paquete) nunca se escribe como root
   (R3-001). `postinst` distingue 1 de 2.
 - `tlania-dbprocess` como root en un directorio de root (sin escritura de grupo ni otros): la
-  base sqlite creada pasa a `asterisk:asterisk` con `lstat` + `lchown` (R3-003; la línea RPM
+  base sqlite creada pasa a `asterisk:asterisk` con `lstat` + `lchown` (R3-003; antes se
   hacía `chown` siempre).
 
 ## 8. Errores encontrados por el camino
@@ -399,7 +398,7 @@ ayudante mientras está instalado (los conffiles sobreviven a `remove`).
   mismo había creado: carga `configs/default.conf.php`, cuyo `load_theme()` abre `settings.db`
   antes de instalarlo. El `postinst` borra esos restos vacíos (`settings_<fecha>`, 0 bytes, sin
   datos); la corrección real va en el código (dbprocess no debe cargar `default.conf.php` antes de
-  instalar). Defecto heredado de la línea EL.
+  instalar).
 - `tlania-menuremove` falla en un sistema con solo el framework: `paloACL::deleteIdResource`
   borra de `acl_user_profile`, tabla que crea tlania-system. La pasada ya no da por quitado un
   módulo cuya eliminación de menús falló (lo reintenta y `--check` sale con 1); la corrección va
@@ -419,7 +418,7 @@ ayudante mientras está instalado (los conffiles sobreviven a `remove`).
 - `index.html` de Debian: `postinst` lo borra solo si es idéntico al de apache2 y deja un
   marcador; `postrm remove` lo restaura (si `/` está libre y apache2 sigue instalado). Un sistema
   que venga de 5.0.0.30 no tiene marcador: allí no se restaura.
-- Heredados de la línea RPM (en EL el usuario web era dueño del web root), corregidos en 5.0.0.31:
+- Corregidos en 5.0.0.31 (venían de cuando el usuario web era dueño del web root):
   `postinst` vaciaba `templates_c/*` como root y `tlania-menumerge` borraba `*.php` por un
   enlace plantado; `tlania-dbprocess` ejecutaba sqlite3 y `chown` como root a través de un
   enlace colgante en `/var/www/db` (creó un script en `/etc/profile.d` de asterisk);
