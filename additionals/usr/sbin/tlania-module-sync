@@ -266,10 +266,21 @@ retry_queued() { # pkg -> 0 applied (or applied by the first boot), 1 still pend
         warn "$1: $_q.d/db.info is missing: cannot retry the queued SQL"
         log "$1" "$q_act" "failed(queued)"; return 1
     fi
+    # tlania-dbprocess removes the spool script of a database before it runs it: the names of a
+    # retry that failed stay in $_q.d/retry.dbs (FX-22: a GRANT to asteriskuser before the first
+    # boot created it), so the next pass retries them instead of taking them as applied
     # shellcheck disable=SC2046  # one name per line
-    set -- "$1" $(queued_dbs "$_q.d" "$q_act")
+    set -- "$1" $({ queued_dbs "$_q.d" "$q_act"; cat "$_q.d/retry.dbs" 2>/dev/null; } | sort -u)
     if [ $# -gt 1 ]; then
         _pkg=$1; shift
+        # databases that do not exist yet: a failed install retry drops what it half-created
+        _new=
+        if [ "$q_act" = install ]; then
+            for _n in "$@"; do
+                [ -e "$R/var/lib/mysql/$_n" ] || [ -L "$R/var/lib/mysql/$_n" ] || _new="$_new $_n"
+            done
+        fi
+        printf '%s\n' "$@" > "$_q.d/retry.dbs"
         db_subset "$_q.d" "$STATE/$_pkg.retry" "$@"
         "$BIN/tlania-dbprocess" "$q_act" "$STATE/$_pkg.retry" ${q_from:+"$q_from"}
         _rc=$?
@@ -277,7 +288,18 @@ retry_queued() { # pkg -> 0 applied (or applied by the first boot), 1 still pend
         case $_rc in
             0) ;;
             3) log "$_pkg" "$q_act" "pending(MariaDB not running)"; return 1 ;;
-            *) log "$_pkg" "$q_act" "failed(dbprocess)"; return 1 ;;
+            *) log "$_pkg" "$q_act" "failed(dbprocess)"
+               if [ -n "$_new" ]; then
+                   # shellcheck disable=SC2086  # names split on blanks on purpose
+                   db_subset "$_q.d" "$STATE/$_pkg.retry" $_new
+                   if "$BIN/tlania-dbprocess" rollback "$STATE/$_pkg.retry"; then
+                       log "$_pkg" "$q_act" "rolled-back(queued SQL retried by the next pass)"
+                   else
+                       log "$_pkg" "$q_act" "failed(rollback)"
+                   fi
+                   rm -rf "$STATE/$_pkg.retry"
+               fi
+               return 1 ;;
         esac
     else
         _pkg=$1   # nothing left in the spool: the first boot applied it

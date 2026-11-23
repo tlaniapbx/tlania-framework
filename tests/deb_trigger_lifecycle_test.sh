@@ -24,6 +24,9 @@
 #     child module named before it; a mysql module whose GRANT needs an account created later
 #     is rolled back (no half-created database, never "needs attention") and installed by
 #     the first pass after the account exists
+#   - FX-22: SQL queued while MariaDB was down whose GRANT needs an account created later (the
+#     first boot of an ISO install) stays pending across failed passes and is applied, GRANT
+#     included, by the first pass after the account exists
 # Runs as root (.github/ci/asroot) with the built packages in $TLANIA_DEB_DIR (the F4 part
 # purges and reinstalls tlania-framework); leaves the modules purged and the framework installed.
 # Usage: bash tests/deb_trigger_lifecycle_test.sh
@@ -50,7 +53,7 @@ if [ "$(dpkg-query -W -f='${db:Status-Status}' tlania-framework-themes-extra 2>/
 fi
 STATE=/var/lib/tlania/modules; LOG=/var/log/tlania/module-sync.log
 MODS="tlania-zz-trigyes tlania-zz-trigno tlania-zz-trigatt tlania-zz-trigmy tlania-zz-trigf4 tlania-zz-trigkeep
-      tlania-zz-triga tlania-zz-trigp tlania-zz-triggr tlania-zz-apacheuser"
+      tlania-zz-triga tlania-zz-trigp tlania-zz-triggr tlania-zz-apacheuser tlania-zz-trigfx"
 T=$(mktemp -d)
 db_was_up=0; db_up && db_was_up=1
 cleanup() {
@@ -61,7 +64,8 @@ cleanup() {
         || dpkg -i "${FW[@]}" >/dev/null 2>&1
     if db_up; then
         mariadb -e "DROP DATABASE IF EXISTS tlaniazztrigmy; DROP DATABASE IF EXISTS tlaniazztriggr;
-            DROP USER IF EXISTS 'tlaniazzlate'@'localhost'" >/dev/null 2>&1
+            DROP DATABASE IF EXISTS tlaniazztrigfx; DROP USER IF EXISTS 'tlaniazzlate'@'localhost';
+            DROP USER IF EXISTS 'tlaniazzfx'@'localhost'" >/dev/null 2>&1
     fi
     [ "$had_profile" = 1 ] && acl_profile_tables
     [ "$db_was_up" = 1 ] || db_stop
@@ -160,6 +164,31 @@ if db_start; then
 else
     bad "F5: MariaDB starts"
 fi
+
+# --- FX-22: queued SQL whose GRANT needs an account the first boot creates later --------------
+# (an ISO install: MariaDB is down in d-i, the module SQL is queued; at the first boot MariaDB
+# starts before tlania-firstboot creates asteriskuser). The failed retry stays pending, even
+# though tlania-dbprocess already removed the spool script, and leaves no half-created database.
+PF=tlania-zz-trigfx; DBF=tlaniazztrigfx
+db_start || bad "FX-22: MariaDB starts"
+mariadb -e "DROP USER IF EXISTS 'tlaniazzfx'@'localhost'" >/dev/null 2>&1
+MKMOD_SQL="GRANT SELECT ON $DBF.* TO 'tlaniazzfx'@'localhost';" mkmoddeb "$T" "$PF" 1.0.1 "$DBF" mysql no
+if ! db_stop; then bad "FX-22: MariaDB stops"; fi
+dpkg -i "$T/${PF}_1.0.1.deb" > "$T/out" 2>&1; rc=$?
+check "FX-22: install with MariaDB down: queued" '[ "$rc" = 0 ] && [ -e "$STATE/$PF.queued" ] && [ -e "/var/spool/tlania-mysqldbscripts/${DBF}_install.sql" ]'
+db_start || bad "FX-22: MariaDB starts again"
+for i in 1 2; do
+    tlania-module-sync > "$T/out" 2>&1; rc=$?
+    check "FX-22: pass $i without the account: pending (exit 1), queue kept, no database, never logged applied" \
+        '[ "$rc" = 1 ] && [ -e "$STATE/$PF.queued" ] && ! db_exists "$DBF" && ! grep -q "$PF install ok" "$LOG"'
+done
+check "FX-22: --check reports the module pending" '! tlania-module-sync --check >/dev/null 2>&1'
+mariadb -e "CREATE USER 'tlaniazzfx'@'localhost'"
+tlania-module-sync > "$T/out" 2>&1; rc=$?
+check "FX-22: the account exists: the next pass applies the queued SQL (database and GRANT)" \
+    '[ "$rc" = 0 ] && [ ! -e "$STATE/$PF.queued" ] && db_exists "$DBF" && grep -q "$PF install ok(queued SQL applied)" "$LOG" && mariadb -N -e "show grants for '"'"'tlaniazzfx'"'"'@'"'"'localhost'"'"'" | grep -q "$DBF"'
+dpkg --purge "$PF" >/dev/null 2>&1
+mariadb -e "DROP USER IF EXISTS 'tlaniazzfx'@'localhost'" >/dev/null 2>&1
 
 # --- T15.2c: one dpkg run unpacks the framework and the modules together ---------------------
 # (an apt-get install of the whole system: the framework's configure runs with the modules only

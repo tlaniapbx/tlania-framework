@@ -44,7 +44,9 @@ mkdir -p "$B" "$INST" "$R/var/www/db" "$R/var/lib/mysql" "$R/run/lock" "$SPOOL"
 # parent does not exist") for a parent that is neither there nor earlier in the same file.
 # tlania-dbprocess rollback removes the sqlite files of its db.info (exit STUB_ROLLBACK_RC);
 # STUB_FAILDB=<db>: install of that database creates it and then fails (a GRANT to an account
-# that does not exist yet) while the file $ACCOUNT is missing.
+# that does not exist yet) while the file $ACCOUNT is missing; STUB_FAILMY=<db>: the same for a
+# MariaDB database (/var/lib/mysql/<db>). Like the real one, dbprocess install/update first
+# removes the first-boot spool script of each database it runs (deleteFileinFirstBoot).
 cat > "$B/stub" <<'EOF'
 #!/bin/bash
 name=$(basename "$0")
@@ -66,8 +68,18 @@ if [ "$name" = tlania-menumerge ]; then
     done < <(tr '\n' ' ' < "$1" | grep -o '<menuitem[^>]*>' | sed 's/.*menuid="\([^"]*\)".*parent="\([^"]*\)".*/\1 \2/')
 fi
 if [ "$name" = tlania-dbprocess ] && [ "$1" = rollback ]; then
-    for db in $(sed -n 's/^\[\(.*\)\]$/\1/p' "$2/db.info"); do rm -f "$FAKEROOT/var/www/db/$db.db"; done
+    for db in $(sed -n 's/^\[\(.*\)\]$/\1/p' "$2/db.info"); do
+        rm -f "$FAKEROOT/var/www/db/$db.db"; rm -rf "$FAKEROOT/var/lib/mysql/$db"
+    done
     exit "${STUB_ROLLBACK_RC:-0}"
+fi
+if [ "$name" = tlania-dbprocess ] && { [ "$1" = install ] || [ "$1" = update ]; } && [ -z "${STUB_QUEUE:-}" ]; then
+    for db in $(sed -n 's/^\[\(.*\)\]$/\1/p' "$2/db.info"); do rm -f "$FAKEROOT/var/spool/tlania-mysqldbscripts/${db}_$1.sql"; done
+fi
+if [ "$name" = tlania-dbprocess ] && [ "$1" = install ] && [ -n "${STUB_FAILMY:-}" ] && [ ! -e "$ACCOUNT" ] \
+    && grep -qx "\[$STUB_FAILMY\]" "$2/db.info"; then
+    mkdir -p "$FAKEROOT/var/lib/mysql/$STUB_FAILMY"
+    echo "ERROR 1133 (28000): Can't find any matching row in the user table" >&2; exit 1
 fi
 if [ "$name" = tlania-dbprocess ] && [ "$1" = install ] && [ -n "${STUB_FAILDB:-}" ] && [ ! -e "$ACCOUNT" ] \
     && grep -qx "\[$STUB_FAILDB\]" "$2/db.info"; then
@@ -338,6 +350,24 @@ run --check
 check "F5: --check exits 1 while the purge is pending" '[ "$(rc)" = 1 ]'
 run
 check "F5: next pass completes the purge" '[ -z "$(ls "$STATE" | grep "^tlania-q\.")" ] && [ "$(rc)" = 0 ]'
+
+# --- FX-22: the retry of a queued install fails (GRANT before asteriskuser exists) ----------
+# dbprocess removes the spool script before it runs it: a failed retry must stay pending and be
+# retried, never taken as "applied by the first boot", and its half-created database is dropped
+qmod tlania-g 1.0.1
+STUB_QUEUE=tlania_g_m run
+check "FX-22: install queued while MariaDB is down" '[ "$(cat "$STATE/tlania-g.queued")" = install ]'
+STUB_FAILMY=tlania_g_m run
+check "FX-22: failed retry: pending (exit 1), queue marker kept" '[ "$(rc)" = 1 ] && [ -e "$STATE/tlania-g.queued" ] && [ ! -e "$SPOOL/tlania_g_m_install.sql" ]'
+check "FX-22: failed retry: the database it half-created is rolled back" '[ ! -e "$R/var/lib/mysql/tlania_g_m" ] && grep -q "^tlania-dbprocess rollback .*\[tlania_g_m\]$" "$CALLS"'
+STUB_FAILMY=tlania_g_m run
+check "FX-22: spool script gone: the next pass still retries the database, never logs it applied" 'grep -q "^tlania-dbprocess install $STATE/tlania-g.retry \[tlania_g_m\]$" "$CALLS" && [ "$(rc)" = 1 ] && ! grep -q "tlania-g install ok" "$R/var/log/tlania/module-sync.log"'
+: > "$ACCOUNT"
+STUB_FAILMY=tlania_g_m run
+check "FX-22: once the account exists the queued database is installed" 'grep -q "^tlania-dbprocess install $STATE/tlania-g.retry \[tlania_g_m\]$" "$CALLS" && [ "$(rc)" = 0 ] && [ ! -e "$STATE/tlania-g.queued" ] && grep -q "tlania-g install ok(queued SQL applied)" "$R/var/log/tlania/module-sync.log"'
+rm -f "$ACCOUNT"; rm -rf "$INST/tlania-g"; : > "$STATE/tlania-g.purge"; run
+UNIT=$top/debian/tlania-framework.tlania-module-sync.service
+check "FX-22: the unit runs after the first boot (tlania-firstboot creates asteriskuser)" 'grep -Eq "^After=.*\btlania-firstboot\.service\b" "$UNIT" && grep -Eq "^After=.*\bmariadb\.service\b" "$UNIT"'
 
 # --- T15.2c (b): a child menu module named before its parent module waits for it -------------
 mkmod tlania-a-child 1.0.1 no none "menu_remove=cmenu"

@@ -1,3 +1,30 @@
+tlania-framework (5.0.0.39) trixie; urgency=medium
+
+  * FX-35: tlania-import mail step: the empty INBOXes created for the
+    imported accounts no longer shadow the imported mailboxes of the same
+    name on a Cyrus 3 target that stores mailboxes by id (IMAP listed 0
+    of 3 messages); only empty mailboxes created by the import are removed.
+  * tlania-import verify: /registrar/ contacts that Asterisk drops because
+    they expired between the export and the import are not a difference;
+    every other astdb key is still compared with the export.
+  * FX-34: tlania-import clears need_reload after retrieve_conf and the
+    Asterisk reload (retrieve_conf sets it), so no "Apply Config" is
+    pending after an import and a later GUI restore leaves asterisk.admin
+    unchanged.
+
+ -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Mon, 23 Nov 2026 02:30:00 +0000
+
+tlania-framework (5.0.0.38) trixie; urgency=medium
+
+  * FX-22: tlania-module-sync.service runs after tlania-firstboot.service,
+    which creates asteriskuser; a retry of queued SQL that fails (GRANT to
+    an account that does not exist yet) stays pending: its databases are
+    remembered (dbprocess already removed their spool scripts), the
+    databases it half-created are dropped, and the next pass retries them
+    instead of logging them applied.
+
+ -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Mon, 23 Nov 2026 02:00:00 +0000
+
 tlania-framework (5.0.0.37) trixie; urgency=medium
 
   * T18.5 migration defects: imported settings with empty values allowed

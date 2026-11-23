@@ -3,9 +3,12 @@
 # databases are created then, not only on the next dpkg run. Without queued SQL the condition
 # is false and nothing runs. Static unit: the drop-in mariadb.service.d/tlania-module-sync.conf
 # of tlania-framework makes mariadb.service want it; the package never starts it.
+# At the first boot of an ISO install the queued SQL GRANTs to asteriskuser, which
+# tlania-firstboot creates (deferred install_amp, MariaDB passwords): the pass runs after it
+# (FX-22). Ordering only: without tlania-firstboot, or with nothing for it to do, no wait.
 [Unit]
 Description=Tlania module pass for SQL queued while MariaDB was down
-After=mariadb.service
+After=mariadb.service tlania-firstboot.service
 ConditionPathExistsGlob=/var/lib/tlania/modules/*.queued
 
 [Service]
