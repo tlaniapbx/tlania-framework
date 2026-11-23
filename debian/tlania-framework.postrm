@@ -29,6 +29,10 @@ APACHE_MODS="headers rewrite ssl socache_shmcb proxy_fcgi proxy setenvif"
 # each database NOT deleted (still in the MariaDB data directory when that is kept: drop it by
 # hand). Every request of the run is thus served or dropped: none is left, whatever the order of
 # the purges, so $MODULES is removed and a module purged after the framework files none.
+# FX-80: "not reachable" only when MariaDB does not answer (SELECT 1 with the same client and
+# auth); a script that fails with MariaDB up names the database that "could not be deleted"
+# with the error, and a database MariaDB no longer lists ("Can't drop"/"Unknown database") was
+# already deleted: it counts as purged.
 db_rows() { # db.info -> "<name> <engine> <deletable> <path>"
     awk '
         /^[ \t]*\[.*\][ \t]*$/ { s = $0; gsub(/^[ \t]*\[|\][ \t]*$/, "", s); name[++n] = s
@@ -65,39 +69,74 @@ serve_purge_requests() {
         snap=$MODULES/$pkg.d
         db=$(sed -n 's/^[ \t]*db[ \t]*=[ \t]*//p' "$snap/module.conf" 2>/dev/null | tr -d ' \t\r')
         case "$db" in /*|*..*) db= ;; esac
-        kept=
+        res=
         if [ -n "$db" ] && [ -f "$snap/$db/db.info" ]; then
-            # prints the name of each mysql database it could not delete
-            kept=$(db_rows "$snap/$db/db.info" | while read -r n e del path; do
+            # one line per mysql database not deleted by its scripts: "unreachable <name>" (no
+            # client, or MariaDB does not answer), "failed <name> <ERROR line>" (MariaDB
+            # answered, the SQL failed) or "gone <name>" (the database was already dropped).
+            # No xargs: a quote in a name would make it fail and abort the postrm (set -e).
+            res=$(db_rows "$snap/$db/db.info" | while read -r n e del path; do
                 case "$n$path" in *..*) continue ;; esac
                 case "$e" in
                     sqlite3)
                         # rm never follows a link
-                        if [ "$del" = yes ]; then rm -f "$path/$n.db"; fi
+                        if [ "$del" = yes ]; then rm -f "$path/$n.db" || true; fi
                         ;;
                     mysql)
                         # the order the pass uses: numeric prefix before the first "_"
                         scripts=$(cd "$snap/$db/delete/$n" 2>/dev/null \
-                            && for f in *.sql; do [ -f "$f" ] && echo "$f"; done | sort -t_ -k1,1n)
+                            && for f in *.sql; do [ -f "$f" ] && echo "$f"; done | sort -t_ -k1,1n) \
+                            || scripts=
                         [ -n "$scripts" ] || continue
                         client=$(command -v mariadb || command -v mysql || true)
-                        # shellcheck disable=SC2086  # file names of the snapshot, no blanks
-                        if [ -z "$client" ] || ! (cd "$snap/$db/delete/$n" && cat $scripts) \
-                                | "$client" -u root >/dev/null 2>&1; then
-                            echo "$n"
+                        if [ -z "$client" ] || ! "$client" -u root -e 'SELECT 1' >/dev/null 2>&1; then
+                            echo "unreachable $n"; continue
                         fi
+                        # shellcheck disable=SC2086  # file names of the snapshot, no blanks
+                        if err=$( (cd "$snap/$db/delete/$n" && cat $scripts) \
+                                | "$client" -u root 2>&1 >/dev/null); then
+                            continue
+                        fi
+                        # "Can't drop database" (1008) or "Unknown database" (1049) for a
+                        # database MariaDB does not list: already purged, nothing left to do
+                        case "$err" in
+                            *"ERROR 1008 ("*|*"ERROR 1049 ("*)
+                                if dbs=$("$client" -u root -N -B -e 'SHOW DATABASES' 2>/dev/null) \
+                                        && ! printf '%s\n' "$dbs" | grep -qxF -- "$n"; then
+                                    echo "gone $n"; continue
+                                fi ;;
+                        esac
+                        # the client echoes the failed statement between "-----" lines first
+                        why=$(printf '%s\n' "$err" | sed -n '/^ERROR /{p;q;}')
+                        [ -n "$why" ] || why=$(printf '%s\n' "$err" | sed -n '/^[^-]/{p;q;}')
+                        echo "failed $n $why"
                         ;;
                 esac
-            done | xargs)
+            done) || true
         fi
         rm -rf "$snap" "$MODULES/$pkg.d.new" "$MODULES/$pkg.queued.d"
         rm -f "$MODULES/$pkg.version" "$MODULES/$pkg.removed" "$MODULES/$pkg.dbinstalled" \
               "$MODULES/$pkg.queued" "$req"
-        if [ -n "$kept" ]; then
-            echo "tlania-framework: $pkg: MariaDB not reachable: database $kept NOT deleted" \
+        unreachable=$(printf '%s\n' "$res" | sed -n 's/^unreachable //p' | tr '\n' ' ' | sed 's/ *$//')
+        notdone=$unreachable
+        if [ -n "$unreachable" ]; then
+            echo "tlania-framework: $pkg: MariaDB not reachable: database $unreachable NOT deleted" \
                  "(left in the MariaDB data directory, if kept: drop it by hand);" \
                  "the rest of its data and its purge request are gone with tlania-framework" >&2
-        else
+        fi
+        printf '%s\n' "$res" | sed -n 's/^gone //p' | while read -r n; do
+            echo "tlania-framework: $pkg: database $n was already deleted"
+        done
+        failed=$(printf '%s\n' "$res" | sed -n 's/^failed //p')
+        if [ -n "$failed" ]; then
+            notdone="$notdone$failed"
+            printf '%s\n' "$failed" | while read -r n why; do
+                echo "tlania-framework: $pkg: database $n could not be deleted (${why:-error}):" \
+                     "drop it by hand; the rest of its data and its purge request are gone" \
+                     "with tlania-framework" >&2
+            done
+        fi
+        if [ -z "$notdone" ]; then
             echo "tlania-framework: purged the data of $pkg (purge request of the same run)"
         fi
     done

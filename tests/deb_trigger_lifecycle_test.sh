@@ -24,6 +24,9 @@
 #     child module named before it; a mysql module whose GRANT needs an account created later
 #     is rolled back (no half-created database, never "needs attention") and installed by
 #     the first pass after the account exists
+#   - FX-80: with MariaDB up, a delete script that fails names the database that "could not be
+#     deleted" (never "MariaDB not reachable"), a database already dropped counts as purged,
+#     and a quote in a database name does not abort the framework's postrm
 #   - FX-22: SQL queued while MariaDB was down whose GRANT needs an account created later (the
 #     first boot of an ISO install) stays pending across failed passes and is applied, GRANT
 #     included, by the first pass after the account exists
@@ -53,7 +56,7 @@ if [ "$(dpkg-query -W -f='${db:Status-Status}' tlania-framework-themes-extra 2>/
 fi
 STATE=/var/lib/tlania/modules; LOG=/var/log/tlania/module-sync.log
 MODS="tlania-zz-trigyes tlania-zz-trigno tlania-zz-trigatt tlania-zz-trigmy tlania-zz-trigf4 tlania-zz-trigkeep
-      tlania-zz-triga tlania-zz-trigp tlania-zz-triggr tlania-zz-apacheuser tlania-zz-trigfx tlania-zz-triglate"
+      tlania-zz-triga tlania-zz-trigp tlania-zz-triggr tlania-zz-apacheuser tlania-zz-trigfx tlania-zz-triglate tlania-zz-trigq"
 T=$(mktemp -d)
 db_was_up=0; db_up && db_was_up=1
 cleanup() {
@@ -64,7 +67,7 @@ cleanup() {
         || dpkg -i "${FW[@]}" >/dev/null 2>&1
     if db_up; then
         mariadb -e "DROP DATABASE IF EXISTS tlaniazztrigmy; DROP DATABASE IF EXISTS tlaniazztriggr;
-            DROP DATABASE IF EXISTS tlaniazztrigfx; DROP USER IF EXISTS 'tlaniazzlate'@'localhost';
+            DROP DATABASE IF EXISTS tlaniazztrigfx; DROP DATABASE IF EXISTS tlaniazztrigq; DROP USER IF EXISTS 'tlaniazzlate'@'localhost';
             DROP USER IF EXISTS 'tlaniazzfx'@'localhost'" >/dev/null 2>&1
     fi
     [ "$had_profile" = 1 ] && acl_profile_tables
@@ -340,4 +343,40 @@ check "FX-75: the database the output names is really still there" 'db_exists "$
 mariadb -e "DROP DATABASE IF EXISTS $DB" >/dev/null 2>&1
 reinstall_fw; rc=$?
 check "FX-75: framework installed again, --check exits 0" '[ "$rc" = 0 ] && tlania-module-sync --check >/dev/null'
+# --- FX-80: the joint purge with MariaDB up and delete scripts that fail ------------------------
+# P's database was dropped by hand and its delete script is a plain DROP DATABASE (fails with
+# "Can't drop database"): already purged, never "MariaDB not reachable". P5's snapshot names a
+# second database with a quote in its name whose script fails: "could not be deleted" with the
+# error, and the postrm (set -e) still finishes.
+P5=tlania-zz-trigq; DB5=tlaniazztrigq; QN="tlaniazz'q"
+mkmoddeb "$T" "$P5" 1.0.1 "$DB5" mysql no
+dpkg -i "$T/${P}_1.0.1.deb" "$T/${P5}_1.0.1.deb" > "$T/out" 2>&1; rc=$?
+check "FX-80: two mysql modules installed" '[ "$rc" = 0 ] && db_exists "$DB" && db_exists "$DB5"'
+# shellcheck disable=SC2086
+dpkg -r "$P" "$P5" $FWPKGS > "$T/out" 2>&1
+mariadb -e "DROP DATABASE IF EXISTS $DB" >/dev/null 2>&1
+for f in $(find "$STATE/$P.d" -path "*/delete/$DB/*.sql"); do printf 'DROP DATABASE %s;\n' "$DB" > "$f"; done
+info5=$(find "$STATE/$P5.d" -name db.info | head -n 1)
+if [ -n "$info5" ]; then
+    printf '[%s]\nengine = mysql\npath = /var/lib/mysql\ndeletable = yes\n' "$QN" >> "$info5"
+    mkdir -p "$(dirname "$info5")/delete/$QN"
+    printf "SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'fx80 refused';\n" > "$(dirname "$info5")/delete/$QN/1_fail.sql"
+fi
+check "FX-80: snapshots prepared (plain DROP of a database already gone; a quoted name)" \
+    '[ -n "$info5" ] && grep -qx "DROP DATABASE $DB;" $(find "$STATE/$P.d" -path "*/delete/$DB/*.sql") && ! db_exists "$DB"'
+# shellcheck disable=SC2086
+printf '%s purge\n' $FWPKGS "$P" "$P5" | dpkg --set-selections
+# shellcheck disable=SC2086
+dpkg --purge $FWPKGS "$P" "$P5" > "$T/fx80.out" 2>&1; rc=$?
+check "FX-80: purge with MariaDB up and failing delete scripts: dpkg succeeds (a quote in a name does not abort the postrm)" \
+    '[ "$rc" = 0 ]' || cat "$T/fx80.out"
+check "FX-80: MariaDB up: never \"MariaDB not reachable\"" '! grep -q "MariaDB not reachable" "$T/fx80.out"'
+check "FX-80: a database already dropped counts as purged" \
+    'grep -q "$P: database $DB was already deleted" "$T/fx80.out" && grep -q "purged the data of $P " "$T/fx80.out"'
+check "FX-80: a failing script names the database that could not be deleted, with the error" \
+    'grep -qF "$P5: database $QN could not be deleted (ERROR 1644" "$T/fx80.out" && grep -q "fx80 refused" "$T/fx80.out" && ! grep -q "purged the data of $P5 " "$T/fx80.out"'
+check "FX-80: the other database of that module is deleted" '! db_exists "$DB5"'
+check "FX-80: no record, snapshot or request left" '[ -z "$(ls "$STATE" 2>/dev/null | grep "^tlania-zz-")" ] && [ ! -d "$STATE" ]'
+reinstall_fw; rc=$?
+check "FX-80: framework installed again, --check exits 0" '[ "$rc" = 0 ] && tlania-module-sync --check >/dev/null'
 finish

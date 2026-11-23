@@ -1,3 +1,15 @@
+tlania-framework (5.0.0.44) trixie; urgency=medium
+
+  * FX-80: the joint purge says "MariaDB not reachable" only when MariaDB
+    does not answer (SELECT 1 with the same client and root over the socket).
+    A delete script that fails with MariaDB up names the database that could
+    not be deleted, with its ERROR line; a database MariaDB no longer
+    lists ("Can't drop database", "Unknown database") was already deleted and
+    counts as purged. The result is no longer joined with xargs, which a
+    quote in a database name made fail and abort the postrm (set -e).
+
+ -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Mon, 23 Nov 2026 16:00:00 +0000
+
 tlania-framework (5.0.0.43) trixie; urgency=medium
 
   * FX-75: the joint purge never leaves a purge request behind. When MariaDB
