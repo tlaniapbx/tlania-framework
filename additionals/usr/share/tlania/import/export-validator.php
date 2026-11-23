@@ -89,6 +89,88 @@ function tlania_export_dump_client_command($sFile)
     return $sFound;
 }
 
+/* First INFILE keyword in the code of a dump (B1), as "line N: INFILE ...", or NULL. LOAD DATA
+ * and LOAD XML read a file named by the dump: of the importing host with LOCAL (the client sends
+ * it), of the server without; mysqldump never writes either. The keyword counts wherever MariaDB
+ * would execute it: in any case, after any whitespace, line break or comment (LOCAL / * x * /
+ * INFILE) and inside an executable comment / *!NNNNN ... * /; it does not count inside a string,
+ * a backquoted name or a plain comment, which are data. Dumps without the letters "infile" are
+ * not lexed. Read in 64 KiB pieces. */
+function tlania_export_dump_infile($sFile)
+{
+    $h = @fopen($sFile, 'rb');
+    if ($h === FALSE) return 'unreadable';
+    $tail = '';
+    $seen = FALSE;
+    while (!$seen && ($s = fread($h, 65536)) !== FALSE && $s !== '') {
+        $seen = stripos($tail.$s, 'infile') !== FALSE;
+        $tail = substr($s, -5);
+    }
+    if (!$seen) { fclose($h); return NULL; }
+    rewind($h);
+    $state = 'code';        // code, ', ", `, block (plain comment), line (comment to the end of the line)
+    $word = '';
+    $iLine = 1;
+    $buf = '';
+    $bEof = FALSE;
+    $sFound = NULL;
+    while (is_null($sFound)) {
+        if (!$bEof) {
+            $s = fread($h, 65536);
+            if ($s === FALSE || $s === '') $bEof = TRUE; else $buf .= $s;
+        }
+        $n = strlen($buf);
+        $stop = $bEof ? $n : $n - 4;   // keep 4 bytes for the look-ahead of "/*M!" and "-- "
+        $i = 0;
+        while ($i < $stop && is_null($sFound)) {
+            $c = $buf[$i];
+            if ($state === 'code') {
+                if (ctype_alnum($c) || $c === '_' || $c === '$') { $word .= $c; $i++; continue; }
+                if ($word !== '') {
+                    if (strcasecmp($word, 'infile') == 0) { $sFound = "line $iLine: INFILE (LOAD DATA/XML reads a file of the importing host or the server)"; break; }
+                    $word = '';
+                }
+                if ($c === "'" || $c === '"' || $c === '`') { $state = $c; $i++; continue; }
+                if ($c === '/' && $i + 1 < $n && $buf[$i + 1] === '*') {
+                    if ($i + 2 < $n && $buf[$i + 2] === '!') { $i += 3; while ($i < $n && ctype_digit($buf[$i])) $i++; continue; }
+                    if ($i + 3 < $n && $buf[$i + 2] === 'M' && $buf[$i + 3] === '!') { $i += 4; while ($i < $n && ctype_digit($buf[$i])) $i++; continue; }
+                    $state = 'block'; $i += 2; continue;
+                }
+                if ($c === '#' || ($c === '-' && $i + 2 < $n && $buf[$i + 1] === '-' && ctype_space($buf[$i + 2]))) { $state = 'line'; $i++; continue; }
+                if ($c === "\n") $iLine++;
+                $i++;
+                continue;
+            }
+            if ($state === 'block') {
+                $j = strpos($buf, '*/', $i);
+                $k = ($j === FALSE || $j >= $stop) ? $stop : $j;
+                $iLine += substr_count($buf, "\n", $i, $k - $i);
+                if ($j === FALSE || $j >= $stop) { $i = $stop; break; }
+                $state = 'code'; $i = $j + 2; continue;
+            }
+            if ($state === 'line') {
+                $j = strpos($buf, "\n", $i);
+                if ($j === FALSE || $j >= $stop) { $i = $stop; break; }
+                $iLine++; $state = 'code'; $i = $j + 1; continue;
+            }
+            // inside a string or a backquoted name: a backslash escapes the next byte (not in `...`)
+            $k = $i + strcspn($buf, ($state === '`') ? "`\n" : $state."\\\n", $i, $stop - $i);
+            if ($k >= $stop) { $i = $stop; break; }
+            if ($buf[$k] === "\n") { $iLine++; $i = $k + 1; continue; }
+            if ($buf[$k] === '\\') { if ($k + 1 < $stop && $buf[$k + 1] === "\n") $iLine++; $i = $k + 2; continue; }
+            $state = 'code'; $i = $k + 1;
+        }
+        if (!is_null($sFound)) break;
+        $buf = (string)substr($buf, $i);
+        if ($bEof) {
+            if ($state === 'code' && strcasecmp($word, 'infile') == 0) $sFound = "line $iLine: INFILE (LOAD DATA/XML reads a file of the importing host or the server)";
+            break;
+        }
+    }
+    fclose($h);
+    return $sFound;
+}
+
 function tlania_export_validate($sDir, array $map, $tarList)
 {
     $err = array();
@@ -121,6 +203,8 @@ function tlania_export_validate($sDir, array $map, $tarList)
         $s = $names;
         sort($s, SORT_STRING);
         if ($s !== $names) $e("$what not sorted by $key");
+        // one entry per name (m5): a second one would be loaded or installed over the first
+        foreach (array_count_values($names) as $k => $c) if ($c > 1 && $k !== "") $e("$what has a duplicate $key: ".json_encode($k, JSON_UNESCAPED_SLASHES));
     };
     // rule 1 first: an unknown format is refused before anything else is read
     if (!array_key_exists('format', $m) || $m['format'] !== TLANIA_EXPORT_FORMAT) {
@@ -305,6 +389,8 @@ function tlania_export_validate($sDir, array $map, $tarList)
         if (!preg_match('#^mariadb/[^/]+\.sql$#D', $rel)) continue;
         $c = tlania_export_dump_client_command("$sDir/$rel");
         if (!is_null($c)) $e("$rel $c (the import never runs client commands)");
+        $c = tlania_export_dump_infile("$sDir/$rel");
+        if (!is_null($c)) $e("$rel $c: refused (B1)");
     }
     foreach ($refs as $rel => $h) {
         if (!isset($sums[$rel])) $e("manifest file missing: $rel");

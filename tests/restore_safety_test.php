@@ -155,6 +155,20 @@ function import_run(array $args)
     return array(proc_close($p), $out);
 }
 
+// a mutation that adds a database dump (no item) with this SQL text
+function with_dump($sName, $sSql, $iCopies = 1)
+{
+    return function (&$m, $d) use ($sName, $sSql, $iCopies) {
+        @mkdir("$d/mariadb", 0700);
+        file_put_contents("$d/mariadb/$sName.sql", $sSql);
+        for ($i = 0; $i < $iCopies; $i++) $m['mariadb']['databases'][] = array('name' => $sName, 'item' => NULL, 'file' => "mariadb/$sName.sql",
+            'sha256' => hash_file('sha256', "$d/mariadb/$sName.sql"), 'bytes' => filesize("$d/mariadb/$sName.sql"),
+            'character_set' => 'utf8mb4', 'collation' => 'utf8mb4_general_ci',
+            'tables' => array(array('name' => 't', 'engine' => 'InnoDB', 'collation' => 'utf8mb4_general_ci', 'rows' => 0, 'live' => FALSE)));
+    };
+}
+$cleanDump = "-- MariaDB dump\nCREATE TABLE `t` (`infile` text);\nINSERT INTO `t` VALUES ('LOAD DATA LOCAL INFILE \\'/etc/shadow\\'');\n/* load data local infile */\n";
+
 // name => array(tar entries, manifest/dir mutation or NULL, expected validator finding)
 $ok = array(array('default', 'd'), array('default/100', 'd'), array('default/100/msg0000.txt', 'f', "synthetic\n"));
 $cases = array(
@@ -177,6 +191,18 @@ $cases = array(
     'symbolic link in the export' => array($ok, function (&$m, $d) { symlink('/etc/passwd', "$d/report-link.txt"); }, 'not a regular file or directory'),
     'format 2' => array($ok, function (&$m, $d) { $m['format'] = 2; }, 'format is not 1'),
     'manifest sha256 differs' => array($ok, function (&$m, $d) { $m['files'][0]['sha256'] = str_repeat('a', 64); }, 'manifest sha256 differs from SHA256SUMS'),
+    // B1: the client must never read a file of the importing host (LOAD DATA/XML ... INFILE)
+    'LOAD DATA LOCAL INFILE in a dump' => array($ok, with_dump('evil', "CREATE TABLE t (a text);\nLOAD DATA LOCAL INFILE '/etc/shadow' INTO TABLE t;\n"), 'mariadb/evil.sql line 2: INFILE'),
+    'load data local infile, lower case' => array($ok, with_dump('evil', "load data local infile '/etc/shadow' into table t;\n"), 'mariadb/evil.sql line 1: INFILE'),
+    'LOCAL and INFILE split by a comment and lines' => array($ok, with_dump('evil', "SELECT 1;\nLOAD DATA LOCAL/* x */\n -- y\n\tINFILE '/etc/shadow' INTO TABLE t;\n"), 'mariadb/evil.sql line 4: INFILE'),
+    'INFILE inside an executable comment' => array($ok, with_dump('evil', "/*!50000 LOAD DATA LOCAL INFILE '/etc/shadow' INTO TABLE t */;\n"), 'mariadb/evil.sql line 1: INFILE'),
+    'LOAD XML LOCAL INFILE' => array($ok, with_dump('evil', "LOAD XML LOCAL INFILE '/etc/passwd' INTO TABLE t;\n"), 'INFILE'),
+    // m5: one entry per name
+    'duplicate database in the manifest' => array($ok, with_dump('dup', "SELECT 1;\n", 2), 'mariadb.databases has a duplicate name: "dup"'),
+    'duplicate sqlite file in the manifest' => array($ok, function (&$m, $d) {
+        @mkdir("$d/sqlite", 0700); file_put_contents("$d/sqlite/x.db", '');
+        for ($i = 0; $i < 2; $i++) $m['sqlite'][] = array('name' => 'x.db', 'item' => NULL, 'file' => 'sqlite/x.db', 'sha256' => hash_file('sha256', "$d/sqlite/x.db"),
+            'bytes' => 0, 'integrity' => 'ok', 'tables' => array(array('name' => 't', 'rows' => 0))); }, 'sqlite has a duplicate name: "x.db"'),
 );
 
 // control: the same export without a fault validates
@@ -186,6 +212,11 @@ $v = tlania_export_validate($d, $MAP, 'be_tar_list');
 check(count($v['errors']) == 0, 'control export validates'.(count($v['errors']) ? ': '.implode('; ', $v['errors']) : ''));
 list($rc, $out) = import_run(array('--dry-run', $d));
 check(strpos($out, 'not valid') === FALSE, 'control export passes the export check of tlania-import');
+// B1: INFILE only as data (string, backquoted name, comment) is no reason to refuse a dump
+$d = "$SCRATCH/control-infile-data";
+make_export($d, $ok, with_dump('data', $cleanDump));
+$v = tlania_export_validate($d, $MAP, 'be_tar_list');
+check(count($v['errors']) == 0, 'a dump with INFILE only in a string, a quoted name and a comment validates'.(count($v['errors']) ? ': '.implode('; ', $v['errors']) : ''));
 
 $before = tree($ROOT);
 $i = 0;

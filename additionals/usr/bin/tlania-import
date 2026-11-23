@@ -50,7 +50,9 @@ Options:
   --keep-admin-password   keep the GUI admin password of this system instead of the source's.
   --status                print the steps of the recorded import.
   --rollback              put back the restore point (databases, files, nftables ruleset),
-                          restart the services that were running and remove the state.
+                          restart the services that were running and remove the state; call
+                          files queued in the Asterisk outgoing spool since then are moved to
+                          /var/lib/tlania/import/report/rollback-outgoing-<UTC>/.
   -h, --help              this text.
 
 Report lines on stdout, tab-separated (read by the rehearsal harness): STEP <step> <done|

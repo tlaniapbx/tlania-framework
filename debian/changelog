@@ -1,3 +1,26 @@
+tlania-framework (5.0.0.45) trixie; urgency=medium
+
+  * FX-101: tlania-import --rollback leaves the Asterisk outgoing spool as it
+    was at the restore point. The restore point now archives
+    /var/spool/asterisk/outgoing; before the paths are restored (Asterisk
+    stopped), the call files in the spool are moved, never deleted, to
+    /var/lib/tlania/import/report/rollback-outgoing-<UTC>/ (0700), so a
+    tc-maint call file queued by tlaniaPBX timeconditions from the imported
+    state is no longer dialled after the rollback. With a restore point
+    written by an older tlania-import, only the call files created after it
+    (ctime) are moved. Links are moved as links, never followed.
+  * tlania-import verify fails an imported SQLite file that lacks a table of
+    the manifest (a 0-byte acl.db or one without acl_user imported with exit
+    0 and left no GUI user), and one whose row counts differ from the
+    manifest, except menu.db and acl.db, whose rows the menu merge changes.
+  * The export check refuses a dump with the keyword INFILE in its code
+    (LOAD DATA [LOCAL] INFILE, LOAD XML), in any case, split by whitespace,
+    line breaks or comments, or inside an executable comment; INFILE in a
+    string, a backquoted name or a plain comment is data. It also refuses a
+    manifest that names the same database or SQLite file twice.
+
+ -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Mon, 23 Nov 2026 18:00:00 +0000
+
 tlania-framework (5.0.0.44) trixie; urgency=medium
 
   * FX-80: the joint purge says "MariaDB not reachable" only when MariaDB

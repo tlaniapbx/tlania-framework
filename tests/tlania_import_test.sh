@@ -96,7 +96,7 @@ stub runuser 'while [ $# -gt 0 ] && [ "$1" != "--" ]; do shift; done; shift; exe
 stub setsid '[ "$1" = -w ] && shift; exec "$@"'
 # swap.sh (run once, at the first systemctl call: after the export check) and killonstop (kill -9 of
 # the import right after Asterisk is stopped) are the T18.6 verifier probes
-stub systemctl 'u=${!#}; [ -f "$STUB/swap.sh" ] && { bash "$STUB/swap.sh"; rm -f "$STUB/swap.sh"; }; case "$1" in is-active) [ -e "$STUB/up-$u" ] ;; start|restart) touch "$STUB/up-$u"; if [ "$u" = asterisk.service ] && [ -f "$STUB/purge-registrar" ]; then q=$(printf "\x27"); sqlite3 "$(sed -n 1p "$STUB/purge-registrar")" "DELETE FROM astdb WHERE key LIKE ${q}/registrar/%${q} OR key = ${q}$(sed -n 2p "$STUB/purge-registrar")${q}"; fi ;; stop) rm -f "$STUB/up-$u"; if [ -f "$STUB/killonstop" ]; then rm -f "$STUB/killonstop"; kill -9 $PPID; fi ;; esac'
+stub systemctl 'u=${!#}; [ -f "$STUB/swap.sh" ] && { bash "$STUB/swap.sh"; rm -f "$STUB/swap.sh"; }; case "$1" in is-active) [ -e "$STUB/up-$u" ] ;; start|restart) touch "$STUB/up-$u"; [ "$u" = asterisk.service ] && ls -A "$TLANIA_IMPORT_ROOT/var/spool/asterisk/outgoing" > "$STUB/outgoing-at-start" 2> /dev/null; if [ "$u" = asterisk.service ] && [ -f "$STUB/purge-registrar" ]; then q=$(printf "\x27"); sqlite3 "$(sed -n 1p "$STUB/purge-registrar")" "DELETE FROM astdb WHERE key LIKE ${q}/registrar/%${q} OR key = ${q}$(sed -n 2p "$STUB/purge-registrar")${q}"; fi ;; stop) rm -f "$STUB/up-$u"; if [ -f "$STUB/killonstop" ]; then rm -f "$STUB/killonstop"; kill -9 $PPID; fi ;; esac'
 stub dpkg-query 'cat "$STUB/dpkg" 2> /dev/null'
 stub saslpasswd2 'u=${!#}; pw=$(cat); printf "%s %s\n" "$u" "$(printf %s "$pw" | sha256sum | cut -c1-16)" >> "$STUB/sasl.log"'
 stub fwconfig ':'
@@ -323,13 +323,42 @@ run "$scratch/export2"
 check "another export while an import is recorded is refused" "[ $rc = 1 ] && echo \"\$out\" | grep -q 'an import of another export is recorded'"
 
 echo "# rollback"
-fresh; pre=$(snapshot_data); predb=$(dbsnap); run "$EXP"
+fresh; mkdir -p "$R/var/spool/asterisk/outgoing"; printf 'Channel: Local/pre@tc-maint\n' > "$R/var/spool/asterisk/outgoing/pre.call"; pre=$(snapshot_data); predb=$(dbsnap); run "$EXP"
 check "import for the rollback case exits 0" "[ $rc = 0 ]"
 run --rollback
 check "--rollback exits 0 (rc=$rc: $(echo "$out" | tail -2 | tr '\n' '|'))" "[ $rc = 0 ]"
 check "--rollback: every database equal to the restore point (imported ones dropped, new ones reloaded)" "[ \"\$(dbsnap)\" = '$predb' ]"
 check "--rollback: the fake root equal to the restore point (paths, modes, sizes, content)" "diff <(echo \"\$pre\") <(snapshot_data) > '$scratch/rb.diff' || { head -20 '$scratch/rb.diff'; false; }"
 check "--rollback: state removed, Asterisk running again, nftables ruleset restored" "[ ! -e '$R/var/lib/tlania/import/state' ] && [ -e '$STUB/up-asterisk.service' ] && grep -q 'flush ruleset' '$STUB/nft.loaded'"
+check "--rollback (FX-101): the outgoing call file of the restore point is still queued" "[ -f '$R/var/spool/asterisk/outgoing/pre.call' ]"
+
+echo "# rollback: call files queued while the imported state was live (FX-101)"
+# tlaniaPBX timeconditions (schedtc.php) queues a tc-maint call file from the imported state;
+# after the rollback Asterisk must not find it in the outgoing spool, and it is moved, not deleted
+fresh; mkdir -p "$R/var/spool/asterisk/outgoing"; printf 'Channel: Local/pre@tc-maint\n' > "$R/var/spool/asterisk/outgoing/pre.call"
+pre=$(snapshot_data); run "$EXP"
+printf 'Channel: Local/1@tc-maint\n' > "$R/var/spool/asterisk/outgoing/tc-maint-imported.call"
+touch -d '2001-01-01' "$R/var/spool/asterisk/outgoing/tc-maint-imported.call"   # old mtime: Asterisk's "call later" files
+rm -f "$STUB/outgoing-at-start"; run --rollback
+qdir=$(ls -d "$R"/var/lib/tlania/import/report/rollback-outgoing-* 2> /dev/null | head -1)
+check "--rollback (FX-101): exit 0 (rc=$rc)" "[ $rc = 0 ]"
+check "--rollback (FX-101): the call file queued after the restore point is gone from the spool when Asterisk starts" "[ ! -e '$R/var/spool/asterisk/outgoing/tc-maint-imported.call' ] && [ -f '$STUB/outgoing-at-start' ] && ! grep -q tc-maint-imported '$STUB/outgoing-at-start'"
+check "--rollback (FX-101): the call file of the restore point is still queued when Asterisk starts" "[ -f '$R/var/spool/asterisk/outgoing/pre.call' ] && grep -qx pre.call '$STUB/outgoing-at-start'"
+check "--rollback (FX-101): the queued call file is quarantined (moved, not deleted) in a 0700 report directory and reported" "[ -n '$qdir' ] && [ -f '$qdir/tc-maint-imported.call' ] && [ \"\$(stat -c %a '$qdir')\" = 700 ] && echo \"\$out\" | grep -q 'rollback-outgoing-'"
+check "--rollback (FX-101): the fake root equal to the restore point" "diff <(echo \"\$pre\") <(snapshot_data) > '$scratch/rb2.diff' || { head -20 '$scratch/rb2.diff'; false; }"
+
+echo "# rollback with a restore point that did not record the outgoing spool (older tlania-import)"
+fresh; mkdir -p "$R/var/spool/asterisk/outgoing"; printf 'Channel: Local/pre@tc-maint\n' > "$R/var/spool/asterisk/outgoing/pre.call"
+run "$EXP"
+RPD=$R/var/lib/tlania/import/restore-point
+sed -i '/\t\/var\/spool\/asterisk\/outgoing$/d' "$RPD/paths.tsv"
+(cd "$RPD" && find . -type f ! -name SHA256SUMS -printf '%P\n' | LC_ALL=C sort | xargs sha256sum > SHA256SUMS)
+sleep 1.1; printf 'Channel: Local/1@tc-maint\n' > "$R/var/spool/asterisk/outgoing/tc-maint-imported.call"
+touch -d '2001-01-01' "$R/var/spool/asterisk/outgoing/tc-maint-imported.call"
+run --rollback
+qdir=$(ls -d "$R"/var/lib/tlania/import/report/rollback-outgoing-* 2> /dev/null | head -1)
+check "--rollback of an older restore point: the call file queued after it is quarantined, the earlier one kept (rc=$rc)" "[ $rc = 0 ] && [ ! -e '$R/var/spool/asterisk/outgoing/tc-maint-imported.call' ] && [ -n '$qdir' ] && [ -f '$qdir/tc-maint-imported.call' ] && [ -f '$R/var/spool/asterisk/outgoing/pre.call' ]"
+
 run "$EXP"
 check "after a rollback the same export imports again" "[ $rc = 0 ] && [ \"\$(stepstatus)\" = '$alldone' ]"
 
@@ -431,6 +460,13 @@ php -r '$f = $argv[1]; $m = json_decode(file_get_contents($f), TRUE); $m["warnin
 run --dry-run "$scratch/bad"; rc1=$rc; esc1=$(printf '%s' "$out" | grep -c $'\033'); run "$scratch/bad"; esc2=$(printf '%s' "$out" | grep -c $'\033')
 rep=$(ls "$R"/var/lib/tlania/import/report/import-*.txt 2> /dev/null | head -1)
 check "F5: no control character of the report files or the manifest printed, logged or written to the report" "[ $rc1 = 0 ] && [ $esc1 = 0 ] && [ $rc = 0 ] && [ $esc2 = 0 ] && grep -q 'PWNED-TITLE' '$rep' && ! grep -q \$'\\033' '$rep' '$R/var/log/tlania/import.log'"
+# M1 (phase-18 verifier): an SQLite file that lost a table or rows of the manifest fails verify
+fresh; mkx; : > "$scratch/bad/sqlite/acl.db"; fixsha sqlite/acl.db; run "$scratch/bad"
+check "M1: a 0-byte acl.db (sums fixed) fails verify, exit 1 (rc=$rc)" "[ $rc = 1 ] && echo \"\$out\" | grep -qP '^STEP\\tverify\\tfailed' && echo \"\$out\" | grep -q 'acl_user missing'"
+fresh; mkx; sqlite3 "$scratch/bad/sqlite/acl.db" 'DROP TABLE acl_user'; fixsha sqlite/acl.db; run "$scratch/bad"
+check "M1: an acl.db without acl_user (sums fixed) fails verify, exit 1 (rc=$rc)" "[ $rc = 1 ] && echo \"\$out\" | grep -qP '^STEP\\tverify\\tfailed' && echo \"\$out\" | grep -q 'acl_user missing'"
+fresh; mkx; sqlite3 "$scratch/bad/sqlite/settings.db" 'DELETE FROM settings'; fixsha sqlite/settings.db; run "$scratch/bad"
+check "M1: a settings.db (not touched by the menu merge) with fewer rows than the manifest fails verify, exit 1 (rc=$rc)" "[ $rc = 1 ] && echo \"\$out\" | grep -qP '^STEP\\tverify\\tfailed' && echo \"\$out\" | grep -q 'sqlite settings.db'"
 
 echo "# path map seam"
 pm=${TLANIA_PATH_MAP:-$ws/tlania-distro/docs/migration/path-map.tsv}

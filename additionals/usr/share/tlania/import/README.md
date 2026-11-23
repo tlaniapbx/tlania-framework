@@ -46,7 +46,9 @@ queda en marcha al final solo si lo estaba antes (D46: nunca se reinicia por otr
   caducadas, así que basta con que la tabla exista; el informe muestra los dos números (T18.5 D2).
   En astdb, si el número de claves difiere del manifiesto, se comparan las claves fuera de
   `/registrar/` con el archivo exportado: Asterisk borra al arrancar los contactos registrados
-  que caducaron entre la exportación y la importación.
+  que caducaron entre la exportación y la importación. En SQLite falla si falta una tabla del
+  manifiesto o, salvo en `menu.db` y `acl.db` (la fusión de menús agrega y quita filas), si el
+  número de filas difiere (M1).
 - `dialplan` deja `asterisk.admin.need_reload` en `false` después de `retrieve_conf` (que lo pone en
   `true`) y de recargar Asterisk: tras la importación no queda pendiente "Aplicar cambios".
 - `mail`: con Cyrus 3 por id (`uuid/`), `postrestore_em_db` crea un INBOX vacío por cuenta antes de
@@ -65,7 +67,12 @@ queda en marcha al final solo si lo estaba antes (D46: nunca se reinicia por otr
 - La copia y el descifrado se detienen en el 45 % del espacio libre de `/var/tmp` (F3).
 - Los volcados se cargan con el cliente en modo `--sandbox` (`be_mysql_load_untrusted`, también la
   restauración de respaldos de la GUI) y el validador rechaza un volcado con un comando del
-  cliente (`\!`, `\.`, `system`, `source`, `tee`, `pager`...) al principio de una línea (F1).
+  cliente (`\!`, `\.`, `system`, `source`, `tee`, `pager`...) al principio de una línea (F1)
+  y uno con la palabra `INFILE` fuera de cadenas, nombres entre comillas invertidas y comentarios
+  normales (`LOAD DATA [LOCAL] INFILE`, `LOAD XML`, también partida por espacios, saltos de línea
+  o comentarios, o dentro de un comentario ejecutable `/*!...*/`): leería un archivo del sistema
+  que importa (B1). El manifiesto no puede nombrar dos veces la misma base de datos o el mismo
+  archivo SQLite.
 - El estado previo de Asterisk se guarda antes de detenerlo (F4); los caracteres de control de la
   exportación nunca llegan a la pantalla, al registro ni al informe (F5); `acl.db`, `email.db` y
   `FTP.db` (secretos) se instalan 0640 (F6).
@@ -79,7 +86,13 @@ queda en marcha al final solo si lo estaba antes (D46: nunca se reinicia por otr
   datos del sistema nuevo, tar de cada ruta que la importación escribe (o la marca de que no
   existía), `nft list ruleset` y el estado de las unidades. `--rollback` lo verifica, lo
   restaura, reinicia los servicios que estaban en marcha y borra el estado; el punto de
-  restauración se conserva hasta la siguiente importación.
+  restauración se conserva hasta la siguiente importación. La cola de llamadas salientes
+  (`/var/spool/asterisk/outgoing`) forma parte del punto de restauración: antes de restaurarla,
+  con Asterisk parado, `--rollback` mueve (nunca borra) los ficheros de llamada que contiene a
+  `/var/lib/tlania/import/report/rollback-outgoing-<UTC>/` (0700), para que Asterisk no marque
+  al arrancar las llamadas que tlaniaPBX (p. ej. `tc-maint` de timeconditions) encoló con el
+  estado importado (FX-101). Con un punto de restauración de una versión anterior, que no la
+  guardaba, solo mueve los ficheros creados después de él (ctime).
 - Informe: `/var/lib/tlania/import/report/import-<UTC>.txt` (0600). En la salida estándar, líneas
   separadas por tabuladores para el arnés de T18.5: `STEP`, `ITEM`, `REMOVED`, `WARNING`.
 

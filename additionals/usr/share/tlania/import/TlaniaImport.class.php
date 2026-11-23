@@ -40,6 +40,9 @@ class TlaniaImport
     const WORK_DIR = '/var/tmp/tlania-import';
     // the checked root-only copy of the export a failed import keeps for its resume (T15.2b)
     const COPY_DIR = '/var/lib/tlania/import/export-copy';
+    // call files Asterisk dials when it starts: tlaniaPBX (timeconditions schedtc.php) queues them
+    // from the imported state, so --rollback puts the spool back as it was (FX-101)
+    const OUTGOING = '/var/spool/asterisk/outgoing';
     const BACKUPENGINE = '/usr/share/tlania/privileged/backupengine';
     const PLATFORM_CLASS = '/usr/share/tlania/libs/TlaniaPlatform.class.php';
     const MODULE_INSTALLER = '/usr/share/tlania/module_installer';
@@ -51,6 +54,8 @@ class TlaniaImport
     const ETC_GENERATED = 'res_fax.conf res_fax_digium.conf musiconhold_additional.conf chan_dahdi_groups.conf manager.conf tlaniapbx.conf issabelpbx.conf';
     const ETC_MODULE_CUSTOM = 'cdr_custom.conf cel_custom.conf cdr_sqlite3_custom.conf cel_sqlite3_custom.conf';
     const NAME_SQLITE = 'settings.db menu.db acl.db meet.db';
+    // SQLite files whose row counts the menu merge changes (tlania-menumerge, tlania-menuremove)
+    const MENU_SQLITE = 'menu.db acl.db';
     // session and cache tables of the webmail: Roundcube deletes expired rows itself (its garbage
     // collection, roundcube-gc, the next login), so after the load their row count may differ
     // from the manifest; verify only requires the table (T18.5 D2)
@@ -1036,7 +1041,7 @@ class TlaniaImport
     private function rpPaths()
     {
         $paths = array('/var/www/db', '/etc/asterisk', '/etc/tlania.conf', '/etc/tlaniapbx.conf',
-            '/var/lib/asterisk/astdb.sqlite3', self::MODULE_STATE, '/etc/fail2ban/jail.d/tlania.conf', '/etc/postfix/main.cf');
+            '/var/lib/asterisk/astdb.sqlite3', self::OUTGOING, self::MODULE_STATE, '/etc/fail2ban/jail.d/tlania.conf', '/etc/postfix/main.cf');
         foreach (array('file.sasldb', 'dir.cyrus_partition', 'dir.cyrus_lib') as $k) $paths[] = $this->platform($k);
         foreach ($this->plan as $e) {
             if (in_array($e['kind'], array('file', 'mailtree', 'sasldb', 'astdb'), TRUE) && !is_null($t = $this->target($e['item']))) {
@@ -1915,12 +1920,19 @@ class TlaniaImport
             $f = $this->p($this->target($e['item']));
             $ok = $this->sqliteCount($f, "SELECT COUNT(*) FROM pragma_integrity_check WHERE integrity_check <> 'ok'") === 0;
             $diff = array();
+            $missing = array();
             foreach ($e['sqlite']['tables'] as $t) {
                 $n = $this->sqliteCount($f, 'SELECT COUNT(*) FROM "'.str_replace('"', '""', $t['name']).'"');
-                if ($n !== $t['rows']) $diff[] = $t['name'].' '.(is_null($n) ? 'missing' : $n).'/'.$t['rows'];
+                if (is_null($n)) $missing[] = $t['name'].' missing';
+                elseif ($n !== $t['rows']) $diff[] = $t['name'].' '.$n.'/'.$t['rows'];
             }
-            $lines[] = 'sqlite '.$e['sqlite']['name'].': integrity '.($ok ? 'ok' : 'NOT ok').(count($diff) ? ', counts differ (menu merge or name rows): '.implode(', ', $diff) : ', counts equal');
-            if (!$ok) $bad[] = 'sqlite '.$e['sqlite']['name'];
+            // only the menu merge adds or removes rows (menu.db, acl.db); the name rows are updates (M1)
+            $merged = in_array($e['sqlite']['name'], explode(' ', self::MENU_SQLITE), TRUE);
+            $lines[] = 'sqlite '.$e['sqlite']['name'].': integrity '.($ok ? 'ok' : 'NOT ok')
+                .(count($missing) ? ', '.implode(', ', $missing) : '')
+                .(count($diff) ? ', counts differ'.($merged ? ' (menu merge)' : '').': '.implode(', ', $diff) : ', counts equal');
+            $why = array_merge($ok ? array() : array('integrity'), $missing, $merged ? array() : $diff);
+            if (count($why)) $bad[] = 'sqlite '.$e['sqlite']['name'].' ('.implode(', ', $why).')';
         }
         foreach ($this->planOf('astdb') as $e) {
             $f = $this->p($this->target('astdb'));
@@ -2014,6 +2026,8 @@ class TlaniaImport
             if ($this->dbcli('/usr/bin/mariadb', array(), "$rp/mariadb/$d.sql") != 0) $this->fail("reloading the database $d failed");
         }
         $this->note(count($before).' databases reloaded from the restore point');
+        // call files queued after the restore point: moved aside before the paths are restored
+        $this->quarantineOutgoing($rp);
         // paths
         foreach (file("$rp/paths.tsv", FILE_IGNORE_NEW_LINES) as $l) {
             $c = explode("\t", $l, 3);
@@ -2052,5 +2066,59 @@ class TlaniaImport
         $this->dropCopy();
         $this->note('state removed; the restore point is kept in '.self::STATE_DIR.'/restore-point until the next import');
         return 0;
+    }
+
+    /**
+     * Move the call files of the outgoing spool that Asterisk must not dial after the rollback into
+     * report/rollback-outgoing-<UTC>/ (0700), never deleting them (FX-101). Asterisk is stopped. A
+     * restore point that recorded the spool gets it back from its archive, so every entry is moved;
+     * an older one (without the spool) keeps the entries whose ctime predates it. Links are moved
+     * as links, never followed; a spool that is a link is left alone.
+     */
+    private function quarantineOutgoing($rp)
+    {
+        $spool = $this->p(self::OUTGOING);
+        if (is_link($spool) || !is_dir($spool)) return;
+        $recorded = FALSE;
+        $kept = array();    // entries of the spool in its archive: restored right after the move
+        foreach (file("$rp/paths.tsv", FILE_IGNORE_NEW_LINES) as $l) {
+            $c = explode("\t", $l, 3);
+            if (count($c) != 3 || $c[2] !== self::OUTGOING) continue;
+            $recorded = TRUE;
+            $out = NULL;
+            if ($c[0] === 'dir' && $this->run(array('tar', '-tf', "$rp/{$c[1]}"), $out) == 0) {
+                $pre = ltrim(self::OUTGOING, '/').'/';
+                foreach ((array)$out as $m) {
+                    if (strpos($m, $pre) === 0 && ($b = strtok(substr($m, strlen($pre)), '/')) !== FALSE) $kept[$b] = TRUE;
+                }
+            }
+        }
+        $since = filemtime("$rp/SHA256SUMS");
+        $names = array();
+        foreach ((array)@scandir($spool) as $n) {
+            if ($n === '.' || $n === '..' || $n === FALSE) continue;
+            $st = @lstat("$spool/$n");
+            if ($st === FALSE) continue;
+            if ($recorded || $st['ctime'] > $since) $names[] = $n;
+        }
+        if (count($names) == 0) return;
+        $rel = self::STATE_DIR.'/report/rollback-outgoing-'.gmdate('Ymd\THis\Z');
+        $q = $this->p($rel);
+        $old = umask(0077);
+        if (!is_dir(dirname($q))) @mkdir(dirname($q), 0700, TRUE);
+        $ok = !file_exists($q) && !is_link($q) && @mkdir($q, 0700);
+        umask($old);
+        if (!$ok || is_link($q)) $this->fail("cannot create $rel for the call files of the outgoing spool");
+        foreach ($names as $n) {
+            // rename() moves a link itself; mv for another file system (it does not follow links either)
+            if (@rename("$spool/$n", "$q/$n")) continue;
+            $out = NULL;
+            if ($this->run(array('mv', '-n', '--', "$spool/$n", "$q/"), $out) != 0 || file_exists("$spool/$n") || is_link("$spool/$n")) {
+                $this->fail("cannot move ".self::OUTGOING."/$n to $rel");
+            }
+        }
+        $same = count(array_intersect($names, array_keys($kept)));
+        $this->note((count($names) - $same).' call file(s) queued in '.self::OUTGOING.' after the restore point moved to '.$rel
+            .($same ? " ($same more moved there as well and restored from the restore point)" : ''));
     }
 }
