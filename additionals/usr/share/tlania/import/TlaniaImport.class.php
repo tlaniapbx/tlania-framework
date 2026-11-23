@@ -1921,17 +1921,22 @@ class TlaniaImport
             $ok = $this->sqliteCount($f, "SELECT COUNT(*) FROM pragma_integrity_check WHERE integrity_check <> 'ok'") === 0;
             $diff = array();
             $missing = array();
+            $emptied = array();
             foreach ($e['sqlite']['tables'] as $t) {
                 $n = $this->sqliteCount($f, 'SELECT COUNT(*) FROM "'.str_replace('"', '""', $t['name']).'"');
                 if (is_null($n)) $missing[] = $t['name'].' missing';
-                elseif ($n !== $t['rows']) $diff[] = $t['name'].' '.$n.'/'.$t['rows'];
+                elseif ($n !== $t['rows']) {
+                    $diff[] = $t['name'].' '.$n.'/'.$t['rows'];
+                    // the menu merge adds or removes some rows, it never empties a table (M1 recheck)
+                    if ($n === 0 && $t['rows'] > 0) $emptied[] = $t['name'].' emptied';
+                }
             }
             // only the menu merge adds or removes rows (menu.db, acl.db); the name rows are updates (M1)
             $merged = in_array($e['sqlite']['name'], explode(' ', self::MENU_SQLITE), TRUE);
             $lines[] = 'sqlite '.$e['sqlite']['name'].': integrity '.($ok ? 'ok' : 'NOT ok')
                 .(count($missing) ? ', '.implode(', ', $missing) : '')
                 .(count($diff) ? ', counts differ'.($merged ? ' (menu merge)' : '').': '.implode(', ', $diff) : ', counts equal');
-            $why = array_merge($ok ? array() : array('integrity'), $missing, $merged ? array() : $diff);
+            $why = array_merge($ok ? array() : array('integrity'), $missing, $merged ? $emptied : $diff);
             if (count($why)) $bad[] = 'sqlite '.$e['sqlite']['name'].' ('.implode(', ', $why).')';
         }
         foreach ($this->planOf('astdb') as $e) {

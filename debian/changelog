@@ -1,3 +1,12 @@
+tlania-framework (5.0.0.46) trixie; urgency=medium
+
+  * tlania-import verify (M1 recheck): in menu.db and acl.db, which the menu
+    merge changes, a manifest table that ends up empty now fails verify; an
+    export whose acl_user was emptied no longer imports a system nobody can
+    log in to.
+
+ -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Mon, 23 Nov 2026 21:00:00 +0000
+
 tlania-framework (5.0.0.45) trixie; urgency=medium
 
   * FX-101: tlania-import --rollback leaves the Asterisk outgoing spool as it
