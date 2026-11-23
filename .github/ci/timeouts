@@ -1,0 +1,5 @@
+# Per-test time limits in seconds for .github/ci/deb13.sh (default 600 s): "<path> <seconds>  # reason"
+tests/tlania_export_test.sh   1800   # exports a real MariaDB and every path-map item; ~600 s on an HDD host
+tests/tlania_import_test.sh   3600   # starts MariaDB and imports several exports in a row; >30 min on an HDD host
+tests/deb_trigger_lifecycle_test.sh   1800   # module packages install..purge with dpkg, MariaDB stop/start; ~510 s on an HDD host
+tests/migration_statements_test.sh   1800   # MariaDB per statement set; killed at 600 s on an HDD host (FX-04 run)
