@@ -6,7 +6,9 @@
 # statoverrides. The records of the modules stay (T15.2 F4): a removed module purged later
 # keeps its purge request until a pass runs again. Module data is deleted only for a module
 # whose purge was requested and not served yet (a module purged in the same dpkg run, when no
-# pass can run any more): the "joint purge" below. /var/www/backup (user backups) and
+# pass can run any more): the "joint purge" below. A request of that run is never left behind:
+# a MariaDB database it cannot delete (MariaDB stopped or removed in the same run) is named on
+# stderr as NOT deleted and the record goes with the framework (FX-75). /var/www/backup (user backups) and
 # /var/lib/tlania/backupengine (tlania-system) are never touched.
 # Nothing else is assumed installed here (R4): no platform layer, only literal paths.
 set -e
@@ -21,7 +23,12 @@ APACHE_MODS="headers rewrite ssl socache_shmcb proxy_fcgi proxy setenvif"
 # request but no pass runs (the framework is being removed). Served here from the snapshot
 # the pass saved (<pkg>.d), the same deletion a pass does: the sqlite files db.info marks
 # deletable = yes and the delete/<db>/*.sql scripts of its mysql databases (root through the
-# unix socket). A request that cannot be served (MariaDB unreachable) stays with its record.
+# unix socket). FX-75: when MariaDB is unreachable (stopped, or removed earlier in the same apt
+# run) a mysql database cannot be deleted; the request is dropped all the same, as nothing could
+# ever serve it (the framework, which runs the passes, is being purged), and the output names
+# each database NOT deleted (still in the MariaDB data directory when that is kept: drop it by
+# hand). Every request of the run is thus served or dropped: none is left, whatever the order of
+# the purges, so $MODULES is removed and a module purged after the framework files none.
 db_rows() { # db.info -> "<name> <engine> <deletable> <path>"
     awk '
         /^[ \t]*\[.*\][ \t]*$/ { s = $0; gsub(/^[ \t]*\[|\][ \t]*$/, "", s); name[++n] = s
@@ -58,13 +65,14 @@ serve_purge_requests() {
         snap=$MODULES/$pkg.d
         db=$(sed -n 's/^[ \t]*db[ \t]*=[ \t]*//p' "$snap/module.conf" 2>/dev/null | tr -d ' \t\r')
         case "$db" in /*|*..*) db= ;; esac
+        kept=
         if [ -n "$db" ] && [ -f "$snap/$db/db.info" ]; then
-            if ! db_rows "$snap/$db/db.info" | while read -r n e del path; do
+            # prints the name of each mysql database it could not delete
+            kept=$(db_rows "$snap/$db/db.info" | while read -r n e del path; do
                 case "$n$path" in *..*) continue ;; esac
                 case "$e" in
                     sqlite3)
-                        # rm never follows a link. "if", not "&&": a last row with
-                        # deletable = no must not make the loop report a failure
+                        # rm never follows a link
                         if [ "$del" = yes ]; then rm -f "$path/$n.db"; fi
                         ;;
                     mysql)
@@ -76,20 +84,22 @@ serve_purge_requests() {
                         # shellcheck disable=SC2086  # file names of the snapshot, no blanks
                         if [ -z "$client" ] || ! (cd "$snap/$db/delete/$n" && cat $scripts) \
                                 | "$client" -u root >/dev/null 2>&1; then
-                            echo "tlania-framework: $pkg: MariaDB not reachable, database $n kept" \
-                                 "(purge request kept in $MODULES)" >&2
-                            exit 1
+                            echo "$n"
                         fi
                         ;;
                 esac
-            done; then
-                continue
-            fi
+            done | xargs)
         fi
         rm -rf "$snap" "$MODULES/$pkg.d.new" "$MODULES/$pkg.queued.d"
         rm -f "$MODULES/$pkg.version" "$MODULES/$pkg.removed" "$MODULES/$pkg.dbinstalled" \
               "$MODULES/$pkg.queued" "$req"
-        echo "tlania-framework: purged the data of $pkg (purge request of the same run)"
+        if [ -n "$kept" ]; then
+            echo "tlania-framework: $pkg: MariaDB not reachable: database $kept NOT deleted" \
+                 "(left in the MariaDB data directory, if kept: drop it by hand);" \
+                 "the rest of its data and its purge request are gone with tlania-framework" >&2
+        else
+            echo "tlania-framework: purged the data of $pkg (purge request of the same run)"
+        fi
     done
 }
 

@@ -1,3 +1,16 @@
+tlania-framework (5.0.0.43) trixie; urgency=medium
+
+  * FX-75: the joint purge never leaves a purge request behind. When MariaDB
+    is stopped or was removed earlier in the same apt run, a module's mysql
+    database cannot be deleted: the postrm now names it on stderr as NOT
+    deleted and drops the request and the record all the same (no pass can
+    ever serve it once the framework is purged). "purged the data of" is only
+    printed when every database of the module was deleted. With no record
+    left, /var/lib/tlania/modules goes, so a module purged after the framework
+    in the same run files no request either (T15.5 D1, whatever the order).
+
+ -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Mon, 23 Nov 2026 09:00:00 +0000
+
 tlania-framework (5.0.0.42) trixie; urgency=medium
 
   * FX-57: drop vendored dead code that nothing loads and that fails

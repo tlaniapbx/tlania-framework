@@ -53,7 +53,7 @@ if [ "$(dpkg-query -W -f='${db:Status-Status}' tlania-framework-themes-extra 2>/
 fi
 STATE=/var/lib/tlania/modules; LOG=/var/log/tlania/module-sync.log
 MODS="tlania-zz-trigyes tlania-zz-trigno tlania-zz-trigatt tlania-zz-trigmy tlania-zz-trigf4 tlania-zz-trigkeep
-      tlania-zz-triga tlania-zz-trigp tlania-zz-triggr tlania-zz-apacheuser tlania-zz-trigfx"
+      tlania-zz-triga tlania-zz-trigp tlania-zz-triggr tlania-zz-apacheuser tlania-zz-trigfx tlania-zz-triglate"
 T=$(mktemp -d)
 db_was_up=0; db_up && db_was_up=1
 cleanup() {
@@ -309,4 +309,35 @@ dpkg --purge "$PU" >/dev/null 2>&1
 a2dismod -p -f -q proxy_http rewrite proxy >/dev/null 2>&1
 reinstall_fw; rc=$?
 check "framework installed again at the end, --check exits 0" '[ "$rc" = 0 ] && tlania-module-sync --check >/dev/null'
+
+# --- FX-75: the order of C with MariaDB already gone -------------------------------------------
+# The seam purge of the whole set removed mariadb-server in the same apt run, before the
+# framework's purge: the mysql delete of a module could not run. The framework is going away and
+# no pass will ever serve that request again, so its record goes with the framework and the
+# output names the database that was NOT deleted; the modules whose postrm runs after the
+# framework's purge file no request any more ($STATE is gone): nothing is left, whatever the order.
+P4=tlania-zz-triglate; DB4=tlaniazztriglate
+mkmoddeb "$T" "$P4" 1.0.1 "$DB4" sqlite3 no
+dpkg -i "$T/${P}_1.0.1.deb" "$T/${P2}_1.0.1.deb" "$T/${P4}_1.0.1.deb" > "$T/out" 2>&1; rc=$?
+check "FX-75: mysql and sqlite modules installed" '[ "$rc" = 0 ] && db_exists "$DB" && [ -f "/var/www/db/$DB2.db" ] && [ -f "/var/www/db/$DB4.db" ]'
+# shellcheck disable=SC2086
+dpkg -r "$P" "$P2" "$P4" $FWPKGS > "$T/out" 2>&1
+db_stop || bad "FX-75: MariaDB stops"
+# shellcheck disable=SC2086
+printf '%s purge\n' $FWPKGS "$P" "$P2" "$P4" | dpkg --set-selections
+# shellcheck disable=SC2086
+dpkg --purge $FWPKGS "$P" "$P2" "$P4" > "$T/fx75.out" 2>&1; rc=$?
+check "FX-75: purge with the framework first and MariaDB down: dpkg succeeds" '[ "$rc" = 0 ]'
+check "FX-75: the sqlite data of the modules is deleted" '[ ! -e "/var/www/db/$DB2.db" ] && [ ! -e "/var/www/db/$DB4.db" ]'
+check "FX-75: the output names the database NOT deleted and never says the module data was purged" \
+    'grep -q "$P: MariaDB not reachable: database $DB NOT deleted" "$T/fx75.out" && ! grep -q "purged the data of $P " "$T/fx75.out"'
+check "FX-75: the output says the data of the sqlite modules was deleted" \
+    'grep -q "purged the data of $P2 " "$T/fx75.out" && grep -q "purged the data of $P4 " "$T/fx75.out"'
+check "FX-75: no record, snapshot or request left (deterministic: no pass can serve one)" \
+    '[ -z "$(ls "$STATE" 2>/dev/null | grep "^tlania-zz-")" ] && [ ! -d "$STATE" ]' || ls -la "$STATE"
+db_start || bad "FX-75: MariaDB starts again"
+check "FX-75: the database the output names is really still there" 'db_exists "$DB"'
+mariadb -e "DROP DATABASE IF EXISTS $DB" >/dev/null 2>&1
+reinstall_fw; rc=$?
+check "FX-75: framework installed again, --check exits 0" '[ "$rc" = 0 ] && tlania-module-sync --check >/dev/null'
 finish
