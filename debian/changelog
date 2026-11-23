@@ -1,3 +1,9 @@
+tlania-framework (5.0.0.40) trixie; urgency=medium
+
+  * FX-45: PRODUCT_URL points at github.com/tlaniapbx/tlania-framework.
+
+ -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Mon, 23 Nov 2026 04:30:00 +0000
+
 tlania-framework (5.0.0.39) trixie; urgency=medium
 
   * FX-35: tlania-import mail step: the empty INBOXes created for the
