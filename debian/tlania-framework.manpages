@@ -1,3 +1,4 @@
+debian/man/tlania-export.8
 debian/man/tlania-import.8
 debian/man/tlania-module-sync.8
 debian/man/tlania-service.8

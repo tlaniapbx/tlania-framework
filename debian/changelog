@@ -1,3 +1,15 @@
+tlania-framework (5.0.0.41) trixie; urgency=medium
+
+  * T18.2: ship tlania-export as /usr/bin/tlania-export with its man page
+    tlania-export(8); the man page says how to check the separate release
+    download (sha256sum -c, gpgv or sqv over a detached signature; the
+    signature waits on the reissued repository key, FX-44).
+  * tests: deb_package_test checks the packaged tlania-export and its man
+    page; tlania_export_test lists *.rpmsave and *.rpmnew of /etc/asterisk,
+    /etc/postfix and /etc/cron.d in report/config-leftovers.txt.
+
+ -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Mon, 23 Nov 2026 05:00:00 +0000
+
 tlania-framework (5.0.0.40) trixie; urgency=medium
 
   * FX-45: PRODUCT_URL points at github.com/tlaniapbx/tlania-framework.

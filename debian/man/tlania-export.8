@@ -1,0 +1,130 @@
+.TH TLANIA-EXPORT 8 "November 2026" "tlania-framework" "Tlania administration"
+.SH NAME
+tlania-export \- export the data of an Issabel 4, Issabel 5 or Tlania RPM system for tlania-import
+.SH SYNOPSIS
+.B tlania-export
+.B \-\-output
+.I DIR
+.RB [ \-\-dry\-run ]
+.RB [ \-\-passphrase\-file
+.IR file ]
+.RB [ \-\-skip
+.IR item ]...
+.br
+.B tlania-export
+.B \-\-help
+.SH DESCRIPTION
+.B tlania-export
+runs as root on the old system (Issabel 4 on CentOS 7, Issabel 5 on Rocky 8 or AlmaLinux 10,
+Tlania on AlmaLinux 10) and writes the export that
+.BR tlania-import (8)
+loads into a new Tlania on Debian 13. It refuses to run on Debian: this package ships it so
+that the same file can be copied to the old system; it needs no other Tlania file.
+.PP
+It only reads: no service is stopped, started or locked and no file of the system changes.
+MariaDB must be running; the tool never starts it. The result is the directory
+.I DIR
+(0700, every file 0600) with
+.IR manifest.json ,
+.I SHA256SUMS
+and one file per item (format 1). It holds password hashes and secrets in clear text unless
+.B \-\-passphrase\-file
+is given. Check an export with
+.BR "(cd DIR && sha256sum \-c SHA256SUMS)" .
+Leftover configuration files of the package manager
+.RI ( *.rpmsave ", " *.rpmnew )
+under
+.I /etc
+are listed in
+.IR report/config\-leftovers.txt ,
+never imported.
+.SH OPTIONS
+.TP
+.BI \-\-output " DIR"
+Where to write the export. It must not exist or be empty and must not lie inside an exported
+tree. The export is built in
+.I DIR.partial
+and renamed at the end.
+.TP
+.B \-\-dry\-run
+List each item with its source path, size and warning codes; check every precondition and
+write nothing.
+.TP
+.BI \-\-passphrase\-file " file"
+Encrypt: the result is one
+.I tlania-export-<UTC>.tar.gpg
+file (gpg \-\-symmetric, first line of
+.I file
+as the passphrase, never shown or passed in a command line).
+.TP
+.BI \-\-skip " item"
+Do not export
+.I item
+(for example mail-spool or asterisk-monitor); recorded in the manifest. Repeatable.
+.TP
+.BR \-h ", " \-\-help
+Print the usage text, the exit codes and the warning codes.
+.SH VERIFYING A DOWNLOADED COPY
+Before any Tlania machine exists, take
+.B tlania-export
+from the release assets of tlania-framework, which hold three files:
+.IR tlania-export ,
+.I tlania-export.sha256
+and
+.IR tlania-export.asc ,
+a detached signature made with the Tlania repository key. Put the three files and the
+public key
+.I tlania-archive-keyring.pgp
+(shipped by the tlania-archive-keyring package as
+.IR /usr/share/keyrings/tlania-archive-keyring.pgp )
+in one directory and run there:
+.PP
+.nf
+.RS
+sha256sum \-c tlania-export.sha256
+gpgv \-\-keyring ./tlania-archive-keyring.pgp tlania-export.asc tlania-export
+.RE
+.fi
+.PP
+On a Debian machine
+.B sqv
+checks the same signature:
+.PP
+.nf
+.RS
+sqv \-\-keyring /usr/share/keyrings/tlania-archive-keyring.pgp tlania-export.asc tlania-export
+.RE
+.fi
+.PP
+Both commands must succeed (sha256sum prints
+.IR "tlania-export: OK" ,
+gpgv prints
+.IR "Good signature" ,
+sqv prints the signing key fingerprint and exits 0). Then run it as root:
+.PP
+.nf
+.RS
+install \-m 0700 tlania-export /root/tlania-export
+/root/tlania-export \-\-output /root/export \-\-dry\-run
+.RE
+.fi
+.PP
+The release assets are signed with the real repository key only after its user ID is
+reissued with the tlaniapbx project address (release task FX-44); until then a release
+carries no
+.I tlania-export.asc
+and only the checksum can be checked. The installed copy,
+.IR /usr/bin/tlania-export ,
+is the same file and is verified by apt.
+.SH EXIT STATUS
+0 export written (or a successful
+.BR \-\-dry\-run );
+1 a precondition was refused and nothing was left behind;
+2 wrong usage or not run as root; 130, 143 interrupted (only
+.I DIR.partial
+is left).
+.SH SEE ALSO
+.BR tlania-import (8),
+.BR sha256sum (1),
+.BR gpgv (1),
+.BR sqv (1)

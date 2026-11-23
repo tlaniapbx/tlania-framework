@@ -87,6 +87,14 @@ for p in /etc/apache2/conf-available/tlania.conf /etc/apache2/conf-available/tla
          /var/www/html/var/ /var/www/html/cache/ /var/www/html/templates_c/; do
     check "ships $p" 'has "$p"'
 done
+# T18.2: the export tool ships beside the import tool, byte-identical to the separate download
+for p in /usr/bin/tlania-export /usr/bin/tlania-import /usr/share/man/man8/tlania-export.8.gz /usr/share/man/man8/tlania-import.8.gz; do
+    check "ships $p" 'has "$p"'
+done
+check "tlania-export is 0755" '[ "$(mode /usr/bin/tlania-export | cut -c1-10)" = "-rwxr-xr-x" ]'
+check "the packaged tlania-export is the same file as additionals/usr/bin/tlania-export (the separate download)" 'cmp -s "$T/x/usr/bin/tlania-export" "$top/additionals/usr/bin/tlania-export"'
+check "the tlania-export man page says how to verify the separate download (sha256 and detached signature)" \
+    'zcat "$T/x/usr/share/man/man8/tlania-export.8.gz" | grep -q "sha256sum" && zcat "$T/x/usr/share/man/man8/tlania-export.8.gz" | grep -qE "gpgv|sqv"'
 check "no versioned module_installer directory (stable /<binary package>/)" '! grep -qE "module_installer/tlania-framework-[0-9]" "$T/list"'
 check "cron file renamed without a dot (cron ignores such names)" '! has /etc/cron.d/tlania.cron'
 check "logrotate files without the .logrotate suffix" '! grep -q "logrotate.d/.*\.logrotate" "$T/list"'

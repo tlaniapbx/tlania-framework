@@ -402,6 +402,21 @@ check "the export with skipped items still validates" "validate '$OUT' > /dev/nu
 fresh; run --output "$OUT" --skip no-such-item
 check "--skip of an unknown item: usage, exit 2" "[ $rc = 2 ] && echo \"\$out\" | grep -q 'no-such-item'"
 
+echo "# RPM leftovers under the exported config trees (T18.2: *.rpmsave/*.rpmnew listed in the report)"
+fresh
+mkdir -p "$R/etc/asterisk/keys"
+printf '[general]\n' > "$R/etc/asterisk/extensions_custom.conf.rpmsave"
+printf 'key\n' > "$R/etc/asterisk/keys/old.pem.rpmsave"
+printf 'main\n' > "$R/etc/postfix/main.cf.rpmnew"
+printf 'relay\n' > "$R/etc/postfix/network_table.rpmsave"
+printf 'MAILTO=root\n' > "$R/etc/cron.d/vacations.rpmsave"
+run --output "$OUT"
+check "exits 0 with *.rpmsave/*.rpmnew under /etc/asterisk, /etc/postfix and /etc/cron.d (rc=$rc)" "[ $rc = 0 ]"
+check "config-leftovers.txt lists every *.rpmsave and *.rpmnew of those trees, absolute and sorted" "[ \"\$(cat '$OUT/report/config-leftovers.txt')\" = \"\$(printf '%s\n' /etc/asterisk/extensions_custom.conf.rpmsave /etc/asterisk/keys/old.pem.rpmsave /etc/asterisk/sip.conf.rpmnew /etc/cron.d/vacations.rpmsave /etc/postfix/main.cf.rpmnew /etc/postfix/network_table.rpmsave)\" ]"
+check "config_leftovers warning counts the 6 files and names the report" "warns '$OUT' | grep -qxF 'config_leftovers|NULL|6 leftover files (*.rpmsave, *.rpmnew, *.issabel-orig) listed in report/config-leftovers.txt'"
+check "the report is in SHA256SUMS and the export still validates" "grep -q '  report/config-leftovers.txt\$' '$OUT/SHA256SUMS' && validate '$OUT' > /dev/null"
+check "/etc/asterisk leftovers are reported, never archived as administrator data to import" "! tar -tf '$OUT/files/asterisk-etc-custom.tar' | grep -qE '\\.rpm(save|new)\$'"
+
 echo "# --dry-run"
 fresh; mkdir -p "$OUT"; before=$(snapshot "$R"); run --output "$OUT" --dry-run
 check "--dry-run exits 0" "[ $rc = 0 ]"
