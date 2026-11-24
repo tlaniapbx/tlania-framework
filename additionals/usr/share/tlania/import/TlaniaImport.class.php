@@ -1141,10 +1141,14 @@ class TlaniaImport
             if ($this->run(array($this->cmd('/usr/sbin/nft'), 'list', 'table', $fam, $name), $out) != 0 || !count((array)$out)) {
                 $this->fail("cannot record the nftables table $t in the restore point");
             }
-            file_put_contents("$rp/nft/$fam-$name.nft", implode("\n", $out)."\n");
+            if (file_put_contents("$rp/nft/$fam-$name.nft", implode("\n", $out)."\n") === FALSE) {
+                $this->fail("cannot write the nftables table $t into the restore point");
+            }
             $rows[] = "$fam\t$name\tnft/$fam-$name.nft";
         }
-        file_put_contents("$rp/nft-tables.tsv", implode("\n", $rows)."\n");
+        if (file_put_contents("$rp/nft-tables.tsv", implode("\n", $rows)."\n") === FALSE) {
+            $this->fail('cannot write nft-tables.tsv into the restore point');
+        }
         $this->note('nftables: '.implode(', ', self::NFT_TABLES).' recorded (the tables of other owners are never touched)');
     }
 
@@ -1208,7 +1212,11 @@ class TlaniaImport
                 $c = explode("\t", $l);
                 if (count($c) != 3 || !in_array($c[0].' '.$c[1], self::NFT_TABLES, TRUE)
                     || ($c[2] !== '-' && $c[2] !== "nft/{$c[0]}-{$c[1]}.nft")) $this->fail("nft-tables.tsv of the restore point: unexpected line $l");
-                $tables[$c[0].' '.$c[1]] = ($c[2] === '-') ? NULL : (string)file_get_contents("$rp/{$c[2]}");
+                if ($c[2] === '-') { $tables[$c[0].' '.$c[1]] = NULL; continue; }
+                $body = is_file("$rp/{$c[2]}") ? (string)file_get_contents("$rp/{$c[2]}") : '';
+                // a recorded table is never empty: loading nothing would delete it and report it restored
+                if (trim($body) === '') $this->fail("the restore point lacks the nftables table {$c[0]} {$c[1]} ({$c[2]} missing or empty); nftables left as they are");
+                $tables[$c[0].' '.$c[1]] = $body;
             }
             if (count($tables)) $this->loadNftTables($tables, TRUE);
             return;

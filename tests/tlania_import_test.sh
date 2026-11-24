@@ -393,6 +393,13 @@ check "--rollback (FX-106) of a 5.0.0.46 restore point (full ruleset with iptabl
 fresh; run "$EXP"; printf 'table inet tlania {\n\tchain input {\n' | nftold; rm -f "$STUB/nft.loaded"; run --rollback
 check "--rollback (FX-106) of an older restore point whose ruleset cannot be read: exit 0, nftables skipped with a message, nothing loaded (rc=$rc)" "[ $rc = 0 ] && [ ! -e '$STUB/nft.loaded' ] && echo \"\$out\" | grep -q 'nftables NOT restored'"
 
+fresh; nftrs rp-marker > "$STUB/nft"; run "$EXP"; RPD=$R/var/lib/tlania/import/restore-point
+grep -qx 'inet	tlania	nft/inet-tlania.nft' "$RPD/nft-tables.tsv" || echo "WARN: the restore point did not record table inet tlania"
+: > "$RPD/nft/inet-tlania.nft"
+(cd "$RPD" && find . -type f ! -name SHA256SUMS -printf '%P\n' | LC_ALL=C sort | xargs sha256sum > SHA256SUMS)
+nftrs imported-marker > "$STUB/nft"; rm -f "$STUB/nft.loaded"; run --rollback
+check "--rollback (FX-106) with an empty recorded table file: refused, nothing loaded, never reported restored (rc=$rc)" "[ $rc = 1 ] && [ ! -e '$STUB/nft.loaded' ] && echo \"\$out\" | grep -q 'lacks the nftables table inet tlania' && ! echo \"\$out\" | grep -q 'inet tlania restored'"
+
 echo "# verify: only session/cache tables may lose rows (T18.5 D2)"
 fresh; touch "$STUB/rc-users"; run "$EXP"
 check "a data table that lost rows after the load (roundcubedb.users 1 -> 0) still fails verify (rc=$rc)" "[ $rc = 1 ] && echo \"\$out\" | grep -qP '^STEP\\tverify\\tfailed' && echo \"\$out\" | grep -q 'mariadb roundcubedb.users: 0, manifest 1'"

@@ -1,3 +1,12 @@
+tlania-framework (5.0.0.48) trixie; urgency=medium
+
+  * tlania-import --rollback refuses a restore point whose recorded nftables
+    table file is missing or empty instead of deleting the live table and
+    reporting it restored; the restore point checks that its nftables files
+    were written (FX-106 verifier follow-up).
+
+ -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Mon, 23 Nov 2026 22:30:00 +0000
+
 tlania-framework (5.0.0.47) trixie; urgency=medium
 
   * FX-106: tlania-import --rollback no longer fails at "restoring the
