@@ -43,6 +43,10 @@ class TlaniaImport
     // call files Asterisk dials when it starts: tlaniaPBX (timeconditions schedtc.php) queues them
     // from the imported state, so --rollback puts the spool back as it was (FX-101)
     const OUTGOING = '/var/spool/asterisk/outgoing';
+    // the nftables tables the import changes (fwconfig --load, the fail2ban sets): the restore
+    // point records and the rollback reloads these only; tables of other owners (iptables-nft
+    // rules with xt expressions, docker's) are never saved nor touched (FX-106)
+    const NFT_TABLES = array('inet tlania');
     const BACKUPENGINE = '/usr/share/tlania/privileged/backupengine';
     const PLATFORM_CLASS = '/usr/share/tlania/libs/TlaniaPlatform.class.php';
     const MODULE_INSTALLER = '/usr/share/tlania/module_installer';
@@ -1100,11 +1104,8 @@ class TlaniaImport
         }
         file_put_contents("$rp/paths.tsv", implode("\n", $list)."\n");
         $this->note(count($list).' paths recorded ('.$n.' archived, '.(count($list) - $n).' absent or links)');
-        // nftables ruleset and the state of the units the import touches
-        $out = NULL;
-        if ($this->have('/usr/sbin/nft') && $this->run(array($this->cmd('/usr/sbin/nft'), 'list', 'ruleset'), $out) == 0) {
-            file_put_contents("$rp/nft-ruleset.txt", implode("\n", $out)."\n");
-        }
+        // the nftables tables of Tlania and the state of the units the import touches
+        $this->saveNftTables($rp);
         $units = array();
         foreach (array('asterisk', 'imap', 'postfix', 'fail2ban', 'apache') as $u) {
             $units[] = $u."\t".(($u === 'asterisk') ? ($this->state['flags']['asterisk_was_active'] ? 'active' : 'inactive')
@@ -1117,6 +1118,114 @@ class TlaniaImport
         $this->writeSums($rp);
         if (!$this->checkSums($rp)) $this->fail('the restore point does not verify against its SHA256SUMS');
         $this->note('restore point written and verified: '.self::STATE_DIR.'/restore-point');
+    }
+
+    /* nft-tables.tsv: "<family>\t<name>\t<file>" per table of NFT_TABLES, <file> the "nft list
+     * table" output under nft/ or "-" when the table does not exist (FX-106). A restore point
+     * of tlania-import 5.0.0.45/46 has nft-ruleset.txt (the full ruleset) instead. */
+    private function saveNftTables($rp)
+    {
+        $out = NULL;
+        if (!$this->have('/usr/sbin/nft') || $this->run(array($this->cmd('/usr/sbin/nft'), 'list', 'tables'), $out) != 0) {
+            $this->note('nftables not recorded: nft is not available');
+            return;
+        }
+        $live = array();
+        foreach ((array)$out as $l) if (preg_match('/^table (\S+) (\S+)$/D', trim($l), $m)) $live[] = $m[1].' '.$m[2];
+        if (!is_dir("$rp/nft") && !mkdir("$rp/nft", 0700)) $this->fail('cannot create the nft directory of the restore point');
+        $rows = array();
+        foreach (self::NFT_TABLES as $t) {
+            list($fam, $name) = explode(' ', $t);
+            if (!in_array($t, $live, TRUE)) { $rows[] = "$fam\t$name\t-"; continue; }
+            $out = NULL;
+            if ($this->run(array($this->cmd('/usr/sbin/nft'), 'list', 'table', $fam, $name), $out) != 0 || !count((array)$out)) {
+                $this->fail("cannot record the nftables table $t in the restore point");
+            }
+            file_put_contents("$rp/nft/$fam-$name.nft", implode("\n", $out)."\n");
+            $rows[] = "$fam\t$name\tnft/$fam-$name.nft";
+        }
+        file_put_contents("$rp/nft-tables.tsv", implode("\n", $rows)."\n");
+        $this->note('nftables: '.implode(', ', self::NFT_TABLES).' recorded (the tables of other owners are never touched)');
+    }
+
+    // tables of "nft list ruleset" output by "<family> <name>", NULL when it cannot be read
+    public static function nftTables($sRuleset)
+    {
+        $tables = array();
+        $cur = NULL;
+        foreach (explode("\n", $sRuleset) as $l) {
+            if (is_null($cur)) {
+                if (trim($l) === '') continue;
+                if (!preg_match('/^table (\S+) (\S+) \{( \})?$/D', rtrim($l), $m)) return NULL;
+                $cur = $m[1].' '.$m[2];
+                if (isset($tables[$cur])) return NULL;
+                $tables[$cur] = rtrim($l)."\n";
+                if (isset($m[3]) && $m[3] !== '') $cur = NULL;
+                continue;
+            }
+            $tables[$cur] .= rtrim($l, "\r")."\n";
+            if (rtrim($l) === '}') $cur = NULL;
+        }
+        return is_null($cur) ? $tables : NULL;
+    }
+
+    /* the rollback of the nftables tables of Tlania: each table of $tables (content, or NULL when
+     * it did not exist at the restore point) is replaced in one nft -f transaction; no other
+     * table is flushed or loaded. $bStrict: a rejected load fails the rollback; otherwise
+     * (an older restore point) it is reported and the tables are left as they are. */
+    private function loadNftTables(array $tables, $bStrict)
+    {
+        $script = '';
+        $done = array();
+        foreach ($tables as $t => $content) {
+            $script .= "add table $t\ndelete table $t\n".(is_null($content) ? '' : $content);
+            $done[] = is_null($content) ? "table $t removed (it did not exist at the restore point)" : "table $t restored";
+        }
+        $tmp = $this->workDir().'/nft';
+        file_put_contents($tmp, $script);
+        $out = NULL;
+        $rc = $this->run(array($this->cmd('/usr/sbin/nft'), '-f', $tmp), $out);
+        @unlink($tmp);
+        if ($rc != 0) {
+            if ($bStrict) $this->fail('restoring the nftables tables '.implode(', ', array_keys($tables)).' failed');
+            $this->note('nftables NOT restored: nft -f rejected '.implode(', ', array_keys($tables))
+                .' of the restore point (the message is above); left as they are');
+            return FALSE;
+        }
+        $this->note('nftables: '.implode('; ', $done).'; the other tables are left as they are');
+        return TRUE;
+    }
+
+    private function restoreNft($rp)
+    {
+        $new = is_file("$rp/nft-tables.tsv");
+        if (!$new && !is_file("$rp/nft-ruleset.txt")) return;
+        if (!$this->have('/usr/sbin/nft')) { $this->note('nftables NOT restored: nft is not available'); return; }
+        if ($new) {
+            $tables = array();
+            foreach (file("$rp/nft-tables.tsv", FILE_IGNORE_NEW_LINES) as $l) {
+                if ($l === '') continue;
+                $c = explode("\t", $l);
+                if (count($c) != 3 || !in_array($c[0].' '.$c[1], self::NFT_TABLES, TRUE)
+                    || ($c[2] !== '-' && $c[2] !== "nft/{$c[0]}-{$c[1]}.nft")) $this->fail("nft-tables.tsv of the restore point: unexpected line $l");
+                $tables[$c[0].' '.$c[1]] = ($c[2] === '-') ? NULL : (string)file_get_contents("$rp/{$c[2]}");
+            }
+            if (count($tables)) $this->loadNftTables($tables, TRUE);
+            return;
+        }
+        // restore point of tlania-import 5.0.0.45/46: the full ruleset, Tlania's tables taken from it
+        $all = self::nftTables((string)file_get_contents("$rp/nft-ruleset.txt"));
+        if (is_null($all)) {
+            $this->note('nftables NOT restored: the ruleset of this older restore point (nft-ruleset.txt) cannot be read; '
+                .implode(', ', self::NFT_TABLES).' left as they are');
+            return;
+        }
+        $tables = array();
+        foreach (self::NFT_TABLES as $t) $tables[$t] = isset($all[$t]) ? $all[$t] : NULL;
+        $other = array_diff(array_keys($all), self::NFT_TABLES);
+        if ($this->loadNftTables($tables, FALSE) && count($other)) {
+            $this->note('nftables: the other tables of the older restore point (nft-ruleset.txt) left as they are: '.implode(', ', $other));
+        }
     }
 
     private function writeSums($sDir)
@@ -2056,13 +2165,7 @@ class TlaniaImport
             if ($this->run($args, $out) != 0) $this->fail("restoring $p failed");
         }
         $this->note('files restored from the restore point');
-        if (is_file("$rp/nft-ruleset.txt") && $this->have('/usr/sbin/nft')) {
-            $out = NULL;
-            $tmp = $this->workDir().'/nft';
-            file_put_contents($tmp, "flush ruleset\n".file_get_contents("$rp/nft-ruleset.txt"));
-            if ($this->run(array($this->cmd('/usr/sbin/nft'), '-f', $tmp), $out) != 0) $this->fail('restoring the nftables ruleset failed');
-            $this->note('nftables ruleset restored');
-        }
+        $this->restoreNft($rp);
         foreach ($units as $u => $st) {
             if ($st === 'active') $this->unitDo($this->unitActive($u) ? 'restart' : 'start', $u);
             elseif ($this->unitActive($u)) $this->unitDo('stop', $u);

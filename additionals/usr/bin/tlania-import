@@ -49,7 +49,8 @@ Options:
   --passphrase-file FILE  passphrase of an encrypted export (decrypted under /var/tmp only).
   --keep-admin-password   keep the GUI admin password of this system instead of the source's.
   --status                print the steps of the recorded import.
-  --rollback              put back the restore point (databases, files, nftables ruleset),
+  --rollback              put back the restore point (databases, files, nftables table
+                          inet tlania; other nftables tables are left as they are),
                           restart the services that were running and remove the state; call
                           files queued in the Asterisk outgoing spool since then are moved to
                           /var/lib/tlania/import/report/rollback-outgoing-<UTC>/.

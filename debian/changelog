@@ -1,3 +1,20 @@
+tlania-framework (5.0.0.47) trixie; urgency=medium
+
+  * FX-106: tlania-import --rollback no longer fails at "restoring the
+    nftables ruleset" when the system has iptables-nft rules (for example the
+    DNAT/SNAT rules docker adds for 127.0.0.11 on a user-defined network),
+    which nft -f cannot load back. The restore point now records only the
+    table the import changes, table inet tlania (nft-tables.tsv and
+    nft/inet-tlania.nft, or the mark that it did not exist), and the rollback
+    replaces that table alone in one nft -f transaction, without flush
+    ruleset; the tables of other owners are never saved nor touched. With a
+    restore point written by 5.0.0.45/46 (the full ruleset), only table inet
+    tlania is taken from it and the other tables are named as left as they
+    are; a ruleset file that cannot be read, or that nft -f rejects, is
+    reported and nftables is left as it is, the rollback goes on.
+
+ -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Mon, 23 Nov 2026 23:30:00 +0000
+
 tlania-framework (5.0.0.46) trixie; urgency=medium
 
   * tlania-import verify (M1 recheck): in menu.db and acl.db, which the menu

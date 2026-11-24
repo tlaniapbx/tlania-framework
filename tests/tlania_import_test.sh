@@ -112,7 +112,15 @@ stub retrieve_conf 'printf "UPDATE asterisk.admin SET value = \x27true\x27 WHERE
 # names the system socket, so the private server's socket is added on the command line
 printf '#!/bin/bash\nexec %s --socket="$TLANIA_IMPORT_DB_SOCKET" "$@"\n' "$CLI" > "$bin/mysql"; chmod +x "$bin/mysql"
 stub asterisk ':'
-stub nft 'case "$1" in list) cat "$STUB/nft" 2> /dev/null ;; -f) cp "$2" "$STUB/nft.loaded" ;; esac'
+# nft: $STUB/nft is the live ruleset ("nft list ruleset" output); "list table" prints one table of it.
+# "-f" rejects a file with iptables-nft (xt) expressions, as the real nft does for the rules
+# docker and iptables-nft add (FX-106), and otherwise keeps it in $STUB/nft.loaded
+stub nft 'case "$1" in list) case "$2" in
+    ruleset) cat "$STUB/nft" 2> /dev/null ;;
+    tables) sed -n "s/^\\(table [^ ]* [^ ]*\\) {\$/\\1/p" "$STUB/nft" 2> /dev/null ;;
+    table) awk -v h="table $3 $4 {" "\$0 == h {p = 1} p {print} p && \$0 == \"}\" {exit}" "$STUB/nft" 2> /dev/null | grep . || { echo "Error: No such file or directory" >&2; exit 1; } ;;
+    esac ;;
+  -f) if grep -q "[[:space:]]xt " "$2"; then echo "Error: unsupported expression xt" >&2; exit 1; fi; cp "$2" "$STUB/nft.loaded" ;; esac'
 stub gpgconf ':'
 stub rpm 'case "$1" in -qa) if [ "${2:-}" = --qf ]; then printf "issabel-framework\t5.0.0-19\nasterisk\t24.0.0-1.el10\nissabelPBX\t2.11.0-60\n"; else echo issabel-framework-5.0.0-19.noarch; fi ;; -q) echo -n 5.0.0-19 ;; -qf) exit 1 ;; esac'
 stub df 'echo "Filesystem 1024-blocks Used Available Capacity Mounted on"; echo "fake 100000000 1 50000000 1% /"'
@@ -323,13 +331,23 @@ run "$scratch/export2"
 check "another export while an import is recorded is refused" "[ $rc = 1 ] && echo \"\$out\" | grep -q 'an import of another export is recorded'"
 
 echo "# rollback"
-fresh; mkdir -p "$R/var/spool/asterisk/outgoing"; printf 'Channel: Local/pre@tc-maint\n' > "$R/var/spool/asterisk/outgoing/pre.call"; pre=$(snapshot_data); predb=$(dbsnap); run "$EXP"
+fresh; mkdir -p "$R/var/spool/asterisk/outgoing"; printf 'Channel: Local/pre@tc-maint\n' > "$R/var/spool/asterisk/outgoing/pre.call"; pre=$(snapshot_data); predb=$(dbsnap)
+# FX-106: the live ruleset also holds the iptables-nft rules docker adds (xt expressions nft -f
+# cannot load); the restore point keeps table inet tlania only, and only that table is reloaded
+nftrs() { # marker of the tlania rule (empty: no tlania table)
+    printf 'table ip nat {\n\tchain DOCKER_OUTPUT {\n\t\tip daddr 127.0.0.11 tcp dport 53 xt target "DNAT"\n\t}\n}\n'
+    [ -z "$1" ] || printf 'table inet tlania {\n\tchain input {\n\t\ttype filter hook input priority filter; policy accept;\n\t\ttcp dport 22 accept comment "%s"\n\t}\n}\n' "$1"
+}
+nftrs rp-marker > "$STUB/nft"
+run "$EXP"
 check "import for the rollback case exits 0" "[ $rc = 0 ]"
+nftrs imported-marker > "$STUB/nft"
 run --rollback
 check "--rollback exits 0 (rc=$rc: $(echo "$out" | tail -2 | tr '\n' '|'))" "[ $rc = 0 ]"
 check "--rollback: every database equal to the restore point (imported ones dropped, new ones reloaded)" "[ \"\$(dbsnap)\" = '$predb' ]"
 check "--rollback: the fake root equal to the restore point (paths, modes, sizes, content)" "diff <(echo \"\$pre\") <(snapshot_data) > '$scratch/rb.diff' || { head -20 '$scratch/rb.diff'; false; }"
-check "--rollback: state removed, Asterisk running again, nftables ruleset restored" "[ ! -e '$R/var/lib/tlania/import/state' ] && [ -e '$STUB/up-asterisk.service' ] && grep -q 'flush ruleset' '$STUB/nft.loaded'"
+check "--rollback: state removed, Asterisk running again" "[ ! -e '$R/var/lib/tlania/import/state' ] && [ -e '$STUB/up-asterisk.service' ]"
+check "--rollback (FX-106): table inet tlania of the restore point reloaded alone (no flush ruleset, the iptables-nft table left as it is)" "grep -qx 'delete table inet tlania' '$STUB/nft.loaded' && grep -q 'comment \"rp-marker\"' '$STUB/nft.loaded' && ! grep -q -e 'flush ruleset' -e 'table ip nat' -e 'imported-marker' '$STUB/nft.loaded' && echo \"\$out\" | grep -q 'nftables: table inet tlania restored'"
 check "--rollback (FX-101): the outgoing call file of the restore point is still queued" "[ -f '$R/var/spool/asterisk/outgoing/pre.call' ]"
 
 echo "# rollback: call files queued while the imported state was live (FX-101)"
@@ -361,6 +379,19 @@ check "--rollback of an older restore point: the call file queued after it is qu
 
 run "$EXP"
 check "after a rollback the same export imports again" "[ $rc = 0 ] && [ \"\$(stepstatus)\" = '$alldone' ]"
+
+echo "# rollback: nftables of a restore point (FX-106)"
+nftold() { # restore point as 5.0.0.45/46 wrote it: the full ruleset in nft-ruleset.txt
+    local RPD=$R/var/lib/tlania/import/restore-point
+    rm -rf "$RPD/nft-tables.tsv" "$RPD/nft"; cat > "$RPD/nft-ruleset.txt"
+    (cd "$RPD" && find . -type f ! -name SHA256SUMS -printf '%P\n' | LC_ALL=C sort | xargs sha256sum > SHA256SUMS)
+}
+fresh; nftrs '' > "$STUB/nft"; run "$EXP"; nftrs imported-marker > "$STUB/nft"; rm -f "$STUB/nft.loaded"; run --rollback
+check "--rollback (FX-106): no table inet tlania at the restore point: the imported one is deleted, nothing else loaded (rc=$rc)" "[ $rc = 0 ] && [ \"\$(cat '$STUB/nft.loaded')\" = \"\$(printf 'add table inet tlania\ndelete table inet tlania')\" ]"
+fresh; run "$EXP"; nftrs old-rp-marker | nftold; nftrs imported-marker > "$STUB/nft"; rm -f "$STUB/nft.loaded"; run --rollback
+check "--rollback (FX-106) of a 5.0.0.46 restore point (full ruleset with iptables-nft rules): exit 0, only table inet tlania of the file reloaded, the other tables named as left alone (rc=$rc)" "[ $rc = 0 ] && grep -q 'comment \"old-rp-marker\"' '$STUB/nft.loaded' && ! grep -q -e 'flush ruleset' -e 'table ip nat' -e ' xt ' '$STUB/nft.loaded' && echo \"\$out\" | grep -q 'left as they are: ip nat'"
+fresh; run "$EXP"; printf 'table inet tlania {\n\tchain input {\n' | nftold; rm -f "$STUB/nft.loaded"; run --rollback
+check "--rollback (FX-106) of an older restore point whose ruleset cannot be read: exit 0, nftables skipped with a message, nothing loaded (rc=$rc)" "[ $rc = 0 ] && [ ! -e '$STUB/nft.loaded' ] && echo \"\$out\" | grep -q 'nftables NOT restored'"
 
 echo "# verify: only session/cache tables may lose rows (T18.5 D2)"
 fresh; touch "$STUB/rc-users"; run "$EXP"

@@ -84,9 +84,16 @@ queda en marcha al final solo si lo estaba antes (D46: nunca se reinicia por otr
   terminado; con todo terminado no hace nada; otra exportación se rechaza.
 - `/var/lib/tlania/import/restore-point/` (0700, con su `SHA256SUMS`): volcados de cada base de
   datos del sistema nuevo, tar de cada ruta que la importación escribe (o la marca de que no
-  existía), `nft list ruleset` y el estado de las unidades. `--rollback` lo verifica, lo
+  existía), la tabla nftables de Tlania (`nft list table inet tlania` en `nft/`, o la marca de que
+  no existía, en `nft-tables.tsv`) y el estado de las unidades. `--rollback` lo verifica, lo
   restaura, reinicia los servicios que estaban en marcha y borra el estado; el punto de
-  restauración se conserva hasta la siguiente importación. La cola de llamadas salientes
+  restauración se conserva hasta la siguiente importación. `--rollback` solo recarga
+  `table inet tlania` (en una transacción `nft -f`, sin `flush ruleset`): las tablas de otros
+  dueños (las de iptables-nft con expresiones `xt`, las de docker) no se guardan ni se tocan
+  (FX-106). De un punto de restauración de la 5.0.0.45/46 (`nft-ruleset.txt`, el ruleset
+  completo) toma solo `table inet tlania` y nombra las demás tablas que deja como están; si
+  ese fichero no se puede leer o `nft -f` lo rechaza, avisa y deja nftables como está sin
+  hacer fallar el rollback. La cola de llamadas salientes
   (`/var/spool/asterisk/outgoing`) forma parte del punto de restauración: antes de restaurarla,
   con Asterisk parado, `--rollback` mueve (nunca borra) los ficheros de llamada que contiene a
   `/var/lib/tlania/import/report/rollback-outgoing-<UTC>/` (0700), para que Asterisk no marque
