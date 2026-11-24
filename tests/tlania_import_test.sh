@@ -400,6 +400,13 @@ grep -qx 'inet	tlania	nft/inet-tlania.nft' "$RPD/nft-tables.tsv" || echo "WARN: 
 nftrs imported-marker > "$STUB/nft"; rm -f "$STUB/nft.loaded"; run --rollback
 check "--rollback (FX-106) with an empty recorded table file: refused, nothing loaded, never reported restored (rc=$rc)" "[ $rc = 1 ] && [ ! -e '$STUB/nft.loaded' ] && echo \"\$out\" | grep -q 'lacks the nftables table inet tlania' && ! echo \"\$out\" | grep -q 'inet tlania restored'"
 
+rpsum() { (cd "$R/var/lib/tlania/import/restore-point" && find . -type f ! -name SHA256SUMS -printf '%P\n' | LC_ALL=C sort | xargs sha256sum > SHA256SUMS); }
+for row in 'ip	nat	-' 'inet	tlania	nft/../inet-tlania.nft'; do
+    fresh; nftrs rp-marker > "$STUB/nft"; run "$EXP"; printf '%s\n' "$row" > "$R/var/lib/tlania/import/restore-point/nft-tables.tsv"; rpsum
+    rm -f "$STUB/nft.loaded"; run --rollback
+    check "--rollback (FX-106) refuses the nft-tables.tsv row '$row': nothing loaded (rc=$rc)" "[ $rc = 1 ] && [ ! -e '$STUB/nft.loaded' ] && echo \"\$out\" | grep -q 'unexpected line'"
+done
+
 echo "# verify: only session/cache tables may lose rows (T18.5 D2)"
 fresh; touch "$STUB/rc-users"; run "$EXP"
 check "a data table that lost rows after the load (roundcubedb.users 1 -> 0) still fails verify (rc=$rc)" "[ $rc = 1 ] && echo \"\$out\" | grep -qP '^STEP\\tverify\\tfailed' && echo \"\$out\" | grep -q 'mariadb roundcubedb.users: 0, manifest 1'"
