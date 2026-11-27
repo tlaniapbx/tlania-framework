@@ -1,3 +1,17 @@
+tlania-framework (5.0.0.49) trixie; urgency=medium
+
+  * tlania-dbprocess queues, instead of running, MariaDB install or update
+    SQL that GRANTs to asteriskuser while that account does not exist yet
+    (install_amp of tlaniaPBX creates it, deferred to the first boot): the
+    module is pending (queued SQL; module recorded, menus merged) and the first
+    boot or the first pass after the account exists applies it. Before, with
+    MariaDB running at the module pass (an install on a running system), the
+    GRANT failed with ERROR 1133, the tlania-pbx install (meetme) was rolled
+    back and modules whose menus hang from it, such as tlania-control-panel,
+    waited forever.
+
+ -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Fri, 27 Nov 2026 05:55:43 +0000
+
 tlania-framework (5.0.0.48) trixie; urgency=medium
 
   * tlania-import --rollback refuses a restore point whose recorded nftables

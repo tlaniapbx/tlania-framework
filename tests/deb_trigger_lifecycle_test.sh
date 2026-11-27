@@ -30,6 +30,10 @@
 #   - FX-22: SQL queued while MariaDB was down whose GRANT needs an account created later (the
 #     first boot of an ISO install) stays pending across failed passes and is applied, GRANT
 #     included, by the first pass after the account exists
+#   - asteriskuser (from-zero run 14): with MariaDB up, install SQL that GRANTs to asteriskuser (the account install_amp
+#     creates, deferred to the first boot) before that account exists is queued and pending
+#     (module recorded, menus merged), never failed and rolled back; the first pass after the
+#     account exists applies it, GRANT included
 # Runs as root (.github/ci/asroot) with the built packages in $TLANIA_DEB_DIR (the F4 part
 # purges and reinstalls tlania-framework); leaves the modules purged and the framework installed.
 # Usage: bash tests/deb_trigger_lifecycle_test.sh
@@ -56,9 +60,10 @@ if [ "$(dpkg-query -W -f='${db:Status-Status}' tlania-framework-themes-extra 2>/
 fi
 STATE=/var/lib/tlania/modules; LOG=/var/log/tlania/module-sync.log
 MODS="tlania-zz-trigyes tlania-zz-trigno tlania-zz-trigatt tlania-zz-trigmy tlania-zz-trigf4 tlania-zz-trigkeep
-      tlania-zz-triga tlania-zz-trigp tlania-zz-triggr tlania-zz-apacheuser tlania-zz-trigfx tlania-zz-triglate tlania-zz-trigq"
+      tlania-zz-triga tlania-zz-trigp tlania-zz-triggr tlania-zz-apacheuser tlania-zz-trigfx tlania-zz-triglate tlania-zz-trigq tlania-zz-trigau"
 T=$(mktemp -d)
 db_was_up=0; db_up && db_was_up=1
+au_created=0   # this test created asteriskuser (dropped again by cleanup)
 cleanup() {
     # shellcheck disable=SC2086
     dpkg --purge $MODS >/dev/null 2>&1
@@ -68,7 +73,8 @@ cleanup() {
     if db_up; then
         mariadb -e "DROP DATABASE IF EXISTS tlaniazztrigmy; DROP DATABASE IF EXISTS tlaniazztriggr;
             DROP DATABASE IF EXISTS tlaniazztrigfx; DROP DATABASE IF EXISTS tlaniazztrigq; DROP USER IF EXISTS 'tlaniazzlate'@'localhost';
-            DROP USER IF EXISTS 'tlaniazzfx'@'localhost'" >/dev/null 2>&1
+            DROP USER IF EXISTS 'tlaniazzfx'@'localhost'; DROP DATABASE IF EXISTS tlaniazztrigau" >/dev/null 2>&1
+        [ "$au_created" = 1 ] && mariadb -e "DROP USER IF EXISTS 'asteriskuser'@'localhost'" >/dev/null 2>&1
     fi
     [ "$had_profile" = 1 ] && acl_profile_tables
     [ "$db_was_up" = 1 ] || db_stop
@@ -192,6 +198,37 @@ check "FX-22: the account exists: the next pass applies the queued SQL (database
     '[ "$rc" = 0 ] && [ ! -e "$STATE/$PF.queued" ] && db_exists "$DBF" && grep -q "$PF install ok(queued SQL applied)" "$LOG" && mariadb -N -e "show grants for '"'"'tlaniazzfx'"'"'@'"'"'localhost'"'"'" | grep -q "$DBF"'
 dpkg --purge "$PF" >/dev/null 2>&1
 mariadb -e "DROP USER IF EXISTS 'tlaniazzfx'@'localhost'" >/dev/null 2>&1
+
+# --- asteriskuser: MariaDB up, install SQL GRANTs to asteriskuser before install_amp created it -------
+# (an apt-get install on a running system, e.g. the netinstall or a systemd build host: MariaDB
+# runs at the module pass, but install_amp is deferred to the first boot). The SQL is queued
+# exactly as with MariaDB down: the module is recorded and its menus merged (a module whose menu
+# hangs from it does not wait forever), the pass reports it pending, never failed/rolled back.
+PU=tlania-zz-trigau; DBU=tlaniazztrigau
+db_start || bad "asteriskuser: MariaDB starts"
+if [ -n "$(mariadb -N -e "SELECT 1 FROM mysql.user WHERE User = 'asteriskuser' AND Host = 'localhost'" 2>/dev/null)" ]; then
+    ok "asteriskuser: skipped (asteriskuser@localhost already exists on this host; never dropped by a test)"
+else
+    MKMOD_SQL="GRANT SELECT, UPDATE, INSERT, DELETE ON \`$DBU\`.* to asteriskuser@localhost;" mkmoddeb "$T" "$PU" 1.0.1 "$DBU" mysql no
+    n0=$(wc -l < "$LOG")
+    dpkg -i "$T/${PU}_1.0.1.deb" > "$T/out" 2>&1; rc=$?
+    tail -n +$((n0 + 1)) "$LOG" > "$T/log.new"
+    check "asteriskuser: install with MariaDB up and no asteriskuser: dpkg succeeds, pending (queued SQL)" \
+        '[ "$rc" = 0 ] && grep -q "$PU install pending(queued SQL)" "$T/log.new" && [ -e "$STATE/$PU.queued" ] && [ -e "/var/spool/tlania-mysqldbscripts/${DBU}_install.sql" ]'
+    check "asteriskuser: never failed nor rolled back; recorded with its menu, no database yet" \
+        '! grep -q "$PU install failed" "$T/log.new" && ! grep -q "$PU install rolled-back" "$T/log.new" && [ "$(cat "$STATE/$PU.version")" = 1.0.1 ] && [ "$(menu "$DBU")" = 1 ] && ! db_exists "$DBU"'
+    check "asteriskuser: --check reports the module pending" '! tlania-module-sync --check >/dev/null 2>&1'
+    tlania-module-sync > "$T/out" 2>&1; rc=$?
+    check "asteriskuser: a pass still without the account: pending (exit 1), queue and spool kept, no database" \
+        '[ "$rc" = 1 ] && [ -e "$STATE/$PU.queued" ] && [ -e "/var/spool/tlania-mysqldbscripts/${DBU}_install.sql" ] && ! db_exists "$DBU" && ! grep -q "$PU install ok" "$LOG"'
+    mariadb -e "CREATE USER 'asteriskuser'@'localhost'" && au_created=1
+    tlania-module-sync > "$T/out" 2>&1; rc=$?
+    check "asteriskuser: the account exists: the next pass applies the queued SQL (database and GRANT)" \
+        '[ "$rc" = 0 ] && [ ! -e "$STATE/$PU.queued" ] && db_exists "$DBU" && grep -q "$PU install ok(queued SQL applied)" "$LOG" && mariadb -N -e "show grants for '"'"'asteriskuser'"'"'@'"'"'localhost'"'"'" | grep -q "$DBU"'
+    check "asteriskuser: --check exits 0 once applied" 'tlania-module-sync --check >/dev/null'
+    dpkg --purge "$PU" >/dev/null 2>&1
+    mariadb -e "DROP USER IF EXISTS 'asteriskuser'@'localhost'" >/dev/null 2>&1 && au_created=0
+fi
 
 # --- T15.2c: one dpkg run unpacks the framework and the modules together ---------------------
 # (an apt-get install of the whole system: the framework's configure runs with the modules only

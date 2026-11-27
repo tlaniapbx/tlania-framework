@@ -77,8 +77,10 @@ Este script instala, actualiza y elimina bases de datos.
 
 /*
 Estado de salida: 0 todo aplicado; 1 algún error; 3 nada falló pero algún script de MariaDB
-quedó en /var/spool/tlania-mysqldbscripts porque MariaDB no estaba en ejecución (pendiente: lo
-aplica la siguiente ejecución o el primer arranque; tlania-module-sync lo trata como pendiente).
+quedó en /var/spool/tlania-mysqldbscripts porque MariaDB no estaba en ejecución, o porque concede
+permisos a asteriskuser y esa cuenta aún no existe (la crea install_amp de tlaniaPBX, diferido al
+primer arranque) (pendiente: lo aplica la siguiente ejecución o el primer arranque;
+tlania-module-sync lo trata como pendiente).
 
 Reglas de seguridad (T15.2 F2, F7):
 - root nunca escribe ni cambia el dueño de un archivo a través de una ruta que otro usuario
@@ -421,6 +423,14 @@ function executeSQL($data, $path_folder, $sql_export, $dbName, $action, $passwor
         return NULL;
     }
 
+    // Un GRANT a asteriskuser antes de que install_amp cree la cuenta fallaría (ERROR 1133,
+    // NO_AUTO_CREATE_USER): el script queda pendiente como con MariaDB detenido, nunca fallido;
+    // lo aplica el primer arranque tras install_amp o la primera ejecución en que la cuenta exista
+    if ($data['engine'] == 'mysql' && grantsToMissingAsteriskUser($fullpath, $password)) {
+        fputs(STDERR, "WARN: account asteriskuser@localhost does not exist yet (install_amp creates it): $action of database $dbName queued.\n");
+        return NULL;
+    }
+
     // Construir y ejecutar el comando
     $datafile = NULL;
     switch ($data['engine']) {
@@ -576,6 +586,25 @@ function mysqlCredentials($password)
     }
     $cred = '--defaults-extra-file='.escapeshellarg($file);
     return $cred;
+}
+
+/**
+ * TRUE when the script GRANTs to asteriskuser and MariaDB has no asteriskuser@localhost yet:
+ * install_amp of tlaniaPBX creates that account (with its password), deferred to the first boot
+ * when Asterisk is not running. When the account lookup itself fails, FALSE: the script runs
+ * and reports its own error, as before.
+ */
+function grantsToMissingAsteriskUser($fullpath, $password)
+{
+    $sql = file_get_contents($fullpath);
+    if ($sql === FALSE || !preg_match('/\bTO\s+[`\'"]?asteriskuser[`\'"]?\s*@/i', $sql)) return FALSE;
+    $mysqlcred = mysqlCredentials($password);
+    if ($mysqlcred === FALSE) return FALSE;
+    $output = $status = NULL;
+    exec("mysql $mysqlcred -N -B -e ".
+        escapeshellarg("SELECT COUNT(*) FROM mysql.user WHERE User = 'asteriskuser' AND Host = 'localhost'").
+        ' 2>/dev/null', $output, $status);
+    return ($status == 0 && isset($output[0]) && trim($output[0]) === '0');
 }
 
 /**
