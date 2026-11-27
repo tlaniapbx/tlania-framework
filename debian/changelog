@@ -1,3 +1,13 @@
+tlania-framework (5.0.0.54) trixie; urgency=medium
+
+  * Retire the web first-boot form (TlaniaFirstBoot) and its root helper
+    change_tlania_passwords: nothing on Debian creates /etc/asterisk/firstboot,
+    first boot runs on tty1 (tlania-firstboot) and later password changes use
+    change-passwords; removing the helper drops a sudo path that could set the
+    root password during the first-boot window.
+
+ -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Fri, 27 Nov 2026 12:44:07 +0000
+
 tlania-framework (5.0.0.53) trixie; urgency=medium
 
   * sampler cron runs as asterisk and only after the framework is installed;

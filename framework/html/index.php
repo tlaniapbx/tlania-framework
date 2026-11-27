@@ -60,7 +60,6 @@ include_once "libs/paloSantoMenu.class.php";
 include_once "libs/paloSantoNotification.class.php";
 include_once("libs/paloSantoACL.class.php");// No activar a menos que sepa lo que hace. ¡Demasiado riesgoso!
 
-$pp = new TlaniaFirstBoot();
 load_default_timezone();
 
 session_name("tlaniaSession");
