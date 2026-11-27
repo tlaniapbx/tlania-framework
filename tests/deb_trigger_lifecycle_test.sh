@@ -303,7 +303,26 @@ check "D3: framework purge turned off the Apache modules it enabled ($D3MODS)" '
 check "D3: framework purge left no maintainer-script marker of them" '[ -z "$(apache_markers $D3MODS)" ]'
 check "D3: setenvif (enabled by apache2 itself) stays enabled" 'a2query -q -m setenvif'
 check "D3: framework purge left no PHP state of tlania/tlania-timezone (markers of cli and fpm, registry, links)" '[ -z "$(php_state)" ]'
-reinstall_fw; rc=$?
+# --- first install racing the sampler cron job (from-zero run 15) ------------------------------
+# configure puts /etc/cron.d/tlania in place before the postinst runs; when cron fires in that
+# window, sampler.php (as root) opens settings.db and samples.db before the module pass and
+# leaves them empty (0 bytes, root-owned). The first install still creates the framework
+# databases, owned by asterisk, records itself and the version reaches settings.db.
+rm -f /var/www/db/acl.db /var/www/db/menu.db /var/www/db/samples.db /var/www/db/settings.db
+dpkg --unpack "${FW[@]}" > "$T/fw.out" 2>&1
+php -q /usr/share/tlania/sampler.php > /dev/null 2>&1
+check "sampler race: the sampler left empty settings.db and samples.db before the module pass" \
+    '[ -f /var/www/db/settings.db ] && [ ! -s /var/www/db/settings.db ] && [ -f /var/www/db/samples.db ] && [ ! -s /var/www/db/samples.db ]'
+n0=$(wc -l < "$LOG" 2>/dev/null || echo 0)
+# shellcheck disable=SC2086
+dpkg --configure $FWPKGS >> "$T/fw.out" 2>&1; rc=$?
+check "sampler race: the module pass installs the framework (never needs attention)" \
+    '[ "$rc" = 0 ] && tail -n +$((n0 + 1)) "$LOG" | grep -q "tlania-framework install ok" && ! grep -q "needs attention" "$T/fw.out" && [ "$(cat "$STATE/tlania-framework.version")" = "$ver" ]'
+check "sampler race: acl, menu, samples and settings databases created, owned by asterisk" \
+    '(for d in acl menu samples settings; do [ -s "/var/www/db/$d.db" ] && [ "$(stat -c %U "/var/www/db/$d.db")" = asterisk ] || exit 1; done)'
+check "sampler race: the version is recorded in settings.db" \
+    '[ "$(sqlite3 /var/www/db/settings.db "SELECT value FROM settings WHERE key = '"'"'tlania_version_release'"'"'")" = "$ver" ]'
+check "sampler race: no empty leftover renamed aside" '[ -z "$(find /var/www/db -maxdepth 1 -type f -size 0)" ]'
 check "framework installed again, --check exits 0" '[ "$rc" = 0 ] && tlania-module-sync --check >/dev/null'
 check "D3: the install records the Apache modules it enabled" \
     '[ "$(sort /var/lib/tlania-framework/apache-modules 2>/dev/null | xargs)" = "$D3MODS" ] && all_on $D3MODS'

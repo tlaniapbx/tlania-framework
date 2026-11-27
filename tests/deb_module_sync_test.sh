@@ -209,6 +209,19 @@ run --check
 check "--check exits 1 while a module needs attention" '[ "$(rc)" = 1 ]'
 rm -rf "$INST/tlania-lost" "$R/var/www/db/tlania_lost.db"; grep -v '^tlania-lost ' "$T/versions" > "$T/v.new"; mv "$T/v.new" "$T/versions"
 
+# --- an empty (0-byte) database file holds no data: a first install still installs ----------
+# (from-zero run 15: the cron job of sampler.php fired, as root, between the conffile of
+# /etc/cron.d/tlania being put in place and the module pass of the framework's postinst, and
+# opened settings.db and samples.db, leaving them 0 bytes; "needs attention" then left the
+# framework without databases)
+mkmod tlania-empty 5.0.0.1 yes none "menu_remove=empty"
+: > "$R/var/www/db/tlania_empty.db"
+run
+check "empty database file without record: installed, never needs attention" \
+    'grep -q "^tlania-dbprocess install .*tlania-empty" "$CALLS" && ! grep -qi "tlania-empty.*needs attention" "$T/out" && [ "$(rec tlania-empty)" = 5.0.0.1 ]'
+rm -rf "$INST/tlania-empty" "$R/var/www/db/tlania_empty.db"; grep -v '^tlania-empty ' "$T/versions" > "$T/v.new"; mv "$T/v.new" "$T/versions"
+rm -f "$STATE/tlania-empty.version"
+
 # --- a section with ignore_backup = yes (shared database, e.g. tlania-system's [acl]) ------
 mkmod tlania-shared 5.0.0.4 yes none "menu_remove=shared"
 printf '[acl]\nignore_backup = yes\nengine = sqlite3\npath = /var/www/db\ndeletable = no\n' >> "$INST/tlania-shared/setup/db/db.info"

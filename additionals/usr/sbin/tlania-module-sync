@@ -161,7 +161,10 @@ db_list() { # folder
 # sections with ignore_backup on (shared databases, e.g. the [acl] section of tlania-system,
 # which dbprocess installs into without renaming). Any directory entry counts, a dangling
 # symbolic link too: /var/www/db belongs to asterisk, and a link planted there must never
-# lead root to create or chown its target (T15.2 F2).
+# lead root to create or chown its target (T15.2 F2). An empty (0-byte) regular sqlite file
+# holds no data and does not count: opening a missing database creates one (sampler.php, run
+# by cron as root as soon as the conffile /etc/cron.d/tlania is in place, did so before the
+# first module pass of the framework, from-zero run 15); dbprocess install renames it aside.
 db_any_exists() { # folder
     [ -f "$1/db.info" ] || return 1
     db_list "$1" | {
@@ -172,6 +175,7 @@ db_any_exists() { # folder
                 mysql) _f=$R/var/lib/mysql/$_n ;;
                 *) continue ;;
             esac
+            if [ "$_e" = sqlite3 ] && [ -f "$_f" ] && [ ! -L "$_f" ] && [ ! -s "$_f" ]; then continue; fi
             if [ -e "$_f" ] || [ -L "$_f" ]; then exit 0; fi
         done
         exit 1

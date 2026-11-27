@@ -1,3 +1,17 @@
+tlania-framework (5.0.0.52) trixie; urgency=medium
+
+  * tlania-module-sync: an empty (0-byte) sqlite database file no longer
+    counts as existing data, so a first install is not left "needs
+    attention" without databases. The sampler cron job, in place as soon as
+    configure puts /etc/cron.d/tlania down, could open settings.db and
+    samples.db as root before the framework's first module pass (from-zero
+    run 15: "no such table: settings"). Regression tests in
+    tests/deb_module_sync_test.sh and tests/deb_trigger_lifecycle_test.sh.
+  * change_tlania_passwords: enforce the first-boot gate and password rule
+    in the root helper.
+
+ -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Fri, 27 Nov 2026 09:56:36 +0000
+
 tlania-framework (5.0.0.51) trixie; urgency=medium
 
   * Spanish for common words many modules leave to the framework catalog:
