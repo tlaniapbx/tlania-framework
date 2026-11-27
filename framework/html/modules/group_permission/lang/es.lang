@@ -36,5 +36,12 @@ $arrLangModule=array(
 'Description' => 'Descripción',
 'Cannot update custom privileges' => 'No se puede actualizar privilegios personalizados',
 'Custom Privileges' => 'Privilegios personalizados',
+'Custom privileges' => 'Privilegios personalizados',
+'Available' => 'Disponibles',
+'Enabled' => 'Habilitados',
+'Cannot count resources' => 'No se pueden contar los recursos',
+'Cannot load resource IDs' => 'No se pueden cargar los identificadores de los recursos',
+'Cannot add enabled resources' => 'No se pueden agregar los recursos habilitados',
+'Cannot remove disabled resources' => 'No se pueden quitar los recursos deshabilitados',
 );
 ?>

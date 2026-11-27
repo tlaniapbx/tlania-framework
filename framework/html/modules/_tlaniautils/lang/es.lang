@@ -30,5 +30,13 @@ $arrLangModule = array(
     'No se puede quitar marcador. Por favor vuelva a intentarlo o contacte al administrador de Tlania y notifique el error',
 'Bookmark has been removed.' => 'Se ha quitado el marcador.',
 'Bookmark has been added.' => 'Se ha agregado el marcador.',
+'Undefined utility action' => 'Acción de utilidad no definida',
+'Module not specified' => 'Módulo no especificado',
+'Extension not set!' => '¡Extensión no establecida!',
+'Extension not set or not found' => 'Extensión no establecida o no encontrada',
+'Unsupported technology' => 'Tecnología no compatible',
+'Impossible to change your Tlania password. User does not exist or password is wrong' => 'No es posible cambiar su contraseña de Tlania. El usuario no existe o la contraseña es incorrecta',
+'OK' => 'OK',
+'ERROR DE DB: ' => 'ERROR DE BD: ',
 );
 ?>

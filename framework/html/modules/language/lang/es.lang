@@ -26,5 +26,6 @@ $arrLangModule=array(
 "Change"=>"Cambiar",
 "Continue"=>"Continuar",
 "You can't change language"=>"No se puede cambiar el idioma",
+"Unsupported language"=>"Idioma no compatible",
 );
 ?>

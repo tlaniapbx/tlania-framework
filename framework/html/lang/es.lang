@@ -371,6 +371,21 @@ $arrLang=array(
 'Tlania Website' => 'Sitio Web de Tlania',
 'Documentation' => 'Documentación',
 'No notifications' => 'No hay notificaciones',
-'Beta Channel'=>'Canal Beta'
+'Beta Channel'=>'Canal Beta',
+'Error'=>'Error',
+'Error when connecting to database'=>'Error al conectar con la base de datos',
+'Two Factor Authentication'=>'Autenticación de dos factores',
+'Code'=>'Código',
+'Initial Configuration Wizard'=>'Asistente de configuración inicial',
+'No modules'=>'No hay módulos',
+'Your session has expired. If you want to do a login please press the button \'Accept\'.'=>'Su sesión ha expirado. Si desea volver a ingresar, presione el botón \'Aceptar\'.',
+'(internal) Resource not found'=>'(interno) Recurso no encontrado',
+'PDF export is not available: the bundled TCPDF library (libs/tcpdf) is missing.'=>'La exportación a PDF no está disponible: falta la biblioteca TCPDF incluida (libs/tcpdf).',
+'Notification not found'=>'Notificación no encontrada',
+'Access denied to private notification'=>'Acceso denegado a la notificación privada',
+'Invalid notification level'=>'Nivel de notificación no válido',
+'Invalid user'=>'Usuario no válido',
+'Invalid resource'=>'Recurso no válido',
+'No hay datos que mostrar'=>'No hay datos que mostrar'
 );
 ?>
