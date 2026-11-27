@@ -81,6 +81,9 @@ quedó en /var/spool/tlania-mysqldbscripts porque MariaDB no estaba en ejecució
 permisos a asteriskuser y esa cuenta aún no existe (la crea install_amp de tlaniaPBX, diferido al
 primer arranque) (pendiente: lo aplica la siguiente ejecución o el primer arranque;
 tlania-module-sync lo trata como pendiente).
+Si TLANIA_DBPROCESS_REASONS nombra un archivo, se escribe en él una línea por motivo de los
+scripts que quedaron pendientes: "mariadb" (MariaDB detenido) o "asteriskuser" (falta la cuenta);
+tlania-module-sync lo usa para decir el motivo real.
 
 Reglas de seguridad (T15.2 F2, F7):
 - root nunca escribe ni cambia el dueño de un archivo a través de una ruta que otro usuario
@@ -99,11 +102,16 @@ if (count($argv) < 3 || !in_array($argv[1], $arrActions)) {
 
 if (!($documentRoot = getenv('TLANIA_ROOT'))) $documentRoot="/var/www/html";
 require_once("$documentRoot/libs/misc.lib.php");
-require_once("$documentRoot/configs/default.conf.php");
+// Sin configs/default.conf.php: su load_theme()/load_version_tlania() abren settings.db, y
+// como root (tlania-module-sync) eso creaba una settings.db vacía de root antes de instalarla.
+// Este script sólo necesita la ruta base; la restauración de bases .rpmsave/.dpkg-old que hacía
+// default.conf.php se conserva.
+checkFrameworkDatabases(tlaniaDbDir());
 load_default_timezone();
 
 //variables globales del framework
 global $arrConf;
+$arrConf['basePath'] = realpath($documentRoot) ?: $documentRoot;
 require_once("$arrConf[basePath]/libs/paloSantoConfig.class.php");
 
 $action      = $_SERVER['argv'][1];
@@ -113,6 +121,7 @@ $sql_export  = isset($_SERVER['argv'][4])?$_SERVER['argv'][4]:false;
 $data        = getDatabaseData($path_folder);
 $failed      = FALSE;
 $queued      = FALSE;
+$pendingWhy  = array();   // motivos de los scripts pendientes: 'mariadb', 'asteriskuser'
 if(is_null($data)){
     echo "WARN: No databases were found in file db.info\n";
     exit(0);
@@ -139,6 +148,7 @@ foreach($data as $key => $db) {
         }
     }
 }
+if ($queued) writePendingReasons($pendingWhy);
 exit($failed ? 1 : ($queued ? 3 : 0));
 
 /**
@@ -174,7 +184,7 @@ function rollbackInstall($data)
         deleteFileinFirstBoot($key, 'install');
         switch (isset($db['engine']) ? $db['engine'] : '') {
         case 'sqlite3':
-            $file = "/var/www/db/$key.db";
+            $file = tlaniaDbDir()."/$key.db";
             if (!is_link($file) && !file_exists($file)) break;
             if (!unlink($file)) {
                 fputs(STDERR, "ERR: rollback: cannot remove $file.\n");
@@ -314,7 +324,7 @@ function renameDatabase($engine, $dbName, $password, $path_folder)
     switch ($engine) {
     case 'sqlite3':
         // rename() mueve la entrada del directorio (un enlace se renombra, no se sigue)
-        return rename("/var/www/db/$dbName.db","/var/www/db/$dbNewName");
+        return rename(tlaniaDbDir()."/$dbName.db", tlaniaDbDir()."/$dbNewName");
     case 'mysql':
         if (!ismysqlRunning()) {
             fputs(STDERR, "ERR: mysqld not running, cannot rename database $dbName\n");
@@ -420,6 +430,7 @@ function executeSQL($data, $path_folder, $sql_export, $dbName, $action, $passwor
     // Verificar si mysql está detenido: el script queda para el primer arranque (NULL)
     if ($data['engine'] == 'mysql' && !ismysqlRunning()) {
         fputs(STDERR, "WARN: mysqld not running: $action of database $dbName queued.\n");
+        $GLOBALS['pendingWhy']['mariadb'] = TRUE;
         return NULL;
     }
 
@@ -427,7 +438,8 @@ function executeSQL($data, $path_folder, $sql_export, $dbName, $action, $passwor
     // NO_AUTO_CREATE_USER): el script queda pendiente como con MariaDB detenido, nunca fallido;
     // lo aplica el primer arranque tras install_amp o la primera ejecución en que la cuenta exista
     if ($data['engine'] == 'mysql' && grantsToMissingAsteriskUser($fullpath, $password)) {
-        fputs(STDERR, "WARN: account asteriskuser@localhost does not exist yet (install_amp creates it): $action of database $dbName queued.\n");
+        fputs(STDERR, "WARN: the MariaDB account asteriskuser its GRANT needs does not exist yet (install_amp creates it): $action of database $dbName queued.\n");
+        $GLOBALS['pendingWhy']['asteriskuser'] = TRUE;
         return NULL;
     }
 
@@ -589,22 +601,151 @@ function mysqlCredentials($password)
 }
 
 /**
- * TRUE when the script GRANTs to asteriskuser and MariaDB has no asteriskuser@localhost yet:
- * install_amp of tlaniaPBX creates that account (with its password), deferred to the first boot
- * when Asterisk is not running. When the account lookup itself fails, FALSE: the script runs
- * and reports its own error, as before.
+ * Writes the reasons of the queued scripts, one per line, to the file TLANIA_DBPROCESS_REASONS
+ * names (set by tlania-module-sync to a file in its root-only state directory); never through
+ * a symbolic link.
+ */
+function writePendingReasons($why)
+{
+    $file = getenv('TLANIA_DBPROCESS_REASONS');
+    if ($file === FALSE || $file === '' || count($why) == 0) return;
+    if (is_link($file) || (file_exists($file) && !@unlink($file))) {
+        fputs(STDERR, "ERR: cannot write the pending reasons to $file.\n");
+        return;
+    }
+    $fp = @fopen($file, 'x');
+    if ($fp === FALSE) {
+        fputs(STDERR, "ERR: cannot write the pending reasons to $file.\n");
+        return;
+    }
+    fwrite($fp, implode("\n", array_keys($why))."\n");
+    fclose($fp);
+}
+
+/**
+ * TRUE when the script GRANTs to an asteriskuser account (user@host as the GRANT names it, host
+ * '%' when it names none) that MariaDB does not have yet and that the script does not create
+ * itself (CREATE USER): install_amp of tlaniaPBX creates asteriskuser (with its password),
+ * deferred to the first boot when Asterisk is not running. Comments and strings never count;
+ * a GRANT inside an executable comment does. When the account lookup itself fails, FALSE: the
+ * script runs and reports its own error, as before.
  */
 function grantsToMissingAsteriskUser($fullpath, $password)
 {
     $sql = file_get_contents($fullpath);
-    if ($sql === FALSE || !preg_match('/\bTO\s+[`\'"]?asteriskuser[`\'"]?\s*@/i', $sql)) return FALSE;
+    if ($sql === FALSE || strpos($sql, 'asteriskuser') === FALSE) return FALSE;
+    $needed = asteriskUserGrantHosts($sql);
+    if (count($needed) == 0) return FALSE;
     $mysqlcred = mysqlCredentials($password);
     if ($mysqlcred === FALSE) return FALSE;
     $output = $status = NULL;
     exec("mysql $mysqlcred -N -B -e ".
-        escapeshellarg("SELECT COUNT(*) FROM mysql.user WHERE User = 'asteriskuser' AND Host = 'localhost'").
+        escapeshellarg("SELECT LOWER(Host) FROM mysql.user WHERE User = 'asteriskuser'").
         ' 2>/dev/null', $output, $status);
-    return ($status == 0 && isset($output[0]) && trim($output[0]) === '0');
+    if ($status != 0) return FALSE;
+    return count(array_diff($needed, array_map('trim', $output))) > 0;
+}
+
+/**
+ * Hosts (lowercase) of the asteriskuser accounts the SQL GRANTs to and does not create itself
+ * (CREATE [OR REPLACE] USER [IF NOT EXISTS] asteriskuser@host earlier or later in the script).
+ * The user name is case sensitive in MariaDB: only "asteriskuser".
+ */
+function asteriskUserGrantHosts($sql)
+{
+    $granted = $created = array();
+    foreach (sqlStatementTokens($sql) as $tk) {
+        $n = count($tk);
+        if ($n == 0 || $tk[0][0] != 'w') continue;
+        $first = strtoupper($tk[0][1]);
+        $i = NULL;
+        if ($first == 'GRANT') {
+            for ($j = 1; $j < $n; $j++) {
+                if ($tk[$j][0] == 'w' && strtoupper($tk[$j][1]) == 'TO') { $i = $j + 1; break; }
+            }
+            $list = 'granted';
+        } elseif ($first == 'CREATE') {
+            $j = 1;
+            if ($j + 1 < $n && $tk[$j][0] == 'w' && strtoupper($tk[$j][1]) == 'OR' &&
+                $tk[$j + 1][0] == 'w' && strtoupper($tk[$j + 1][1]) == 'REPLACE') $j += 2;
+            if ($j < $n && $tk[$j][0] == 'w' && strtoupper($tk[$j][1]) == 'USER') {
+                $i = $j + 1;
+                if ($i + 2 < $n && strtoupper($tk[$i][1]) == 'IF' && strtoupper($tk[$i + 1][1]) == 'NOT' &&
+                    strtoupper($tk[$i + 2][1]) == 'EXISTS') $i += 3;
+            }
+            $list = 'created';
+        }
+        if (is_null($i)) continue;
+        // user [@ host] [IDENTIFIED ...] {, user [@ host] ...} [REQUIRE ...] [WITH ...]
+        while ($i < $n) {
+            if ($tk[$i][0] == 'p') break;
+            $user = $tk[$i][1]; $host = '%'; $i++;
+            if ($i + 1 < $n && $tk[$i] == array('p', '@') && $tk[$i + 1][0] != 'p') {
+                $host = $tk[$i + 1][1]; $i += 2;
+            }
+            if ($user === 'asteriskuser') {
+                if ($list == 'granted') $granted[] = strtolower($host); else $created[] = strtolower($host);
+            }
+            while ($i < $n && $tk[$i] != array('p', ',')) {
+                if ($tk[$i][0] == 'w' && in_array(strtoupper($tk[$i][1]), array('REQUIRE', 'WITH'))) break 2;
+                $i++;
+            }
+            $i++;
+        }
+    }
+    return array_values(array_unique(array_diff($granted, $created)));
+}
+
+/**
+ * The statements of an SQL script as token lists, as the mysql client reads them: comments
+ * (-- , #, /* *\/) dropped, the body of an executable comment (/*! *\/, /*M! *\/) kept, a quoted
+ * string or identifier one token. Tokens: array('w', word) | array('q', unquoted text) |
+ * array('p', punctuation character); statements end at ';' outside quotes and comments.
+ */
+function sqlStatementTokens($sql)
+{
+    $stmts = array(); $cur = array(); $exec = FALSE;
+    $len = strlen($sql);
+    for ($i = 0; $i < $len; ) {
+        $c = $sql[$i];
+        $next = ($i + 1 < $len) ? $sql[$i + 1] : '';
+        if (ctype_space($c)) { $i++; continue; }
+        if ($c == '#' || ($c == '-' && $next == '-' && ($i + 2 >= $len || ctype_space($sql[$i + 2]) || ord($sql[$i + 2]) < 32))) {
+            $e = strpos($sql, "\n", $i);
+            $i = ($e === FALSE) ? $len : $e + 1;
+            continue;
+        }
+        if ($c == '/' && $next == '*') {
+            if (preg_match('/\G\/\*M?!\d*/', $sql, $m, 0, $i)) {
+                $exec = TRUE; $i += strlen($m[0]); continue;
+            }
+            $e = strpos($sql, '*/', $i + 2);
+            $i = ($e === FALSE) ? $len : $e + 2;
+            continue;
+        }
+        if ($exec && $c == '*' && $next == '/') { $exec = FALSE; $i += 2; continue; }
+        if ($c == "'" || $c == '"' || $c == '`') {
+            $v = ''; $i++;
+            while ($i < $len) {
+                $d = $sql[$i];
+                if ($d == '\\' && $c != '`' && $i + 1 < $len) { $v .= $sql[$i + 1]; $i += 2; continue; }
+                if ($d == $c) {
+                    if ($i + 1 < $len && $sql[$i + 1] == $c) { $v .= $c; $i += 2; continue; }
+                    $i++; break;
+                }
+                $v .= $d; $i++;
+            }
+            $cur[] = array('q', $v);
+            continue;
+        }
+        if (preg_match('/\G[A-Za-z0-9_$%.\-]+/', $sql, $m, 0, $i)) {
+            $cur[] = array('w', $m[0]); $i += strlen($m[0]); continue;
+        }
+        if ($c == ';') { $stmts[] = $cur; $cur = array(); $i++; continue; }
+        $cur[] = array('p', $c); $i++;
+    }
+    if (count($cur) > 0) $stmts[] = $cur;
+    return $stmts;
 }
 
 /**
@@ -771,6 +912,16 @@ function ismysqlRunning()
 }
 
 /**
+ * Directorio de las bases sqlite del framework: /var/www/db, o TLANIA_DB_DIR (pruebas, como
+ * TLANIA_ROOT para el árbol web).
+ */
+function tlaniaDbDir()
+{
+    $d = getenv('TLANIA_DB_DIR');
+    return ($d === FALSE || $d === '') ? '/var/www/db' : $d;
+}
+
+/**
  * Función que determina si una base de datos ya existe o no
  *
  * @param  string   $dbName         Nombre de la base de datos
@@ -783,7 +934,7 @@ function databaseExists($engine,$dbname)
         return is_dir("/var/lib/mysql/$dbname");
     }
     elseif($engine == "sqlite3"){
-        return file_exists("/var/www/db/$dbname.db");
+        return file_exists(tlaniaDbDir()."/$dbname.db");
     }
 }
 ?>

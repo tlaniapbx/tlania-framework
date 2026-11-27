@@ -33,21 +33,50 @@ function error_exit($sMsg, $errorcode = 1)
     exit($errorcode);
 }
 
+/**
+ * PDO sobre una base sqlite del framework que ya existe, sin crearla: tlania-module-sync ejecuta
+ * este script como root, y abrir una base ausente crea un archivo vacío de root en /var/www/db
+ * (de asterisk). La base la crea tlania-dbprocess; un enlace simbólico se rechaza (root no
+ * escribe a través de una ruta que asterisk puede cambiar). Se abre sin SQLITE_OPEN_CREATE, de
+ * modo que tampoco se crea si el archivo desaparece entre la comprobación y la apertura.
+ */
+function sqlite_open_existing($path)
+{
+    clearstatcache(TRUE, $path);
+    if (is_link($path) || !is_file($path))
+        error_exit("FATAL: $path is missing or not a regular file (tlania-dbprocess creates it); not creating it\n");
+    // Pdo\Sqlite::* desde PHP 8.4 (PDO::SQLITE_* obsoletas desde 8.5); PDO::SQLITE_* antes
+    $flags = defined('Pdo\Sqlite::ATTR_OPEN_FLAGS')
+        ? array(constant('Pdo\Sqlite::ATTR_OPEN_FLAGS') => constant('Pdo\Sqlite::OPEN_READWRITE'))
+        : array(constant('PDO::SQLITE_ATTR_OPEN_FLAGS') => constant('PDO::SQLITE_OPEN_READWRITE'));
+    try {
+        return new PDO('sqlite:'.$path, NULL, NULL, $flags);
+    } catch (PDOException $e) {
+        error_exit("FATAL: $path: {$e->getMessage()}\n");
+    }
+}
+
 if ($argc < 2) error_exit("Please specify the name of parent id menu.\n");
 
 if (!($documentRoot = getenv('TLANIA_ROOT'))) $documentRoot="/var/www/html";
+if (!($dbDir = getenv('TLANIA_DB_DIR'))) $dbDir = '/var/www/db';
 require_once("$documentRoot/libs/misc.lib.php");
-require_once("$documentRoot/configs/default.conf.php");
+// Sin configs/default.conf.php: su load_theme()/load_version_tlania() abren settings.db, que como
+// root (tlania-module-sync) creaba una settings.db vacía de root. Sólo hace falta la ruta base;
+// la restauración de bases .rpmsave/.dpkg-old que hacía default.conf.php se conserva.
+checkFrameworkDatabases($dbDir);
 
 //global variables framework
 global $arrConf;
 global $arrLang;
+$arrConf['basePath'] = realpath($documentRoot) ?: $documentRoot;
+$arrConf['tlania_dbdir'] = $dbDir;
 require_once("$arrConf[basePath]/libs/paloSantoDB.class.php");
 require_once("$arrConf[basePath]/libs/paloSantoMenu.class.php");
 require_once("$arrConf[basePath]/libs/paloSantoACL.class.php");
 
-$pDB = new paloDB($arrConf['tlania_dsn']['menu']);
-$pDBACL = new paloDB($arrConf['tlania_dsn']['acl']);
+$pDB = new paloDB(sqlite_open_existing("$dbDir/menu.db"));
+$pDBACL = new paloDB(sqlite_open_existing("$dbDir/acl.db"));
 
 if (!empty($pDB->errMsg)) error_exit("ERROR DE DB: {$pDB->errMsg}\n");
 if (!empty($pDBACL->errMsg)) error_exit("ERROR DE DB: {$pDBACL->errMsg}\n");

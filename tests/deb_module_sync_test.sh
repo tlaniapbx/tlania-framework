@@ -9,7 +9,8 @@
 # remove (menus only, data kept), reinstall after remove, purge request, menu_obsolete,
 # installer=install|always|none, lock held, framework first, no file left in the installer dir,
 # a symbolic link planted as a database name (T15.2 F2), a lock file planted in /run/lock (F3),
-# SQL queued while MariaDB is down = pending until applied (F5); T15.2c: a module whose package
+# SQL queued while MariaDB is down = pending until applied (F5), the reason it is pending
+# (MariaDB down or the account asteriskuser missing) in the warning and the log; T15.2c: a module whose package
 # dpkg has only unpacked is deferred (--rearm activates the trigger), a child menu module named
 # before its parent module waits for it, a failed or interrupted first install is rolled back
 # and installed again by a later pass (never "needs attention").
@@ -39,7 +40,8 @@ mkdir -p "$B" "$INST" "$R/var/www/db" "$R/var/lib/mysql" "$R/run/lock" "$SPOOL"
 # does and creates the sqlite files of db.info on install; STUB_FAIL=<tool> makes a tool fail;
 # STUB_KILL=<tool> kills the pass (its parent) from inside the tool; STUB_QUEUE=<db> makes
 # dbprocess queue that mysql database for the first boot as the real one does when MariaDB is
-# down (spool file <db>_<action>.sql, exit 3); dbprocess logs the sections of the db.info it got.
+# down (spool file <db>_<action>.sql, exit 3) and writes the reason STUB_QUEUE_WHY (default
+# mariadb) to $TLANIA_DBPROCESS_REASONS; dbprocess logs the sections of the db.info it got.
 # tlania-menumerge keeps the merged menu ids in $MENUDB and fails as the real one ("Requested
 # parent does not exist") for a parent that is neither there nor earlier in the same file.
 # tlania-dbprocess rollback removes the sqlite files of its db.info (exit STUB_ROLLBACK_RC);
@@ -93,7 +95,9 @@ if [ "$name" = tlania-dbprocess ]; then
     fi
     # like the real one, delete only runs delete/<db>/*.sql: no sqlite file is removed here
     if [ -n "${STUB_QUEUE:-}" ] && grep -qx "\[$STUB_QUEUE\]" "$2/db.info"; then
-        echo "-- queued" > "$FAKEROOT/var/spool/tlania-mysqldbscripts/${STUB_QUEUE}_$1.sql"; exit 3
+        echo "-- queued" > "$FAKEROOT/var/spool/tlania-mysqldbscripts/${STUB_QUEUE}_$1.sql"
+        [ -z "${TLANIA_DBPROCESS_REASONS:-}" ] || echo "${STUB_QUEUE_WHY:-mariadb}" > "$TLANIA_DBPROCESS_REASONS"
+        exit 3
     fi
 fi
 exit 0
@@ -338,6 +342,7 @@ qmod() { # pkg version: one sqlite and one mysql database
 }
 qmod tlania-q 1.0.1
 STUB_QUEUE=tlania_q_m run
+check "F5: queued install: the warning names MariaDB not running" 'grep -q "tlania-q: MariaDB is not running: SQL queued" "$T/out"'
 check "F5: queued install: the pass exits 1 (pending)" '[ "$(rc)" = 1 ]'
 check "F5: queued install: menus merged, record and queue marker written" 'grep -q "^tlania-menumerge $INST/tlania-q/menu.xml$" "$CALLS" && [ "$(rec tlania-q)" = 1.0.1 ] && [ "$(cat "$STATE/tlania-q.queued")" = install ]'
 check "F5: queued install: logged as pending, never ok" 'grep -q "tlania-q install pending" "$R/var/log/tlania/module-sync.log" && ! grep -q "tlania-q install ok" "$R/var/log/tlania/module-sync.log"'
@@ -345,6 +350,7 @@ run --check
 check "F5: --check exits 1 while SQL is queued" '[ "$(rc)" = 1 ] && grep -q "pending: tlania-q (queued SQL)" "$T/out"'
 STUB_QUEUE=tlania_q_m run
 check "F5: MariaDB still down: retried (only the queued database), still pending" 'grep -q "^tlania-dbprocess install $STATE/tlania-q.retry \[tlania_q_m\]$" "$CALLS" && [ "$(rc)" = 1 ] && [ -e "$STATE/tlania-q.queued" ]'
+check "F5: MariaDB still down: logged pending(MariaDB not running)" 'grep -q "tlania-q install pending(MariaDB not running)" "$R/var/log/tlania/module-sync.log"'
 run
 check "F5: MariaDB up: the next pass applies the queued database only" 'grep -q "^tlania-dbprocess install $STATE/tlania-q.retry \[tlania_q_m\]$" "$CALLS" && [ "$(grep -c "^tlania-dbprocess" "$CALLS")" = 1 ]'
 check "F5: applied: marker gone, pass exits 0, logged" '[ ! -e "$STATE/tlania-q.queued" ] && [ ! -e "$STATE/tlania-q.queued.d" ] && [ "$(rc)" = 0 ] && grep -q "tlania-q install ok(queued SQL applied)" "$R/var/log/tlania/module-sync.log"'
@@ -356,6 +362,19 @@ check "F5: queued update keeps the version it updates from" '[ "$(cat "$STATE/tl
 rm -f "$SPOOL/tlania_q_m_update.sql"   # the first boot applied it (tlania-admin-passwords)
 run
 check "F5: queued script consumed by the first boot: wait ends, no dbprocess call" '! grep -q "^tlania-dbprocess" "$CALLS" && [ ! -e "$STATE/tlania-q.queued" ] && [ "$(rc)" = 0 ]'
+# queued because the account asteriskuser its GRANT needs is missing (MariaDB up): the warning
+# and the log say so, never "MariaDB is not running"
+qmod tlania-qa 1.0.1
+STUB_QUEUE=tlania_qa_m STUB_QUEUE_WHY=asteriskuser run
+check "asteriskuser reason: queued install: pending, the warning names the missing account" \
+    '[ "$(rc)" = 1 ] && [ -e "$STATE/tlania-qa.queued" ] && grep -q "tlania-qa: the MariaDB account asteriskuser does not exist yet" "$T/out" && ! grep -q "tlania-qa: MariaDB is not running" "$T/out"'
+STUB_QUEUE=tlania_qa_m STUB_QUEUE_WHY=asteriskuser run
+check "asteriskuser reason: retry still without the account: logged pending(asteriskuser missing)" \
+    '[ "$(rc)" = 1 ] && grep -q "tlania-qa install pending(asteriskuser missing)" "$R/var/log/tlania/module-sync.log" && ! grep -q "tlania-qa install pending(MariaDB not running)" "$R/var/log/tlania/module-sync.log"'
+check "asteriskuser reason: no reasons file left in the state directory" '[ -z "$(find "$STATE" -name "*.reasons")" ]'
+run
+check "asteriskuser reason: the account exists: applied" '[ "$(rc)" = 0 ] && [ ! -e "$STATE/tlania-qa.queued" ]'
+rm -rf "$INST/tlania-qa" "$STATE/tlania-qa".*; grep -v "^tlania-qa " "$T/versions" > "$T/v.new"; mv "$T/v.new" "$T/versions"
 rm -rf "$INST/tlania-q"; : > "$STATE/tlania-q.purge"
 STUB_QUEUE=tlania_q_m run
 check "F5: purge with MariaDB down: request, record and snapshot kept (pending)" '[ -e "$STATE/tlania-q.purge" ] && [ -e "$STATE/tlania-q.version" ] && [ -d "$STATE/tlania-q.d" ] && [ "$(rc)" = 1 ]'

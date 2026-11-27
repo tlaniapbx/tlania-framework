@@ -34,7 +34,11 @@ check "the rest of the web root stays root-owned" '[ "$(stat -c %U /var/www/html
 check "ownership comes from dpkg-statoverride (kept across upgrades)" 'dpkg-statoverride --list /var/www/db | grep -qE "^asterisk asterisk 0?755 /var/www/db$"'
 check "framework databases created by the first pass, owned by asterisk" \
     'for db in acl menu samples settings; do [ "$(stat -c %U /var/www/db/$db.db 2>/dev/null)" = asterisk ] || exit 1; done'
+# no empty framework database, renamed aside or not: since 5.0.0.55 tlania-dbprocess,
+# tlania-menumerge and tlania-menuremove never create one (the postinst only deletes renamed ones)
 check "no empty renamed framework database left by the first install" '[ -z "$(find /var/www/db -maxdepth 1 -size 0 -name "*_*")" ]'
+check "no empty framework database (acl/menu/samples/settings) after the first install" \
+    '[ -z "$(find /var/www/db -maxdepth 1 -size 0 \( -name "acl*" -o -name "menu*" -o -name "samples*" -o -name "settings*" \))" ]'
 check "secret database acl.db asterisk:asterisk 0640 (T18.6 F6)" '[ "$(own /var/www/db/acl.db)" = "asterisk:asterisk 640" ]'
 check "no secret database readable by others or writable by the group" \
     '[ -z "$(find /var/www/db -maxdepth 1 -type f \( -name acl.db -o -name email.db -o -name FTP.db \) -perm /0027)" ]'

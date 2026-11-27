@@ -37,9 +37,11 @@
 # is then pending and installed again by the next pass (e.g. once the MariaDB account its
 # GRANT needs exists).
 #
-# SQL queued for the first boot (tlania-dbprocess exit 3: MariaDB not running) is pending, not
-# applied: the module is recorded (menus, installer) with <pkg>.queued and a copy of its db
-# folder (<pkg>.queued.d); every later pass retries the queued databases only, and the unit
+# SQL queued for the first boot (tlania-dbprocess exit 3: MariaDB not running, or its GRANT
+# needs the account asteriskuser that install_amp creates later; tlania-dbprocess writes which
+# to $TLANIA_DBPROCESS_REASONS and the warning and log say it) is pending, not applied: the
+# module is recorded (menus, installer) with <pkg>.queued and a copy of its db folder
+# (<pkg>.queued.d); every later pass retries the queued databases only, and the unit
 # tlania-module-sync.service runs a pass whenever MariaDB starts while one is queued. A
 # queued script that the first boot applied (its spool file is gone) just ends the wait.
 #
@@ -80,6 +82,8 @@ LOG=$R/var/log/tlania/module-sync.log
 LOCK=$STATE/.lock
 SPOOL=$R/var/spool/tlania-mysqldbscripts
 FRAMEWORK=tlania-framework
+# tlania-dbprocess writes there why the SQL it queued is pending (one reason per line)
+TLANIA_DBPROCESS_REASONS=$STATE/.dbprocess.reasons; export TLANIA_DBPROCESS_REASONS
 
 check_only=0; rearm=0
 case "${1:-}" in
@@ -291,7 +295,7 @@ retry_queued() { # pkg -> 0 applied (or applied by the first boot), 1 still pend
         rm -rf "$STATE/$_pkg.retry"
         case $_rc in
             0) ;;
-            3) log "$_pkg" "$q_act" "pending(MariaDB not running)"; return 1 ;;
+            3) log "$_pkg" "$q_act" "pending($(pending_why))"; return 1 ;;
             *) log "$_pkg" "$q_act" "failed(dbprocess)"
                if [ -n "$_new" ]; then
                    # shellcheck disable=SC2086  # names split on blanks on purpose
@@ -331,11 +335,34 @@ rollback() { # pkg -> 0 rolled back (markers gone), 1 still pending
     esac
 }
 
+# why the SQL tlania-dbprocess just queued (exit 3) is pending, from its reasons file (removed):
+# "MariaDB not running" (also when the file is missing), "asteriskuser missing" (MariaDB runs
+# but the account its GRANT needs does not exist yet: install_amp creates it) or both
+pending_why() {
+    if grep -qx asteriskuser "$TLANIA_DBPROCESS_REASONS" 2>/dev/null; then
+        if grep -qx mariadb "$TLANIA_DBPROCESS_REASONS"; then
+            say "MariaDB not running; asteriskuser missing"
+        else
+            say "asteriskuser missing"
+        fi
+    else
+        say "MariaDB not running"
+    fi
+    rm -f "$TLANIA_DBPROCESS_REASONS"
+}
+why_text() { # pending_why -> the warning text
+    case $1 in
+        "asteriskuser missing") say "the MariaDB account asteriskuser does not exist yet (install_amp creates it)" ;;
+        "MariaDB not running") say "MariaDB is not running" ;;
+        *) say "MariaDB is not running and the MariaDB account asteriskuser does not exist yet" ;;
+    esac
+}
+
 queue() { # pkg action folder [from]: dbprocess queued SQL for the first boot (exit 3)
     rm -rf "$STATE/$1.queued.d"; cp -R "$3" "$STATE/$1.queued.d"
     rm -f "$STATE/$1.queued.d/1_sqlFile.sql"
     write_file "$STATE/$1.queued" "$2${4:+ $4}"
-    warn "$1: MariaDB is not running: SQL queued; it is applied by the next pass (pending)"
+    warn "$1: $(why_text "$(pending_why)"): SQL queued; it is applied by the next pass (pending)"
 }
 
 apply() { # pkg
@@ -444,8 +471,9 @@ retire() { # pkg
             case $_rc in
                 0) ;;
                 # the request and the snapshot stay: the next pass runs the delete again
-                3) warn "$pkg: MariaDB is not running: purge pending until the next pass"
-                   log "$pkg" purged "pending(MariaDB not running)"; return 1 ;;
+                3) _why=$(pending_why)
+                   warn "$pkg: $(why_text "$_why"): purge pending until the next pass"
+                   log "$pkg" purged "pending($_why)"; return 1 ;;
                 *) log "$pkg" purged "failed(dbprocess)"; return 1 ;;
             esac
             # dbprocess delete only runs delete/<db>/*.sql, which no sqlite module ships: the

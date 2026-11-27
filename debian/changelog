@@ -1,3 +1,23 @@
+tlania-framework (5.0.0.55) trixie; urgency=medium
+
+  * tlania-dbprocess: SQL that GRANTs to asteriskuser is queued only for a real
+    GRANT to an account host that does not exist (tokenizer that skips
+    comments and strings but keeps /*! */ bodies, the list form and TO/**/;
+    per-host lookup; a script that creates the account itself runs at once);
+    the reason of each queued script goes to TLANIA_DBPROCESS_REASONS, so
+    tlania-module-sync logs pending(asteriskuser missing) or pending(MariaDB
+    not running) instead of always blaming MariaDB.
+  * tlania-dbprocess, tlania-menumerge and tlania-menuremove no longer load
+    configs/default.conf.php, whose theme and version lookups opened
+    settings.db: run as root by tlania-module-sync they created empty
+    root-owned settings.db/menu.db/acl.db on a fresh install. The menu tools
+    open menu.db and acl.db read-write without creating them and refuse a
+    symbolic link. The postinst still deletes empty renamed databases: an
+    empty settings.db/samples.db left by the sampler of 5.0.0.51 and earlier
+    is still renamed aside on an upgrade.
+
+ -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Fri, 27 Nov 2026 12:55:00 +0000
+
 tlania-framework (5.0.0.54) trixie; urgency=medium
 
   * Retire the web first-boot form (TlaniaFirstBoot) and its root helper

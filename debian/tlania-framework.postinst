@@ -192,9 +192,10 @@ case "$1" in
         fi
         secret_db_modes "$php_user"
 
-        # tlania-dbprocess loads default.conf.php, which opens settings.db before installing
-        # it, so a first install renames that empty file to settings_<date>: drop such empty
-        # leftovers (zero bytes: no data). Remove with the code fix in tlania-dbprocess.
+        # Since 5.0.0.55 neither tlania-dbprocess nor the menu tools create a framework
+        # database, but an empty settings.db/samples.db left by the sampler cron of 5.0.0.51
+        # and earlier is still there on an upgrade, and the first install renames such an
+        # empty file to settings_<date>: drop those empty leftovers (zero bytes: no data).
         find /var/www/db -maxdepth 1 -type f -size 0 \( -name 'acl_*' -o -name 'menu_*' \
             -o -name 'samples_*' -o -name 'settings_*' \) -delete
 
