@@ -1,3 +1,12 @@
+tlania-framework (5.0.0.53) trixie; urgency=medium
+
+  * sampler cron runs as asterisk and only after the framework is installed;
+    sampler.php exits without creating missing or empty databases (root cause
+    of the first-install race fixed defensively in 5.0.0.52).
+  * tlania-module-sync(8) documents the "needs attention" rule.
+
+ -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Fri, 27 Nov 2026 12:09:23 +0000
+
 tlania-framework (5.0.0.52) trixie; urgency=medium
 
   * tlania-module-sync: an empty (0-byte) sqlite database file no longer

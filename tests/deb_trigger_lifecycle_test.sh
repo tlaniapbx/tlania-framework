@@ -311,7 +311,10 @@ check "D3: framework purge left no PHP state of tlania/tlania-timezone (markers 
 rm -f /var/www/db/acl.db /var/www/db/menu.db /var/www/db/samples.db /var/www/db/settings.db
 dpkg --unpack "${FW[@]}" > "$T/fw.out" 2>&1
 php -q /usr/share/tlania/sampler.php > /dev/null 2>&1
-check "sampler race: the sampler left empty settings.db and samples.db before the module pass" \
+check "sampler race: the sampler creates no database before the module pass" \
+    '[ ! -e /var/www/db/settings.db ] && [ ! -e /var/www/db/samples.db ]'
+: > /var/www/db/settings.db; : > /var/www/db/samples.db   # leftover of an older sampler (5.0.0.51 and earlier)
+check "sampler race: empty settings.db and samples.db before the module pass" \
     '[ -f /var/www/db/settings.db ] && [ ! -s /var/www/db/settings.db ] && [ -f /var/www/db/samples.db ] && [ ! -s /var/www/db/samples.db ]'
 n0=$(wc -l < "$LOG" 2>/dev/null || echo 0)
 # shellcheck disable=SC2086

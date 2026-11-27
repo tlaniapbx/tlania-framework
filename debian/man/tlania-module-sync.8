@@ -19,7 +19,14 @@ decides the action: install the databases of
 (tlania-menumerge), run
 .I setup/installer.php
 as asterisk, remove the menus of a removed module (data kept) or delete its databases when
-the package is purged. A module whose package is unpacked but not configured is deferred. SQL
+the package is purged. A module without a record whose
+.I db.info
+names a database that already exists (any entry in
+.I /var/www/db
+or
+.IR /var/lib/mysql ,
+a symbolic link too, but not an empty regular sqlite file, which holds no data) is not
+installed: it needs attention. A module whose package is unpacked but not configured is deferred. SQL
 queued while MariaDB is not running, or while the account asteriskuser that its GRANT needs
 does not exist yet (install_amp of tlaniaPBX creates it), stays pending; the unit
 .B tlania-module-sync.service

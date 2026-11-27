@@ -21,6 +21,15 @@
   +----------------------------------------------------------------------+
   $Id: sampler.php,v 1.2 2007/07/07 22:50:40 admin Exp $ */
 
+// /etc/cron.d/tlania runs this every five minutes as asterisk, once the module pass recorded
+// the framework. Only existing, non-empty databases are opened: opening a missing sqlite
+// database creates an empty file (default.conf.php opens settings.db, paloSampler samples.db),
+// and such a file left before the first module pass made it skip the framework's databases.
+foreach (array('settings.db', 'samples.db') as $db) {
+    $f = "/var/www/db/$db";
+    if (!is_file($f) || filesize($f) == 0) exit(0);
+}
+
 require_once("/var/www/html/libs/misc.lib.php");
 require_once("/var/www/html/configs/default.conf.php");
 require_once("/var/www/html/libs/paloSantoSampler.class.php");
@@ -32,7 +41,7 @@ $oSampler = new paloSampler();
 
 // NUMERO DE LLAMADAS SIMULTANEAS
 $simCalls = 0;
-$comando = "/usr/sbin/asterisk -r -x \"core show channels\"";
+$comando = "/usr/sbin/asterisk -r -x \"core show channels\" 2>/dev/null";
 exec($comando, $arrSalida, $varSalida);
 
 $counter_channels_dahdi = 0;
