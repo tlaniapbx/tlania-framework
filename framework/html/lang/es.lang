@@ -386,6 +386,20 @@ $arrLang=array(
 'Invalid notification level'=>'Nivel de notificación no válido',
 'Invalid user'=>'Usuario no válido',
 'Invalid resource'=>'Recurso no válido',
-'No hay datos que mostrar'=>'No hay datos que mostrar'
+'No hay datos que mostrar'=>'No hay datos que mostrar',
+/*Shared vocabulary used across modules*/
+'Yes'=>'Sí',
+'No'=>'No',
+'Active'=>'Activo',
+'Close'=>'Cerrar',
+'Notice'=>'Aviso',
+'Saved'=>'Guardado',
+'Content'=>'Contenido',
+'Limit'=>'Límite',
+'Default'=>'Predeterminado',
+'Queue'=>'Cola',
+'Recording'=>'Grabación',
+'Deleted'=>'Eliminado',
+'seconds'=>'segundos'
 );
 ?>

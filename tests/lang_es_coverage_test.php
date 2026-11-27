@@ -6,6 +6,8 @@
  * lang/es.lang (plus the parent module's for a dashboard applet) over the framework catalog
  * lang/es.lang. The translation keeps the printf conversions of the key, in the same order.
  * PHP comments are ignored (examples in docblocks are not shown to anybody).
+ * The framework catalog also needs the words of $SHARED (grid labels translated through a
+ * variable, and common words many modules leave to the framework catalog).
  *
  * The framework catalog is looked up in this repository, in the sibling clone ../tlania-framework
  * and in the installed /var/www/html/lang/es.lang; when none exists, a string missing from the
@@ -24,6 +26,12 @@ $PAGES = array(
     array('scan' => 'framework/html/modules/{userlist,grouplist,group_permission,language,themes_system,_tlaniautils}',
           'catalogs' => array('{SCAN}')),
 );
+
+/* Words that the framework translates through a variable (the paloSantoGrid toolbar labels) or that
+   many modules leave to the shared framework catalog: they need an entry there too. */
+$SHARED = array('Export', 'Start', 'Previous', 'Next', 'End', 'Page', 'of', 'records',
+    'Yes', 'No', 'Active', 'Close', 'Notice', 'Saved', 'Content', 'Limit', 'Default', 'Queue',
+    'Recording', 'Deleted', 'seconds');
 
 $fails = 0; $skips = 0; $checked = 0;
 function check($name, $ok, $detail = '')
@@ -108,6 +116,13 @@ foreach (array("$top/framework/html/lang/es.lang", dirname($top).'/tlania-framew
 }
 $global = $fwCatalog === NULL ? array() : lang_entries($fwCatalog);
 echo $fwCatalog === NULL ? "NOTE: framework catalog lang/es.lang not found\n" : "NOTE: framework catalog $fwCatalog\n";
+
+if (is_file("$top/framework/html/lang/es.lang")) {
+    foreach ($SHARED as $id) {
+        $checked++;
+        check("framework catalog: shared Spanish entry for '$id'", isset($global[$id]) && $global[$id] !== '');
+    }
+}
 
 foreach ($PAGES as $page) {
     $scans = glob("$top/{$page['scan']}", GLOB_BRACE);

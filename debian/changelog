@@ -1,3 +1,12 @@
+tlania-framework (5.0.0.51) trixie; urgency=medium
+
+  * Spanish for common words many modules leave to the framework catalog:
+    Yes, No, Active, Close, Notice, Saved, Content, Limit, Default, Queue,
+    Recording, Deleted and seconds. tests/lang_es_coverage_test.php also
+    checks them and the grid toolbar labels translated through a variable.
+
+ -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Fri, 27 Nov 2026 09:29:01 +0000
+
 tlania-framework (5.0.0.50) trixie; urgency=medium
 
   * Spanish for the first pages a new user sees: login, two-factor
