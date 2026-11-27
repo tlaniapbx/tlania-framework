@@ -9,8 +9,12 @@
 # /etc/asterisk (tlania-asterisk statoverride 0770 asterisk) and can create it.
 #
 # As a plain user: argument and gate refusals (nothing can be changed anyway).
-# As root: only with CHANGE_PW_TEST_DESTRUCTIVE=1, in a disposable container (it changes the
-# root password and replaces /usr/bin/tlania-admin-passwords with a stub), e.g.
+# As root (.github/ci/asroot): the real gate and real changes. It changes the root password and
+# replaces /usr/bin/tlania-admin-passwords with a stub (both restored on exit, with the first-boot
+# state and /etc/asterisk), so it runs only on a throwaway system: the deb13 CI job container
+# (GITHUB_ACTIONS=true inside a container), a builder marked /run/tlania-throwaway-builder
+# (tlania-distro lab/run-from-zero-qemu.sh), or with CHANGE_PW_TEST_DESTRUCTIVE=1 set by hand.
+# Anywhere else (a lab container, a workstation) the root checks are skipped, e.g.
 #   sudo -n docker run --rm --privileged -e CHANGE_PW_TEST_DESTRUCTIVE=1 \
 #       -v "$PWD:/src:ro" tlania/ci-deb13:local bash /src/tests/change_tlania_passwords_test.sh
 # Usage: bash tests/change_tlania_passwords_test.sh
@@ -58,24 +62,52 @@ if [ "$(id -u)" != 0 ]; then
     finish
 fi
 
-# --- as root: real gate and real changes, disposable container only ---------------------------
-if [ "${CHANGE_PW_TEST_DESTRUCTIVE:-}" != 1 ]; then
-    echo "SKIP: root checks (they change the root password): set CHANGE_PW_TEST_DESTRUCTIVE=1 in a disposable container"
+# --- as root: real gate and real changes, throwaway system only -------------------------------
+throwaway() {
+    [ "${CHANGE_PW_TEST_DESTRUCTIVE:-}" = 1 ] && return 0
+    [ -f /run/tlania-throwaway-builder ] && return 0
+    # the deb13 CI job runs as root in a fresh job container (.github/workflows/deb13.yml)
+    [ "${GITHUB_ACTIONS:-}" = true ] && { [ -f /.dockerenv ] || [ -f /run/.containerenv ]; }
+}
+if ! throwaway; then
+    echo "SKIP: root checks (they change the root password): only in the deb13 CI container, on a" \
+        "builder marked /run/tlania-throwaway-builder or with CHANGE_PW_TEST_DESTRUCTIVE=1"
     finish
 fi
 id asterisk >/dev/null 2>&1 || useradd -r -M -d /var/lib/asterisk asterisk
 S=/var/lib/tlania-firstboot
 P=$S/pending
+A=/usr/bin/tlania-admin-passwords
+# what this test changes comes back on exit: later root tests share the CI container
+root_before=$(getent shadow root | cut -d: -f2)
+mkdir "$T/saved"
+[ -e "$S" ] && cp -a "$S" "$T/saved/state"
+[ -e "$A" ] && cp -a "$A" "$T/saved/admin"
+[ -d /etc/asterisk ] && stat -c '%u:%g %a' /etc/asterisk > "$T/saved/etc-asterisk"
+[ -e /etc/asterisk/firstboot ] && cp -a /etc/asterisk/firstboot "$T/saved/firstboot"
+restore() {
+    usermod -p "$root_before" root
+    rm -rf "$S"; [ -e "$T/saved/state" ] && cp -a "$T/saved/state" "$S"
+    rm -f "$A"; [ -e "$T/saved/admin" ] && cp -a "$T/saved/admin" "$A"
+    rm -f /etc/asterisk/firstboot
+    [ -e "$T/saved/firstboot" ] && cp -a "$T/saved/firstboot" /etc/asterisk/firstboot
+    if [ -s "$T/saved/etc-asterisk" ]; then
+        read -r own mode < "$T/saved/etc-asterisk"; chown "$own" /etc/asterisk; chmod "$mode" /etc/asterisk
+    else
+        rmdir /etc/asterisk 2>/dev/null
+    fi
+}
+trap 'restore; rm -rf "$T"' EXIT
 rm -rf "$S"; install -d -o root -g root -m 0700 "$S"
 install -d -o asterisk -g asterisk -m 0770 /etc/asterisk
 rm -f /etc/asterisk/firstboot
 CALLS=$T/admin-calls
-cat > /usr/bin/tlania-admin-passwords <<EOF
+cat > "$A" <<EOF
 #!/bin/sh
 printf '%s\n' "\$*" >> "$CALLS"
 exit \${STUB_ADMIN_RC:-0}
 EOF
-chmod 0755 /usr/bin/tlania-admin-passwords
+chmod 0755 "$A"
 rootline() { getent shadow root | cut -d: -f2; }
 changed() { [ "$(rootline)" != "$before" ]; }
 admin_called() { [ -s "$CALLS" ]; }

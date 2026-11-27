@@ -4,3 +4,4 @@ tests/deb_root_safety_test.sh   # root never follows asterisk paths, no secret i
 tests/deb_trigger_lifecycle_test.sh   # module packages through install..purge with dpkg; stops/starts MariaDB; purges and reinstalls the framework
 tests/sudoers_real_test.sh   # installs a sudoers drop-in and /usr/sbin/tlania-service, runs the real sudo as asterisk
 tests/tlania_import_root_test.sh   # tlania-import as root: an export directory of another user is read as that user
+tests/change_tlania_passwords_test.sh   # the first-boot gate of change_tlania_passwords needs a root-owned pending file; changes the root password (CI container only, restored on exit)
