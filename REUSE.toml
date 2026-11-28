@@ -1,0 +1,232 @@
+version = 1
+
+# Evidence: COPYRIGHT.md, THIRD_PARTY.md, docs/legal/PROVENANCE.md and
+# tlania-distro/reports/license-audit/*.csv. File-level SPDX headers always win
+# (precedence = "closest"); this file only covers files without an SPDX tag.
+# Later annotations override earlier ones for the same file, so the default
+# comes first and the evidence-backed groups follow, most specific last.
+
+# --- Default: no license determined (no license is granted by this placeholder)
+[[annotations]]
+path = "**"
+precedence = "closest"
+SPDX-FileCopyrightText = "NOASSERTION"
+SPDX-License-Identifier = "LicenseRef-Tlania-Unresolved"
+
+# --- Smarty 5.8.5 (libs/smarty/LICENSE, src/Smarty.php header)
+[[annotations]]
+path = ["framework/html/libs/smarty/**"]
+precedence = "closest"
+SPDX-FileCopyrightText = "Smarty contributors (Monte Ohrt; Uwe Tews; Rodney Rehm; Simon Wisselink)"
+SPDX-License-Identifier = "LGPL-3.0-or-later"
+
+# --- TCPDF 6.11.4 (libs/tcpdf/LICENSE.TXT, tcpdf.php header)
+[[annotations]]
+path = ["framework/html/libs/tcpdf/**"]
+precedence = "closest"
+SPDX-FileCopyrightText = "2002-2025 Nicola Asuni - Tecnick.com LTD"
+SPDX-License-Identifier = "LGPL-3.0-or-later"
+
+# TCPDF parts that are not TCPDF code: Tlania notes, ICC profile, DejaVu-derived
+# font data (the DejaVu LICENSE maps to Bitstream Vera plus public-domain
+# changes, no exact SPDX id) stay unresolved.
+[[annotations]]
+path = [
+  "framework/html/libs/tcpdf/README.tlania",
+  "framework/html/libs/tcpdf/VERSION",
+  "framework/html/libs/tcpdf/include/sRGB.icc",
+  "framework/html/libs/tcpdf/fonts/dejavusans.*",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "NOASSERTION"
+SPDX-License-Identifier = "LicenseRef-Tlania-Unresolved"
+
+# --- Fat-Free Framework 3.9.3 (pbxapi/lib/COPYING; headers: "version 3 ... or later")
+[[annotations]]
+path = ["framework/html/pbxapi/lib/**"]
+precedence = "closest"
+SPDX-FileCopyrightText = "2009-2026 F3::Factory/Bong Cosca"
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+# --- Firebase PHP-JWT (file headers: BSD-3-Clause)
+[[annotations]]
+path = ["framework/html/pbxapi/models/Firebase/**"]
+precedence = "closest"
+SPDX-FileCopyrightText = "Neuman Vong; Anant Narayanan"
+SPDX-License-Identifier = "BSD-3-Clause"
+
+# --- Parsedown 1.8.0: the header refers to a LICENSE file that is not bundled
+[[annotations]]
+path = ["framework/html/pbxapi/Parsedown.php"]
+precedence = "closest"
+SPDX-FileCopyrightText = "Emanuil Rusev"
+SPDX-License-Identifier = "LicenseRef-Tlania-Unresolved"
+
+# --- Services_JSON (PEAR): header "BSD", two-condition text = BSD-2-Clause
+[[annotations]]
+path = ["framework/html/libs/JSON.php"]
+precedence = "closest"
+SPDX-FileCopyrightText = "Michal Migurski; Matt Knapp; Brett Stimmerman"
+SPDX-License-Identifier = "BSD-2-Clause"
+
+# --- jQuery family (libs/js/jquery/licenses/*, libs/js/jquery/VERSION)
+[[annotations]]
+path = [
+  "framework/html/libs/js/jquery/jquery-3.7.1.min.js",
+  "framework/html/libs/js/jquery/jquery-ui-1.14.2.min.js",
+  "framework/html/libs/js/jquery/css/**",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "OpenJS Foundation and other contributors"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = [
+  "framework/html/libs/js/jquery/jquery-ui-timepicker-addon.js",
+  "framework/html/libs/js/jquery/widgetcss/jquery-ui-timepicker-addon.css",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "Trent Richardson"
+SPDX-License-Identifier = "MIT"
+
+# jQuery BlockUI is MIT or GPL; licenses/LICENSE-blockUI.txt records the MIT option.
+[[annotations]]
+path = ["framework/html/libs/js/jquery/jquery-upl-blockUI.js"]
+precedence = "closest"
+SPDX-FileCopyrightText = "M. Alsup"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = ["framework/html/libs/js/jquery/jquery-upl-colResizable-1.6.min.js"]
+precedence = "closest"
+SPDX-FileCopyrightText = "2012 Alvaro Prieto Lauroba"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = ["framework/html/libs/js/jquery/jquery-upl-easing-1.4.1.min.js"]
+precedence = "closest"
+SPDX-FileCopyrightText = "2008 George McGinley Smith"
+SPDX-License-Identifier = "BSD-3-Clause"
+
+# eyecon ColorPicker is MIT or GPL (libs/js/jquery/VERSION); the MIT option is used.
+[[annotations]]
+path = [
+  "framework/html/libs/js/jquery/jquery-upl-colorpicker.js",
+  "framework/html/libs/js/jquery/widgetcss/colorpicker.css",
+  "framework/html/libs/js/jquery/widgetcss/cpicker/**",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "Stefan Petre"
+SPDX-License-Identifier = "MIT"
+
+# jquery-upl-edwidgets.js and edwidgets.css: origin and license not stated
+# (audit: provenance review pending); libs/js/jquery/VERSION is a Tlania/Issabel note.
+[[annotations]]
+path = [
+  "framework/html/libs/js/jquery/jquery-upl-edwidgets.js",
+  "framework/html/libs/js/jquery/widgetcss/edwidgets.css",
+  "framework/html/libs/js/jquery/VERSION",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "NOASSERTION"
+SPDX-License-Identifier = "LicenseRef-Tlania-Unresolved"
+
+# --- Chart.js 4.6.1 (libs/js/chart.js/LICENSE.md; bundle header)
+[[annotations]]
+path = ["framework/html/libs/js/chart.js/chart.umd.min.js"]
+precedence = "closest"
+SPDX-FileCopyrightText = "Chart.js Contributors; 2023 Jukka Kurkela (@kurkle/color)"
+SPDX-License-Identifier = "MIT"
+
+# --- DHTML Calendar (jscalendar): header says "GNU Lesser General Public License"
+# without a version, so the SPDX id cannot be asserted; holder is stated.
+[[annotations]]
+path = ["framework/html/libs/js/jscalendar/**"]
+precedence = "closest"
+SPDX-FileCopyrightText = "Mihai Bazon (Dynarch.com)"
+SPDX-License-Identifier = "LicenseRef-Tlania-Unresolved"
+
+# --- Entypo: the bundled files carry no license (upstream terms not verified offline)
+[[annotations]]
+path = ["framework/html/libs/font-icons/entypo/**"]
+precedence = "closest"
+SPDX-FileCopyrightText = "Daniel Bruce"
+SPDX-License-Identifier = "LicenseRef-Tlania-Unresolved"
+
+# --- Font Awesome 4.4.0: css header "Font: SIL OFL 1.1, CSS: MIT"
+[[annotations]]
+path = ["framework/html/libs/font-icons/font-awesome/css/**"]
+precedence = "closest"
+SPDX-FileCopyrightText = "Dave Gandy"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = ["framework/html/libs/font-icons/font-awesome/fonts/**"]
+precedence = "closest"
+SPDX-FileCopyrightText = "Dave Gandy"
+SPDX-License-Identifier = "OFL-1.1"
+
+# --- Bootstrap 3.4.1 and bundled theme JS/CSS (themes/*/js/licenses/*, file headers)
+[[annotations]]
+path = [
+  "framework/html/themes/*/js/bootstrap.js",
+  "framework/html/themes/*/js/bootstrap.min.js",
+  "framework/html/themes/*/css/bootstrap.css",
+  "framework/html/themes/*/fonts/glyphicons-halflings-regular.*",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "Twitter, Inc.; The Bootstrap Authors"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = ["framework/html/themes/*/js/jquery.validate.min.js"]
+precedence = "closest"
+SPDX-FileCopyrightText = "Jorn Zaefferer"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = ["framework/html/themes/*/js/loadingoverlay.js"]
+precedence = "closest"
+SPDX-FileCopyrightText = "Gaspare Sganga"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = ["framework/html/themes/*/css/font-awesome-animation.min.css"]
+precedence = "closest"
+SPDX-FileCopyrightText = "NOASSERTION"
+SPDX-License-Identifier = "MIT"
+
+# --- Open fonts (themes/*/fonts/tania/LICENSE.md; vazirmatn/OFL.txt)
+[[annotations]]
+path = ["framework/html/themes/{tania,tania2,tania3}/fonts/tania/*.woff2"]
+precedence = "closest"
+SPDX-FileCopyrightText = "The Inter Project Authors; The Space Grotesk Project Authors; IBM Corp."
+SPDX-License-Identifier = "OFL-1.1"
+
+[[annotations]]
+path = ["framework/html/themes/farsi_rtl/fonts/vazirmatn/**"]
+precedence = "closest"
+SPDX-FileCopyrightText = "2015-2023 Saber Rastikerdar"
+SPDX-License-Identifier = "OFL-1.1"
+
+# --- Tlania branding SVGs: each says "Part of tlania-branding, GPL-3.0-or-later"
+# (open contradiction with NOTICE, audit MED-10; the file's own notice decides, S19).
+[[annotations]]
+path = ["framework/html/themes/*/images/tlania/*.svg"]
+precedence = "closest"
+SPDX-FileCopyrightText = "Evert Daniel Romero Garrido"
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+# --- Tlania mascot art: declared owner, no per-asset license (audit MED-01)
+[[annotations]]
+path = [
+  "framework/html/themes/*/images/tania/tania-*",
+  "framework/html/themes/*/images/tania/favicon.ico",
+  "framework/html/themes/*/images/tania/apple-touch-icon.png",
+  "framework/html/themes/*/images/tania/grecas/**",
+  "framework/html/themes/*/images/tlania_logo_pattern.png",
+  "docs/images/**",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "Evert Daniel Romero Garrido"
+SPDX-License-Identifier = "LicenseRef-Tlania-Unresolved"
