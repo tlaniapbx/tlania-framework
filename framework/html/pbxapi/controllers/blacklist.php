@@ -1,4 +1,18 @@
 <?php
+/*
+ * Tlania PBX
+ * Open Source IP Telephony and Unified Communications
+ * https://github.com/tlaniapbx
+ * Based on Issabel 5
+ *
+ * Modifications Copyright (C) 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
+ * Modified for Tlania: first modification 2026-11-19, last modification 2026-11-19.
+ *
+ * SPDX-FileCopyrightText: Copyright (c) 2018 Issabel Foundation
+ * SPDX-FileCopyrightText: The Initial Developer of the Original Code is Issabel LLC
+ * SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 /* vim: set expandtab tabstop=4 softtabstop=4 shiftwidth=4:
   +----------------------------------------------------------------------+
   | Issabel version 4.0                                                  |
