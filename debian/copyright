@@ -22,7 +22,7 @@ Copyright: New Digital Group, Inc. and the Smarty contributors
 License: LGPL-3.0-or-later
 
 Files: framework/html/libs/tcpdf/*
-Copyright: 2002-2026 Nicola Asuni - Tecnick.com LTD
+Copyright: 2002-2025 Nicola Asuni - Tecnick.com LTD
 License: LGPL-3.0-or-later
 
 Files: framework/html/libs/tcpdf/fonts/dejavu-fonts-ttf-2.34/*
@@ -33,7 +33,7 @@ License: Bitstream-Vera
  package under /var/www/html/libs/tcpdf/fonts/dejavu-fonts-ttf-2.34/LICENSE).
 
 Files: framework/html/pbxapi/lib/*
-Copyright: 2009-2026 F3::Factory/Bong Cosca
+Copyright: 2009-2023 F3::Factory/Bong Cosca
 License: GPL-3.0-or-later
 
 Files: framework/html/pbxapi/models/Firebase/JWT/*

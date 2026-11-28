@@ -82,6 +82,13 @@ de Elastix "(GPL) Version 2" son GPL-2.0-only (solo versión 2); los de `pbxapi`
 any later version" son GPL-3.0-or-later. No se cambió ninguna licencia original. El detalle por
 componente está en `NOTICE` y en `COPYRIGHT.md`.
 
+Aviso citado por el README original de Issabel Foundation, conservado como referencia y que no aplica a los archivos cuya cabecera diga otra cosa:
+
+>This program is free software; you can redistribute it and/or
+>modify it under the terms of the GNU General Public License
+>as published by the Free Software Foundation; either version 2
+>of the License, or (at your option) any later version.
+
 Ver también `LICENSE`, `NOTICE`, `COPYRIGHT.md` y las cabeceras de cada archivo.
 
 Los componentes de terceros incluidos conservan su propia licencia; la lista completa, con
