@@ -230,3 +230,78 @@ path = [
 precedence = "closest"
 SPDX-FileCopyrightText = "Evert Daniel Romero Garrido"
 SPDX-License-Identifier = "LicenseRef-Tlania-Unresolved"
+
+# --- Files inherited from IssabelFoundation/framework without a notice of their own (decision S21).
+# 48 theme files copied from the upstream themes (farsi_rtl, tenant) and the cron file: byte-identical or moved
+# copies (see tlania-distro reports/license-audit/originality-verdicts.csv). The upstream project grants
+# "GPLv2 or Later" in its README (IssabelFoundation/framework master 57989dd, section License, quoting
+# "either version 2 of the License, or (at your option) any later version"); its LICENSE file is the GPL v3
+# text, which is one of the options that grant allows. A file notice would win over this entry (closest).
+[[annotations]]
+path = [
+  "additionals/etc/cron.d/tlania.cron",
+  "framework/html/themes/tania/_common/_list.tpl",
+  "framework/html/themes/tania/_common/_menu.tpl",
+  "framework/html/themes/tania/_common/_shortcut.tpl",
+  "framework/html/themes/tania/_common/index.tpl",
+  "framework/html/themes/tania/_common/listcsv.tpl",
+  "framework/html/themes/tania/applet.css",
+  "framework/html/themes/tania/content.css",
+  "framework/html/themes/tania/header.css",
+  "framework/html/themes/tania/help.css",
+  "framework/html/themes/tania/ie.css",
+  "framework/html/themes/tania/js/iframe-show-loader.js",
+  "framework/html/themes/tania/login_styles.css",
+  "framework/html/themes/tania/rightbar.css",
+  "framework/html/themes/tania/styles.css",
+  "framework/html/themes/tania/table.css",
+  "framework/html/themes/tania/widgets.css",
+  "framework/html/themes/tania2/_common/_list.tpl",
+  "framework/html/themes/tania2/_common/_menu.tpl",
+  "framework/html/themes/tania2/_common/_shortcut.tpl",
+  "framework/html/themes/tania2/_common/index.tpl",
+  "framework/html/themes/tania2/_common/listcsv.tpl",
+  "framework/html/themes/tania2/applet.css",
+  "framework/html/themes/tania2/content.css",
+  "framework/html/themes/tania2/header.css",
+  "framework/html/themes/tania2/help.css",
+  "framework/html/themes/tania2/ie.css",
+  "framework/html/themes/tania2/js/iframe-show-loader.js",
+  "framework/html/themes/tania2/login_styles.css",
+  "framework/html/themes/tania2/rightbar.css",
+  "framework/html/themes/tania2/styles.css",
+  "framework/html/themes/tania2/table.css",
+  "framework/html/themes/tania2/widgets.css",
+  "framework/html/themes/tania3/_common/_list.tpl",
+  "framework/html/themes/tania3/_common/_menu.tpl",
+  "framework/html/themes/tania3/_common/_shortcut.tpl",
+  "framework/html/themes/tania3/_common/index.tpl",
+  "framework/html/themes/tania3/_common/listcsv.tpl",
+  "framework/html/themes/tania3/applet.css",
+  "framework/html/themes/tania3/content.css",
+  "framework/html/themes/tania3/header.css",
+  "framework/html/themes/tania3/help.css",
+  "framework/html/themes/tania3/ie.css",
+  "framework/html/themes/tania3/js/iframe-show-loader.js",
+  "framework/html/themes/tania3/login_styles.css",
+  "framework/html/themes/tania3/rightbar.css",
+  "framework/html/themes/tania3/styles.css",
+  "framework/html/themes/tania3/table.css",
+  "framework/html/themes/tania3/widgets.css",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "Issabel Foundation and contributors"
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+# --- Files adapted by Tlania from upstream files without a notice (decision S21): the upstream grant above
+# applies to the derived text, and Tlania holds the copyright of its own modifications.
+[[annotations]]
+path = [
+  "additionals/etc/php/8.4/mods-available/tlania.ini",
+  "framework/html/themes/tania/_common/login.tpl",
+  "framework/html/themes/tania2/_common/login.tpl",
+  "framework/html/themes/tania3/_common/login.tpl",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = ["Issabel Foundation and contributors", "2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>"]
+SPDX-License-Identifier = "GPL-2.0-or-later"
