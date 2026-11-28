@@ -30,3 +30,7 @@ are never removed or replaced; where this file and a file header differ, the hea
 
 `LICENSE`, `NOTICE`, `THIRD_PARTY.md`, `REUSE.toml`, `LICENSES/`, `docs/legal/PROVENANCE.md`,
 `debian/copyright`.
+
+## Files inherited without a notice of their own
+
+Forty-nine files (the `tania`, `tania2` and `tania3` theme files copied from the upstream `farsi_rtl` and `tenant` themes, and `additionals/etc/cron.d/tlania.cron`) and four files adapted by Tlania (`tlania.ini` and the three `login.tpl` copies) have no copyright or license notice inside them. They are attributed to "Issabel Foundation and contributors" under `GPL-2.0-or-later`, which is the grant stated in the README of IssabelFoundation/framework (master 57989dd, section License: "GPLv2 or Later", quoting "either version 2 of the License, or (at your option) any later version"). The upstream `LICENSE` file is the GPL v3 text, which that grant allows. For the four adapted files Tlania also holds the copyright of its own modifications. The mapping lives in `REUSE.toml`; a notice inside a file would win over it. This attribution is an engineering conclusion from the upstream README, not legal advice, and it is listed for legal review.
