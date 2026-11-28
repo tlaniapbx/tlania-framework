@@ -16,7 +16,7 @@ tlania-framework (5.0.0.55) trixie; urgency=medium
     empty settings.db/samples.db left by the sampler of 5.0.0.51 and earlier
     is still renamed aside on an upgrade.
 
- -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Fri, 27 Nov 2026 12:55:00 +0000
+ -- Evert Daniel Romero Garrido <tlaniapbx@gmail.com>  Fri, 27 Nov 2026 12:55:00 +0000
 
 tlania-framework (5.0.0.54) trixie; urgency=medium
 
@@ -26,7 +26,7 @@ tlania-framework (5.0.0.54) trixie; urgency=medium
     change-passwords; removing the helper drops a sudo path that could set the
     root password during the first-boot window.
 
- -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Fri, 27 Nov 2026 12:44:07 +0000
+ -- Evert Daniel Romero Garrido <tlaniapbx@gmail.com>  Fri, 27 Nov 2026 12:44:07 +0000
 
 tlania-framework (5.0.0.53) trixie; urgency=medium
 
@@ -35,7 +35,7 @@ tlania-framework (5.0.0.53) trixie; urgency=medium
     of the first-install race fixed defensively in 5.0.0.52).
   * tlania-module-sync(8) documents the "needs attention" rule.
 
- -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Fri, 27 Nov 2026 12:09:23 +0000
+ -- Evert Daniel Romero Garrido <tlaniapbx@gmail.com>  Fri, 27 Nov 2026 12:09:23 +0000
 
 tlania-framework (5.0.0.52) trixie; urgency=medium
 
@@ -49,7 +49,7 @@ tlania-framework (5.0.0.52) trixie; urgency=medium
   * change_tlania_passwords: enforce the first-boot gate and password rule
     in the root helper.
 
- -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Fri, 27 Nov 2026 09:56:36 +0000
+ -- Evert Daniel Romero Garrido <tlaniapbx@gmail.com>  Fri, 27 Nov 2026 09:56:36 +0000
 
 tlania-framework (5.0.0.51) trixie; urgency=medium
 
@@ -58,7 +58,7 @@ tlania-framework (5.0.0.51) trixie; urgency=medium
     Recording, Deleted and seconds. tests/lang_es_coverage_test.php also
     checks them and the grid toolbar labels translated through a variable.
 
- -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Fri, 27 Nov 2026 09:29:01 +0000
+ -- Evert Daniel Romero Garrido <tlaniapbx@gmail.com>  Fri, 27 Nov 2026 09:29:01 +0000
 
 tlania-framework (5.0.0.50) trixie; urgency=medium
 
@@ -68,7 +68,7 @@ tlania-framework (5.0.0.50) trixie; urgency=medium
     pages. New tests/lang_es_coverage_test.php checks every string of those
     pages has a Spanish entry.
 
- -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Fri, 27 Nov 2026 09:06:26 +0000
+ -- Evert Daniel Romero Garrido <tlaniapbx@gmail.com>  Fri, 27 Nov 2026 09:06:26 +0000
 
 tlania-framework (5.0.0.49) trixie; urgency=medium
 
@@ -82,7 +82,7 @@ tlania-framework (5.0.0.49) trixie; urgency=medium
     back and modules whose menus hang from it, such as tlania-control-panel,
     waited forever.
 
- -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Fri, 27 Nov 2026 05:55:43 +0000
+ -- Evert Daniel Romero Garrido <tlaniapbx@gmail.com>  Fri, 27 Nov 2026 05:55:43 +0000
 
 tlania-framework (5.0.0.48) trixie; urgency=medium
 
@@ -91,7 +91,7 @@ tlania-framework (5.0.0.48) trixie; urgency=medium
     reporting it restored; the restore point checks that its nftables files
     were written (FX-106 verifier follow-up).
 
- -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Tue, 24 Nov 2026 03:33:58 +0000
+ -- Evert Daniel Romero Garrido <tlaniapbx@gmail.com>  Tue, 24 Nov 2026 03:33:58 +0000
 
 tlania-framework (5.0.0.47) trixie; urgency=medium
 
@@ -108,7 +108,7 @@ tlania-framework (5.0.0.47) trixie; urgency=medium
     are; a ruleset file that cannot be read, or that nft -f rejects, is
     reported and nftables is left as it is, the rollback goes on.
 
- -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Mon, 23 Nov 2026 23:30:00 +0000
+ -- Evert Daniel Romero Garrido <tlaniapbx@gmail.com>  Mon, 23 Nov 2026 23:30:00 +0000
 
 tlania-framework (5.0.0.46) trixie; urgency=medium
 
@@ -117,7 +117,7 @@ tlania-framework (5.0.0.46) trixie; urgency=medium
     export whose acl_user was emptied no longer imports a system nobody can
     log in to.
 
- -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Mon, 23 Nov 2026 21:00:00 +0000
+ -- Evert Daniel Romero Garrido <tlaniapbx@gmail.com>  Mon, 23 Nov 2026 21:00:00 +0000
 
 tlania-framework (5.0.0.45) trixie; urgency=medium
 
@@ -140,7 +140,7 @@ tlania-framework (5.0.0.45) trixie; urgency=medium
     string, a backquoted name or a plain comment is data. It also refuses a
     manifest that names the same database or SQLite file twice.
 
- -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Mon, 23 Nov 2026 18:00:00 +0000
+ -- Evert Daniel Romero Garrido <tlaniapbx@gmail.com>  Mon, 23 Nov 2026 18:00:00 +0000
 
 tlania-framework (5.0.0.44) trixie; urgency=medium
 
@@ -152,7 +152,7 @@ tlania-framework (5.0.0.44) trixie; urgency=medium
     counts as purged. The result is no longer joined with xargs, which a
     quote in a database name made fail and abort the postrm (set -e).
 
- -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Mon, 23 Nov 2026 16:00:00 +0000
+ -- Evert Daniel Romero Garrido <tlaniapbx@gmail.com>  Mon, 23 Nov 2026 16:00:00 +0000
 
 tlania-framework (5.0.0.43) trixie; urgency=medium
 
@@ -165,7 +165,7 @@ tlania-framework (5.0.0.43) trixie; urgency=medium
     left, /var/lib/tlania/modules goes, so a module purged after the framework
     in the same run files no request either (T15.5 D1, whatever the order).
 
- -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Mon, 23 Nov 2026 09:00:00 +0000
+ -- Evert Daniel Romero Garrido <tlaniapbx@gmail.com>  Mon, 23 Nov 2026 09:00:00 +0000
 
 tlania-framework (5.0.0.42) trixie; urgency=medium
 
@@ -176,7 +176,7 @@ tlania-framework (5.0.0.42) trixie; urgency=medium
     paloDB uses PDO). THIRD_PARTY.md and debian/copyright no longer list it.
   * FX-56: tests/no_issabel/keep.txt regenerated without the dead rules.
 
- -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Mon, 23 Nov 2026 05:30:00 +0000
+ -- Evert Daniel Romero Garrido <tlaniapbx@gmail.com>  Mon, 23 Nov 2026 05:30:00 +0000
 
 tlania-framework (5.0.0.41) trixie; urgency=medium
 
@@ -188,13 +188,13 @@ tlania-framework (5.0.0.41) trixie; urgency=medium
     page; tlania_export_test lists *.rpmsave and *.rpmnew of /etc/asterisk,
     /etc/postfix and /etc/cron.d in report/config-leftovers.txt.
 
- -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Mon, 23 Nov 2026 05:00:00 +0000
+ -- Evert Daniel Romero Garrido <tlaniapbx@gmail.com>  Mon, 23 Nov 2026 05:00:00 +0000
 
 tlania-framework (5.0.0.40) trixie; urgency=medium
 
   * FX-45: PRODUCT_URL points at github.com/tlaniapbx/tlania-framework.
 
- -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Mon, 23 Nov 2026 04:30:00 +0000
+ -- Evert Daniel Romero Garrido <tlaniapbx@gmail.com>  Mon, 23 Nov 2026 04:30:00 +0000
 
 tlania-framework (5.0.0.39) trixie; urgency=medium
 
@@ -210,7 +210,7 @@ tlania-framework (5.0.0.39) trixie; urgency=medium
     pending after an import and a later GUI restore leaves asterisk.admin
     unchanged.
 
- -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Mon, 23 Nov 2026 02:30:00 +0000
+ -- Evert Daniel Romero Garrido <tlaniapbx@gmail.com>  Mon, 23 Nov 2026 02:30:00 +0000
 
 tlania-framework (5.0.0.38) trixie; urgency=medium
 
@@ -221,7 +221,7 @@ tlania-framework (5.0.0.38) trixie; urgency=medium
     databases it half-created are dropped, and the next pass retries them
     instead of logging them applied.
 
- -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Mon, 23 Nov 2026 02:00:00 +0000
+ -- Evert Daniel Romero Garrido <tlaniapbx@gmail.com>  Mon, 23 Nov 2026 02:00:00 +0000
 
 tlania-framework (5.0.0.37) trixie; urgency=medium
 
@@ -230,7 +230,7 @@ tlania-framework (5.0.0.37) trixie; urgency=medium
     import services step runs prosodygroup (D4); tftp-root owned by
     asterisk in the path map (D6).
 
- -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Mon, 23 Nov 2026 01:30:00 +0000
+ -- Evert Daniel Romero Garrido <tlaniapbx@gmail.com>  Mon, 23 Nov 2026 01:30:00 +0000
 
 tlania-framework (5.0.0.36) trixie; urgency=medium
 
@@ -240,7 +240,7 @@ tlania-framework (5.0.0.36) trixie; urgency=medium
     unless another package or an enabled module needs them; PHP conf state and
     maint markers are cleared on purge (seam D3).
 
- -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Mon, 23 Nov 2026 00:30:00 +0000
+ -- Evert Daniel Romero Garrido <tlaniapbx@gmail.com>  Mon, 23 Nov 2026 00:30:00 +0000
 
 tlania-framework (5.0.0.35) trixie; urgency=medium
 
@@ -250,7 +250,7 @@ tlania-framework (5.0.0.35) trixie; urgency=medium
     (tlania-dbprocess rollback) and retried, tlania-menuremove works without
     the tlania-system ACL tables (T15.2c).
 
- -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Sun, 22 Nov 2026 23:30:00 +0000
+ -- Evert Daniel Romero Garrido <tlaniapbx@gmail.com>  Sun, 22 Nov 2026 23:30:00 +0000
 
 tlania-framework (5.0.0.34) trixie; urgency=medium
 
@@ -262,7 +262,7 @@ tlania-framework (5.0.0.34) trixie; urgency=medium
   * Recommends: tlania-system instead of Suggests (installed by default; not
     Depends, since tlania-system depends on tlania-framework).
 
- -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Sun, 22 Nov 2026 23:00:00 +0000
+ -- Evert Daniel Romero Garrido <tlaniapbx@gmail.com>  Sun, 22 Nov 2026 23:00:00 +0000
 
 tlania-framework (5.0.0.33) trixie; urgency=medium
 
@@ -284,7 +284,7 @@ tlania-framework (5.0.0.33) trixie; urgency=medium
   * tlania-import: a resumed import or a dry run reuses the verified
     root-only copy of a failed import instead of copying the export again.
 
- -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Sun, 22 Nov 2026 21:00:00 +0000
+ -- Evert Daniel Romero Garrido <tlaniapbx@gmail.com>  Sun, 22 Nov 2026 21:00:00 +0000
 
 tlania-framework (5.0.0.32) trixie; urgency=medium
 
@@ -304,7 +304,7 @@ tlania-framework (5.0.0.32) trixie; urgency=medium
   * postinst: acl.db, email.db and FTP.db created 0644 by the module pass
     are set to 0640, as asterisk (F6).
 
- -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Sun, 22 Nov 2026 20:00:00 +0000
+ -- Evert Daniel Romero Garrido <tlaniapbx@gmail.com>  Sun, 22 Nov 2026 20:00:00 +0000
 
 tlania-framework (5.0.0.31) trixie; urgency=medium
 
@@ -332,7 +332,7 @@ tlania-framework (5.0.0.31) trixie; urgency=medium
   * tlania-module-sync and module.conf live in the source tree; Depends
     tlania-config-helpers (>= 5.0.0.10).
 
- -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Sun, 22 Nov 2026 18:00:00 +0000
+ -- Evert Daniel Romero Garrido <tlaniapbx@gmail.com>  Sun, 22 Nov 2026 18:00:00 +0000
 
 tlania-framework (5.0.0.30) trixie; urgency=medium
 
@@ -352,4 +352,4 @@ tlania-framework (5.0.0.30) trixie; urgency=medium
     /usr/lib/tlania-framework; cron and logrotate files renamed to names
     cron and logrotate accept.
 
- -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Sun, 22 Nov 2026 06:00:00 +0000
+ -- Evert Daniel Romero Garrido <tlaniapbx@gmail.com>  Sun, 22 Nov 2026 06:00:00 +0000
