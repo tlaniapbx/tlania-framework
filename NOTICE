@@ -27,4 +27,10 @@ jQuery UI, jQuery Timepicker Addon, jQuery BlockUI, colResizable, jQuery Easing,
 ColorPicker, Chart.js, DHTML Calendar, Font Awesome, Entypo, Bootstrap, Glyphicons Halflings,
 jQuery Validation, jQuery LoadingOverlay, font-awesome-animation, Inter, Space Grotesk,
 IBM Plex Mono and Vazirmatn.
+Components with a GPL grant of unspecified version or an unclear notice (flagged for legal
+review, not decided; details in THIRD_PARTY.md): eyecon ColorPicker ("MIT or GPL", no GPL
+version), jQuery BlockUI ("MIT or GPL v2", the MIT option is recorded as the one in use),
+DHTML Calendar (LGPL without a version). No PHP-3.0 or Apache-2.0 component is bundled in
+this repository (checked); the Services_JSON (PEAR) file is BSD-licensed, not PHP-3.0.
+
 Tlania PBX is an independent open source project based on Issabel 5. It is not affiliated with, sponsored by or endorsed by Issabel Foundation, PaloSanto Solutions, FreePBX, Sangoma, Debian or the other upstream projects.

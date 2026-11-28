@@ -63,6 +63,8 @@ Paths are relative to `framework/html/` unless they start with `additionals/`.
 - **Inherited images:** the Issabel/Elastix theme images, the country-flag PNGs and the images in
   `framework/html/images/` have no per-file license (NOASSERTION, audit MED-08 and MED-12; some
   file names match the famfamfam Silk set, CC-BY-2.5, which is not confirmed).
+- **Grants of unspecified GPL version (flagged for legal review):** eyecon ColorPicker ("MIT or GPL" in `libs/js/jquery/VERSION`, no GPL version), jQuery BlockUI (dual MIT or GPL v2; the MIT option is the one in use) and DHTML Calendar (LGPL, version not stated). Nothing was relicensed.
+- **No PHP-3.0 or Apache-2.0 component is bundled in this repository** (checked): the PEAR file `libs/JSON.php` is BSD, and the PHP-3.0 PEAR files are in `tlaniaPBX`. Licenses named above without a `LICENSES/` file (CC-BY-SA-3.0, CC-BY-4.0, Bitstream Vera) are not used by any tag or `REUSE.toml` entry, so they have no text there; adding unused texts would make `reuse lint` fail.
 - Patched files keep their upstream header; the sha256 of each upstream file is in the `VERSION`
   file next to it (`libs/js/jquery/VERSION`, `themes/*/js/VERSION`, `libs/js/chart.js/VERSION`,
   `libs/tcpdf/VERSION` and `libs/tcpdf/README.issabel`).
