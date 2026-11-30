@@ -103,6 +103,13 @@ License: CC-BY-SA-3.0 and OFL-1.1
 Comment: Pictograms CC BY-SA 3.0, font OFL-1.1. Attribution: "Entypo pictograms by
  Daniel Bruce - www.entypo.com".
 
+Files: framework/html/themes/*/images/tania/icons/*
+Copyright: Fonticons, Inc. (Font Awesome Free icon silhouettes)
+License: CC-BY-4.0
+Comment: 65 icons derived from Font Awesome Free (SVG solid): recolored, resized and placed
+ inside emblems designed for Tlania. Attribution file: themes/tania2/images/tania/icons/ATTRIBUTION.md
+ and themes/tania3/images/tania/icons/ATTRIBUTION.md. Source: https://fontawesome.com/license/free
+
 Files: framework/html/themes/*/fonts/tania/*
 Copyright: The Inter Project Authors, The Space Grotesk Project Authors, IBM Corp.
 License: OFL-1.1
@@ -630,3 +637,13 @@ License: Bitstream-Vera
  THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL BITSTREAM OR THE GNOME FOUNDATION BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM OTHER DEALINGS IN THE FONT SOFTWARE.
  .
  Except as contained in this notice, the names of Gnome, the Gnome Foundation, and Bitstream Inc., shall not be used in advertising or otherwise to promote the sale, use or other dealings in this Font Software without prior written authorization from the Gnome Foundation or Bitstream Inc., respectively. For further information, contact: fonts at gnome dot org.
+
+License: CC-BY-4.0
+ Creative Commons Attribution 4.0 International (CC BY 4.0).
+ .
+ You are free to share and adapt the material for any purpose, even commercially, under
+ the following terms: you must give appropriate credit, provide a link to the license, and
+ indicate if changes were made; you may not apply legal terms or technological measures
+ that legally restrict others from doing anything the license permits.
+ .
+ The full legal code is at https://creativecommons.org/licenses/by/4.0/legalcode
