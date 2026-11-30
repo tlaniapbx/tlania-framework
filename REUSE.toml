@@ -305,3 +305,37 @@ path = [
 precedence = "closest"
 SPDX-FileCopyrightText = ["Issabel Foundation and contributors", "2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>"]
 SPDX-License-Identifier = "GPL-2.0-or-later"
+
+# --- Test fixtures: synthetic data kept free of comment headers because the tests compare
+# their exact lines and file lists (an inserted header shifts line numbers and a ".license"
+# sidecar changes the exported listings). The license is the one their former headers and
+# sidecars declared (GPL-2.0-or-later, same holder); other fixtures are not touched here.
+[[annotations]]
+path = [
+  "tests/fixtures/export/root/etc/asterisk/cdr_custom.conf",
+  "tests/fixtures/export/root/etc/asterisk/extensions_additional.conf",
+  "tests/fixtures/export/root/etc/asterisk/extensions_custom.conf",
+  "tests/fixtures/export/root/etc/asterisk/extensions_override_issabelpbx.conf",
+  "tests/fixtures/export/root/etc/asterisk/keys/README",
+  "tests/fixtures/export/root/etc/asterisk/manager.conf",
+  "tests/fixtures/export/root/etc/asterisk/res_fax.conf",
+  "tests/fixtures/export/root/etc/asterisk/sip.conf",
+  "tests/fixtures/export/root/etc/asterisk/sip.conf.rpmnew",
+  "tests/fixtures/export/root/etc/asterisk/voicemail.conf",
+  "tests/fixtures/export/root/etc/cron.d/0hourly",
+  "tests/fixtures/export/root/etc/cron.d/vacations",
+  "tests/fixtures/export/root/etc/postfix/network_table",
+  "tests/fixtures/export/root/etc/sasl2/sasldb2",
+  "tests/fixtures/export/root/tftpboot/SEP000000000001.cnf.xml",
+  "tests/fixtures/export/root/var/lib/asterisk/agi-bin/custom.agi",
+  "tests/fixtures/export/root/var/spool/cron/root",
+  "tests/fixtures/export/root/var/spool/imap/user/alice/1.",
+  "tests/fixtures/export/root/var/spool/issabel-mysqldbscripts/meetme_delete.sql",
+  "tests/fixtures/export/source.sql",
+  "tests/fixtures/import/jail/issabel.conf",
+  "tests/fixtures/import/source-extra.sql",
+  "tests/fixtures/import/target.sql",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>"
+SPDX-License-Identifier = "GPL-2.0-or-later"
