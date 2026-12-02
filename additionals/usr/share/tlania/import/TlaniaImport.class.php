@@ -21,33 +21,33 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 /*
- * tlania-import: load an export written by tlania-export (format 1) into a new Tlania on Debian 13
- * (phase 18, T18.3 of the Tlania plan). Contracts: tlania-distro docs/migration/manifest-v1.md,
- * path-map.tsv (a copy is installed next to this file) and state-inventory.md.
+ * tlania-import: carga una exportación escrita por tlania-export (formato 1) en un Tlania nuevo sobre Debian 13.
+ * Contratos: docs/migration/manifest-v1.md de tlania-distro,
+ * path-map.tsv (una copia se instala junto a este archivo) y state-inventory.md.
  *
- * Reuse (first box of T18.3, decided 2026-11-22): the backupengine of tlania-system is loaded
- * as a PHP library (TLANIA_HELPER_NO_MAIN, the hook its own tests use), never copied:
- * be_tar_list/be_safe_extract (untrusted archives), be_restore_writer/be_install_items (files
- * written as the target user), be_mysql_load_untrusted/be_mysql_strip_definer_views (dumps
- * loaded by an unprivileged client with an account limited to one database),
+ * Reutilización: el backupengine de tlania-system se carga
+ * como biblioteca PHP (TLANIA_HELPER_NO_MAIN, el gancho que usan sus propias pruebas), nunca se copia:
+ * be_tar_list/be_safe_extract (archivos no confiables), be_restore_writer/be_install_items (archivos
+ * escritos como el usuario de destino), be_mysql_load_untrusted/be_mysql_strip_definer_views (volcados
+ * cargados por un cliente sin privilegios con una cuenta limitada a una base de datos),
  * be_admin_credentials_read/write, postrestore_em_db/prerestore_em_mailbox/
- * postrestore_em_mailbox (mail accounts, spool, reconstruct, quota), be_email_fix_sasldb,
+ * postrestore_em_mailbox (cuentas de correo, spool, reconstruct, cuota), be_email_fix_sasldb,
  * be_name_migration_etc, be_legacy_dialplan_findings/be_legacy_sip_counts, load_keys,
- * change_ami_password. The name statements run through tlania-name-migration (T18.4).
+ * change_ami_password. Las sentencias de nombres se ejecutan mediante tlania-name-migration.
  *
- * Steps, in order (D45: rename before the schema step; D46: Asterisk is stopped and started
- * only by the steps that need it, never restarted otherwise):
- *   restore-point (Asterisk stopped first) mariadb names schema sqlite files mail dialplan
- *   firewall services verify (names fixed by the T18.5 harness, tlania-distro tests/migration)
- * State: /var/lib/tlania/import/state (JSON, 0600); log /var/log/tlania/import.log (0600);
- * restore point /var/lib/tlania/import/restore-point/ (0700, own SHA256SUMS); report
- * /var/lib/tlania/import/report/; staging only under /var/tmp/tlania-import (never /tmp).
+ * Pasos, en orden (el renombrado va antes del paso de esquema; Asterisk se detiene y arranca
+ * solo en los pasos que lo necesitan, y nunca se reinicia de otro modo):
+ *   restore-point (primero se detiene Asterisk) mariadb names schema sqlite files mail dialplan
+ *   firewall services verify (nombres fijados por las pruebas de migración de tlania-distro, tests/migration)
+ * Estado: /var/lib/tlania/import/state (JSON, 0600); registro /var/log/tlania/import.log (0600);
+ * punto de restauración /var/lib/tlania/import/restore-point/ (0700, con su propio SHA256SUMS); informe
+ * /var/lib/tlania/import/report/; área temporal solo bajo /var/tmp/tlania-import (nunca /tmp).
  *
- * Test hooks (ignored when the effective uid is 0): TLANIA_IMPORT_ROOT prefixes every target
- * path (a fake root), TLANIA_IMPORT_BACKUPENGINE, TLANIA_IMPORT_PLATFORM_CLASS,
- * TLANIA_IMPORT_PLATFORM_FILE, TLANIA_IMPORT_DB_SOCKET, TLANIA_IMPORT_FREE_BYTES; external
- * commands are then looked up in PATH (stubs). TLANIA_IMPORT_FAIL_AT=<step> injects a failure
- * at the start of a step (honoured as root too: the rollback rehearsal of T18.5 uses it).
+ * Ganchos de prueba (se ignoran cuando el uid efectivo es 0): TLANIA_IMPORT_ROOT antepone un prefijo a cada ruta
+ * de destino (una raíz falsa), TLANIA_IMPORT_BACKUPENGINE, TLANIA_IMPORT_PLATFORM_CLASS,
+ * TLANIA_IMPORT_PLATFORM_FILE, TLANIA_IMPORT_DB_SOCKET, TLANIA_IMPORT_FREE_BYTES; los comandos
+ * externos se buscan entonces en PATH (stubs). TLANIA_IMPORT_FAIL_AT=<paso> inyecta un fallo
+ * al inicio de un paso (también se respeta como root: el ensayo de reversión lo usa).
  */
 
 class TlaniaImportRefused extends Exception {}
@@ -59,14 +59,14 @@ class TlaniaImport
     const STATE_DIR = '/var/lib/tlania/import';
     const LOG_FILE = '/var/log/tlania/import.log';
     const WORK_DIR = '/var/tmp/tlania-import';
-    // the checked root-only copy of the export a failed import keeps for its resume (T15.2b)
+    // la copia comprobada, accesible solo para root, de la exportación que una importación fallida conserva para reanudar
     const COPY_DIR = '/var/lib/tlania/import/export-copy';
-    // call files Asterisk dials when it starts: tlaniaPBX (timeconditions schedtc.php) queues them
-    // from the imported state, so --rollback puts the spool back as it was (FX-101)
+    // archivos de llamada que Asterisk marca al arrancar: tlaniaPBX (timeconditions schedtc.php) los pone en cola
+    // a partir del estado importado, así que --rollback deja la cola como estaba
     const OUTGOING = '/var/spool/asterisk/outgoing';
-    // the nftables tables the import changes (fwconfig --load, the fail2ban sets): the restore
-    // point records and the rollback reloads these only; tables of other owners (iptables-nft
-    // rules with xt expressions, docker's) are never saved nor touched (FX-106)
+    // las tablas de nftables que cambia la importación (fwconfig --load, los conjuntos de fail2ban): el punto
+    // de restauración registra y la reversión recarga solo estas; las tablas de otros dueños (reglas de iptables-nft
+    // con expresiones xt, las de docker) nunca se guardan ni se tocan
     const NFT_TABLES = array('inet tlania');
     const BACKUPENGINE = '/usr/share/tlania/privileged/backupengine';
     const PLATFORM_CLASS = '/usr/share/tlania/libs/TlaniaPlatform.class.php';
@@ -74,40 +74,40 @@ class TlaniaImport
     const MODULE_STATE = '/var/lib/tlania/modules';
     const FIRSTBOOT_MARKERS = '/var/lib/tlania-firstboot/pending /var/lib/tlania-firstboot/firewall-pending';
     const SYSTEM_DBS = 'information_schema performance_schema mysql sys';
-    // generated /etc/asterisk files without the marker, and module configs named *_custom.conf
-    // (state-inventory.md section 4; the same rule as tlania-export etc_class)
+    // archivos generados de /etc/asterisk sin la marca, y configuraciones de módulos llamadas *_custom.conf
+    // (state-inventory.md sección 4; la misma regla que etc_class de tlania-export)
     const ETC_GENERATED = 'res_fax.conf res_fax_digium.conf musiconhold_additional.conf chan_dahdi_groups.conf manager.conf tlaniapbx.conf issabelpbx.conf';
     const ETC_MODULE_CUSTOM = 'cdr_custom.conf cel_custom.conf cdr_sqlite3_custom.conf cel_sqlite3_custom.conf';
     const NAME_SQLITE = 'settings.db menu.db acl.db meet.db';
-    // SQLite files whose row counts the menu merge changes (tlania-menumerge, tlania-menuremove)
+    // archivos SQLite cuyo número de filas cambia la fusión de menús (tlania-menumerge, tlania-menuremove)
     const MENU_SQLITE = 'menu.db acl.db';
-    // session and cache tables of the webmail: Roundcube deletes expired rows itself (its garbage
-    // collection, roundcube-gc, the next login), so after the load their row count may differ
-    // from the manifest; verify only requires the table (T18.5 D2)
+    // tablas de sesión y caché del webmail: Roundcube borra por sí mismo las filas caducadas (su recolección
+    // de basura, roundcube-gc, en el siguiente inicio de sesión), así que tras la carga su número de filas puede diferir
+    // del manifiesto; verify solo exige que la tabla exista
     const VOLATILE_TABLES = 'roundcubedb.session roundcubedb.cache roundcubedb.cache_shared roundcubedb.cache_index roundcubedb.cache_thread roundcubedb.cache_messages';
-    // SQLite files holding secrets (state-inventory.md section 3: GUI password hashes, mailbox and
-    // mailing list passwords, FTP backup password): installed 0640, never readable by others (T18.6 F6)
+    // archivos SQLite que guardan secretos (state-inventory.md sección 3: hashes de contraseñas de la GUI, contraseñas de
+    // buzones y listas de correo, contraseña del respaldo por FTP): se instalan 0640, nunca legibles por otros
     const SECRET_SQLITE = 'acl.db email.db FTP.db';
-    // export layout (manifest-v1 section 2): every member of the root-only copy matches it
+    // estructura de la exportación (manifest-v1 sección 2): todo miembro de la copia accesible solo para root debe coincidir con ella
     const LAYOUT = '#^(manifest\.json|SHA256SUMS|astdb\.txt|mariadb|sqlite|astdb|files|report|mariadb/[^/]+\.sql|sqlite/[^/]+\.db|astdb/(astdb\.sqlite3|astdb)|files/[^/]+\.tar|report/[a-z-]+\.txt)$#D';
 
-    public $root = '';          // fake root of the tests; '' on a real system
+    public $root = '';          // raíz falsa de las pruebas; '' en un sistema real
     public $test = FALSE;
-    public $dir;                // directory of this file (path map, sasldb reader, ../migration)
+    public $dir;                // directorio de este archivo (mapa de rutas, lector de sasldb, ../migration)
     public $opt = array();
-    public $out;                // callable(string) for every user-facing line
+    public $out;                // callable(string) para cada línea que ve el usuario
 
     private $map;
     private $pdo = NULL;
     private $dbPass = NULL;
     private $dbSocket = NULL;
     private $state = NULL;
-    private $export = NULL;     // root-only copy of the export (the only one read after the check)
-    private $exportPath = NULL; // the export as given on the command line
+    private $export = NULL;     // copia de la exportación accesible solo para root (la única que se lee después de la comprobación)
+    private $exportPath = NULL; // la exportación tal como se dio en la línea de comandos
     private $manifest = NULL;
     private $exportSha = NULL;
     private $plan = array();
-    private $notes = array();   // report lines of the current run
+    private $notes = array();   // líneas del informe de la ejecución actual
     private $work = NULL;
     private $me = NULL;
 
@@ -124,12 +124,12 @@ class TlaniaImport
         }
     }
 
-    /* ---------------------------------------------------------------- basics ------------ */
+    /* ---------------------------------------------------------------- aspectos básicos ---- */
 
     public function say($s) { call_user_func($this->out, self::clean($s)); }
-    /* text of the export (manifest, report files, member names) without control characters: no
-     * terminal escape sequence reaches the screen, the log or the report (T18.6 F5). Tabs and
-     * newlines stay; C0, DEL and the UTF-8 C1 controls go. */
+    /* texto de la exportación (manifiesto, archivos del informe, nombres de miembros) sin caracteres de control: ninguna
+     * secuencia de escape de terminal llega a la pantalla, al registro ni al informe. Se conservan tabuladores y
+     * saltos de línea; se eliminan C0, DEL y los controles C1 de UTF-8. */
     public static function clean($s)
     {
         return preg_replace('/[\x00-\x08\x0b-\x1f\x7f]|\xc2[\x80-\x9f]/', '', (string)$s);
@@ -137,17 +137,17 @@ class TlaniaImport
     private function note($s) { $this->notes[] = $s; $this->say("  $s"); }
     private function refuse($s) { throw new TlaniaImportRefused($s); }
     private function fail($s) { throw new TlaniaImportFailed($s); }
-    // path on the target system (with the fake root of the tests)
+    // ruta en el sistema de destino (con la raíz falsa de las pruebas)
     public function p($s) { return $this->root.$s; }
     private function utc() { return gmdate('Y-m-d\TH:i:s\Z'); }
-    // one machine-readable report line (T18.5 harness): fields joined by tabs, no tab or newline inside
+    // una línea de informe legible por máquina: campos unidos por tabuladores, sin tabuladores ni saltos de línea dentro
     private function line()
     {
         $f = array();
         foreach (func_get_args() as $a) $f[] = str_replace(array("\t", "\n", "\r"), ' ', (string)$a);
         $this->say(implode("\t", $f));
     }
-    // final outcome of an item (ITEM line): load, rename, copy, regenerate, report or skipped
+    // resultado final de un elemento (línea ITEM): load, rename, copy, regenerate, report o skipped
     private function outcome($sItem, $sCat, $sDetail)
     {
         if (!is_null($this->state)) { $this->state['items'][$sItem] = array($sCat, $sDetail); $this->writeState(); }
@@ -160,7 +160,7 @@ class TlaniaImport
         return ($v === FALSE || $v === '') ? NULL : $v;
     }
 
-    // command: an absolute path on the real system, the basename (PATH stubs) in the tests
+    // comando: una ruta absoluta en el sistema real, el nombre base (stubs en PATH) en las pruebas
     private function cmd($sPath)
     {
         return $this->test ? basename($sPath) : $sPath;
@@ -180,7 +180,7 @@ class TlaniaImport
         return be_run($argv, $output, $options);
     }
 
-    // argv run as $sUser (runuser/setsid of backupengine; the tests stub both)
+    // argv ejecutado como $sUser (runuser/setsid de backupengine; las pruebas simulan ambos)
     private function asUser($sUser, array $argv)
     {
         return be_user_argv($this->test ? $this->me : $sUser, $argv);
@@ -195,12 +195,12 @@ class TlaniaImport
         }
     }
 
-    /* ---------------------------------------------------------------- libraries --------- */
+    /* ---------------------------------------------------------------- bibliotecas ------ */
 
     public function load()
     {
         if (!function_exists('error_exit')) {
-            // backupengine's fatal paths become exceptions of the running step
+            // las rutas fatales de backupengine se convierten en excepciones del paso en curso
             function error_exit($sMsg, $errorcode = 1) { throw new TlaniaImportFailed(trim($sMsg)); }
         }
         $sEngine = $this->env('TLANIA_IMPORT_BACKUPENGINE') ?: self::BACKUPENGINE;
@@ -253,7 +253,7 @@ class TlaniaImport
         } catch (PDOException $e) {
             $this->refuse('MariaDB does not answer as root on '.$this->dbSocket.': '.$e->getMessage());
         }
-        // backupengine's root connection and password (be_mysql_root_pdo, be_mysql_run)
+        // la conexión y la contraseña de root de backupengine (be_mysql_root_pdo, be_mysql_run)
         $GLOBALS['rootconn'] = $this->pdo;
         $GLOBALS['sMysqlRootPass'] = $this->dbPass;
         return $this->pdo;
@@ -277,7 +277,7 @@ class TlaniaImport
         return $s;
     }
 
-    // mariadb / mariadb-dump as root; credentials through a pipe on fd 3, never argv or disk
+    // mariadb / mariadb-dump como root; las credenciales van por una tubería en el fd 3, nunca por argv ni en disco
     private function dbcli($sTool, array $args, $sStdin = NULL, $sStdout = NULL, &$output = NULL)
     {
         $this->dbSetup();
@@ -332,24 +332,24 @@ class TlaniaImport
         try {
             return (int)$this->dbSetup()->query($sql)->fetchColumn();
         } catch (PDOException $e) {
-            return NULL;   // table or database absent
+            return NULL;   // tabla o base de datos ausente
         }
     }
 
-    /* ---------------------------------------------------------------- export ------------ */
+    /* ---------------------------------------------------------------- exportación ------- */
 
-    /* Validated export (T18.6 F2): the export is first copied into a new root-only directory
-     * under /var/tmp/tlania-import (a .tar.gpg decrypted, a directory archived), every member
-     * through the be_safe_extract rules, and only that copy is checked and read afterwards: a
-     * member changed or swapped for a link in the original after the check changes nothing. */
+    /* Exportación validada: primero se copia a un directorio nuevo accesible solo para root
+     * bajo /var/tmp/tlania-import (un .tar.gpg descifrado, un directorio archivado), cada miembro
+     * con las reglas de be_safe_extract, y solo esa copia se comprueba y se lee después: un
+     * miembro cambiado o sustituido por un enlace en el original tras la comprobación no cambia nada. */
     public function openExport($sPath)
     {
         $sPath = rtrim($sPath, '/');
         $this->exportPath = $sPath;
         $saved = $this->savedCopy($sPath);
         if (!is_null($saved)) {
-            // resuming (or a dry run of) a failed import of this export: its copy is checked again
-            // below, but never made twice
+            // se reanuda (o se ensaya) una importación fallida de esta exportación: su copia se vuelve a comprobar
+            // más abajo, pero nunca se hace dos veces
             $this->say('note: using the checked copy of the recorded import ('.self::COPY_DIR.')');
             $this->export = $saved;
         } elseif (is_dir($sPath) && !is_link($sPath)) {
@@ -373,9 +373,9 @@ class TlaniaImport
         $this->buildPlan();
     }
 
-    /* The copy kept by a failed import of the same export (same path as the state records, the
-     * sha256 of its SHA256SUMS equal to the recorded one), in a root-only directory: nobody else
-     * can have changed it since it was checked. NULL when there is none to use. */
+    /* La copia que conserva una importación fallida de la misma exportación (misma ruta que los registros de estado, el
+     * sha256 de su SHA256SUMS igual al registrado), en un directorio accesible solo para root: nadie más
+     * puede haberla cambiado desde que se comprobó. NULL cuando no hay ninguna que usar. */
     private function savedCopy($sPath)
     {
         $c = $this->p(self::COPY_DIR);
@@ -390,14 +390,14 @@ class TlaniaImport
         return $c;
     }
 
-    // after a failed step: keep the checked copy for the resume (moved, never copied again)
+    // tras un paso fallido: se conserva la copia comprobada para reanudar (se mueve, nunca se vuelve a copiar)
     private function keepCopy()
     {
         $c = $this->p(self::COPY_DIR);
         if (is_null($this->export) || $this->export === $c) return;
         if (file_exists($c) || is_link($c)) $this->rmTree($c);
         if (!@rename($this->export, $c)) {
-            // another file system: the resume copies the export again
+            // otro sistema de archivos: la reanudación copia la exportación otra vez
             $this->say('note: the checked copy of the export could not be kept in '.self::COPY_DIR);
             return;
         }
@@ -416,24 +416,24 @@ class TlaniaImport
         if (!is_null($this->work)) return $this->work;
         $sBase = $this->p(self::WORK_DIR);
         $bNew = !file_exists($sBase) && !is_link($sBase);
-        $base = be_work_base();   // /var/tmp/tlania-import, root-only (checks every ancestor)
+        $base = be_work_base();   // /var/tmp/tlania-import, accesible solo para root (comprueba todos los ancestros)
         $this->work = be_private_dir($base, 'run');
         be_remove_on_exit($this->work);
-        // a base created by this run goes too when it is empty (a dry run leaves nothing behind)
+        // una base creada por esta ejecución también se va cuando está vacía (un ensayo no deja nada)
         if ($bNew) register_shutdown_function(function () use ($base) { @rmdir($base); });
         return $this->work;
     }
 
-    // bytes a copy of the export may take under the work directory: the copy and its archive
-    // both live there for a moment, and a tenth of the free space is never used (T18.6 F3)
+    // bytes que puede ocupar una copia de la exportación bajo el directorio de trabajo: la copia y su archivo
+    // viven allí a la vez por un momento, y nunca se usa una décima parte del espacio libre
     private function copyLimit()
     {
         return (int)floor($this->freeBytes($this->p(self::WORK_DIR)) * 0.45);
     }
 
-    /* Runs $argv with its standard output written to the new file $sOut (0600) and stops it as
-     * soon as more than $iLimit bytes came: a decompression bomb never fills the disk. Returns the
-     * exit code, or -2 when the limit was reached. */
+    /* Ejecuta $argv con su salida estándar escrita en el archivo nuevo $sOut (0600) y lo detiene en
+     * cuanto llegan más de $iLimit bytes: una bomba de descompresión nunca llena el disco. Devuelve el
+     * código de salida, o -2 cuando se alcanzó el límite. */
     private function runCapped(array $argv, $sOut, $iLimit, &$sErr)
     {
         $old = umask(0077);
@@ -447,7 +447,7 @@ class TlaniaImport
         $sErr = '';
         $bOver = FALSE;
         $open = array(1 => $pipes[1], 2 => $pipes[2]);
-        // both pipes through select: a command writing much to stderr never blocks
+        // ambas tuberías mediante select: un comando que escribe mucho en stderr nunca se bloquea
         while (count($open) && !$bOver) {
             $r = array_values($open); $wr = NULL; $ex = NULL;
             if (stream_select($r, $wr, $ex, NULL) === FALSE) break;
@@ -468,19 +468,19 @@ class TlaniaImport
         return $rc;
     }
 
-    // a directory only root (the running user in the tests) can change: owner and not writable by
-    // group or others; a sticky ancestor (/tmp) is fine, its entries cannot be renamed by others
+    // un directorio que solo root (el usuario en ejecución en las pruebas) puede cambiar: dueño y sin escritura para
+    // grupo ni otros; un ancestro con sticky bit (/tmp) está bien, otros no pueden renombrar sus entradas
     private function privileged($st)
     {
         return $st['uid'] == 0 || ($this->test && $st['uid'] == posix_geteuid());
     }
 
-    /* The export directory as one archive in the work directory. A directory of another user is
-     * archived as that user (a link or a swap then reaches only what that user may read); a
-     * directory of root is archived by root only when nobody else can change the tree. */
+    /* El directorio de la exportación como un solo archivo en el directorio de trabajo. Un directorio de otro usuario se
+     * archiva como ese usuario (un enlace o un reemplazo solo alcanza entonces lo que ese usuario puede leer); un
+     * directorio de root lo archiva root solo cuando nadie más puede cambiar el árbol. */
     private function packDir($sGiven)
     {
-        // the real path: its ancestors are directories (a link among them is resolved once here)
+        // la ruta real: sus ancestros son directorios (un enlace entre ellos se resuelve una vez aquí)
         $sDir = realpath($sGiven);
         $st = ($sDir === FALSE) ? FALSE : lstat($sDir);
         if ($st === FALSE || ($st['mode'] & 0170000) != 0040000) $this->refuse("$sGiven is not a readable directory");
@@ -517,7 +517,7 @@ class TlaniaImport
         $names = array();
         foreach ((array)@scandir($sDir) as $n) if ($n !== '.' && $n !== '..') $names[] = $n;
         if (count($names) == 0) $this->refuse("$sGiven is empty or unreadable: not an export");
-        // GNU tar never follows a link while it archives (no -h): a link is archived as a link
+        // GNU tar nunca sigue un enlace mientras archiva (sin -h): un enlace se archiva como enlace
         $argv = array_merge(array('tar', '--format=posix', '-C', $sDir, '-cf', '-', '--'), $names);
         if (!$this->privileged($st)) $argv = $this->asUser($pw['name'], $argv);
         $w = $this->workDir();
@@ -530,7 +530,7 @@ class TlaniaImport
         return $tar;
     }
 
-    // the archive of the export unpacked in the work directory (be_safe_extract, layout only)
+    // el archivo de la exportación descomprimido en el directorio de trabajo (be_safe_extract, solo la estructura)
     private function unpack($tar)
     {
         $stage = $this->workDir().'/export';
@@ -565,9 +565,9 @@ class TlaniaImport
         return $tar;
     }
 
-    /* ---------------------------------------------------------------- plan -------------- */
+    /* ---------------------------------------------------------------- plan ------------- */
 
-    // Debian path of a path-map row (the layer key wins), or NULL
+    // ruta de Debian de una fila de path-map (la clave de la capa gana), o NULL
     private function target($sItem)
     {
         $r = $this->map[$sItem];
@@ -575,7 +575,7 @@ class TlaniaImport
         return ($r['debian_path'] === '-') ? NULL : $r['debian_path'];
     }
 
-    // owner:group by name -> array(user, group) (the running user in the tests)
+    // propietario:grupo por nombre -> array(usuario, grupo) (el usuario en ejecución en las pruebas)
     private function owner($sItem)
     {
         $og = $this->map[$sItem]['owner_group'];
@@ -586,7 +586,7 @@ class TlaniaImport
         return array($u, $g);
     }
 
-    // array(dir mask, file mask) of a path-map mode "0NNN" or "0DDD/0FFF"
+    // array(máscara de directorio, máscara de archivo) de un modo de path-map "0NNN" o "0DDD/0FFF"
     private function modes($sItem)
     {
         $m = $this->map[$sItem]['mode'];
@@ -660,7 +660,7 @@ class TlaniaImport
                 : 'not exported ('.$k['reason'].')';
             $add('skipped', $k['item'], $k['item'], $why, NULL, 0);
         }
-        // items the export never names: regenerar rows absent from the source are not listed
+        // elementos que la exportación nunca nombra: las filas regenerar ausentes del origen no se listan
         $this->plan = $plan;
     }
 
@@ -671,9 +671,9 @@ class TlaniaImport
         return $r;
     }
 
-    /* ---------------------------------------------------------------- preconditions ----- */
+    /* ---------------------------------------------------------------- precondiciones --- */
 
-    // names of the conditions that make this system not "new" (T18.3: checked, not assumed)
+    // nombres de las condiciones que hacen que este sistema no sea "nuevo" (se comprueban, no se suponen)
     public function freshness()
     {
         $bad = array();
@@ -704,7 +704,7 @@ class TlaniaImport
         }
     }
 
-    // dpkg version comparison (verrevcmp of dpkg), -1/0/1
+    // comparación de versiones de dpkg (verrevcmp de dpkg), -1/0/1
     public static function vercmp($a, $b)
     {
         $split = function ($v) {
@@ -745,14 +745,14 @@ class TlaniaImport
         return ($c != 0) ? $c : $cmp($ra, $rb);
     }
 
-    // RPM version-release -> the Debian native version of the same build (5.0.0-19.el10 -> 5.0.0.19)
+    // versión-release de RPM -> la versión nativa de Debian de la misma construcción (5.0.0-19.el10 -> 5.0.0.19)
     public static function rpmToDeb($s)
     {
         if (!preg_match('/^(\d[0-9.]*)-(\d+)(\..*)?$/D', $s, $m)) return NULL;
         return $m[1].'.'.$m[2];
     }
 
-    // installed Tlania package => array(source package, source version as Debian, installed version)
+    // paquete de Tlania instalado => array(paquete de origen, versión de origen como Debian, versión instalada)
     public function packagePairs()
     {
         $installed = array();
@@ -795,7 +795,7 @@ class TlaniaImport
         return ($f === FALSE) ? 0.0 : $f;
     }
 
-    // filesystems that receive data, each with the bytes it receives (x2 must be free)
+    // sistemas de archivos que reciben datos, cada uno con los bytes que recibe (debe haber el doble libre)
     public function spaceProblems()
     {
         $need = array();
@@ -827,7 +827,7 @@ class TlaniaImport
         return $bad;
     }
 
-    /* ---------------------------------------------------------------- state ------------- */
+    /* ---------------------------------------------------------------- estado ---------- */
 
     private function statePath() { return $this->p(self::STATE_DIR.'/state'); }
 
@@ -874,9 +874,9 @@ class TlaniaImport
         return 0;
     }
 
-    /* ---------------------------------------------------------------- dry run ----------- */
+    /* ---------------------------------------------------------------- ensayo ---------- */
 
-    // ITEM and WARNING lines of the T18.5 harness; network-identity and crontabs always "report" (R17)
+    // líneas ITEM y WARNING de las herramientas que automatizan la importación; la identidad de red y los crontabs siempre son "report"
     private function itemLines()
     {
         $seen = array();
@@ -941,7 +941,7 @@ class TlaniaImport
         return $this->preconditions(TRUE);
     }
 
-    // network identity, cron jobs and other reports of the source: printed, never applied
+    // identidad de red, tareas de cron y otros informes del origen: se imprimen, nunca se aplican
     private function reportFiles()
     {
         foreach (array('network' => 'network identity of the source (reported, not applied)',
@@ -958,7 +958,7 @@ class TlaniaImport
         }
     }
 
-    // TRUE when every precondition holds; with $bPrint the failures are printed (dry run)
+    // TRUE cuando se cumplen todas las precondiciones; con $bPrint se imprimen los fallos (ensayo)
     public function preconditions($bDry = FALSE)
     {
         $state = $this->readState();
@@ -985,9 +985,9 @@ class TlaniaImport
         $this->refuse(implode("\n  ", $bad));
     }
 
-    /* ---------------------------------------------------------------- run --------------- */
+    /* ---------------------------------------------------------------- ejecución -------- */
 
-    // 0 done, 10 nothing to do (already imported), exceptions otherwise
+    // 0 hecho, 10 nada que hacer (ya importado), excepciones en otro caso
     public function import($sPath)
     {
         $this->preconditions(FALSE);
@@ -1051,7 +1051,7 @@ class TlaniaImport
     {
         if (!isset($this->state['flags']['asterisk_was_active'])) {
             $this->state['flags']['asterisk_was_active'] = $this->unitActive('asterisk');
-            // saved before the stop: a resumed run or --rollback starts Asterisk again (T18.6 F4)
+            // guardado antes de detenerlo: una ejecución reanudada o --rollback vuelve a arrancar Asterisk
             $this->writeState();
         }
         if ($this->unitActive('asterisk')) $this->unitDo('stop', 'asterisk');
@@ -1062,7 +1062,7 @@ class TlaniaImport
 
     private function rpDir() { return $this->p(self::STATE_DIR.'/restore-point'); }
 
-    // every live path the import may write (deduplicated, outermost first)
+    // toda ruta viva que la importación puede escribir (sin duplicados, las más externas primero)
     private function rpPaths()
     {
         $paths = array('/var/www/db', '/etc/asterisk', '/etc/tlania.conf', '/etc/tlaniapbx.conf',
@@ -1095,7 +1095,7 @@ class TlaniaImport
         mkdir("$rp/mariadb", 0700);
         mkdir("$rp/paths", 0700);
         umask($old);
-        // MariaDB: one dump per database of the new system
+        // MariaDB: un volcado por cada base de datos del sistema nuevo
         $dbs = $this->databases();
         foreach ($dbs as $d) {
             if (!preg_match('/^[A-Za-z0-9_$][A-Za-z0-9_$.-]*$/D', $d)) $this->fail("database name not usable as a file name: $d");
@@ -1105,7 +1105,7 @@ class TlaniaImport
         }
         file_put_contents("$rp/databases.txt", implode("\n", $dbs).(count($dbs) ? "\n" : ''));
         $this->note(count($dbs).' databases dumped');
-        // files and trees
+        // archivos y árboles
         $list = array();
         $n = 0;
         foreach ($this->rpPaths() as $p) {
@@ -1125,7 +1125,7 @@ class TlaniaImport
         }
         file_put_contents("$rp/paths.tsv", implode("\n", $list)."\n");
         $this->note(count($list).' paths recorded ('.$n.' archived, '.(count($list) - $n).' absent or links)');
-        // the nftables tables of Tlania and the state of the units the import touches
+        // las tablas de nftables de Tlania y el estado de las unidades que toca la importación
         $this->saveNftTables($rp);
         $units = array();
         foreach (array('asterisk', 'imap', 'postfix', 'fail2ban', 'apache') as $u) {
@@ -1133,7 +1133,7 @@ class TlaniaImport
                 : ($this->unitActive($u) ? 'active' : 'inactive'));
         }
         file_put_contents("$rp/units.tsv", implode("\n", $units)."\n");
-        // the admin row of the new system, for --keep-admin-password (also on a resumed run)
+        // la fila del administrador del sistema nuevo, para --keep-admin-password (también en una ejecución reanudada)
         $cred = be_admin_credentials_read($this->p('/var/www/db/acl.db'));
         file_put_contents("$rp/admin-credentials.json", json_encode($cred)."\n");
         $this->writeSums($rp);
@@ -1141,9 +1141,9 @@ class TlaniaImport
         $this->note('restore point written and verified: '.self::STATE_DIR.'/restore-point');
     }
 
-    /* nft-tables.tsv: "<family>\t<name>\t<file>" per table of NFT_TABLES, <file> the "nft list
-     * table" output under nft/ or "-" when the table does not exist (FX-106). A restore point
-     * of tlania-import 5.0.0.45/46 has nft-ruleset.txt (the full ruleset) instead. */
+    /* nft-tables.tsv: "<familia>\t<nombre>\t<archivo>" por tabla de NFT_TABLES, <archivo> la salida de "nft list
+     * table" bajo nft/ o "-" cuando la tabla no existe. Un punto de restauración
+     * de tlania-import 5.0.0.45/46 tiene nft-ruleset.txt (el ruleset completo) en su lugar. */
     private function saveNftTables($rp)
     {
         $out = NULL;
@@ -1173,7 +1173,7 @@ class TlaniaImport
         $this->note('nftables: '.implode(', ', self::NFT_TABLES).' recorded (the tables of other owners are never touched)');
     }
 
-    // tables of "nft list ruleset" output by "<family> <name>", NULL when it cannot be read
+    // tablas de la salida de "nft list ruleset" por "<familia> <nombre>", NULL cuando no se puede leer
     public static function nftTables($sRuleset)
     {
         $tables = array();
@@ -1194,10 +1194,10 @@ class TlaniaImport
         return is_null($cur) ? $tables : NULL;
     }
 
-    /* the rollback of the nftables tables of Tlania: each table of $tables (content, or NULL when
-     * it did not exist at the restore point) is replaced in one nft -f transaction; no other
-     * table is flushed or loaded. $bStrict: a rejected load fails the rollback; otherwise
-     * (an older restore point) it is reported and the tables are left as they are. */
+    /* la reversión de las tablas de nftables de Tlania: cada tabla de $tables (contenido, o NULL cuando
+     * no existía en el punto de restauración) se reemplaza en una sola transacción nft -f; ninguna otra
+     * tabla se vacía ni se carga. $bStrict: una carga rechazada hace fallar la reversión; en otro caso
+     * (un punto de restauración más antiguo) se informa y las tablas se dejan como están. */
     private function loadNftTables(array $tables, $bStrict)
     {
         $script = '';
@@ -1235,14 +1235,14 @@ class TlaniaImport
                     || ($c[2] !== '-' && $c[2] !== "nft/{$c[0]}-{$c[1]}.nft")) $this->fail("nft-tables.tsv of the restore point: unexpected line $l");
                 if ($c[2] === '-') { $tables[$c[0].' '.$c[1]] = NULL; continue; }
                 $body = is_file("$rp/{$c[2]}") ? (string)file_get_contents("$rp/{$c[2]}") : '';
-                // a recorded table is never empty: loading nothing would delete it and report it restored
+                // una tabla registrada nunca está vacía: cargar nada la borraría y se informaría como restaurada
                 if (trim($body) === '') $this->fail("the restore point lacks the nftables table {$c[0]} {$c[1]} ({$c[2]} missing or empty); nftables left as they are");
                 $tables[$c[0].' '.$c[1]] = $body;
             }
             if (count($tables)) $this->loadNftTables($tables, TRUE);
             return;
         }
-        // restore point of tlania-import 5.0.0.45/46: the full ruleset, Tlania's tables taken from it
+        // punto de restauración de tlania-import 5.0.0.45/46: el ruleset completo, de él se toman las tablas de Tlania
         $all = self::nftTables((string)file_get_contents("$rp/nft-ruleset.txt"));
         if (is_null($all)) {
             $this->note('nftables NOT restored: the ruleset of this older restore point (nft-ruleset.txt) cannot be read; '
@@ -1301,7 +1301,7 @@ class TlaniaImport
             $load = "$w/$db.sql";
             if (!be_mysql_strip_definer_views($src, $load)) $this->fail("cannot stage the dump of $db");
             $pdo->exec('DROP DATABASE IF EXISTS '.$this->qi($db));
-            // created empty with the source defaults: the unprivileged client connects to it
+        // creada vacía con los valores predeterminados del origen: el cliente sin privilegios se conecta a ella
             $cs = preg_match('/^[A-Za-z0-9_]+$/D', $d['character_set']) ? ' CHARACTER SET '.$d['character_set'] : '';
             $co = preg_match('/^[A-Za-z0-9_]+$/D', $d['collation']) ? ' COLLATE '.$d['collation'] : '';
             $pdo->exec('CREATE DATABASE '.$this->qi($db).$cs.$co);
@@ -1333,7 +1333,7 @@ class TlaniaImport
         return FALSE;
     }
 
-    /* ---- rename (D7/D18 before the schema step, D45) ---- */
+    /* ---- rename (antes del paso de esquema) ---- */
 
     private function nameMigration(array $args, &$out, $sUser = NULL)
     {
@@ -1342,7 +1342,7 @@ class TlaniaImport
         $this->dbSetup();
         $pipes = NULL;
         $d = array(0 => array('file', '/dev/null', 'r'), 1 => array('pipe', 'w'), 2 => array('pipe', 'w'), 3 => array('pipe', 'r'));
-        // the runner is PHP: its file_get_contents() cannot open /dev/fd/N, php://fd/3 is the same pipe
+        // el ejecutor es PHP: su file_get_contents() no puede abrir /dev/fd/N, php://fd/3 es la misma tubería
         if ((string)$this->dbPass !== '') $argv = array_merge($argv, array('--password-file', 'php://fd/3'));
         $argv = array_merge($argv, array('--socket', $this->dbSocket));
         $proc = proc_open($argv, $d, $pipes);
@@ -1386,7 +1386,7 @@ class TlaniaImport
 
     private function stepSchema()
     {
-        // 1. module records from the source versions: each module applies its deltas from there
+        // 1. registros de módulos a partir de las versiones del origen: cada módulo aplica sus deltas desde allí
         if (empty($this->state['flags']['records_written'])) {
             $inst = $this->p(self::MODULE_INSTALLER);
             $n = 0;
@@ -1404,7 +1404,7 @@ class TlaniaImport
             $this->state['flags']['records_written'] = TRUE;
             $this->writeState();
         }
-        // 2. the trigger pass of the framework (tlania-dbprocess update per module)
+        // 2. la pasada del activador del framework (tlania-dbprocess update por módulo)
         if ($this->have('/usr/sbin/tlania-module-sync')) {
             $out = NULL;
             $rc = $this->run(array($this->cmd('/usr/sbin/tlania-module-sync')), $out);
@@ -1413,7 +1413,7 @@ class TlaniaImport
         } else {
             $this->note('skipped tlania-module-sync: not installed');
         }
-        // 3. the update path of install_amp for the asterisk database (needs Asterisk running)
+        // 3. la ruta de actualización de install_amp para la base de datos asterisk (necesita Asterisk en ejecución)
         $amp = $this->installAmp();
         if (is_null($amp) || !$this->loaded('asterisk')) {
             $this->note(is_null($amp) ? 'skipped install_amp: tlaniaPBX is not installed' : 'skipped install_amp: no asterisk database imported');
@@ -1428,7 +1428,7 @@ class TlaniaImport
             $this->unitDo('stop', 'asterisk');
             if ($rc != 0) $this->fail("install_amp exited $rc: ".implode(' / ', array_slice((array)$out, -3)));
         }
-        // D45: the imported settings table is the only one
+        // la tabla de ajustes importada es la única
         if ($this->loaded('asterisk')) {
             $pdo = $this->dbSetup();
             $t = $pdo->query("SELECT table_name FROM information_schema.tables WHERE table_schema = 'asterisk'"
@@ -1446,7 +1446,7 @@ class TlaniaImport
 
     /* ---- sqlite ---- */
 
-    // remove SQLite side files of a live database before it is replaced (as its owner)
+    // se eliminan los archivos laterales SQLite de una base de datos viva antes de reemplazarla (como su dueño)
     private function sqliteSideFiles($sUser, $sFile)
     {
         $side = array();
@@ -1456,7 +1456,7 @@ class TlaniaImport
         if ($this->run($this->asUser($sUser, array_merge(array('rm', '-f', '--'), $side)), $out) != 0) $this->fail('cannot remove '.implode(' ', $side));
     }
 
-    // install one file (or the members of a staged tree) with be_install_items as the target user
+    // instala un archivo (o los miembros de un árbol preparado) con be_install_items como el usuario de destino
     private function install($sTag, $sItem, $sTarget, array $items, $sMode, $bPrivate = FALSE)
     {
         list($u, $g) = $this->owner($sItem);
@@ -1472,7 +1472,7 @@ class TlaniaImport
         $writer = be_restore_writer($sTag, $comp, $sTarget);
         if ($writer === FALSE) $this->fail("refusing to write into $sTarget (see the message above)");
         if (!be_install_items($sTag, $writer, $sTarget, $sMode, $items, $bPrivate)) $this->fail("installing into $sTarget failed");
-        // root-written trees are root-only (be_restore_writer checked every ancestor): owner by name
+        // los árboles escritos por root son solo de root (be_restore_writer comprobó cada ancestro): dueño por nombre
         if (is_null($writer['user']) && !$this->test) {
             foreach ($items as $it) {
                 $p = $sTarget.'/'.$it['rel'];
@@ -1483,7 +1483,7 @@ class TlaniaImport
         return 'as '.(is_null($writer['user']) ? "root, owner $u:$g" : $writer['user']);
     }
 
-    // the item's Debian directory, created by root with its owner and mode (parent must exist)
+    // el directorio Debian del elemento, creado por root con su dueño y modo (el padre debe existir)
     private function mkTarget($sItem, $sDir)
     {
         list($u, $g) = $this->owner($sItem);
@@ -1511,7 +1511,7 @@ class TlaniaImport
             $this->note(basename($q['name'])." -> $t/$name $how");
             if (in_array($name, explode(' ', self::NAME_SQLITE), TRUE)) $migrate[] = "$t/$name";
         }
-        // D18 rows of settings/menu/acl/meet.db, as the owner of the files
+        // filas de settings/menu/acl/meet.db con los nombres antiguos, como el dueño de los archivos
         if (count($migrate)) {
             $args = array();
             foreach ($migrate as $f) { $args[] = '--sqlite'; $args[] = $f; }
@@ -1520,7 +1520,7 @@ class TlaniaImport
             foreach ((array)$out as $l) if ($l !== '') $this->note($l);
             if ($rc != 0) $this->fail("tlania-name-migration on the SQLite files exited $rc");
         }
-        // GUI admin: the source hash is imported unless --keep-admin-password
+        // administrador de la GUI: se importa el hash del origen salvo con --keep-admin-password
         if (!empty($this->state['keep_admin_password'])) {
             $cred = json_decode((string)@file_get_contents($this->rpDir().'/admin-credentials.json'), TRUE);
             if (!is_array($cred)) $this->fail('--keep-admin-password: the restore point has no admin credentials of this system');
@@ -1534,7 +1534,7 @@ class TlaniaImport
         } else {
             $this->note('GUI admin password: the source one is imported (MD5 rows are upgraded at the next login)');
         }
-        // menus follow the modules installed here
+        // los menús siguen a los módulos instalados aquí
         $this->menus();
         foreach ($this->planOf('sqlite') as $e) {
             $f = $this->p($this->target($e['item']));
@@ -1569,7 +1569,7 @@ class TlaniaImport
         $orphan = array();
         foreach ($rows as $r) if (!isset($known[$r[0]])) $orphan[$r[0]] = $r[1];
         foreach ($orphan as $id => $parent) {
-            if (isset($orphan[$parent])) continue;   // removed with its parent
+            if (isset($orphan[$parent])) continue;   // eliminado junto con su padre
             $out = NULL;
             if ($this->run(array($this->cmd('/usr/bin/tlania-menuremove'), $id), $out) != 0) $this->fail("tlania-menuremove $id failed");
         }
@@ -1579,7 +1579,7 @@ class TlaniaImport
 
     /* ---- files ---- */
 
-    // /etc/asterisk member that is administrator data (state-inventory.md section 4)
+    // miembro de /etc/asterisk que son datos del administrador (state-inventory.md sección 4)
     private function etcData($sName, $sFile)
     {
         if (strpos($sName, '/') !== FALSE) return FALSE;
@@ -1611,7 +1611,7 @@ class TlaniaImport
         return $items;
     }
 
-    // one file item: a tree, or a single file renamed to the Debian name
+    // un elemento de archivo: un árbol, o un solo archivo renombrado al nombre de Debian
     private function installFileItem($e, $sMode = 'overwrite', $filter = NULL)
     {
         $i = $e['item'];
@@ -1640,7 +1640,7 @@ class TlaniaImport
         be_remove_work_tree($stage);
     }
 
-    // path-map rows whose source is one file (not a directory)
+    // filas de path-map cuyo origen es un solo archivo (no un directorio)
     private function singleFile($sItem)
     {
         return in_array($sItem, array('mail-sasldb', 'postfix-relay-networks', 'postfix-remote-smtp', 'tls-cert', 'tls-key',
@@ -1649,7 +1649,7 @@ class TlaniaImport
 
     private function stepFiles()
     {
-        // astdb (Asterisk is stopped)
+        // astdb (Asterisk está detenido)
         foreach ($this->planOf('astdb') as $e) {
             $t = $this->target('astdb');
             list($u) = $this->owner('astdb');
@@ -1666,14 +1666,14 @@ class TlaniaImport
             if ($i === 'asterisk-etc-custom') {
                 $self = $this;
                 $this->installFileItem($e, 'overwrite', function ($n, $f) use ($self) { return $self->etcDataPublic($n, $f); });
-                // the overrides of the old name go to extensions_override_tlaniapbx.conf (T18.4)
+                // los overrides del nombre antiguo van a extensions_override_tlaniapbx.conf
                 if (!be_name_migration_etc('files/asterisk-etc-custom', $this->p('/etc/asterisk'))) $this->fail('the dialplan overrides could not be carried over');
                 foreach (be_legacy_dialplan_findings($this->p('/etc/asterisk')) as $f) $this->note("custom dialplan, port by hand: $f");
                 continue;
             }
             $this->installFileItem($e, ($i === 'asterisk-agi-bin') ? 'keep' : 'overwrite');
         }
-        // the certificate and its key only as a matching pair
+        // el certificado y su clave solo como un par que coincide
         if (count($tls)) {
             if (count($tls) == 2 && $this->tlsPair($tls)) {
                 foreach ($tls as $e) $this->installFileItem($e);
@@ -1720,8 +1720,8 @@ class TlaniaImport
         if (!postrestore_em_db('mail/em_db', $dummy, '')) $this->fail('creating the mail domains and accounts failed (see the messages above)');
         if (count($trees)) {
             prerestore_em_mailbox('mail/em_mailbox', $dummy, '');
-            // the empty INBOXes postrestore_em_db just created by id; an imported mailbox of the same
-            // name must be the one reconstruct -P registers (T18.5 FX-35)
+            // los INBOX vacíos que postrestore_em_db acaba de crear por id; un buzón importado del mismo
+            // nombre debe ser el que registra reconstruct -P
             $created = array_diff_key(self::cyrusHeaders($spool), $before);
             foreach ($trees as $e) $this->installFileItem($e, 'overwrite');
             $shadowed = self::dropShadowedMailboxes($spool, $created);
@@ -1732,9 +1732,9 @@ class TlaniaImport
     }
 
     /**
-     * Mailbox name of a cyrus.header: the N field of a Cyrus 3 header (any layout), else derived
-     * from the legacy path of Cyrus 2.4/3.0 ([h/]user/LOCAL[/folder...] or
-     * domain/h/DOMAIN/[h/]user/LOCAL[/folder...]); NULL when neither applies.
+     * Nombre de buzón de un cyrus.header: el campo N de un encabezado de Cyrus 3 (cualquier estructura), o si no se deriva
+     * de la ruta heredada de Cyrus 2.4/3.0 ([h/]user/LOCAL[/carpeta...] o
+     * domain/h/DOMAIN/[h/]user/LOCAL[/carpeta...]); NULL cuando ninguna aplica.
      */
     public static function cyrusHeaderName($sSpool, $sRelDir, $sHeader)
     {
@@ -1747,7 +1747,7 @@ class TlaniaImport
         return NULL;
     }
 
-    /** Every mailbox directory of the spool (relative path => name or NULL); links are not followed. */
+    /** Cada directorio de buzón del spool (ruta relativa => nombre o NULL); no se siguen los enlaces. */
     public static function cyrusHeaders($sSpool)
     {
         $list = array();
@@ -1763,10 +1763,10 @@ class TlaniaImport
     }
 
     /**
-     * Remove the mailboxes of $created (created by the import before the spool was copied) that hold
-     * no message and whose name another header of the spool now carries: reconstruct -P registers
-     * each header in path order, so the empty one would otherwise replace the imported mailbox.
-     * Returns the names removed. A directory that is a link or holds anything but cyrus.* is kept.
+     * Elimina los buzones de $created (creados por la importación antes de copiar el spool) que no contienen
+     * ningún mensaje y cuyo nombre lleva ahora otro encabezado del spool: reconstruct -P registra
+     * cada encabezado en orden de ruta, así que el vacío reemplazaría de otro modo al buzón importado.
+     * Devuelve los nombres eliminados. Un directorio que es un enlace o contiene algo distinto de cyrus.* se conserva.
      */
     public static function dropShadowedMailboxes($sSpool, array $created)
     {
@@ -1794,7 +1794,7 @@ class TlaniaImport
         return NULL;
     }
 
-    // sasldb format by its magic: gdbm (EL10) or bdb (EL7/EL8, Debian)
+    // formato de sasldb por su número mágico: gdbm (EL10) o bdb (EL7/EL8, Debian)
     public static function sasldbFormat($sFile)
     {
         $h = (string)@file_get_contents($sFile, FALSE, NULL, 0, 16);
@@ -1823,7 +1823,7 @@ class TlaniaImport
         $src = "$stage/$base";
         $fmt = self::sasldbFormat($src);
         if (is_null($fmt)) $this->fail('the exported sasldb is neither GNU dbm nor Berkeley DB');
-        // records user\0realm\0userPassword, read by a helper into a pipe (never a file, never argv)
+        // registros usuario\0reino\0contraseña, leídos por un ayudante hacia una tubería (nunca un archivo, nunca argv)
         $out = NULL;
         $code = NULL;
         $pipes = NULL;
@@ -1842,7 +1842,7 @@ class TlaniaImport
         $n = 0; $kept = 0;
         for ($k = 0; $k < count($recs); $k += 3) {
             list($user, $realm, $pw) = array($recs[$k], $recs[$k + 1], $recs[$k + 2]);
-            if ($user === 'cyrus') { $kept++; continue; }   // the Cyrus admin keeps the new system's password
+            if ($user === 'cyrus') { $kept++; continue; }   // el administrador de Cyrus conserva la contraseña del sistema nuevo
             if (!preg_match('/^[A-Za-z0-9._@+-]{1,255}$/D', $user) || !preg_match('/^[A-Za-z0-9._-]{0,255}$/D', $realm)
                 || !be_email_valid_password($pw)) {
                 $this->note('sasldb record refused (invalid user, realm or password): '.json_encode(substr($user, 0, 64)));
@@ -1871,7 +1871,7 @@ class TlaniaImport
         $amp = $this->amportal();
         $bin = $amp['AMPBIN'];
         $pdo = $this->dbSetup();
-        // AMI/ARI secret of this system (/etc/tlania.conf), as backupengine's postrestore_as_db
+        // secreto de AMI/ARI de este sistema (/etc/tlania.conf), como el postrestore_as_db de backupengine
         $keys = load_keys();
         if (isset($keys['amiadminpwd'])) {
             $pdo->prepare('UPDATE asterisk.ampusers SET password_sha1 = SHA1(?) WHERE username = ?')->execute(array($keys['amiadminpwd'], 'admin'));
@@ -1895,15 +1895,15 @@ class TlaniaImport
         $rc = $this->run($this->asUser('asterisk', array($this->cmd("$bin/retrieve_conf"))), $out);
         if ($rc != 0) $this->fail("retrieve_conf exited $rc");
         $this->run($this->asUser('asterisk', array($this->cmd('/usr/sbin/asterisk'), '-rx', 'core reload')), $out);
-        // retrieve_conf ends with needreload(): the configuration it wrote is now loaded, so no
-        // "Apply Config" is pending (the GUI clears it the same way after its reload; T18.5 FX-34)
+        // retrieve_conf termina con needreload(): la configuración que escribió ya está cargada, así que no hay
+        // "Aplicar cambios" pendiente (la GUI lo limpia igual tras su recarga)
         $pdo->exec("UPDATE asterisk.admin SET value = 'false' WHERE variable = 'need_reload'");
         $this->note('dialplan regenerated (retrieve_conf as asterisk), Asterisk reloaded; generated files were never copied');
     }
 
     /* ---- firewall ---- */
 
-    // TRUE when the imported rules admit the administrator's SSH connection (or there is none)
+    // TRUE cuando las reglas importadas admiten la conexión SSH del administrador (o no hay ninguna)
     private function sshAdmitted(&$why)
     {
         $c = getenv('SSH_CONNECTION');
@@ -2002,7 +2002,7 @@ class TlaniaImport
         $this->note('iptables/firewalld state of the source: reported only (report/firewall.txt), never converted');
     }
 
-    /* ---- services and verify ---- */
+    /* ---- services y verify ---- */
 
     private function stepServices()
     {
@@ -2013,9 +2013,9 @@ class TlaniaImport
             $this->note('Asterisk was not running before the import: left stopped');
         }
         if (!empty($this->state['flags']['tls_imported']) && $this->unitActive('apache')) $this->unitDo('reload', 'apache');
-        // XMPP (tlania-prosody-auth): the imported acl.db was installed asterisk:asterisk 0640, which
-        // Prosody cannot read, and the shared roster still lists the users of the new system. Its
-        // root helper gives acl.db the prosody group and rebuilds the roster (T18.5 D4).
+        // XMPP (tlania-prosody-auth): el acl.db importado se instaló asterisk:asterisk 0640, que
+        // Prosody no puede leer, y el roster compartido aún lista a los usuarios del sistema nuevo. Su
+        // ayudante de root da a acl.db el grupo prosody y reconstruye el roster.
         $priv = '/usr/share/tlania/privileged/prosodygroup';
         if (!$this->have($priv)) {
             $this->note('skipped prosodygroup: tlania-prosody-auth is not installed');
@@ -2065,11 +2065,11 @@ class TlaniaImport
                 if (is_null($n)) $missing[] = $t['name'].' missing';
                 elseif ($n !== $t['rows']) {
                     $diff[] = $t['name'].' '.$n.'/'.$t['rows'];
-                    // the menu merge adds or removes some rows, it never empties a table (M1 recheck)
+                    // la fusión de menús agrega o quita algunas filas, nunca vacía una tabla (nueva comprobación)
                     if ($n === 0 && $t['rows'] > 0) $emptied[] = $t['name'].' emptied';
                 }
             }
-            // only the menu merge adds or removes rows (menu.db, acl.db); the name rows are updates (M1)
+            // solo la fusión de menús agrega o quita filas (menu.db, acl.db); las filas de nombres son actualizaciones
             $merged = in_array($e['sqlite']['name'], explode(' ', self::MENU_SQLITE), TRUE);
             $lines[] = 'sqlite '.$e['sqlite']['name'].': integrity '.($ok ? 'ok' : 'NOT ok')
                 .(count($missing) ? ', '.implode(', ', $missing) : '')
@@ -2084,8 +2084,8 @@ class TlaniaImport
                 $lines[] = "astdb: $n keys, manifest ".(int)$this->manifest['astdb']['keys'];
                 continue;
             }
-            // Asterisk drops the /registrar/ contacts whose expiration passed between the export and
-            // the start after the copy: compare the other keys with the exported file
+            // Asterisk descarta los contactos de /registrar/ cuya expiración pasó entre la exportación y
+            // el arranque tras la copia: se comparan las demás claves con el archivo exportado
             $vol = "SELECT COUNT(*) FROM astdb WHERE key NOT LIKE '/registrar/%'";
             $nk = $this->sqliteCount($f, $vol);
             $sk = $this->sqliteCount($this->export.'/'.$this->manifest['astdb']['file'], $vol);
@@ -2099,7 +2099,7 @@ class TlaniaImport
             $lines[] = $e['item'].': present at '.$this->target($e['item']);
         }
         if (isset($this->state['flags']['sasldb_users'])) $lines[] = 'sasldb: '.$this->state['flags']['sasldb_users'].' accounts recreated';
-        // names: what remains of the old name (keep.tsv classifies it)
+        // nombres: lo que queda del nombre antiguo (keep.tsv lo clasifica)
         $dbs = array();
         foreach ($this->planOf('mariadb') as $e) $dbs[] = $e['db']['name'];
         $args = array('--scan');
@@ -2158,7 +2158,7 @@ class TlaniaImport
         $units = array();
         foreach (file("$rp/units.tsv", FILE_IGNORE_NEW_LINES) as $l) { $c = explode("\t", $l); if (count($c) == 2) $units[$c[0]] = $c[1]; }
         foreach (array('asterisk', 'imap') as $u) if ($this->unitActive($u)) { $this->unitDo('stop', $u); }
-        // MariaDB: every database back to its dump; databases the import created are dropped
+        // MariaDB: cada base de datos vuelve a su volcado; las bases de datos que creó la importación se eliminan
         $pdo = $this->dbSetup();
         $before = array_filter(explode("\n", (string)file_get_contents("$rp/databases.txt")), 'strlen');
         foreach ($this->databases() as $d) {
@@ -2169,9 +2169,9 @@ class TlaniaImport
             if ($this->dbcli('/usr/bin/mariadb', array(), "$rp/mariadb/$d.sql") != 0) $this->fail("reloading the database $d failed");
         }
         $this->note(count($before).' databases reloaded from the restore point');
-        // call files queued after the restore point: moved aside before the paths are restored
+        // archivos de llamada puestos en cola después del punto de restauración: se apartan antes de restaurar las rutas
         $this->quarantineOutgoing($rp);
-        // paths
+        // rutas
         foreach (file("$rp/paths.tsv", FILE_IGNORE_NEW_LINES) as $l) {
             $c = explode("\t", $l, 3);
             if (count($c) != 3) continue;
@@ -2206,18 +2206,18 @@ class TlaniaImport
     }
 
     /**
-     * Move the call files of the outgoing spool that Asterisk must not dial after the rollback into
-     * report/rollback-outgoing-<UTC>/ (0700), never deleting them (FX-101). Asterisk is stopped. A
-     * restore point that recorded the spool gets it back from its archive, so every entry is moved;
-     * an older one (without the spool) keeps the entries whose ctime predates it. Links are moved
-     * as links, never followed; a spool that is a link is left alone.
+     * Mueve los archivos de llamada de la cola de salida que Asterisk no debe marcar tras la reversión a
+     * report/rollback-outgoing-<UTC>/ (0700), sin borrarlos nunca. Asterisk está detenido. Un
+     * punto de restauración que registró la cola la recupera de su archivo, así que se mueve cada entrada;
+     * uno más antiguo (sin la cola) conserva las entradas cuyo ctime es anterior a él. Los enlaces se mueven
+     * como enlaces, nunca se siguen; una cola que es un enlace se deja intacta.
      */
     private function quarantineOutgoing($rp)
     {
         $spool = $this->p(self::OUTGOING);
         if (is_link($spool) || !is_dir($spool)) return;
         $recorded = FALSE;
-        $kept = array();    // entries of the spool in its archive: restored right after the move
+        $kept = array();    // entradas de la cola en su archivo: se restauran justo después del movimiento
         foreach (file("$rp/paths.tsv", FILE_IGNORE_NEW_LINES) as $l) {
             $c = explode("\t", $l, 3);
             if (count($c) != 3 || $c[2] !== self::OUTGOING) continue;
@@ -2247,7 +2247,7 @@ class TlaniaImport
         umask($old);
         if (!$ok || is_link($q)) $this->fail("cannot create $rel for the call files of the outgoing spool");
         foreach ($names as $n) {
-            // rename() moves a link itself; mv for another file system (it does not follow links either)
+            // rename() mueve un enlace en sí; mv para otro sistema de archivos (tampoco sigue enlaces)
             if (@rename("$spool/$n", "$q/$n")) continue;
             $out = NULL;
             if ($this->run(array('mv', '-n', '--', "$spool/$n", "$q/"), $out) != 0 || file_exists("$spool/$n") || is_link("$spool/$n")) {

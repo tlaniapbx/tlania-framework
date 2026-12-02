@@ -21,28 +21,28 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 /*
- * Runner of the name migration statements of an imported or restored Issabel system (T18.4,
- * decisions D7 and D18 of the Tlania plan): MariaDB table renames issabelpbx_* -> tlaniapbx_* and
- * the data rows that still carry the old name.
+ * Ejecutor de las sentencias de migración de nombres de un sistema Issabel importado o restaurado:
+ * renombrados de tablas MariaDB issabelpbx_* -> tlaniapbx_* y
+ * las filas de datos que aún llevan el nombre antiguo.
  *
- * The statements live next to this file and are the only copy (phase 18 invariant 2):
- *   statements.tsv            one row per statement: id, engine, database, table, file, source,
- *                             guard, conflict, verify, touches (see README.md)
- *   mariadb/NN-<table>.sql    statement bodies, one block per id ("-- @id <ID>")
- *   sqlite/NN-<file>.sql
- *   keep.tsv                  matches of the old name that stay, each with its reason (M7)
- * Both tlania-import (through the tlania-name-migration command) and backupengine (require_once)
- * use this class; neither keeps a second list.
+ * Las sentencias viven junto a este archivo y son la única copia:
+ *   statements.tsv            una fila por sentencia: id, motor, base de datos, tabla, archivo, origen,
+ *                             guarda, conflicto, verificación, toca (ver README.md)
+ *   mariadb/NN-<tabla>.sql    cuerpos de las sentencias, un bloque por id ("-- @id <ID>")
+ *   sqlite/NN-<archivo>.sql
+ *   keep.tsv                  coincidencias del nombre antiguo que se conservan, cada una con su motivo
+ * Tanto tlania-import (mediante el comando tlania-name-migration) como backupengine (require_once)
+ * usan esta clase; ninguno guarda una segunda lista.
  *
- * Per statement: guard > 0 means there is work; conflict > 0 refuses (nothing is changed); the
- * row count of the target table and an order-independent checksum of the columns the statement
- * does not name (column touches) must be equal before and after; verify must be 0 afterwards.
- * MariaDB row statements on a transactional table run in a transaction that is rolled back when a
- * check fails; RENAME TABLE is atomic by itself; on a non-transactional table (MyISAM) the
- * statement runs without one and its WHERE clause keeps it idempotent, so a re-run completes an
- * interrupted statement. SQLite statements run in one transaction per database file.
+ * Por sentencia: guarda > 0 significa que hay trabajo; conflicto > 0 rechaza (no se cambia nada); el
+ * recuento de filas de la tabla de destino y una suma de verificación independiente del orden de las columnas que la sentencia
+ * no nombra (columna touches) deben ser iguales antes y después; verify debe ser 0 al final.
+ * Las sentencias de filas de MariaDB sobre una tabla transaccional se ejecutan en una transacción que se revierte cuando una
+ * comprobación falla; RENAME TABLE es atómica por sí misma; en una tabla no transaccional (MyISAM) la
+ * sentencia se ejecuta sin transacción y su cláusula WHERE la mantiene idempotente, de modo que una nueva ejecución completa una
+ * sentencia interrumpida. Las sentencias de SQLite se ejecutan en una transacción por archivo de base de datos.
  *
- * PHP 7.4 to 8.5, PDO (pdo_mysql, pdo_sqlite) only.
+ * PHP 7.4 a 8.5, solo PDO (pdo_mysql, pdo_sqlite).
  */
 class TlaniaNameMigration
 {
@@ -52,9 +52,9 @@ class TlaniaNameMigration
 
     public $dir;
     public $dryRun = FALSE;
-    /* Test hook: stop after this statement id as if the process had been killed there */
+    /* Gancho de prueba: se detiene tras este id de sentencia como si el proceso hubiera sido terminado allí */
     public $stopAfter = NULL;
-    /* Callable receiving each output line (no newline); NULL: print to STDOUT */
+    /* Callable que recibe cada línea de salida (sin salto de línea); NULL: imprime en STDOUT */
     public $out = NULL;
 
     private $statements = array();
@@ -68,7 +68,7 @@ class TlaniaNameMigration
         $this->keep = $this->loadKeep();
     }
 
-    /* ---- definition files ---------------------------------------------------------------- */
+    /* ---- archivos de definición ---------------------------------------------------------- */
 
     private static function readTsv($path, $sColumns)
     {
@@ -97,8 +97,8 @@ class TlaniaNameMigration
         return $rows;
     }
 
-    /* Statement bodies of a SQL file: "-- @id <ID>" starts a block; other comment lines and
-     * the final semicolon are dropped. One statement per block. */
+    /* Cuerpos de las sentencias de un archivo SQL: "-- @id <ID>" inicia un bloque; las demás líneas de comentario y
+     * el punto y coma final se descartan. Una sentencia por bloque. */
     private static function readBlocks($path)
     {
         $lines = @file($path, FILE_IGNORE_NEW_LINES);
@@ -118,7 +118,7 @@ class TlaniaNameMigration
         }
         foreach ($blocks as $id => $sql) {
             $sql = rtrim(trim($sql), ';');
-            // a semicolon that ends a line inside the block starts a second statement
+            // un punto y coma que termina una línea dentro del bloque inicia una segunda sentencia
             if ($sql === '' || preg_match('/;\s*$/m', $sql))
                 throw new RuntimeException("$path: block $id must hold exactly one statement");
             $blocks[$id] = $sql;
@@ -175,7 +175,7 @@ class TlaniaNameMigration
         return $rows;
     }
 
-    /* Statements of one engine (and database: a MariaDB schema name or a SQLite file name) */
+    /* Sentencias de un motor (y base de datos: un nombre de esquema de MariaDB o de archivo SQLite) */
     public function statements($engine, $database = NULL)
     {
         $list = array();
@@ -184,7 +184,7 @@ class TlaniaNameMigration
         return $list;
     }
 
-    /* Database names that have statements for $engine */
+    /* Nombres de base de datos que tienen sentencias para $engine */
     public function databases($engine)
     {
         $names = array();
@@ -194,7 +194,7 @@ class TlaniaNameMigration
 
     public function keepRules() { return $this->keep; }
 
-    /* ---- output -------------------------------------------------------------------------- */
+    /* ---- salida -------------------------------------------------------------------------- */
 
     private function say($s)
     {
@@ -205,7 +205,7 @@ class TlaniaNameMigration
         }
     }
 
-    /* ---- engine helpers ------------------------------------------------------------------ */
+    /* ---- ayudantes de motor -------------------------------------------------------------- */
 
     private static function q($engine, $name)
     {
@@ -252,8 +252,8 @@ class TlaniaNameMigration
         return (string)$sth->fetchColumn();
     }
 
-    /* Row count and order-independent checksum of $columns of $table: each row is serialised
-     * with explicit NULLs and lengths, the row hashes are sorted and hashed together. */
+    /* Recuento de filas y suma de verificación independiente del orden de $columns de $table: cada fila se serializa
+     * con NULL y longitudes explícitos, los hashes de fila se ordenan y se resumen juntos. */
     public static function tableDigest(PDO $c, $engine, $table, array $columns)
     {
         $hashes = array();
@@ -273,10 +273,10 @@ class TlaniaNameMigration
 
     public static function quoteIdent($engine, $name) { return self::q($engine, $name); }
 
-    /* ---- running statements -------------------------------------------------------------- */
+    /* ---- ejecución de sentencias --------------------------------------------------------- */
 
-    /* Apply the MariaDB statements of $database on $conn (switches to that schema). Returns a
-     * summary array(applied, skipped, failed, ok). */
+    /* Aplica las sentencias de MariaDB de $database sobre $conn (cambia a ese esquema). Devuelve un
+     * arreglo resumen (applied, skipped, failed, ok). */
     public function runMariaDb(PDO $conn, $database)
     {
         $conn->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
@@ -285,8 +285,8 @@ class TlaniaNameMigration
         return $this->runList($conn, 'mariadb', $database, $this->statements('mariadb', $database), FALSE);
     }
 
-    /* Apply the SQLite statements whose database is basename($path) to the open $conn, in one
-     * transaction for the file */
+    /* Aplica las sentencias de SQLite cuya base de datos es basename($path) a la conexión abierta $conn, en una
+     * transacción para el archivo */
     public function runSqlite(PDO $conn, $name)
     {
         $conn->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
@@ -298,7 +298,7 @@ class TlaniaNameMigration
     {
         $sum = array('applied' => 0, 'skipped' => 0, 'would' => 0, 'failed' => 0, 'ok' => TRUE);
         $this->stopped = FALSE;
-        $pending = array();     // dry run: new table name => old name of a rename that would apply
+        $pending = array();     // ensayo: nombre de tabla nuevo => nombre antiguo de un renombrado que se aplicaría
         $inTxn = FALSE;
         if ($bFileTxn && !$this->dryRun && count($list)) {
             $c->exec('BEGIN IMMEDIATE');
@@ -315,7 +315,7 @@ class TlaniaNameMigration
                 }
             }
             if ($inTxn && $this->stopped) {
-                // a process killed here never commits the file transaction
+                // un proceso terminado aquí nunca confirma la transacción del archivo
                 $c->exec('ROLLBACK');
                 $inTxn = FALSE;
                 $sum['applied'] = 0;
@@ -358,7 +358,7 @@ class TlaniaNameMigration
         $to = $s['to'];
         $guard = $s['guard'];
         $conflict = $s['conflict'];
-        // dry run: a row statement on a table that a pending rename would create reads the old one
+        // ensayo: una sentencia de filas sobre una tabla que crearía un renombrado pendiente lee la antigua
         if ($this->dryRun && !$s['rename'] && isset($pending[$from]) && !self::tableExists($c, $engine, $from)) {
             $old = $pending[$from];
             $map = array(self::q($engine, $from) => self::q($engine, $old));
@@ -374,7 +374,7 @@ class TlaniaNameMigration
             $n = self::scalar($c, $guard);
             $nConflict = ($n > 0 && !is_null($conflict)) ? self::scalar($c, $conflict) : 0;
         } catch (PDOException $e) {
-            // an unexpected schema (a column the statement needs is missing): refuse, change nothing
+            // un esquema inesperado (falta una columna que la sentencia necesita): se rechaza y no se cambia nada
             throw new RuntimeException("$tag: guard: ".$e->getMessage().'; nothing changed');
         }
         if ($n == 0) {
@@ -434,7 +434,7 @@ class TlaniaNameMigration
             throw new RuntimeException("$tag: ".$e->getMessage());
         }
         if ($engine === 'mariadb') {
-            // CHECK TABLE commits implicitly: it runs after the statement's own commit
+            // CHECK TABLE confirma implícitamente: se ejecuta después de la confirmación de la propia sentencia
             foreach ($c->query('CHECK TABLE '.self::q('mariadb', $to))->fetchAll(PDO::FETCH_ASSOC) as $row)
                 if ($row['Msg_type'] === 'error' || ($row['Msg_type'] === 'status' && $row['Msg_text'] !== 'OK')) {
                     $this->say("FAIL $tag: applied, but CHECK TABLE reports: ".$row['Msg_text']);
@@ -447,7 +447,7 @@ class TlaniaNameMigration
         return 'applied';
     }
 
-    /* ---- leftover scan (the M7 classification) ------------------------------------------- */
+    /* ---- escaneo de sobrantes (la clasificación de lo que se conserva) ------------------- */
 
     private function keepFor($engine, $database, $table, $column)
     {
@@ -462,7 +462,7 @@ class TlaniaNameMigration
         return $rules;
     }
 
-    /* SQL of the leftover query of one column (printed by the command for the report) */
+    /* SQL de la consulta de sobrantes de una columna (la imprime el comando para el informe) */
     public static function leftoverSql($engine, $table, $column, $sWhereKeep = NULL)
     {
         $col = self::q($engine, $column);
@@ -472,8 +472,8 @@ class TlaniaNameMigration
         return $sql;
     }
 
-    /* Every table and column name and every text value containing the old name (any case) in
-     * the given database, classified by keep.tsv. Returns a list of findings:
+    /* Cada nombre de tabla y de columna y cada valor de texto que contiene el nombre antiguo (en cualquier combinación de mayúsculas) en
+     * la base de datos dada, clasificado por keep.tsv. Devuelve una lista de hallazgos:
      * array(kind: name|value, table, column, total, kept, unclassified, reasons). */
     public function scan(PDO $c, $engine, $database)
     {

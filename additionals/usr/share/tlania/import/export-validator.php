@@ -21,19 +21,19 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 /*
- * Validator of a tlania-export directory (format 1, tlania-distro docs/migration/manifest-v1.md).
+ * Validador de un directorio de tlania-export (formato 1, docs/migration/manifest-v1.md de tlania-distro).
  *
- * Shared by tlania-import (the coherence rules 1-5 of manifest-v1 section 3, checked before any
- * step) and by tests/tlania_export_test.sh --validate. An export is untrusted input: nothing here
- * extracts or executes anything; files are only hashed and tar headers only listed.
+ * Compartido por tlania-import (las reglas de coherencia 1-5 de manifest-v1 sección 3, comprobadas antes de cualquier
+ * paso) y por tests/tlania_export_test.sh --validate. Una exportación es entrada no confiable: nada aquí
+ * extrae ni ejecuta nada; los archivos solo se resumen con hash y los encabezados de tar solo se listan.
  *
- *   tlania_path_map_read($tsv)                 -> item_id => row (all path-map.tsv columns)
+ *   tlania_path_map_read($tsv)                 -> item_id => fila (todas las columnas de path-map.tsv)
  *   tlania_export_validate($dir, $map, $tarList) -> array('errors' => [...], 'manifest' => array|NULL,
- *                                                         'files' => item => array(entries, content_bytes))
- * $tarList is callable($path, &$error) returning a list of array('raw', 'type' f|d|l|h, 'mode',
- * 'size') or FALSE (backupengine's be_tar_list, the be_safe_extract parser).
+ *                                                         'files' => elemento => array(entradas, content_bytes))
+ * $tarList es callable($path, &$error) que devuelve una lista de array('raw', 'type' f|d|l|h, 'mode',
+ * 'size') o FALSE (be_tar_list de backupengine, el analizador de be_safe_extract).
  *
- * PHP 7.4 to 8.5, no extension beyond json and hash.
+ * PHP 7.4 a 8.5, sin más extensiones que json y hash.
  */
 
 define('TLANIA_EXPORT_FORMAT', 1);
@@ -41,7 +41,7 @@ define('TLANIA_EXPORT_FAMILIES', 'el7 el8 el10-issabel el10-tlania');
 define('TLANIA_EXPORT_LIVE_TABLES', 'asteriskcdrdb.cdr asteriskcdrdb.cel asterisk.queue_log');
 
 // path-map.tsv -> item_id => array(item_id, src (el7, el8, el10-issabel, el10-tlania), debian_path,
-// layer_key, owner_group, mode, handler); FALSE when the file is unreadable or malformed
+// layer_key, owner_group, mode, handler); FALSE cuando el archivo es ilegible o está mal formado
 function tlania_path_map_read($sTsv)
 {
     $lines = @file($sTsv, FILE_IGNORE_NEW_LINES);
@@ -66,7 +66,7 @@ function tlania_path_map_read($sTsv)
     return $map;
 }
 
-// TRUE for a relative path made of plain components (no '', '.', '..', NUL, no leading '/')
+// TRUE para una ruta relativa formada por componentes simples (sin '', '.', '..', NUL, sin '/' inicial)
 function tlania_export_relpath_ok($s)
 {
     if (!is_string($s) || $s === '' || strlen($s) > 4096 || $s[0] == '/' || strpos($s, "\0") !== FALSE) return FALSE;
@@ -74,19 +74,19 @@ function tlania_export_relpath_ok($s)
     return TRUE;
 }
 
-/* First mysql client command of a dump (T18.6 F1), as "line N starts with the client command X",
- * or NULL. The client runs its commands (\! system, \. source, tee, pager, connect, edit) from
- * the dump it reads; mysqldump never writes one: a backslash command at the start of a line, or a
- * named one at the start of a statement, refuses the export. tlania-import also loads with
- * --sandbox, which aborts at a command anywhere in a line. Read in 64 KiB pieces (a dump line
- * can be any length). */
+/* Primer comando del cliente mysql de un volcado, como "line N starts with the client command X",
+ * o NULL. El cliente ejecuta sus comandos (\! system, \. source, tee, pager, connect, edit) desde
+ * el volcado que lee; mysqldump nunca escribe uno: un comando con barra invertida al inicio de una línea, o uno
+ * con nombre al inicio de una sentencia, rechaza la exportación. tlania-import también carga con
+ * --sandbox, que se interrumpe ante un comando en cualquier parte de una línea. Se lee en trozos de 64 KiB (una línea de volcado
+ * puede tener cualquier longitud). */
 function tlania_export_dump_client_command($sFile)
 {
     $h = @fopen($sFile, 'rb');
     if ($h === FALSE) return 'unreadable';
     $iLine = 1;
     $bLineStart = TRUE;
-    $bStatementStart = TRUE;     // the previous code line ended a statement (or this is line 1)
+    $bStatementStart = TRUE;     // la línea de código anterior terminó una sentencia (o esta es la línea 1)
     $sFound = NULL;
     while (is_null($sFound) && ($s = fgets($h, 65536)) !== FALSE) {
         $bEnd = (substr($s, -1) === "\n");
@@ -110,13 +110,13 @@ function tlania_export_dump_client_command($sFile)
     return $sFound;
 }
 
-/* First INFILE keyword in the code of a dump (B1), as "line N: INFILE ...", or NULL. LOAD DATA
- * and LOAD XML read a file named by the dump: of the importing host with LOCAL (the client sends
- * it), of the server without; mysqldump never writes either. The keyword counts wherever MariaDB
- * would execute it: in any case, after any whitespace, line break or comment (LOCAL / * x * /
- * INFILE) and inside an executable comment / *!NNNNN ... * /; it does not count inside a string,
- * a backquoted name or a plain comment, which are data. Dumps without the letters "infile" are
- * not lexed. Read in 64 KiB pieces. */
+/* Primera palabra clave INFILE en el código de un volcado, como "line N: INFILE ...", o NULL. LOAD DATA
+ * y LOAD XML leen un archivo que nombra el volcado: del equipo que importa con LOCAL (el cliente lo
+ * envía), del servidor sin él; mysqldump nunca escribe ninguno. La palabra clave cuenta dondequiera que MariaDB
+ * la ejecutaría: en cualquier combinación de mayúsculas, tras cualquier espacio en blanco, salto de línea o comentario (LOCAL / * x * /
+ * INFILE) y dentro de un comentario ejecutable / *!NNNNN ... * /; no cuenta dentro de una cadena,
+ * un nombre entre comillas invertidas o un comentario simple, que son datos. Los volcados sin las letras "infile" no
+ * se analizan léxicamente. Se lee en trozos de 64 KiB. */
 function tlania_export_dump_infile($sFile)
 {
     $h = @fopen($sFile, 'rb');
@@ -129,7 +129,7 @@ function tlania_export_dump_infile($sFile)
     }
     if (!$seen) { fclose($h); return NULL; }
     rewind($h);
-    $state = 'code';        // code, ', ", `, block (plain comment), line (comment to the end of the line)
+    $state = 'code';        // code, ', ", `, block (comentario simple), line (comentario hasta el fin de la línea)
     $word = '';
     $iLine = 1;
     $buf = '';
@@ -141,7 +141,7 @@ function tlania_export_dump_infile($sFile)
             if ($s === FALSE || $s === '') $bEof = TRUE; else $buf .= $s;
         }
         $n = strlen($buf);
-        $stop = $bEof ? $n : $n - 4;   // keep 4 bytes for the look-ahead of "/*M!" and "-- "
+        $stop = $bEof ? $n : $n - 4;   // se conservan 4 bytes para la previsión de "/*M!" y "-- "
         $i = 0;
         while ($i < $stop && is_null($sFound)) {
             $c = $buf[$i];
@@ -174,7 +174,7 @@ function tlania_export_dump_infile($sFile)
                 if ($j === FALSE || $j >= $stop) { $i = $stop; break; }
                 $iLine++; $state = 'code'; $i = $j + 1; continue;
             }
-            // inside a string or a backquoted name: a backslash escapes the next byte (not in `...`)
+            // dentro de una cadena o un nombre entre comillas invertidas: una barra invertida escapa el siguiente byte (no en `...`)
             $k = $i + strcspn($buf, ($state === '`') ? "`\n" : $state."\\\n", $i, $stop - $i);
             if ($k >= $stop) { $i = $stop; break; }
             if ($buf[$k] === "\n") { $iLine++; $i = $k + 1; continue; }
@@ -224,10 +224,10 @@ function tlania_export_validate($sDir, array $map, $tarList)
         $s = $names;
         sort($s, SORT_STRING);
         if ($s !== $names) $e("$what not sorted by $key");
-        // one entry per name (m5): a second one would be loaded or installed over the first
+        // una entrada por nombre: una segunda se cargaría o instalaría sobre la primera
         foreach (array_count_values($names) as $k => $c) if ($c > 1 && $k !== "") $e("$what has a duplicate $key: ".json_encode($k, JSON_UNESCAPED_SLASHES));
     };
-    // rule 1 first: an unknown format is refused before anything else is read
+    // primero la regla 1: un formato desconocido se rechaza antes de leer cualquier otra cosa
     if (!array_key_exists('format', $m) || $m['format'] !== TLANIA_EXPORT_FORMAT) {
         $out['errors'][] = 'format is not 1 (this tlania-import reads format 1 only): '
             .json_encode(array_key_exists('format', $m) ? $m['format'] : NULL);
@@ -255,8 +255,8 @@ function tlania_export_validate($sDir, array $map, $tarList)
     $db = $m['mariadb'];
     foreach (array('character_set_server', 'collation_server', 'sql_mode') as $k) if (!isset($db[$k]) || !is_string($db[$k])) $e("mariadb.$k");
 
-    $refs = array();   // file -> sha256 from the manifest
-    $items = array();  // item -> TRUE (brings a file)
+    $refs = array();   // archivo -> sha256 del manifiesto
+    $items = array();  // elemento -> TRUE (trae un archivo)
     $live = explode(' ', TLANIA_EXPORT_LIVE_TABLES);
     if (!isset($db['databases']) || !$list($db['databases'])) {
         $e('mariadb.databases');
@@ -339,7 +339,7 @@ function tlania_export_validate($sDir, array $map, $tarList)
     foreach ($m['packages'] as $p) {
         if (!is_array($p) || !isset($p['name'], $p['version']) || !is_string($p['name']) || !is_string($p['version'])) $e('packages: types');
     }
-    // unknown warning codes are shown as they are and are never fatal (manifest-v1 section 5)
+    // los códigos de aviso desconocidos se muestran tal cual y nunca son fatales (manifest-v1 sección 5)
     foreach ($m['warnings'] as $w) {
         if (!is_array($w) || !isset($w['code'], $w['text']) || !is_string($w['code']) || !is_string($w['text'])
             || !array_key_exists('item', $w) || !$strnull($w['item'])) { $e('warning: types'); continue; }
@@ -361,12 +361,12 @@ function tlania_export_validate($sDir, array $map, $tarList)
         $refs[$r['file']] = $r['sha256'];
     }
     if (!is_bool($m['encrypted'])) $e('encrypted');
-    // rule 4: a regenerar item never brings a file
+    // regla 4: un elemento regenerar nunca trae un archivo
     foreach ($items as $i => $one) {
         if (isset($map[$i]) && $map[$i]['handler'] === 'regenerar') $e("item $i has handler regenerar but brings a file");
     }
 
-    // rule 2: SHA256SUMS lists every file but itself exactly once and matches it
+    // regla 2: SHA256SUMS lista cada archivo salvo a sí mismo exactamente una vez y coincide con él
     $sums = array();
     $sumsRaw = is_link("$sDir/SHA256SUMS") ? FALSE : @file("$sDir/SHA256SUMS", FILE_IGNORE_NEW_LINES);
     if ($sumsRaw === FALSE) {
@@ -401,11 +401,11 @@ function tlania_export_validate($sDir, array $map, $tarList)
         }
         if (!isset($sums[$rel])) $e("file not in SHA256SUMS: $rel");
         elseif (hash_file('sha256', "$sDir/$rel") !== $sums[$rel]) $e("sha256 mismatch: $rel");
-        // rule 3: no file without a manifest entry
+        // regla 3: ningún archivo sin una entrada en el manifiesto
         if ($rel !== 'manifest.json' && !isset($refs[$rel])) $e("file without a manifest entry: $rel");
     }
     foreach ($sums as $rel => $h) if (!isset($all[$rel])) $e("SHA256SUMS names a missing file: $rel");
-    // dumps: no mysql client command (T18.6 F1)
+    // volcados: ningún comando del cliente mysql
     foreach ($all as $rel => $one) {
         if (!preg_match('#^mariadb/[^/]+\.sql$#D', $rel)) continue;
         $c = tlania_export_dump_client_command("$sDir/$rel");
@@ -417,12 +417,12 @@ function tlania_export_validate($sDir, array $map, $tarList)
         if (!isset($sums[$rel])) $e("manifest file missing: $rel");
         elseif ($sums[$rel] !== $h) $e("manifest sha256 differs from SHA256SUMS: $rel");
     }
-    // coverage: every copiar/informar item is exported or skipped
+    // cobertura: cada elemento copiar/informar se exporta o se omite
     foreach ($map as $i => $r) {
         if ($r['handler'] === 'regenerar' || isset($items[$i]) || isset($skipped[$i])) continue;
         $e("path-map item neither exported nor skipped: $i");
     }
-    // rule 5: tar members (be_safe_extract rules, stricter: links refuse the export)
+    // regla 5: miembros de tar (reglas de be_safe_extract, más estrictas: los enlaces rechazan la exportación)
     foreach ($fileItems as $i => $info) {
         $sTar = "$sDir/files/$i.tar";
         if (!isset($all["files/$i.tar"])) continue;
