@@ -71,7 +71,7 @@ exit(0);
 <a name='usage'></a>
 ## USO
 
-Para realizar acciones, envíe solicitudes GET, POST, PUT y DELETE a `http://susservidor/pbxapi/recurso`. Como en cualquier
+Para realizar acciones, envíe solicitudes GET, POST, PUT y DELETE a `http://suservidor/pbxapi/recurso`. Como en cualquier
 API REST, puede indicar un ID para consultar o actuar sobre un elemento en particular, con la forma `http://susservidor/pbxapi/recurso/id`.
 
 Los verbos que aceptan el ID del elemento son GET, DELETE y PUT.
@@ -232,7 +232,7 @@ No hay cuerpo de respuesta.
 
 ##### Aplicar cambios
 
-Cada vez que cree, actualice o elimine una extensión, la PBX aplicará los cambios de configuración automáticamente. Si desea evitarlo (por ejemplo, porque va a hacer varias llamadas seguidas), envíe la variable `reload` con valor 1 o true.
+Cada vez que cree, actualice o elimine una extensión, la PBX aplicará los cambios de configuración automáticamente. Si desea evitarlo (por ejemplo, porque va a hacer varias llamadas seguidas), envíe la variable `reload` con valor 0 o false.
 
 
 <a name='extensions_insertspecify'></a>
