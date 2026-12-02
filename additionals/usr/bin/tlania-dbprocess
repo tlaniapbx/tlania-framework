@@ -166,14 +166,14 @@ if ($queued) writePendingReasons($pendingWhy);
 exit($failed ? 1 : ($queued ? 3 : 0));
 
 /**
- * rollback: undo a first install that failed (T15.2c). Only tlania-module-sync calls it, with
- * the copy of the db.info of an install it started when none of those databases existed: what
- * exists now was created by that install. Sections with ignore_backup on (shared databases,
- * e.g. [acl] of tlania-system) are never touched. A queued install script of a section is
- * removed from the first-boot spool, a sqlite file is unlinked (a symbolic link is removed,
- * never followed) and a MariaDB database is dropped.
+ * rollback: deshace una primera instalación que falló. Solo lo llama tlania-module-sync, con
+ * la copia del db.info de una instalación que inició cuando no existía ninguna de esas bases de datos: lo que
+ * existe ahora lo creó esa instalación. Las secciones con ignore_backup activo (bases de datos compartidas,
+ * p. ej. [acl] de tlania-system) nunca se tocan. Un script de instalación en cola de una sección se
+ * elimina de la cola de primer arranque, un archivo sqlite se desvincula (un enlace simbólico se quita,
+ * nunca se sigue) y una base de datos MariaDB se elimina.
  *
- * @return int  0 done, 1 error, 3 MariaDB not running (nothing dropped: try again later)
+ * @return int  0 hecho, 1 error, 3 MariaDB no está en ejecución (no se eliminó nada: reintentar más tarde)
  */
 function rollbackInstall($data)
 {
@@ -493,8 +493,8 @@ function executeSQL($data, $path_folder, $sql_export, $dbName, $action, $passwor
         return FALSE;
     }
 
-    // a database created or written by root (directory of root, nobody else can plant a link
-    // there) belongs to asterisk, as on the RPM line: the web interface writes it (T15.2b)
+    // una base de datos creada o escrita por root (directorio de root, nadie más puede plantar un enlace
+    // allí) pertenece a asterisk, como en la línea RPM: la interfaz web la escribe
     if ($data['engine'] == 'sqlite3' && $runas === '' && runningAsRoot()
         && !giveToWebUser($datafile)) return FALSE;
 
@@ -615,9 +615,9 @@ function mysqlCredentials($password)
 }
 
 /**
- * Writes the reasons of the queued scripts, one per line, to the file TLANIA_DBPROCESS_REASONS
- * names (set by tlania-module-sync to a file in its root-only state directory); never through
- * a symbolic link.
+ * Escribe los motivos de los scripts en cola, uno por línea, en el archivo que nombra TLANIA_DBPROCESS_REASONS
+ * (lo fija tlania-module-sync a un archivo de su directorio de estado accesible solo para root); nunca a través de
+ * un enlace simbólico.
  */
 function writePendingReasons($why)
 {
@@ -637,12 +637,12 @@ function writePendingReasons($why)
 }
 
 /**
- * TRUE when the script GRANTs to an asteriskuser account (user@host as the GRANT names it, host
- * '%' when it names none) that MariaDB does not have yet and that the script does not create
- * itself (CREATE USER): install_amp of tlaniaPBX creates asteriskuser (with its password),
- * deferred to the first boot when Asterisk is not running. Comments and strings never count;
- * a GRANT inside an executable comment does. When the account lookup itself fails, FALSE: the
- * script runs and reports its own error, as before.
+ * TRUE cuando el script otorga GRANT a una cuenta asteriskuser (usuario@host como lo nombra el GRANT, host
+ * '%' cuando no nombra ninguno) que MariaDB aún no tiene y que el script no crea
+ * por sí mismo (CREATE USER): install_amp de tlaniaPBX crea asteriskuser (con su contraseña),
+ * diferido al primer arranque cuando Asterisk no está en ejecución. Los comentarios y las cadenas nunca cuentan;
+ * un GRANT dentro de un comentario ejecutable sí. Cuando falla la propia consulta de la cuenta, FALSE: el
+ * script se ejecuta y informa su propio error, como antes.
  */
 function grantsToMissingAsteriskUser($fullpath, $password)
 {
@@ -661,9 +661,9 @@ function grantsToMissingAsteriskUser($fullpath, $password)
 }
 
 /**
- * Hosts (lowercase) of the asteriskuser accounts the SQL GRANTs to and does not create itself
- * (CREATE [OR REPLACE] USER [IF NOT EXISTS] asteriskuser@host earlier or later in the script).
- * The user name is case sensitive in MariaDB: only "asteriskuser".
+ * Hosts (en minúsculas) de las cuentas asteriskuser a las que el SQL otorga GRANT y que no crea por sí mismo
+ * (CREATE [OR REPLACE] USER [IF NOT EXISTS] asteriskuser@host antes o después en el script).
+ * El nombre de usuario distingue mayúsculas y minúsculas en MariaDB: solo "asteriskuser".
  */
 function asteriskUserGrantHosts($sql)
 {
@@ -711,10 +711,10 @@ function asteriskUserGrantHosts($sql)
 }
 
 /**
- * The statements of an SQL script as token lists, as the mysql client reads them: comments
- * (-- , #, /* *\/) dropped, the body of an executable comment (/*! *\/, /*M! *\/) kept, a quoted
- * string or identifier one token. Tokens: array('w', word) | array('q', unquoted text) |
- * array('p', punctuation character); statements end at ';' outside quotes and comments.
+ * Las sentencias de un script SQL como listas de tokens, como las lee el cliente mysql: los comentarios
+ * (-- , #, /* *\/) se descartan, el cuerpo de un comentario ejecutable (/*! *\/, /*M! *\/) se conserva, una cadena
+ * entre comillas o un identificador es un token. Tokens: array('w', palabra) | array('q', texto sin comillas) |
+ * array('p', carácter de puntuación); las sentencias terminan en ';' fuera de comillas y comentarios.
  */
 function sqlStatementTokens($sql)
 {

@@ -37,8 +37,8 @@
  */
 
 /*
-This script takes one argument, the name parent module or rpm name section.
-This script delete menus and resources
+Este script recibe un argumento: el nombre del módulo padre o la sección del nombre rpm.
+Este script elimina menús y recursos
 */
 
 function error_exit($sMsg, $errorcode = 1)
@@ -80,7 +80,7 @@ require_once("$documentRoot/libs/misc.lib.php");
 // la restauración de bases .rpmsave/.dpkg-old que hacía default.conf.php se conserva.
 checkFrameworkDatabases($dbDir);
 
-//global variables framework
+//variables globales del framework
 global $arrConf;
 global $arrLang;
 $arrConf['basePath'] = realpath($documentRoot) ?: $documentRoot;
@@ -96,11 +96,11 @@ if (!empty($pDB->errMsg)) error_exit("ERROR DE DB: {$pDB->errMsg}\n");
 if (!empty($pDBACL->errMsg)) error_exit("ERROR DE DB: {$pDBACL->errMsg}\n");
 
 /**
- * paloACL::deleteIdResource() deletes the rows of a resource from every ACL table, some of
- * which (acl_user_profile, acl_module_privileges, acl_notification, sticky_note, ...) only
- * tlania-system creates. Without tlania-system the first missing table made every menu
- * removal fail (T15.2c): here the DELETE of a table that does not exist is skipped, as there
- * is nothing to delete in it.
+ * paloACL::deleteIdResource() borra las filas de un recurso de cada tabla de ACL, algunas de
+ * las cuales (acl_user_profile, acl_module_privileges, acl_notification, sticky_note, ...) solo
+ * las crea tlania-system. Sin tlania-system, la primera tabla ausente hacía fallar toda eliminación
+ * de menú: aquí se omite el DELETE de una tabla que no existe, ya que
+ * no hay nada que borrar en ella.
  */
 class paloACLMissingTables extends paloACL
 {
@@ -111,8 +111,8 @@ class paloACLMissingTables extends paloACL
         if (!is_array($rs)) return parent::deleteIdResource($idresource);
         $tables = array();
         foreach ($rs as $row) $tables[$row['name']] = TRUE;
-        // the same statements, in the same order, as paloACL::deleteIdResource(); the first
-        // two also read acl_module_privileges
+        // las mismas sentencias, en el mismo orden, que paloACL::deleteIdResource(); las dos
+        // primeras también leen acl_module_privileges
         $listaSQL = array(
             array('acl_module_group_permissions', 'acl_module_privileges', 'DELETE FROM acl_module_group_permissions WHERE id_module_privilege IN (SELECT id FROM acl_module_privileges WHERE id_resource = ?)'),
             array('acl_module_user_permissions', 'acl_module_privileges', 'DELETE FROM acl_module_user_permissions WHERE id_module_privilege IN (SELECT id FROM acl_module_privileges WHERE id_resource = ?)'),

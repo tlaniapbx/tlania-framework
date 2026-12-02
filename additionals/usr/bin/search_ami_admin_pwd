@@ -43,11 +43,11 @@
 */
 
 /*
- Exit status: 0 nothing changed; 1 the AMI admin user or its key changed (Asterisk must be
- restarted to apply it); 2 error, nothing written to /etc/tlania.conf: /etc/asterisk cannot be
- worked on safely (no posix extension or no asterisk user while running as root) or a file
- there is not writable by asterisk (e.g. a root-owned manager.conf: the script never writes it
- as root, it may be another package's conffile).
+ Estado de salida: 0 nada cambió; 1 el usuario administrador de AMI o su clave cambió (hay que reiniciar
+ Asterisk para aplicarlo); 2 error, nada escrito en /etc/tlania.conf: no se puede trabajar en /etc/asterisk
+ de forma segura (sin la extensión posix o sin el usuario asterisk al ejecutarse como root) o un archivo
+ allí no es escribible por asterisk (p. ej. un manager.conf de root: el script nunca lo escribe
+ como root, puede ser un conffile de otro paquete).
 */
 
 $dosearch = true;

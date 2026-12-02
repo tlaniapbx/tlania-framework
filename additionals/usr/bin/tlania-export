@@ -18,20 +18,20 @@
 #
 # SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
 # SPDX-License-Identifier: GPL-2.0-or-later
-# tlania-export: export the data of an Issabel or Tlania system installed from RPM packages
-# (Issabel 4 on CentOS 7, Issabel 5 on Rocky 8, Issabel/Tlania on AlmaLinux 10) so that
-# tlania-import can load it into a new Tlania on Debian 13 (phase 18, T18.2).
+# tlania-export: exporta los datos de un sistema Issabel o Tlania instalado desde paquetes RPM
+# (Issabel 4 sobre CentOS 7, Issabel 5 sobre Rocky 8, Issabel o Tlania sobre AlmaLinux 10) para que
+# tlania-import pueda cargarlos en un Tlania nuevo sobre Debian 13.
 #
-# Read-only on the source: it never stops, starts or locks a service, never changes a file of
-# the system and writes only the output directory (built as DIR.partial, renamed at the end).
-# Format of the result: tlania-distro docs/migration/manifest-v1.md (format 1). Items and
-# source paths: docs/migration/path-map.tsv, embedded below so that this script runs alone
-# (it is also published as a separate download, run before any Tlania machine exists).
+# Solo lectura en el origen: nunca detiene, arranca ni bloquea un servicio, nunca cambia un archivo del
+# sistema y escribe solo el directorio de salida (construido como DIR.partial, renombrado al final).
+# Formato del resultado: docs/migration/manifest-v1.md de tlania-distro (formato 1). Elementos y
+# rutas de origen: docs/migration/path-map.tsv, incrustado abajo para que este script se ejecute solo
+# (también se publica como descarga independiente, que se ejecuta antes de que exista cualquier equipo Tlania).
 #
-# Needs bash >= 4.2, coreutils, findutils, grep, sed, awk, tar, sqlite3, rpm, the MariaDB
-# client and dumper (mariadb/mariadb-dump or mysql/mysqldump); gpg for --passphrase-file.
-# Test hooks, ignored when the effective uid is 0: TLANIA_EXPORT_ROOT prefixes every source
-# path (a fake root; no root needed), TLANIA_EXPORT_DB_SOCKET names the MariaDB socket.
+# Requiere bash >= 4.2, coreutils, findutils, grep, sed, awk, tar, sqlite3, rpm, el cliente y el volcador
+# de MariaDB (mariadb/mariadb-dump o mysql/mysqldump); gpg para --passphrase-file.
+# Ganchos de prueba, ignorados cuando el uid efectivo es 0: TLANIA_EXPORT_ROOT antepone un prefijo a cada ruta
+# de origen (una raíz falsa; no se necesita root), TLANIA_EXPORT_DB_SOCKET nombra el socket de MariaDB.
 set -u
 umask 077
 LC_ALL=C; export LC_ALL
@@ -187,7 +187,7 @@ EOF
 say() { echo "$PROG: $*"; }
 refuse() { say "refused: $*" >&2; exit 1; }
 
-# ---------------------------------------------------------------- arguments ---------------
+# ---------------------------------------------------------------- argumentos --------------
 OUTPUT="" DRY=0 PASSFILE="" SKIP_ARGS=()
 while [ $# -gt 0 ]; do
     case $1 in
@@ -205,7 +205,7 @@ while [ $# -gt 0 ]; do
 done
 [ -n "$OUTPUT" ] || usage
 
-# as root only the real system counts
+# como root solo cuenta el sistema real
 [ "$(id -u)" -eq 0 ] && unset TLANIA_EXPORT_ROOT TLANIA_EXPORT_DB_SOCKET
 ROOT=${TLANIA_EXPORT_ROOT:-}
 DB_SOCKET=${TLANIA_EXPORT_DB_SOCKET:-}
@@ -214,7 +214,7 @@ if [ -z "$ROOT" ] && [ "$(id -u)" -ne 0 ]; then
 fi
 [ -z "$ROOT" ] || ROOT=$(readlink -m -- "$ROOT")
 
-# ---------------------------------------------------------------- path map ----------------
+# ---------------------------------------------------------------- mapa de rutas -----------
 declare -A M_H M_S7 M_S8 M_S10I M_S10T M_SRC SKIP
 M_IDS=()
 while IFS='|' read -r id s7 s8 s10i s10t h; do
@@ -232,9 +232,9 @@ for a in ${SKIP_ARGS[@]+"${SKIP_ARGS[@]}"}; do
     SKIP[$found]=1
 done
 
-# ---------------------------------------------------------------- helpers -----------------
+# ---------------------------------------------------------------- ayudantes ---------------
 J="" U="" EC=""
-# js VALUE -> J: a JSON string (RFC 8259 escapes)
+# js VALOR -> J: una cadena JSON (escapes de RFC 8259)
 js() {
     local s=$1 i o c h
     s=${s//\\/\\\\}; s=${s//\"/\\\"}
@@ -248,7 +248,7 @@ js() {
     esac
     J="\"$s\""
 }
-# jsn VALUE ISNULL -> J
+# jsn VALOR ESNULO -> J
 jsn() { if [ "$2" = 1 ]; then J=null; else js "$1"; fi; }
 # unhex HEX -> U
 unhex() {
@@ -261,7 +261,7 @@ fsize() { stat -L -c %s -- "$1"; }
 
 W_CODE=() W_ITEM=() W_TEXT=()
 declare -A ITEM_WARN
-warn() { # code item text
+warn() { # código elemento texto
     W_CODE+=("$1"); W_ITEM+=("$2"); W_TEXT+=("$3")
     ITEM_WARN[${2:--}]+="${ITEM_WARN[${2:--}]:+,}$1"
 }
@@ -271,7 +271,7 @@ skipped() { S_ITEM+=("$1"); S_REASON+=("$2"); }
 osr_get() { sed -n "s/^$1=//p" "$ROOT/etc/os-release" | head -1 | sed -e 's/^"\(.*\)"$/\1/' -e "s/^'\\(.*\\)'\$/\\1/"; }
 owned() { rpm -qf -- "$1" > /dev/null 2>&1; }
 
-# ---------------------------------------------------------------- source system -----------
+# ---------------------------------------------------------------- sistema de origen -------
 if [ -e "$ROOT/etc/debian_version" ]; then
     refuse "this is a Debian system: run tlania-export on the old RPM-based Issabel/Tlania system and tlania-import here"
 fi
@@ -303,7 +303,7 @@ esac
 GUI_PACKAGE=$NAMES-framework
 ARCH=$(uname -m)
 
-# ---------------------------------------------------------------- output directory --------
+# ---------------------------------------------------------------- directorio de salida ----
 case $OUTPUT in /*) ;; *) OUTPUT=$PWD/$OUTPUT ;; esac
 OUT=$(readlink -m -- "$OUTPUT")
 [ "$OUT" != / ] || refuse "the output directory cannot be /"
@@ -343,7 +343,7 @@ DBPW=${DBPW%$'\r'}
 [ -n "$DBPW" ] || refuse "no mysqlrootpwd in $CONF: the MariaDB root password is needed for the dumps"
 DBCLIENT=$(command -v mariadb || command -v mysql) || refuse "no MariaDB client (mariadb or mysql) found"
 DUMPER=$(command -v mariadb-dump || command -v mysqldump) || refuse "no MariaDB dumper (mariadb-dump or mysqldump) found"
-# credentials reach the client through a pipe (/dev/fd/3): never in a command line, never on disk
+# las credenciales llegan al cliente por una tubería (/dev/fd/3): nunca en una línea de comandos, nunca en disco
 cnf_text() {
     local p=${DBPW//\\/\\\\}
     p=${p//\"/\\\"}
@@ -371,13 +371,13 @@ while IFS=$US read -r tag f1 f2 f3 f4 f5; do
            DB_SIZE[$f1]=$((DB_SIZE[$f1] + ${f5%%.*})) ;;
     esac
 done < <(printf '%s\n' "$meta")
-# byte order of the names (the hex form sorts like the bytes)
+# orden de bytes de los nombres (la forma hexadecimal se ordena como los bytes)
 [ ${#DB_HEXES[@]} -eq 0 ] || mapfile -t DB_HEXES < <(printf '%s\n' "${DB_HEXES[@]}" | sort)
 for h in ${DB_HEXES[@]+"${DB_HEXES[@]}"}; do
     [ -z "${DB_TBL[$h]}" ] || DB_TBL[$h]=$(printf '%s' "${DB_TBL[$h]}" | sort)$'\n'
 done
 
-TOTAL=0   # bytes to export (estimate before the copy)
+TOTAL=0   # bytes por exportar (estimación antes de la copia)
 declare -A DB_PRESENT
 for h in ${DB_HEXES[@]+"${DB_HEXES[@]}"}; do
     name=${DB_NAME[$h]}; item=mariadb-$name
@@ -453,7 +453,7 @@ if [ -z "$SQLITE" ] && { [ ${#SQ_NAMES[@]} -gt 0 ] || [ "$AD_FORMAT" = sqlite ];
 fi
 
 # ---------------------------------------------------------------- /etc/asterisk -----------
-# etc_class FILE [top] -> EC: generado, datos or defecto (state-inventory.md section 4)
+# etc_class ARCHIVO [top] -> EC: generado, datos o defecto (state-inventory.md sección 4)
 etc_class() {
     local b=${1##*/}
     if grep -qs -e 'auto-generated by IssabelPBX' -e 'auto-generated by TlaniaPBX' -- "$1"; then EC=generado; return; fi
@@ -488,17 +488,17 @@ REP_LEFTOVERS=""
 [ ! -d "$ROOT/etc" ] || REP_LEFTOVERS=$(find "$ROOT/etc" -xdev \( -name '*.rpmsave' -o -name '*.rpmnew' -o -name '*.issabel-orig' \) -printf '/etc/%P\n' 2> /dev/null | sort)
 [ -z "$REP_LEFTOVERS" ] || REP_LEFTOVERS+=$'\n'
 
-# ---------------------------------------------------------------- file items --------------
-# scan ITEM ABS [list]: SC_ENTRIES, SC_BYTES, SC_SPECIAL, SC_FIRST; with "list" the members
-# (relative, NUL-separated: regular files and directories only) go to fd 4
+# ---------------------------------------------------------------- elementos de archivo ----
+# scan ELEMENTO ABS [list]: SC_ENTRIES, SC_BYTES, SC_SPECIAL, SC_FIRST; con "list" los miembros
+# (relativos, separados por NUL: solo archivos regulares y directorios) van al fd 4
 SC_ENTRIES=0 SC_BYTES=0 SC_SPECIAL=0 SC_FIRST=""
-emit() { # type size path
+emit() { # tipo tamaño ruta
     SC_ENTRIES=$((SC_ENTRIES + 1))
     [ "$1" != f ] || SC_BYTES=$((SC_BYTES + $2))
     [ "$SC_LIST" != 1 ] || printf '%s\0' "$3" >&4
 }
 special() { SC_SPECIAL=$((SC_SPECIAL + 1)); [ -n "$SC_FIRST" ] || SC_FIRST=$1; }
-scan_tree() { # ABS PREFIX
+scan_tree() { # ABS PREFIJO
     local rec y s p
     while IFS= read -r -d '' rec; do
         y=${rec%%$'\t'*}; rec=${rec#*$'\t'}; s=${rec%%$'\t'*}; p=$2${rec#*$'\t'}
@@ -578,19 +578,19 @@ done
 [ -z "$REP_DIALPLAN" ] || warn legacy_dialplan asterisk-etc-custom "$(printf '%s' "$REP_DIALPLAN" | grep -c .) lines of the administrator dialplan use Macro(), chan_sip or renamed names: report/custom-dialplan.txt"
 [ -n "$PASSFILE" ] || warn secrets_in_clear "" "export written without --passphrase-file: it holds password hashes and secrets in clear text"
 
-# ---------------------------------------------------------------- versions ----------------
+# ---------------------------------------------------------------- versiones ---------------
 V_GUI=$(rpm -q --qf '%{VERSION}-%{RELEASE}' "$GUI_PACKAGE" 2> /dev/null) || V_GUI=""
 V_CYRUS=$(rpm -q --qf '%{VERSION}-%{RELEASE}' cyrus-imapd 2> /dev/null) || V_CYRUS=""
 V_AST=""; ! command -v asterisk > /dev/null 2>&1 || V_AST=$(asterisk -V 2> /dev/null | head -1 | sed 's/^Asterisk //')
 V_PHP=""; ! command -v php > /dev/null 2>&1 || V_PHP=$(php -r 'echo PHP_VERSION;' 2> /dev/null)
 
-# ---------------------------------------------------------------- space -------------------
+# ---------------------------------------------------------------- espacio -----------------
 need_kb=$((2 * (TOTAL / 1024 + 1)))
 free_kb=$(df -Pk -- "$PARENT" 2> /dev/null | awk 'NR == 2 { print $4 }')
 space_ok=1
 { [ -n "$free_kb" ] && [ "$free_kb" -ge "$need_kb" ]; } || space_ok=0
 
-# ---------------------------------------------------------------- dry run -----------------
+# ---------------------------------------------------------------- ensayo ------------------
 if [ "$DRY" = 1 ]; then
     say "dry run: nothing is written"
     say "source: $FAMILY ($OS_ID $OS_VER, names $NAMES), output: $OUT${PASSFILE:+ (encrypted)}"
@@ -626,7 +626,7 @@ if [ "$DRY" = 1 ]; then
 fi
 [ "$space_ok" = 1 ] || refuse "not enough free space in $PARENT: ${free_kb:-?} KiB free, $need_kb KiB needed (2x $((TOTAL / 1024 + 1)) KiB of data; --skip large items such as mail-spool or asterisk-monitor)"
 
-# ---------------------------------------------------------------- export ------------------
+# ---------------------------------------------------------------- exportación -------------
 KEEP=1 GH=""
 on_exit() {
     if [ -n "$GH" ] && command -v gpgconf > /dev/null 2>&1; then
@@ -650,7 +650,7 @@ CREATED=$(date -u -d "@$EPOCH" +%Y-%m-%dT%H:%M:%SZ)
 STAMP=$(date -u -d "@$EPOCH" +%Y%m%dT%H%M%SZ)
 say "exporting $FAMILY ($OS_ID $OS_VER) to $OUT"
 
-# MariaDB: one dump per database, then the row count of every table in the same run
+# MariaDB: un volcado por base de datos, y luego el recuento de filas de cada tabla en la misma ejecución
 declare -A DB_SHA DB_BYTES DB_ROWS
 for h in ${DB_HEXES[@]+"${DB_HEXES[@]}"}; do
     [ -n "${DB_EXPORT[$h]+x}" ] || continue
@@ -676,13 +676,13 @@ for h in ${DB_HEXES[@]+"${DB_HEXES[@]}"}; do
 done
 rm -f "$PARTIAL/dump.err" "$PARTIAL/count.err"
 
-# SQLite: .backup of every file (read-only open when sqlite3 knows -readonly), integrity check
+# SQLite: .backup de cada archivo (apertura de solo lectura cuando sqlite3 conoce -readonly), comprobación de integridad
 SQRO=""
 [ -z "$SQLITE" ] || ! "$SQLITE" -readonly :memory: 'select 1' > /dev/null 2>&1 || SQRO=-readonly
-sqbackup() { # SRC DIR NAME
+sqbackup() { # ORIGEN DIR NOMBRE
     (cd "$2" && { { [ -n "$SQRO" ] && "$SQLITE" "$SQRO" "$1" ".backup '$3'"; } || "$SQLITE" "$1" ".backup '$3'"; }) > /dev/null 2>&1
 }
-sqtables() { # DB -> lines HEXNAME<US>ROWS
+sqtables() { # DB -> líneas NOMBREHEX<US>FILAS
     local hx sql="" names=() i=0 counts
     while IFS= read -r hx; do [ -n "$hx" ] && names+=("$hx"); done \
         < <("$SQLITE" "$1" "select hex(name) from sqlite_master where type='table' and name not like 'sqlite_%' order by name;" 2> /dev/null)
@@ -720,7 +720,7 @@ case $AD_FORMAT in
         AD_KEYS=$(grep -c '^/' "$WORK/$AD_FILE") ;;
 esac
 
-# files: one tar per item (POSIX, ACLs and xattrs when tar and the filesystem allow them)
+# archivos: un tar por elemento (POSIX, con ACL y xattrs cuando tar y el sistema de archivos lo permiten)
 declare -A FI_SHA FI_BYTES FI_ENTRIES FI_CBYTES
 for id in ${FI_IDS[@]+"${FI_IDS[@]}"}; do
     abs=${FI_ABS[$id]}; list=$PARTIAL/lists/$id; out=$WORK/files/$id.tar
@@ -742,7 +742,7 @@ for id in ${FI_IDS[@]+"${FI_IDS[@]}"}; do
 done
 rm -rf -- "$PARTIAL/lists" "$PARTIAL/tar.err"
 
-# reports
+# informes
 mkdir -p "$WORK/report"
 { rpm -qa 2> /dev/null | sort; } > "$WORK/report/packages.txt"
 { systemctl list-unit-files --state=enabled --no-legend 2> /dev/null | awk '{ print $1 }' | sort; } > "$WORK/report/units-enabled.txt"
@@ -779,7 +779,7 @@ printf '%s' "$REP_DIALPLAN" > "$WORK/report/custom-dialplan.txt"
 printf '%s' "$REP_ETC" > "$WORK/report/etc-asterisk.txt"
 printf '%s' "$REP_LEFTOVERS" > "$WORK/report/config-leftovers.txt"
 
-# ---------------------------------------------------------------- manifest ----------------
+# ---------------------------------------------------------------- manifiesto --------------
 write_manifest() {
     local h i n sep tsep th engine coll rows r it
     printf '{\n  "format": 1,\n'
@@ -906,7 +906,7 @@ write_manifest > "$WORK/manifest.json" || refuse "cannot write manifest.json"
     && mv -- "$PARTIAL/SHA256SUMS" "$WORK/SHA256SUMS"; } || refuse "cannot write SHA256SUMS"
 { find "$WORK" -type d -exec chmod 0700 {} + && find "$WORK" -type f -exec chmod 0600 {} +; } || refuse "cannot set the modes in $WORK"
 
-# ---------------------------------------------------------------- finish ------------------
+# ---------------------------------------------------------------- final -------------------
 ndb=0; for h in ${DB_HEXES[@]+"${DB_HEXES[@]}"}; do [ -z "${DB_EXPORT[$h]+x}" ] || ndb=$((ndb + 1)); done
 summary="$ndb MariaDB databases, ${#SQ_NAMES[@]} SQLite databases, ${#FI_IDS[@]} file items, ${#W_CODE[@]} warnings"
 if [ -n "$PASSFILE" ]; then
@@ -921,8 +921,8 @@ if [ -n "$PASSFILE" ]; then
             --symmetric --cipher-algo AES256 -o "$PARTIAL/$ENC" 2> "$PARTIAL/gpg.err"
     st=("${PIPESTATUS[@]}")
     { [ "${st[0]}" = 0 ] && [ -s "$PARTIAL/$ENC" ]; } || refuse "encryption failed: $(head -1 "$PARTIAL/gpg.err")"
-    # proof instead of the exit status (GnuPG 2.0 exits 2 when it finds no agent to cache the
-    # passphrase, after writing a good file): decrypt and compare every member with the tree
+    # prueba en lugar del estado de salida (GnuPG 2.0 sale con 2 cuando no encuentra un agente que guarde en caché la
+    # contraseña, tras escribir un archivo correcto): se descifra y se compara cada miembro con el árbol
     "$GPGBIN" --homedir "$GH" --batch --no-tty --quiet ${PIN[@]+"${PIN[@]}"} --passphrase-file "$PASSFILE" \
             -d "$PARTIAL/$ENC" 2>> "$PARTIAL/gpg.err" | tar -C "$WORK" -df - > /dev/null 2>> "$PARTIAL/gpg.err"
     st=("${PIPESTATUS[@]}")

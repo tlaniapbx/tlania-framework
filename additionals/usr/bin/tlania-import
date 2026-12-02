@@ -22,10 +22,10 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 /*
- * tlania-import: load an export of an Issabel/Tlania RPM system (written there by tlania-export)
- * into this new Tlania (Debian 13). Phase 18, T18.3; the code is
- * /usr/share/tlania/import/TlaniaImport.class.php, the format tlania-distro
- * docs/migration/manifest-v1.md.
+ * tlania-import: carga una exportación de un sistema RPM de Issabel o Tlania (escrita allí por tlania-export)
+ * en este Tlania nuevo (Debian 13). El código está en
+ * /usr/share/tlania/import/TlaniaImport.class.php y el formato es el de
+ * docs/migration/manifest-v1.md de tlania-distro.
  */
 error_reporting(E_ALL);
 ini_set('display_errors', 'stderr');

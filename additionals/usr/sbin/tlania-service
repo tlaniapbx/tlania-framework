@@ -18,16 +18,16 @@
 #
 # SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
 # SPDX-License-Identifier: GPL-2.0-or-later
-# tlania-service UNIT VERB: the only way the web GUI (user asterisk) manages services as root.
-# sudoers allows exactly: sudo -n -u root /usr/sbin/tlania-service <unit> <verb>
-# (replaces the generic-cloexec init script that ran behind /sbin/service, T14.3a).
-# - UNIT: a simple unit name; the logical names of the GUI map to the platform's units
+# tlania-service UNIDAD VERBO: la única forma en que la GUI web (usuario asterisk) administra servicios como root.
+# sudoers permite exactamente: sudo -n -u root /usr/sbin/tlania-service <unidad> <verbo>
+# (reemplaza el script de init generic-cloexec que se ejecutaba detrás de /sbin/service).
+# - UNIDAD: un nombre de unidad simple; los nombres lógicos de la GUI se asignan a las unidades de la plataforma
 #   (httpd/apache2 -> unit.apache, mysqld/mariadb -> unit.mariadb, asterisk, postfix, prosody
-#   through /usr/share/tlania/platform.sh); any other name is used as given.
-# - VERB: status, is-active and is-enabled for any unit; start, stop, restart, reload, enable
-#   and disable only for the services the GUI manages, so the GUI user cannot stop or disable
+#   mediante /usr/share/tlania/platform.sh); cualquier otro nombre se usa tal como se da.
+# - VERBO: status, is-active e is-enabled para cualquier unidad; start, stop, restart, reload, enable
+#   y disable solo para los servicios que administra la GUI, de modo que el usuario de la GUI no pueda detener ni deshabilitar
 #   tlania-firewall, nftables, fail2ban...
-# Every refusal exits 2 before anything runs.
+# Todo rechazo sale con 2 antes de ejecutar nada.
 
 SERVICE=$1
 shift
@@ -44,7 +44,7 @@ case "$1" in
     *) echo "tlania-service: action not allowed: $1" >&2; exit 2 ;;
 esac
 
-# as root only the installed platform data file counts
+# como root solo cuenta el archivo de datos de plataforma instalado
 [ "$(id -u)" -eq 0 ] && unset TLANIA_PLATFORM_FILE
 case "$SERVICE" in
     httpd|apache2) KEY=apache ;;

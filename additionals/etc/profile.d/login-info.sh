@@ -1,6 +1,6 @@
-# /etc/profile.d/login-info.sh: login banner (system load, Asterisk, memory, disk).
-# Sourced by login shells, so it runs in a subshell: no variable leaks into the session and
-# the stderr redirection applies to the banner only, not to the whole login session.
+# /etc/profile.d/login-info.sh: aviso de inicio de sesión (carga del sistema, Asterisk, memoria, disco).
+# Lo carga con source el shell de inicio de sesión, así que se ejecuta en un subshell: ninguna variable se filtra a la sesión y
+# la redirección de stderr se aplica solo al aviso, no a toda la sesión de inicio.
 (
 [ -x /usr/lib/tlania-framework/motd.sh ] && /usr/lib/tlania-framework/motd.sh
 user=$(whoami)
