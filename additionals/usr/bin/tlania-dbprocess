@@ -99,7 +99,7 @@ Si TLANIA_DBPROCESS_REASONS nombra un archivo, se escribe en él una línea por 
 scripts que quedaron pendientes: "mariadb" (MariaDB detenido) o "asteriskuser" (falta la cuenta);
 tlania-module-sync lo usa para decir el motivo real.
 
-Reglas de seguridad (T15.2 F2, F7):
+Reglas de seguridad:
 - root nunca escribe ni cambia el dueño de un archivo a través de una ruta que otro usuario
   puede cambiar: /var/www/db es de asterisk, así que una base sqlite que es un enlace simbólico
   se rechaza, y sqlite3 se ejecuta como el dueño del directorio de la base;

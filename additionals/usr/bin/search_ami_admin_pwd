@@ -106,7 +106,7 @@ if ($dosearch) {
     $secret = "";
     $files_searched = array();
     // /etc/asterisk es de asterisk, que puede plantar enlaces simbólicos en él: sus archivos
-    // se leen y escriben con la identidad efectiva de asterisk, nunca como root (T15.2)
+    // se leen y escriben con la identidad efectiva de asterisk, nunca como root
     $asAsterisk = asterisk_identity_begin();
     if(!search_ami_admin_pwd($ami_file,$secret,$files_searched,$doReload)){
     //No se encuentra el usuario admin por lo tanto se lo crea con la clave issabel789

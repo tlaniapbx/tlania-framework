@@ -148,7 +148,7 @@ exit(0);
  * Borra las plantillas compiladas de Smarty. /var/www/html/var es de asterisk, que puede
  * cambiar templates_c por un enlace simbólico: root nunca recorre ese directorio. Como root,
  * los archivos se borran como el dueño del directorio (find no sigue enlaces); un
- * templates_c que es un enlace se deja sin tocar (T15.2 F1).
+ * templates_c que es un enlace se deja sin tocar.
  */
 function deleteSmartyCompileFiles()
 {
