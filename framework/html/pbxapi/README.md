@@ -1,31 +1,31 @@
-# Table of contents
+# Tabla de contenido
 
-1. [Installation](#installation)
-2. [Usage](#usage)
-	1. [Authentication](#authentication)
-	2. [Extensions](#extensions)
-		1. [Retrieve All](#extensions_retrieve_all)
-		2. [Retrieve One](#extensions_retrieve_one)
-		3. [Insert with automatic extension assignment](#extensions_insert)
-		4. [Insert specifying extension number](#extensions_insertspecify)
-		5. [Update](#extensions_update)
-		6. [Delete](#extensions_delete)
-	3. [Ring Groups](#ringgroups)
-		1. [Retrieve All](#ringgroups_retrieve_all)
-		2. [Retrieve One](#ringgroups_retrieve_one)
-		3. [Insert with automatic extension assignment](#ringgroups_insert)
-		4. [Insert specifying extension number](#ringgroups_insertspecify)
-		5. [Update](#ringgroups_update)
-		6. [Delete](#ringgroups_delete)
+1. [Instalación](#installation)
+2. [Uso](#usage)
+	1. [Autenticación](#authentication)
+	2. [Extensiones](#extensions)
+		1. [Consultar todas](#extensions_retrieve_all)
+		2. [Consultar una](#extensions_retrieve_one)
+		3. [Crear con asignación automática de extensión](#extensions_insert)
+		4. [Crear indicando el número de extensión](#extensions_insertspecify)
+		5. [Actualizar](#extensions_update)
+		6. [Eliminar](#extensions_delete)
+	3. [Grupos de timbrado](#ringgroups)
+		1. [Consultar todos](#ringgroups_retrieve_all)
+		2. [Consultar uno](#ringgroups_retrieve_one)
+		3. [Crear con asignación automática de extensión](#ringgroups_insert)
+		4. [Crear indicando el número de extensión](#ringgroups_insertspecify)
+		5. [Actualizar](#ringgroups_update)
+		6. [Eliminar](#ringgroups_delete)
 
 ***
 
 <a name='installation'></a>
-## INSTALLATION 
+## INSTALACIÓN
 
->**Tlania Framework 4.0.0-6, released on October 2018 has the API already installed, you do not need to follow this instructions if you have this version.**
+>**Tlania Framework 4.0.0-6, publicado en octubre de 2018, ya incluye la API instalada; si usted tiene esta versión, no necesita seguir estas instrucciones.**
 
-Edit /etc/httpd/conf.d/tlania-htaccess.conf and add at the end (if not already there):
+Edite `/etc/httpd/conf.d/tlania-htaccess.conf` y agregue al final (si aún no está):
 
 ```
 <Directory "/var/www/html/pbxapi">
@@ -33,25 +33,25 @@ Edit /etc/httpd/conf.d/tlania-htaccess.conf and add at the end (if not already t
 </Directory>
 ```
 
-Then reload the web server:
+Después recargue el servidor web:
 
 > systemctl reload httpd
 
-A new MySQL view needs to be created:
+Es necesario crear una vista nueva en MySQL:
 
 >``` mysql -u root -p -e "CREATE OR REPLACE VIEW `alldestinations` AS select `users`.`extension` AS `extension`,`users`.`name` AS `name`,'from-did-direct' AS `context`,'extension' AS `type` from `users` union select `queues_config`.`extension` AS `extension`,`queues_config`.`descr` AS `descr`,'ext-queues' AS `context`,'queue' AS `type` from `queues_config` union select `ringgroups`.`grpnum` AS `grpnum`,`ringgroups`.`description` AS `description`,'ext-group' AS `context`,'ringgroup' AS `type` from `ringgroups`"```
 
-Some tables need to be updated:
+Algunas tablas requieren una actualización:
 
 > ``` mysql -u root -p -e "ALTER TABLE devices ADD primary key (id);" ```
 
 > ``` mysql -u root -p -e "ALTER TABLE users ADD PRIMARY KEY (extension);" ```
 
-Create the file:
+Cree el archivo:
 
 /usr/share/tlania/privileged/applychanges
 
-with the following content:
+con el contenido siguiente:
 
 ```
 #!/usr/bin/php
@@ -69,28 +69,28 @@ exit(0);
 ***
 
 <a name='usage'></a>
-## USAGE 
+## USO
 
-You must send GET/POST/PUT and DELETE requests to http://yourserver/pbxapi/resource in order to perform actions. As any
-restful API, you can specify an ID to retrieve or act on one particular item, in the form http://yourserver/pbxapi/resource/id
+Para realizar acciones, envíe solicitudes GET, POST, PUT y DELETE a `http://susservidor/pbxapi/recurso`. Como en cualquier
+API REST, puede indicar un ID para consultar o actuar sobre un elemento en particular, con la forma `http://susservidor/pbxapi/recurso/id`.
 
-Verbs that accept the item id to be specified are GET, DELETE and PUT
+Los verbos que aceptan el ID del elemento son GET, DELETE y PUT.
 
-So you can get, delete or update one particular item.
+Así puede consultar, eliminar o actualizar un elemento en particular.
 
-POST does not allow an ID as it will create a new resource on the next available ID and return a Location header with the newly created id.
+POST no admite un ID, porque crea un recurso nuevo con el siguiente ID disponible y devuelve un encabezado `Location` con el ID recién creado.
 
 <a name='authentication'></a>
-### Authentication
+### Autenticación
 
-Before doing anything, you must get an access token in order to be granted access to resources, to do so,
-send a POST request to _/pbxapi/authenticate_ with the admin and password as post variables.
+Antes de hacer cualquier otra cosa debe obtener un token de acceso para que se le permita usar los recursos. Para ello,
+envíe una solicitud POST a _/pbxapi/authenticate_ con el usuario administrador y su contraseña como variables POST.
 
-*Example*
+*Ejemplo*
 
 >curl -k -X POST --data 'user=admin&password=yourpassword' https://localhost/pbxapi/authenticate
 
-*Response*
+*Respuesta*
 
 ```json
 { 
@@ -101,34 +101,34 @@ send a POST request to _/pbxapi/authenticate_ with the admin and password as pos
 }
 ```
 
-You will have to use the access_token in the Authorization: Bearer header on following requests. To make things simpler if you want to use this document as example/testing, we will export the access token 
-into an environment variable TOKEN. So every example call with curl in this document from now on will use that short variable name instead of the long token string:
+En las solicitudes siguientes debe enviar el `access_token` en el encabezado `Authorization: Bearer`. Para simplificar, si desea usar este documento como ejemplo o para pruebas, exportaremos el token de acceso
+a la variable de entorno `TOKEN`. Así, todos los ejemplos con curl de este documento usarán ese nombre corto en lugar de la cadena larga del token:
 
 ```
 export TOKEN=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpYXQiOjE1MjExMTQyODksImV4cCI6MTUyMTIwMDY4OSwiZGF0YSI6eyJuYW1lIjoiYWRtaW4ifX0.5cF825r08UHsaw9odM3up9l4oiEZF7ufGaa6xjZl9H4
 ```
 
-Access token expires after some time, once that happens, you will receive an 'expired' status response. You can then use
-the refresh token to get a new access token without needing to enter user/password credentials again. The resource location
-to renew your access token is */pbxapi/authenticate/renewtoken?refresh_token={refresh_token}&access_token={expired_access_token}*
+El token de acceso expira después de cierto tiempo; cuando ocurra, recibirá una respuesta con estado `expired`. Entonces puede usar
+el token de renovación (`refresh_token`) para obtener un token de acceso nuevo sin volver a escribir usuario y contraseña. La ruta
+para renovar el token de acceso es */pbxapi/authenticate/renewtoken?refresh_token={refresh_token}&access_token={expired_access_token}*
 
 ***
 
 <a name='extensions'></a>
-### Extensions
+### Extensiones
 
-This resource lets you access extensions on your Tlania PBX system
+Este recurso permite acceder a las extensiones de su sistema Tlania PBX.
 
 <a name='extensions_retrieve_all'></a>
-#### RETRIEVE ALL EXTENSIONS
+#### CONSULTAR TODAS LAS EXTENSIONES
 
-Send a GET request to _/pbxapi/extensions_
+Envíe una solicitud GET a _/pbxapi/extensions_
 
-*Example*
+*Ejemplo*
 
 >curl -s -k -H "Authorization: Bearer $TOKEN" https://localhost/pbxapi/extensions | python -m json.tool
 
-*Response:*
+*Respuesta:*
 
 ```json
 {
@@ -171,15 +171,15 @@ Send a GET request to _/pbxapi/extensions_
 ```
 
 <a name='extensions_retrieve_one'></a>
-#### RETRIEVE ONE
+#### CONSULTAR UNA EXTENSIÓN
 
-Send a GET request to _/pbxapi/extensions/id_ where id is the extension number
+Envíe una solicitud GET a _/pbxapi/extensions/id_, donde `id` es el número de extensión.
 
-*Example*
+*Ejemplo*
 
 >curl -k -H "Authorization: Bearer $TOKEN" https://localhost/pbxapi/extensions/1002 | python -m json.tool
 
-*Response*
+*Respuesta*
 
 ```json
 {
@@ -198,125 +198,125 @@ Send a GET request to _/pbxapi/extensions/id_ where id is the extension number
 }
 ```
 <a name='extensions_insert'></a>
-#### CREATE A NEW EXTENSION (without specifying extension number)
+#### CREAR UNA EXTENSIÓN NUEVA (sin indicar el número de extensión)
 
-Send a POST request to _/pbxapi/extensions_
+Envíe una solicitud POST a _/pbxapi/extensions_
 
-Any time you create a new extension, the PBX will apply the changes/configuration automatically. If you want to disable this (because you are doing a batch of calls for example), then you must pass the reload variable with value 0 or false
+Cada vez que cree una extensión nueva, la PBX aplicará los cambios de configuración automáticamente. Si desea evitarlo (por ejemplo, porque va a hacer varias llamadas seguidas), envíe la variable `reload` con valor 0 o false.
 
-Some variables you can use:
+Algunas variables que puede usar:
 
-* name: Name of user/extension
-* ringtimer: seconds to ring extension
+* name: nombre del usuario o de la extensión
+* ringtimer: segundos que timbra la extensión
 * voicemail: [ novm | default ]
 * recording_in_internal: [ always | dontcare | never ]
 * recording_in_external: [ always | dontcare | never  ]
 * recording_out_internal: [ always | dontcare | never  ]
 * recording_out_external: [ always | dontcare | never  ]
 
-Variables should be sent in JSON format, with the header application/json
+Las variables deben enviarse en formato JSON, con el encabezado `application/json`.
 
-*Example*
+*Ejemplo*
 
 >curl -v -k -X POST -d '{"name":"Some Name","voicemail":"novm","ringtimer":"30"}' -H "Content-Type: application/json" -H "Authorization: Bearer $TOKEN" https://localhost/pbxapi/extensions
 
-*Return*
+*Resultado*
 
-HTTP Status:   HTTP/1.1 201 Created  
-HTTP Location header: https://localhost/pbxapi/extensions/{extension}  
-(where {extension} is the next available extension number automatically selected by the system )  
+Estado HTTP:   HTTP/1.1 201 Created  
+Encabezado HTTP Location: https://localhost/pbxapi/extensions/{extension}  
+(donde {extension} es el siguiente número de extensión disponible, elegido automáticamente por el sistema)  
 
-*Response*
+*Respuesta*
 
-There is no response body
+No hay cuerpo de respuesta.
 
-##### Apply changes
+##### Aplicar cambios
 
-Any time you create, update or delete a new extension, the PBX will apply the changes/configuration automatically. If you want to disable this (because you are doing a batch of calls for example), then you must pass the reload variable with value 1 or true
+Cada vez que cree, actualice o elimine una extensión, la PBX aplicará los cambios de configuración automáticamente. Si desea evitarlo (por ejemplo, porque va a hacer varias llamadas seguidas), envíe la variable `reload` con valor 1 o true.
 
 
 <a name='extensions_insertspecify'></a>
-#### CREATE A NEW EXTENSION (specifying extension number)
+#### CREAR UNA EXTENSIÓN NUEVA (indicando el número de extensión)
 
-Send a PUT request to _/pbxapi/extensions/{extension}_ with the same variables as POST. If {extension} already exists, it will perform an update of data. Remember that variables should be sent in JSON format in the request body.
+Envíe una solicitud PUT a _/pbxapi/extensions/{extension}_ con las mismas variables que POST. Si {extension} ya existe, se actualizan sus datos. Recuerde que las variables deben enviarse en formato JSON en el cuerpo de la solicitud.
 
 
-*Example*
+*Ejemplo*
 
 >curl -v -k -X PUT -d '{"name":"Daniel","secret":"unaclave"}'  -H "Content-Type: application/json" -H "Authorization: Bearer $TOKEN" https://localhost/pbxapi/extensions/1005
 
-*Return*
+*Resultado*
 
-HTTP Status: HTTP/1.1 200 OK  
-HTTP Location header: https://localhost/pbxapi/extensions/{extension}  
-Location is only set if the resource was created instead of updated  
+Estado HTTP: HTTP/1.1 200 OK  
+Encabezado HTTP Location: https://localhost/pbxapi/extensions/{extension}  
+Location solo se envía si el recurso se creó en lugar de actualizarse.  
 
-*Response*
+*Respuesta*
 
-There is no response body
+No hay cuerpo de respuesta.
 
 <a name='extensions_update'></a>
-#### UPDATE AN EXTENSION
+#### ACTUALIZAR UNA EXTENSIÓN
 
-Send a PUT request to _/pbxapi/extensions/{extension}_ passing the variables you want to update where {extension} already exists on the system, otherwise it will be insert a new one.
+Envíe una solicitud PUT a _/pbxapi/extensions/{extension}_ con las variables que desea actualizar, donde {extension} ya existe en el sistema; de lo contrario, se crea una nueva.
 
-*Example*
+*Ejemplo*
 
 >curl -v -k -X PUT -d '{"secret":"unaclave"}'  -H "Content-Type: application/json" -H "Authorization: Bearer $TOKEN" https://localhost/pbxapi/extensions/1005
 
-*Return*
+*Resultado*
 
-HTTP Status: HTTP/1.1 200 OK
+Estado HTTP: HTTP/1.1 200 OK
 
-*Response*
+*Respuesta*
 
-There is no response body
+No hay cuerpo de respuesta.
 
 
 <a name='extensions_delete'></a>
-#### DELETE AN EXTENSION
+#### ELIMINAR UNA EXTENSIÓN
 
-Send a DELETE request to */pbxapi/extensions/{extension},[{more},{extensions}]*
+Envíe una solicitud DELETE a */pbxapi/extensions/{extension},[{more},{extensions}]*
 
-Notice that you can specify one extension or multiple extensions separated by comma.
+Puede indicar una extensión o varias separadas por comas.
 
-*Example*
+*Ejemplo*
 
-Delete extension 1005:
+Eliminar la extensión 1005:
 
 >curl -v -L -k -X DELETE -H "Authorization: Bearer $TOKEN" https://localhost/pbxapi/extensions/1005
 
 
-Delete extensions 1005 and 1006:
+Eliminar las extensiones 1005 y 1006:
 
 >curl -v -L -k -X DELETE -H "Authorization: Bearer $TOKEN" https://localhost/pbxapi/extensions/1005,1006
 
-*Return*
+*Resultado*
 
-HTTP Status: HTTP/1.1 200 OK
+Estado HTTP: HTTP/1.1 200 OK
 
-*Response*
+*Respuesta*
 
-There is no response body
+No hay cuerpo de respuesta.
 
 ***
 
 <a name='ringgroups'></a>
-### Ring Groups
+### Grupos de timbrado
 
-This resource lets you access ring groups on your Tlania PBX system:
+Este recurso permite acceder a los grupos de timbrado de su sistema Tlania PBX:
 
 
 <a name='ringgroups_retrieve_all'></a>
-#### RETRIEVE ALL RING GROUPS
+#### CONSULTAR TODOS LOS GRUPOS DE TIMBRADO
 
-Send a GET request to /pbxapi/ringgroups
+Envíe una solicitud GET a /pbxapi/ringgroups
 
-*Example*
+*Ejemplo*
 
 >curl -s -k -H "Authorization: Bearer $TOKEN://localhost/pbxapi/ringgroups | python -m json.tool
 
-*Response:*
+*Respuesta:*
 ```json
 {
     "results": [
@@ -338,13 +338,13 @@ Send a GET request to /pbxapi/ringgroups
 ```
 
 <a name='ringgroups_retrieve_one'></a>
-#### RETRIEVE ONE PARTICULAR RING GROUP DISPLAYING ALL AVAILABLE FIELDS
+#### CONSULTAR UN GRUPO DE TIMBRADO CON TODOS SUS CAMPOS
 
-Some entities have lots of configuration fields available. For making things simpler, default views will list the most important/key fields from a particular entity. If you want to display all available fields, you can append fields=* at the end of the URI to get all fields, or you can also list a a specific list of fields delimited by commas. Here is an example to get ring groups with all available fields:
+Algunas entidades tienen muchos campos de configuración. Para simplificar, las vistas predeterminadas muestran solo los campos principales de cada entidad. Si desea ver todos los campos disponibles, agregue `fields=*` al final de la URI, o bien indique una lista de campos específicos separados por comas. Este es un ejemplo para consultar un grupo de timbrado con todos sus campos:
 
 >curl -s -k -H "Authorization: Bearer $TOKEN" https://localhost/pbxapi/ringgroups/600?fields=* | python -m json.tool
 
-*Response:*
+*Respuesta:*
 ```json
 {
     "results": [
@@ -379,100 +379,100 @@ Some entities have lots of configuration fields available. For making things sim
 ```
 
 <a name='ringgroups_insert'></a>
-#### CREATE A NEW RING GROUP (without specifying extension number)
+#### CREAR UN GRUPO DE TIMBRADO NUEVO (sin indicar el número de extensión)
 
-Send a POST request to _/pbxapi/ringgroups_
+Envíe una solicitud POST a _/pbxapi/ringgroups_
 
-*Required Fields*: It is mandatory to send an 'extension_list' in the JSON payload when creating a new ring group.
+*Campos obligatorios*: al crear un grupo de timbrado nuevo es obligatorio enviar `extension_list` en el cuerpo JSON.
 
-Any time you create a new ring group, the PBX will apply the changes/configuration automatically. If you want to disable this (because you are doing a batch of calls for example), then you must pass the reload variable with value 0 or false
+Cada vez que cree un grupo de timbrado nuevo, la PBX aplicará los cambios de configuración automáticamente. Si desea evitarlo (por ejemplo, porque va a hacer varias llamadas seguidas), envíe la variable `reload` con valor 0 o false.
 
-Some variables you can use:
+Algunas variables que puede usar:
 
-* name: Ring group name
-* strategy: ring strategy to use: [ ringall | ringall-prim | hunt | hunt-prim | memoryhunt | memoryhunt-prim | firstavailable | firstnotonphone ]
-* ring_time: Number of seconds to ring group (maximum 300 seconds)
-* extension_list: array containing list of extension numbers
+* name: nombre del grupo de timbrado
+* strategy: estrategia de timbrado que se usará: [ ringall | ringall-prim | hunt | hunt-prim | memoryhunt | memoryhunt-prim | firstavailable | firstnotonphone ]
+* ring_time: segundos que timbra el grupo (máximo 300 segundos)
+* extension_list: arreglo con la lista de números de extensión
 
-Variables should be sent in JSON format, with the header application/json
+Las variables deben enviarse en formato JSON, con el encabezado `application/json`.
 
-*Example*
+*Ejemplo*
 
 >curl -v -k -X POST -d '{"name":"Sales","strategy":"ringall","ring_time":"120","extension_list":["200","201"]}' -H "Content-Type: application/json" -H "Authorization: Bearer $TOKEN" https://localhost/pbxapi/extensions
 
-*Return*
+*Resultado*
 
-HTTP Status:   HTTP/1.1 201 Created  
-HTTP Location header: https://localhost/pbxapi/ringgroups/{extension}  
-(where {extension} is the next available extension number automatically selected by the system )  
+Estado HTTP:   HTTP/1.1 201 Created  
+Encabezado HTTP Location: https://localhost/pbxapi/ringgroups/{extension}  
+(donde {extension} es el siguiente número de extensión disponible, elegido automáticamente por el sistema)  
 
-*Response*
+*Respuesta*
 
-There is no response body
+No hay cuerpo de respuesta.
 
 <a name='ringgroups_insertspecify'></a>
-#### CREATE A NEW RING GROUP (specifying extension number)
+#### CREAR UN GRUPO DE TIMBRADO NUEVO (indicando el número de extensión)
 
-Send a PUT request to _/pbxapi/ringgroups/{extension}_ with the same variables as POST. If {extension} already exists, it will perform an update of data. Remember that variables should be sent in JSON format in the request body.
+Envíe una solicitud PUT a _/pbxapi/ringgroups/{extension}_ con las mismas variables que POST. Si {extension} ya existe, se actualizan sus datos. Recuerde que las variables deben enviarse en formato JSON en el cuerpo de la solicitud.
 
 
-*Example*
+*Ejemplo*
 
 >curl -v -k -X PUT -d '{"name":"Sales","strategy":"ringall","extension_list":["200","201"]}'  -H "Content-Type: application/json" -H "Authorization: Bearer $TOKEN" https://localhost/pbxapi/ringgrouops/600
 
-*Return*
+*Resultado*
 
-HTTP Status: HTTP/1.1 200 OK  
-HTTP Location header: https://localhost/pbxapi/ringgroups/{extension}  
-Location is only set if the resource was created instead of updated  
+Estado HTTP: HTTP/1.1 200 OK  
+Encabezado HTTP Location: https://localhost/pbxapi/ringgroups/{extension}  
+Location solo se envía si el recurso se creó en lugar de actualizarse.  
 
-*Response*
+*Respuesta*
 
-There is no response body
+No hay cuerpo de respuesta.
 
 
 <a name='ringgroups_update'></a>
-#### UPDATE A RING GROUP
+#### ACTUALIZAR UN GRUPO DE TIMBRADO
 
-Send a PUT request to _/pbxapi/ringgroups/{extension}_ passing the variables you want to update where {extension} already exists on the system, otherwise it will be insert a new one. The following example will change the name for ring group 600 to "NewName":
+Envíe una solicitud PUT a _/pbxapi/ringgroups/{extension}_ con las variables que desea actualizar, donde {extension} ya existe en el sistema; de lo contrario, se crea uno nuevo. El ejemplo siguiente cambia el nombre del grupo de timbrado 600 a "NewName":
 
-*Example*
+*Ejemplo*
 
 >curl -v -k -X PUT -d '{"name":"NewName"}'  -H "Content-Type: application/json" -H "Authorization: Bearer $TOKEN" https://localhost/pbxapi/ringgroups/600
 
-*Return*
+*Resultado*
 
-HTTP Status: HTTP/1.1 200 OK
+Estado HTTP: HTTP/1.1 200 OK
 
-*Response*
+*Respuesta*
 
-There is no response body
+No hay cuerpo de respuesta.
 
 
-<a name='extensions_delete'></a>
-#### DELETE A RING GROUP
+<a name='ringgroups_delete'></a>
+#### ELIMINAR UN GRUPO DE TIMBRADO
 
-Send a DELETE request to */pbxapi/ringgroups/{extension},[{more},{extensions}]*
+Envíe una solicitud DELETE a */pbxapi/ringgroups/{extension},[{more},{extensions}]*
 
-Notice that you can specify one or multiple ring group extensions  separated by comma.
+Puede indicar una o varias extensiones de grupos de timbrado separadas por comas.
 
-*Example*
+*Ejemplo*
 
-Delete ring group 600:
+Eliminar el grupo de timbrado 600:
 
 >curl -v -L -k -X DELETE -H "Authorization: Bearer $TOKEN" https://localhost/pbxapi/ringgroups/600
 
 
-Delete ring groups 600 and 610:
+Eliminar los grupos de timbrado 600 y 610:
 
 >curl -v -L -k -X DELETE -H "Authorization: Bearer $TOKEN" https://localhost/pbxapi/ringgroups/600,610
 
-*Return*
+*Resultado*
 
-HTTP Status: HTTP/1.1 200 OK
+Estado HTTP: HTTP/1.1 200 OK
 
-*Response*
+*Respuesta*
 
-There is no response body
+No hay cuerpo de respuesta.
 
 
