@@ -6,7 +6,7 @@ está soportada la visualización de una barra lateral en la interfaz web de
 Tlania (para los temas tenant, blackmin, elastixneo, elastixwave, giox). En
 esta barra lateral se pueden colocar uno o más paneles con contenido y controles
 para acciones personalizadas. Estos paneles siempre están disponibles (si el
-código del panel decide mostrarlo) sin importar el usuario logoneado o el módulo
+código del panel decide mostrarlos) sin importar el usuario que haya iniciado sesión ni el módulo
 que se esté usando. El siguiente es el modelo implementado del API para estos
 paneles personalizados.
 
@@ -15,7 +15,7 @@ Organización de archivos
 
 Para agregar un nuevo panel, se debe crear un directorio dentro de
 /var/www/html/panels/ que contiene los archivos que conforman el panel.
-Dentro del directorio se debe de incluir un archivo index.php, el cual contiene
+Dentro del directorio se debe incluir un archivo index.php, el cual contiene
 los puntos de entrada para implementar la funcionalidad deseada. Además se deben
 incluir los siguientes directorios debajo del panel, en caso de ser necesario:
 
@@ -40,7 +40,7 @@ incluidos explícitamente.
 Funciones y clases a definir
 ----------------------------
 
-Para evitar colisiones entre paneles, el index.php del panel debe de definir
+Para evitar colisiones entre paneles, el index.php del panel debe definir
 una clase cuyo nombre se deriva del nombre de directorio del panel, con la
 primera letra puesta en mayúscula. Por ejemplo, si el directorio se llama
 "ponchador", se espera una clase "Panel_Ponchador".
@@ -50,7 +50,7 @@ Dentro de la clase se pueden definir las funciones siguientes:
 
 static function templateContent($smarty, $module_name)
 
-La función templateContent debe de existir, y se le pasará el objeto Smarty del
+La función templateContent debe existir, y se le pasará el objeto Smarty del
 framework, y el nombre del directorio en $module_name. La ruta del directorio de
 plantillas del panel puede formarse con la expresión:
 
@@ -77,7 +77,7 @@ static function handleJSON_ACCION($smarty, $module_name)
 
 Para cada operación definida por el panel que requiera acceso al servidor, se
 puede definir una función handleJSON_ACCION, donde ACCION se usa para discriminar
-la operación entre las múltiples posibles. Para construir una peticion AJAX que
+la operación entre las múltiples posibles. Para construir una petición AJAX que
 invoque la acción, se deben especificar de la siguiente manera (GET/POST):
 
 $.post('index.php', {
