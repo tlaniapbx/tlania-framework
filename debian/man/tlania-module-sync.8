@@ -1,66 +1,66 @@
-.TH TLANIA-MODULE-SYNC 8 "November 2026" "tlania-framework" "Tlania administration"
+.TH TLANIA-MODULE-SYNC 8 "noviembre de 2026" "tlania-framework" "Administración de Tlania"
 .SH NAME
-tlania-module-sync \- apply the installer directories of the Tlania modules
-.SH SYNOPSIS
+tlania-module-sync \- aplica los directorios instaladores de los módulos de Tlania
+.SH SINOPSIS
 .B tlania-module-sync
 .RB [ \-\-check " | " \-\-rearm ]
-.SH DESCRIPTION
+.SH DESCRIPCIÓN
 .B tlania-module-sync
-makes one idempotent pass over
-.IR /usr/share/tlania/module_installer/<package>/ .
-The dpkg file trigger of tlania-framework and its postinst run it; an administrator may run
-it as root to retry a module that failed or is pending.
+hace una pasada idempotente sobre
+.IR /usr/share/tlania/module_installer/<paquete>/ .
+La ejecutan el activador de archivo de dpkg de tlania-framework y su postinst; un administrador puede ejecutarla
+como root para reintentar un módulo que falló o está pendiente.
 .PP
-Per module, the record
-.I /var/lib/tlania/modules/<package>.version
-decides the action: install the databases of
+Por módulo, el registro
+.I /var/lib/tlania/modules/<paquete>.version
+decide la acción: instalar las bases de datos de
 .I db.info
-(tlania-dbprocess install), update them from the recorded version, merge the menus
-(tlania-menumerge, which never creates a missing or linked
+(tlania-dbprocess install), actualizarlas desde la versión registrada, fusionar los menús
+(tlania-menumerge, que nunca crea un
 .I menu.db
-or
-.IR acl.db ),
-run
+o
+.I acl.db
+ausente o enlazado),
+ejecutar
 .I setup/installer.php
-as asterisk, remove the menus of a removed module (data kept) or delete its databases when
-the package is purged. A module without a record whose
+como asterisk, quitar los menús de un módulo eliminado (conservando los datos) o borrar sus bases de datos cuando
+se purga el paquete. Un módulo sin registro cuyo
 .I db.info
-names a database that already exists (any entry in
+nombra una base de datos que ya existe (cualquier entrada en
 .I /var/www/db
-or
+o
 .IR /var/lib/mysql ,
-a symbolic link too, but not an empty regular sqlite file, which holds no data) is not
-installed: it needs attention. A module whose package is unpacked but not configured is deferred. SQL
-queued while MariaDB is not running, or while the account asteriskuser that its GRANT needs
-does not exist yet (install_amp of tlaniaPBX creates it), stays pending: the warning and the
-log say which (pending(MariaDB not running) or pending(asteriskuser missing)); the unit
+también un enlace simbólico, pero no un archivo sqlite regular vacío, que no contiene datos) no se
+instala: necesita atención. Un módulo cuyo paquete está desempaquetado pero no configurado se difiere. El SQL
+puesto en cola mientras MariaDB no está en ejecución, o mientras la cuenta asteriskuser que necesita su GRANT
+aún no existe (la crea install_amp de tlaniaPBX), queda pendiente: el aviso y el
+registro dicen cuál es el caso (pending(MariaDB not running) o pending(asteriskuser missing)); la unidad
 .B tlania-module-sync.service
-runs a pass when MariaDB starts, and the post-install-amp hook of tlaniaPBX one after
-install_amp. A failing module is logged in
+ejecuta una pasada cuando arranca MariaDB, y el gancho post-install-amp de tlaniaPBX otra después de
+install_amp. Un módulo que falla se registra en
 .IR /var/log/tlania/module-sync.log ,
-keeps its old record and is retried by the next pass.
+conserva su registro anterior y la siguiente pasada lo reintenta.
 .PP
-The manifest
+El manifiesto
 .I module.conf
-holds
+contiene las líneas
 .BR menu_remove= ,
 .BR menu_obsolete= ,
 .B installer=always|install|none
-and
-.B db=
-lines.
-.SH OPTIONS
+y
+.BR db= .
+.SH OPCIONES
 .TP
 .B \-\-check
-Apply nothing; exit 1 while any module is pending, 0 otherwise.
+No aplica nada; sale con 1 mientras algún módulo esté pendiente, y con 0 en caso contrario.
 .TP
 .B \-\-rearm
-For the postinst configure only: when a module is deferred, activate the tlania-framework
-trigger so that dpkg runs another pass.
-.SH EXIT STATUS
-0 all modules applied; 1 a module failed, is pending or needs attention; 2 usage error;
-75 another pass holds the lock.
-.SH FILES
+Solo para postinst configure: cuando un módulo se difiere, activa el disparador de
+tlania-framework para que dpkg ejecute otra pasada.
+.SH ESTADO DE SALIDA
+0 todos los módulos aplicados; 1 un módulo falló, está pendiente o necesita atención; 2 error de uso;
+75 otra pasada tiene el candado.
+.SH ARCHIVOS
 .I /usr/share/tlania/module_installer/
 .br
 .I /var/lib/tlania/modules/
