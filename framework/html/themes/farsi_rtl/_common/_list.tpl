@@ -49,7 +49,7 @@
         {/foreach}
 
         {if !empty($contentFilter)}
-            <button type='button' class="neo-table-button-filter-left">
+            <button type='button' class="neo-table-button-filter-left" id="neo-table-filter-button">
                 {if $AS_OPTION eq 0} <i class='fa fa-filter'></i> {/if}
                 {if $AS_OPTION} {$MORE_OPTIONS} {else} {$FILTER_GRID_SHOW} {/if}
             </button>
@@ -241,7 +241,7 @@ $(document).ready(function() {
             $("#pageup").val(val);
     });
 
-    $("#neo-table-filter-button-arrow").on('click', function() {
+    $("#neo-table-filter-button-arrow, #neo-table-filter-button").on('click', function() {
 {/literal}
     {if $AS_OPTION}
         var filter_show = "{$MORE_OPTIONS}";
