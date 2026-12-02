@@ -89,7 +89,7 @@ queda en marcha al final solo si lo estaba antes (nunca se reinicia por otra cau
   restaura, reinicia los servicios que estaban en marcha y borra el estado; el punto de
   restauración se conserva hasta la siguiente importación. `--rollback` solo recarga
   `table inet tlania` (en una transacción `nft -f`, sin `flush ruleset`): las tablas de otros
-  dueños (las de iptables-nft con expresiones `xt`, las de docker) no se guardan ni se tocan
+  dueños (las de iptables-nft con expresiones `xt`, las de docker) no se guardan ni se tocan.
   De un punto de restauración de la 5.0.0.45/46 (`nft-ruleset.txt`, el ruleset
   completo) toma solo `table inet tlania` y nombra las demás tablas que deja como están; si
   ese fichero no se puede leer o `nft -f` lo rechaza, avisa y deja nftables como está sin
