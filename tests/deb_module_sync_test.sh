@@ -18,22 +18,22 @@
 #
 # SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
 # SPDX-License-Identifier: GPL-2.0-or-later
-# shellcheck disable=SC2016,SC2317,SC2034  # check() evaluates its condition text later, in eval (variables are read there)
-# tlania-module-sync: the one idempotent pass that the tlania-framework dpkg file trigger runs
-# for every module installer directory (D25, D40, T15.2a/T15.2b). Runs against a fake root:
-# TLANIA_SYNC_ROOT prefixes every path of the pass, the menu/DB tools and the installer runner
-# are stubs that log their argv, dpkg-query is a stub that reads a version table.
-# Cases: fresh install order, idempotent second run, upgrade -> update with V-R, record lost
-# but database present -> never install, malformed module.conf, failing dbprocess, killed pass,
-# remove (menus only, data kept), reinstall after remove, purge request, menu_obsolete,
-# installer=install|always|none, lock held, framework first, no file left in the installer dir,
-# a symbolic link planted as a database name (T15.2 F2), a lock file planted in /run/lock (F3),
-# SQL queued while MariaDB is down = pending until applied (F5), the reason it is pending
-# (MariaDB down or the account asteriskuser missing) in the warning and the log; T15.2c: a module whose package
-# dpkg has only unpacked is deferred (--rearm activates the trigger), a child menu module named
-# before its parent module waits for it, a failed or interrupted first install is rolled back
-# and installed again by a later pass (never "needs attention").
-# Usage: bash tests/deb_module_sync_test.sh   (needs dpkg for dpkg --compare-versions, flock)
+# shellcheck disable=SC2016,SC2317,SC2034  # check() evalúa más tarde el texto de su condición, en eval (allí se leen las variables)
+# tlania-module-sync: la pasada idempotente que el activador de archivo de dpkg de tlania-framework ejecuta
+# para cada directorio instalador de módulo. Se ejecuta contra una raíz falsa:
+# TLANIA_SYNC_ROOT antepone un prefijo a cada ruta de la pasada, las herramientas de menús y bases de datos y el ejecutor de instaladores
+# son stubs que registran su argv, y dpkg-query es un stub que lee una tabla de versiones.
+# Casos: orden de la primera instalación, segunda ejecución idempotente, actualización -> update con V-R, registro perdido
+# pero base de datos presente -> nunca install, module.conf mal formado, dbprocess que falla, pasada interrumpida,
+# remove (solo menús, datos conservados), reinstalación tras remove, petición de purga, menu_obsolete,
+# installer=install|always|none, candado retenido, framework primero, ningún archivo sobrante en el directorio instalador,
+# un enlace simbólico plantado como nombre de base de datos, un archivo de candado plantado en /run/lock,
+# SQL en cola mientras MariaDB está detenido = pendiente hasta que se aplica, el motivo por el que está pendiente
+# (MariaDB detenido o falta la cuenta asteriskuser) en el aviso y en el registro; un módulo cuyo paquete
+# dpkg solo desempaquetó se difiere (--rearm activa el disparador), un módulo de menú hijo nombrado
+# antes que su módulo padre espera a que este se aplique, y una primera instalación fallida o interrumpida se revierte
+# y se instala de nuevo en una pasada posterior (nunca "needs attention").
+# Uso: bash tests/deb_module_sync_test.sh   (requiere dpkg para dpkg --compare-versions, y flock)
 set -u
 top=$(cd "$(dirname "$0")/.." && pwd)
 SYNC=$top/additionals/usr/sbin/tlania-module-sync
@@ -55,19 +55,19 @@ SPOOL=$R/var/spool/tlania-mysqldbscripts
 mkdir -p "$B" "$INST" "$R/var/www/db" "$R/var/lib/mysql" "$R/run/lock" "$SPOOL"
 : > "$CALLS"; : > "$T/versions"
 
-# stubs: argv logged as one line; dbprocess writes 1_sqlFile.sql into its folder as the real one
-# does and creates the sqlite files of db.info on install; STUB_FAIL=<tool> makes a tool fail;
-# STUB_KILL=<tool> kills the pass (its parent) from inside the tool; STUB_QUEUE=<db> makes
-# dbprocess queue that mysql database for the first boot as the real one does when MariaDB is
-# down (spool file <db>_<action>.sql, exit 3) and writes the reason STUB_QUEUE_WHY (default
-# mariadb) to $TLANIA_DBPROCESS_REASONS; dbprocess logs the sections of the db.info it got.
-# tlania-menumerge keeps the merged menu ids in $MENUDB and fails as the real one ("Requested
-# parent does not exist") for a parent that is neither there nor earlier in the same file.
-# tlania-dbprocess rollback removes the sqlite files of its db.info (exit STUB_ROLLBACK_RC);
-# STUB_FAILDB=<db>: install of that database creates it and then fails (a GRANT to an account
-# that does not exist yet) while the file $ACCOUNT is missing; STUB_FAILMY=<db>: the same for a
-# MariaDB database (/var/lib/mysql/<db>). Like the real one, dbprocess install/update first
-# removes the first-boot spool script of each database it runs (deleteFileinFirstBoot).
+# stubs: argv registrado en una sola línea; dbprocess escribe 1_sqlFile.sql en su carpeta como lo hace el real
+# y crea los archivos sqlite de db.info en install; STUB_FAIL=<herramienta> hace fallar una herramienta;
+# STUB_KILL=<herramienta> mata la pasada (su proceso padre) desde dentro de la herramienta; STUB_QUEUE=<db> hace que
+# dbprocess ponga en cola esa base de datos mysql para el primer arranque como lo hace el real cuando MariaDB está
+# detenido (archivo de cola <db>_<acción>.sql, salida 3) y escribe el motivo STUB_QUEUE_WHY (por omisión
+# mariadb) en $TLANIA_DBPROCESS_REASONS; dbprocess registra las secciones del db.info que recibió.
+# tlania-menumerge conserva los ids de menú fusionados en $MENUDB y falla como el real ("Requested
+# parent does not exist") para un padre que no existe ni está antes en el mismo archivo.
+# tlania-dbprocess rollback elimina los archivos sqlite de su db.info (salida STUB_ROLLBACK_RC);
+# STUB_FAILDB=<db>: install de esa base de datos la crea y luego falla (un GRANT a una cuenta
+# que aún no existe) mientras falta el archivo $ACCOUNT; STUB_FAILMY=<db>: lo mismo para una
+# base de datos MariaDB (/var/lib/mysql/<db>). Como el real, dbprocess install/update primero
+# elimina el script de cola de primer arranque de cada base de datos que ejecuta (deleteFileinFirstBoot).
 cat > "$B/stub" <<'EOF'
 #!/bin/bash
 name=$(basename "$0")
@@ -123,8 +123,8 @@ exit 0
 EOF
 chmod +x "$B/stub"
 for n in tlania-menumerge tlania-menuremove tlania-dbprocess installer dpkg-trigger; do ln -s stub "$B/$n"; done
-# dpkg-query -W -f=FORMAT PKG: ${Version} from $VERSIONS, ${db:Status-Status} from $STATUSES
-# (default installed)
+# dpkg-query -W -f=FORMATO PAQ: ${Version} de $VERSIONS, ${db:Status-Status} de $STATUSES
+# (por omisión installed)
 cat > "$B/dpkg-query" <<'EOF'
 #!/bin/bash
 for last; do :; done
@@ -161,13 +161,13 @@ mkmod() { # pkg version db(yes|no) installer conf-extra...
 setstatus() { # pkg dpkg-status
     grep -v "^$1 " "$T/statuses" > "$T/s.new"; echo "$1 $2" >> "$T/s.new"; mv "$T/s.new" "$T/statuses"
 }
-setmenu() { # pkg "id:parent ..." -> menu.xml with those items (the parent may be empty)
+setmenu() { # paquete "id:padre ..." -> menu.xml con esos elementos (el padre puede estar vacío)
     local it
     { echo '<?xml version="1.0"?>'; echo '<module><menulist>'
       for it in $2; do printf '  <menuitem menuid="%s" desc="x" parent="%s" order="1"/>\n' "${it%%:*}" "${it#*:}"; done
       echo '</menulist></module>'; } > "$INST/$1/menu.xml"
 }
-merged_before() { # first-pkg second-pkg: the menu.xml of the first was merged earlier
+merged_before() { # primer-paquete segundo-paquete: el menu.xml del primero se fusionó antes
     local a b
     a=$(grep -n "^tlania-menumerge $INST/$1/menu.xml$" "$CALLS" | head -1 | cut -d: -f1)
     b=$(grep -n "^tlania-menumerge $INST/$2/menu.xml$" "$CALLS" | head -1 | cut -d: -f1)
@@ -178,7 +178,7 @@ rc() { cat "$T/rc"; }
 calls() { cat "$CALLS"; }
 rec() { cat "$STATE/$1.version" 2>/dev/null; }
 
-# --- fresh install: framework first, then modules by name ---------------------------------
+# --- primera instalación: primero el framework, luego los módulos por nombre ------------------
 mkmod tlania-framework 5.0.0.30 yes none
 mkmod aaa-mod 5.0.0.7 yes always "menu_remove=aaa_menu other_menu" "menu_obsolete=aaa_old"
 mkmod tlania-zz 1.0.9 no install "menu_remove=zz"
@@ -203,14 +203,14 @@ check "log has one line per module and action" 'grep -q "aaa-mod install ok" "$R
 run --check
 check "--check exits 0 when nothing is pending" '[ "$(rc)" = 0 ]'
 
-# --- idempotent second run ---------------------------------------------------------------
+# --- segunda ejecución idempotente ------------------------------------------------------------
 touch "$T/stamp"; sleep 1
 run
 check "second pass exits 0" '[ "$(rc)" = 0 ]'
 check "second pass calls no tool" '[ ! -s "$CALLS" ]'
 check "second pass changes no file under the fake root (the lock included)" '[ -z "$(find "$R/var/lib/tlania" "$R/var/www/db" "$INST" -newer "$T/stamp")" ]'
 
-# --- upgrade: update with the record translated to V-R; installer=install not rerun -------
+# --- actualización: update con el registro traducido a V-R; installer=install no se repite ---
 setver aaa-mod 5.0.0.8; setver tlania-zz 1.0.10
 run
 check "upgrade: dbprocess update from 5.0.0-7" 'grep -q "^tlania-dbprocess update .*aaa-mod.* 5.0.0-7 \[" "$CALLS"'
@@ -220,7 +220,7 @@ check "upgrade: installer=install does not rerun" '! grep -q "tlania-zz/setup/in
 check "upgrade: records advance" '[ "$(rec aaa-mod)" = 5.0.0.8 ] && [ "$(rec tlania-zz)" = 1.0.10 ]'
 check "unchanged modules are not touched by the upgrade pass" '! grep -q "tlania-none\|tlania-framework" "$CALLS"'
 
-# --- record lost but the database exists: no install (it would rename the database) -------
+# --- registro perdido pero la base de datos existe: sin install (renombraría la base de datos) --
 mkmod tlania-lost 5.0.0.2 yes none "menu_remove=lost"
 : > "$R/var/www/db/tlania_lost.db"; echo keep > "$R/var/www/db/tlania_lost.db"
 run
@@ -232,11 +232,11 @@ run --check
 check "--check exits 1 while a module needs attention" '[ "$(rc)" = 1 ]'
 rm -rf "$INST/tlania-lost" "$R/var/www/db/tlania_lost.db"; grep -v '^tlania-lost ' "$T/versions" > "$T/v.new"; mv "$T/v.new" "$T/versions"
 
-# --- an empty (0-byte) database file holds no data: a first install still installs ----------
-# (from-zero run 15: the cron job of sampler.php fired, as root, between the conffile of
-# /etc/cron.d/tlania being put in place and the module pass of the framework's postinst, and
-# opened settings.db and samples.db, leaving them 0 bytes; "needs attention" then left the
-# framework without databases)
+# --- un archivo de base de datos vacío (0 bytes) no contiene datos: una primera instalación aún instala ----
+# (el cron de sampler.php se disparó, como root, entre la colocación del conffile de
+# /etc/cron.d/tlania y la pasada de módulos del postinst del framework, y
+# abrió settings.db y samples.db, dejándolos en 0 bytes; "needs attention" dejaba entonces al
+# framework sin bases de datos)
 mkmod tlania-empty 5.0.0.1 yes none "menu_remove=empty"
 : > "$R/var/www/db/tlania_empty.db"
 run
@@ -245,16 +245,16 @@ check "empty database file without record: installed, never needs attention" \
 rm -rf "$INST/tlania-empty" "$R/var/www/db/tlania_empty.db"; grep -v '^tlania-empty ' "$T/versions" > "$T/v.new"; mv "$T/v.new" "$T/versions"
 rm -f "$STATE/tlania-empty.version"
 
-# --- a section with ignore_backup = yes (shared database, e.g. tlania-system's [acl]) ------
+# --- una sección con ignore_backup = yes (base de datos compartida, p. ej. [acl] de tlania-system) ----
 mkmod tlania-shared 5.0.0.4 yes none "menu_remove=shared"
 printf '[acl]\nignore_backup = yes\nengine = sqlite3\npath = /var/www/db\ndeletable = no\n' >> "$INST/tlania-shared/setup/db/db.info"
 : > "$R/var/www/db/acl.db"
 run
 check "an existing database marked ignore_backup = yes does not block install" 'grep -q "^tlania-dbprocess install .*tlania-shared" "$CALLS" && [ "$(rec tlania-shared)" = 5.0.0.4 ]'
 
-# --- F2: a symbolic link planted as a database name (asterisk owns /var/www/db) ------------
-# a dangling link must count as an existing database: install would make root create (and
-# chown) its target
+# --- un enlace simbólico plantado como nombre de base de datos (asterisk es dueño de /var/www/db) ----
+# un enlace colgante debe contar como una base de datos existente: install haría que root creara (y
+# cambiara el dueño de) su destino
 mkmod tlania-link 5.0.0.1 yes none "menu_remove=link"
 ln -s "$T/victim/zz-owned.sh" "$R/var/www/db/tlania_link.db"
 run
@@ -263,7 +263,7 @@ check "F2: dangling link as database name: needs attention, no record" 'grep -qi
 check "F2: the link target was not created" '[ ! -e "$T/victim/zz-owned.sh" ]'
 rm -rf "$INST/tlania-link" "$R/var/www/db/tlania_link.db"; grep -v '^tlania-link ' "$T/versions" > "$T/v.new"; mv "$T/v.new" "$T/versions"
 
-# --- malformed module.conf: that module fails loudly, others proceed ----------------------
+# --- module.conf mal formado: ese módulo falla con un mensaje y los demás continúan ---------
 mkmod tlania-bad 5.0.0.1 no none "colour=blue"
 mkmod tlania-good 5.0.0.1 no none
 run
@@ -281,7 +281,7 @@ rm -f "$INST/tlania-bad/module.conf"; run
 check "missing module.conf is refused" 'grep -q "tlania-bad.*module.conf" "$T/out" && [ ! -e "$STATE/tlania-bad.version" ]'
 rm -rf "$INST/tlania-bad"
 
-# --- failing dbprocess on update: old record kept, retried next pass ----------------------
+# --- dbprocess falla en update: se conserva el registro anterior y se reintenta en la siguiente pasada ---
 setver aaa-mod 5.0.0.9
 STUB_FAIL=tlania-dbprocess run
 check "failed update keeps the old record" '[ "$(rec aaa-mod)" = 5.0.0.8 ]'
@@ -290,12 +290,12 @@ check "--check exits 1 while the update is pending" '[ "$(rc)" = 1 ]'
 run
 check "next pass retries the update from the old record" 'grep -q "^tlania-dbprocess update .*aaa-mod.* 5.0.0-8 \[" "$CALLS" && [ "$(rec aaa-mod)" = 5.0.0.9 ]'
 
-# --- installer.php failure is a warning: the record is still written ----------------------
+# --- el fallo de installer.php es un aviso: el registro se escribe de todos modos ------------
 setver aaa-mod 5.0.0.10
 STUB_FAIL=installer run
 check "installer failure: warning printed, record written" 'grep -qi "warning.*installer" "$T/out" && [ "$(rec aaa-mod)" = 5.0.0.10 ]'
 
-# --- pass killed after dbprocess install, before the record: next pass never installs -----
+# --- pasada interrumpida tras dbprocess install, antes del registro: la siguiente nunca instala ---
 mkmod tlania-kill 5.0.0.3 yes none "menu_remove=kill"
 STUB_KILL=tlania-menumerge run
 check "killed pass left no record" '[ ! -e "$STATE/tlania-kill.version" ]'
@@ -304,7 +304,7 @@ run
 check "after a killed install the next pass runs update, not install" 'grep -q "^tlania-dbprocess update .*tlania-kill.* 5.0.0-3 \[" "$CALLS" && ! grep -q "^tlania-dbprocess install .*tlania-kill" "$CALLS"'
 check "after a killed install the record is written" '[ "$(rec tlania-kill)" = 5.0.0.3 ]'
 
-# --- remove: menus out, data and record kept ------------------------------------------------
+# --- remove: se quitan los menús, se conservan los datos y el registro ------------------------
 rm -rf "$INST/aaa-mod"
 run
 check "remove: menu_remove ids removed" 'grep -qx "tlania-menuremove aaa_menu" "$CALLS" && grep -qx "tlania-menuremove other_menu" "$CALLS"'
@@ -316,7 +316,7 @@ check "remove is applied once (second pass calls nothing)" '[ ! -s "$CALLS" ]'
 run --check
 check "--check exits 0 after a completed remove" '[ "$(rc)" = 0 ]'
 
-# --- a failing menu removal is retried, never recorded as done -----------------------------
+# --- una eliminación de menú que falla se reintenta, nunca se registra como hecha ------------
 mkmod tlania-mr 5.0.0.1 no none "menu_remove=mr_menu"
 run; rm -rf "$INST/tlania-mr"
 STUB_FAIL=tlania-menuremove run
@@ -326,14 +326,14 @@ check "--check exits 1 while the removal is pending" '[ "$(rc)" = 1 ]'
 run
 check "next pass retries the menu removal" 'grep -qx "tlania-menuremove mr_menu" "$CALLS" && [ -e "$STATE/tlania-mr.removed" ]'
 
-# --- reinstall after remove (same version): update, never install --------------------------
+# --- reinstalación tras remove (misma versión): update, nunca install -------------------------
 mkmod aaa-mod 5.0.0.10 yes always "menu_remove=aaa_menu other_menu"
 run
 check "reinstall after remove: update, not install" 'grep -q "^tlania-dbprocess update .*aaa-mod.* 5.0.0-10 \[" "$CALLS" && ! grep -q "^tlania-dbprocess install" "$CALLS"'
 check "reinstall after remove: menus merged again" 'grep -q "^tlania-menumerge $INST/aaa-mod/menu.xml$" "$CALLS"'
 check "reinstall after remove: state back to installed" '[ ! -e "$STATE/aaa-mod.removed" ] && [ "$(rec aaa-mod)" = 5.0.0.10 ]'
 
-# --- purge: request file -> dbprocess delete on the snapshot, record dropped ---------------
+# --- purge: archivo de petición -> dbprocess delete sobre la instantánea, se descarta el registro ----
 rm -rf "$INST/aaa-mod"; : > "$STATE/aaa-mod.purge"
 run
 check "purge: menus removed in the same pass" 'grep -qx "tlania-menuremove aaa_menu" "$CALLS"'
@@ -348,13 +348,13 @@ check "next pass completes the purge" '[ ! -e "$STATE/tlania-kill.purge" ] && [ 
 : > "$STATE/never-there.purge"; run
 check "purge request of a module never applied is dropped" '[ ! -e "$STATE/never-there.purge" ] && [ ! -s "$CALLS" ]'
 
-# --- purge keeps a sqlite database whose db.info says deletable = no ----------------------
+# --- purge conserva una base de datos sqlite cuyo db.info dice deletable = no -----------------
 DELETABLE=no mkmod tlania-keep 5.0.0.1 yes none "menu_remove=keep"
 run; rm -rf "$INST/tlania-keep"; : > "$STATE/tlania-keep.purge"; run
 check "purge: deletable = no keeps the sqlite database" '[ -e "$R/var/www/db/tlania_keep.db" ] && [ ! -e "$STATE/tlania-keep.version" ]'
 
-# --- F5: SQL queued while MariaDB is down is pending, never recorded as applied -------------
-qmod() { # pkg version: one sqlite and one mysql database
+# --- SQL en cola mientras MariaDB está detenido queda pendiente, nunca se registra como aplicado ----
+qmod() { # paquete versión: una base de datos sqlite y una mysql
     mkmod "$1" "$2" yes none "menu_remove=q"
     printf '[%s_m]\nignore_backup = no\nengine = mysql\npath = /var/lib/mysql\ndeletable = yes\n' "${1//-/_}" \
         >> "$INST/$1/setup/db/db.info"
@@ -378,11 +378,11 @@ check "F5: --check exits 0 once the queued SQL is applied" '[ "$(rc)" = 0 ]'
 setver tlania-q 1.0.2
 STUB_QUEUE=tlania_q_m run
 check "F5: queued update keeps the version it updates from" '[ "$(cat "$STATE/tlania-q.queued")" = "update 1.0-1" ]'
-rm -f "$SPOOL/tlania_q_m_update.sql"   # the first boot applied it (tlania-admin-passwords)
+rm -f "$SPOOL/tlania_q_m_update.sql"   # el primer arranque lo aplicó (tlania-admin-passwords)
 run
 check "F5: queued script consumed by the first boot: wait ends, no dbprocess call" '! grep -q "^tlania-dbprocess" "$CALLS" && [ ! -e "$STATE/tlania-q.queued" ] && [ "$(rc)" = 0 ]'
-# queued because the account asteriskuser its GRANT needs is missing (MariaDB up): the warning
-# and the log say so, never "MariaDB is not running"
+# en cola porque falta la cuenta asteriskuser que necesita su GRANT (MariaDB activo): el aviso
+# y el registro lo dicen, nunca "MariaDB is not running"
 qmod tlania-qa 1.0.1
 STUB_QUEUE=tlania_qa_m STUB_QUEUE_WHY=asteriskuser run
 check "asteriskuser reason: queued install: pending, the warning names the missing account" \
@@ -402,9 +402,9 @@ check "F5: --check exits 1 while the purge is pending" '[ "$(rc)" = 1 ]'
 run
 check "F5: next pass completes the purge" '[ -z "$(ls "$STATE" | grep "^tlania-q\.")" ] && [ "$(rc)" = 0 ]'
 
-# --- FX-22: the retry of a queued install fails (GRANT before asteriskuser exists) ----------
-# dbprocess removes the spool script before it runs it: a failed retry must stay pending and be
-# retried, never taken as "applied by the first boot", and its half-created database is dropped
+# --- el reintento de un install en cola falla (GRANT antes de que exista asteriskuser) ----------
+# dbprocess elimina el script de cola antes de ejecutarlo: un reintento fallido debe seguir pendiente y
+# reintentarse, nunca darse por "aplicado por el primer arranque", y su base de datos a medio crear se descarta
 qmod tlania-g 1.0.1
 STUB_QUEUE=tlania_g_m run
 check "FX-22: install queued while MariaDB is down" '[ "$(cat "$STATE/tlania-g.queued")" = install ]'
@@ -420,7 +420,7 @@ rm -f "$ACCOUNT"; rm -rf "$INST/tlania-g"; : > "$STATE/tlania-g.purge"; run
 UNIT=$top/debian/tlania-framework.tlania-module-sync.service
 check "FX-22: the unit runs after the first boot (tlania-firstboot creates asteriskuser)" 'grep -Eq "^After=.*\btlania-firstboot\.service\b" "$UNIT" && grep -Eq "^After=.*\bmariadb\.service\b" "$UNIT"'
 
-# --- T15.2c (b): a child menu module named before its parent module waits for it -------------
+# --- un módulo de menú hijo nombrado antes que su módulo padre espera a que este se aplique ------
 mkmod tlania-a-child 1.0.1 no none "menu_remove=cmenu"
 mkmod tlania-b-parent 1.0.1 no none "menu_remove=pmenu"
 setmenu tlania-a-child "cmenu:pmenu"
@@ -429,7 +429,7 @@ run
 check "T15.2c(b): child and parent applied in one pass, exit 0" '[ "$(rc)" = 0 ] && [ "$(rec tlania-a-child)" = 1.0.1 ] && [ "$(rec tlania-b-parent)" = 1.0.1 ]'
 check "T15.2c(b): the parent module's menu.xml is merged before the child's" 'merged_before tlania-b-parent tlania-a-child'
 check "T15.2c(b): no menumerge failure logged" '! grep -q "failed(menumerge)" "$T/out"'
-# a module whose parent menu belongs to a module that cannot be applied waits (pending)
+# un módulo cuyo menú padre pertenece a un módulo que no se puede aplicar espera (pendiente)
 mkmod tlania-a-orphan 1.0.1 no none "menu_remove=omenu"
 mkmod tlania-b-broken 1.0.1 no none "colour=blue"
 setmenu tlania-a-orphan "omenu:bmenu"; setmenu tlania-b-broken "bmenu:"
@@ -438,8 +438,8 @@ check "T15.2c(b): child of a failing module: pending, its menu.xml not merged, n
 mkmod tlania-b-broken 1.0.1 no none; setmenu tlania-b-broken "bmenu:"
 run
 check "T15.2c(b): once the parent module applies, the same pass applies the child after it" '[ "$(rc)" = 0 ] && [ "$(rec tlania-a-orphan)" = 1.0.1 ] && merged_before tlania-b-broken tlania-a-orphan'
-# a menu item inside an XML comment (disabled) defines nothing: no wait for that module
-echo pcm >> "$MENUDB"   # a menu that exists already (e.g. one of the framework's)
+# un elemento de menú dentro de un comentario XML (deshabilitado) no define nada: ese módulo no espera
+echo pcm >> "$MENUDB"   # un menú que ya existe (p. ej. uno del framework)
 mkmod tlania-a-cmt 1.0.1 no none "menu_remove=cmt"
 mkmod tlania-b-cmt 1.0.1 no none "colour=blue"
 setmenu tlania-a-cmt "cmt:pcm"
@@ -447,14 +447,14 @@ printf '<module><menulist>\n<!--\n  <menuitem menuid="pcm" desc="x" parent="" or
 run
 check "T15.2c(b): a commented-out menu item is no parent: the module is applied" '[ "$(rec tlania-a-cmt)" = 1.0.1 ] && ! grep -q "tlania-a-cmt wait" "$T/out"'
 rm -rf "$INST/tlania-b-cmt"; run
-# a loop of menu parents never hangs the pass: name order, as before
+# un ciclo de menús padre nunca bloquea la pasada: orden por nombre, como antes
 mkmod tlania-loop1 1.0.1 no none; mkmod tlania-loop2 1.0.1 no none
 setmenu tlania-loop1 "l1:l2"; setmenu tlania-loop2 "l2:l1"
 run
 check "T15.2c(b): a loop of menu parents ends (both attempted, in name order)" 'merged_before tlania-loop1 tlania-loop2 && [ "$(rc)" = 1 ]'
 rm -rf "$INST/tlania-loop1" "$INST/tlania-loop2"; run
 
-# --- T15.2c (a): a module whose package is only unpacked is deferred --------------------------
+# --- un módulo cuyo paquete solo está desempaquetado se difiere -------------------------------
 mkmod tlania-a-unp 1.0.1 yes none "menu_remove=umenu"
 mkmod tlania-a-uchild 1.0.1 no none "menu_remove=ucmenu"
 setmenu tlania-a-unp "umenu:"; setmenu tlania-a-uchild "ucmenu:umenu"
@@ -478,7 +478,7 @@ setstatus tlania-a-unp triggers-pending; setver tlania-a-unp 1.0.2
 run
 check "T15.2c(a): triggers-pending counts as configured" '[ "$(rec tlania-a-unp)" = 1.0.2 ] && [ "$(rc)" = 0 ]'
 
-# --- T15.2c (a): a first install that fails is rolled back and retried, never "attention" -----
+# --- una primera instalación que falla se revierte y se reintenta, nunca "attention" ----------
 mkmod tlania-acct 1.0.1 yes none "menu_remove=acct"
 STUB_FAILDB=tlania_acct run
 check "T15.2c: failed install: no record, the pass exits 1" '[ "$(rc)" = 1 ] && [ ! -e "$STATE/tlania-acct.version" ]'
@@ -492,7 +492,7 @@ check "T15.2c: still failing: install tried again, never needs attention" 'grep 
 STUB_FAILDB=tlania_acct run
 check "T15.2c: the account exists now: the next pass installs it" '[ "$(rc)" = 0 ] && [ "$(rec tlania-acct)" = 1.0.1 ] && [ -e "$R/var/www/db/tlania_acct.db" ] && grep -q "tlania-acct install ok" "$R/var/log/tlania/module-sync.log"'
 rm -f "$ACCOUNT"
-# rollback with MariaDB down: the marker stays, the next pass rolls back and installs
+# rollback con MariaDB detenido: la marca se queda, la siguiente pasada revierte e instala
 mkmod tlania-acct2 1.0.1 yes none "menu_remove=acct2"
 STUB_FAILDB=tlania_acct2 STUB_ROLLBACK_RC=3 run
 check "T15.2c: rollback pending (MariaDB down): marker kept, pending" '[ -e "$STATE/tlania-acct2.installing" ] && [ "$(rc)" = 1 ] && grep -q "tlania-acct2 install pending(rollback" "$T/out"'
@@ -500,20 +500,20 @@ run --check
 check "T15.2c: --check: install after rollback" 'grep -q "pending: tlania-acct2 (install after rollback)" "$T/out"'
 run
 check "T15.2c: next pass: rollback, then install" 'grep -q "^tlania-dbprocess rollback $STATE/tlania-acct2.installing.d" "$CALLS" && grep -q "^tlania-dbprocess install .*tlania-acct2" "$CALLS" && [ "$(rec tlania-acct2)" = 1.0.1 ] && [ ! -e "$STATE/tlania-acct2.installing" ]'
-# pass killed inside dbprocess install (database half created, no record): rollback + install
+# pasada interrumpida dentro de dbprocess install (base de datos a medio crear, sin registro): rollback + install
 mkmod tlania-kill2 1.0.1 yes none "menu_remove=kill2"
 STUB_KILL=tlania-dbprocess run
 check "T15.2c: killed inside dbprocess install: marker left, no record" '[ -e "$STATE/tlania-kill2.installing" ] && [ ! -e "$STATE/tlania-kill2.version" ]'
 run
 check "T15.2c: after the killed install the next pass rolls back and installs (no attention)" '[ "$(rc)" = 0 ] && grep -q "^tlania-dbprocess rollback .*tlania-kill2" "$CALLS" && [ "$(rec tlania-kill2)" = 1.0.1 ] && ! grep -qi attention "$T/out"'
-# a failed install of a module removed before the retry: rolled back, nothing left
+# una instalación fallida de un módulo quitado antes del reintento: se revierte y no queda nada
 mkmod tlania-gone 1.0.1 yes none "menu_remove=gone"
 STUB_FAILDB=tlania_gone STUB_ROLLBACK_RC=3 run
 rm -rf "$INST/tlania-gone"
 run
 check "T15.2c: module removed with a pending rollback: rolled back, no state left" '[ "$(rc)" = 0 ] && [ -z "$(ls "$STATE" | grep "^tlania-gone\.")" ] && [ ! -e "$R/var/www/db/tlania_gone.db" ]'
 
-# --- F3: a lock file planted in /run/lock (world-writable) never blocks the pass ------------
+# --- un archivo de candado plantado en /run/lock (escribible por todos) nunca bloquea la pasada ----
 : > "$R/run/lock/tlania-module-sync.lock"; chmod 000 "$R/run/lock/tlania-module-sync.lock"
 mkmod tlania-lock 5.0.0.1 no none
 run
@@ -521,14 +521,14 @@ check "F3: a planted /run/lock file does not stop the pass" '[ "$(rc)" = 0 ] && 
 check "F3: the lock lives in the root-only state directory" '[ -f "$STATE/.lock" ]'
 rm -f "$R/run/lock/tlania-module-sync.lock"
 
-# --- lock: a second pass waits, then gives up with a clear message --------------------------
+# --- candado: una segunda pasada espera y luego se rinde con un mensaje claro ------------------
 ( flock 9; sleep 5 ) 9>> "$STATE/.lock" &
 sleep 0.5
 run
 check "lock held: pass gives up with a clear message" '[ "$(rc)" != 0 ] && grep -qi "another tlania-module-sync" "$T/out"'
 wait
 
-# --- the program itself -----------------------------------------------------------------------
+# --- el programa en sí --------------------------------------------------------------------------
 check "POSIX sh: dash parses it" 'sh -n "$SYNC"'
 check "unknown option refused" 'sh "$SYNC" --bogus >/dev/null 2>&1; [ $? = 2 ]'
 finish
