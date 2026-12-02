@@ -434,6 +434,13 @@ body.page-body .main-content :is(.dataTables_length, .dataTables_filter, .dataTa
 body.page-body .main-content .dataTables_paginate .paginate_button { color: var(--tl-text-muted) !important; border-radius: 6px; }
 body.page-body .main-content .dataTables_paginate .paginate_button.current { background: var(--tl-royal) !important; color: var(--tl-on-royal) !important; border-color: var(--tl-royal) !important; }
 body.page-body .main-content canvas { border-radius: var(--tl-radius-field); }
+/* List grids: the filter row used to be a floating white box of the light theme (table.css). Draw it in the
+   flow of the page with the theme tokens, so its labels are readable and it no longer covers the table. */
+body.page-body .main-content #neo-table-header-filterrow {
+  position: static; width: auto; margin: 6px 0;
+  background-color: var(--tl-surface-overlay); color: var(--tl-text);
+  border-color: var(--tl-border, rgba(255, 255, 255, .14)); opacity: 1;
+}
 
 /* datepicker / any input that a module paints light inline */
 body.page-body .main-content input.hasDatepicker,
