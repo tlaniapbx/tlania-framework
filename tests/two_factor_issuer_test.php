@@ -21,12 +21,12 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 /*
- * Tlania T3.10: the TOTP issuer of the two-factor login comes from one constant,
- * PRODUCT_NAME (configs/default.conf.php; "Tlania" since the Phase 6 rename). The issuer
- * is only the label of the otpauth:// enrolment URI: the login
- * check compares the code computed from the stored secret alone, so a TOTP enrolled
- * before the change keeps validating.
- * Usage: php tests/two_factor_issuer_test.php
+ * El emisor TOTP del inicio de sesión de dos factores proviene de una sola constante,
+ * PRODUCT_NAME (configs/default.conf.php; "Tlania" desde el cambio de nombre). El emisor
+ * es solo la etiqueta del URI de inscripción otpauth://: la comprobación
+ * del inicio de sesión compara únicamente el código calculado a partir del secreto guardado, así que un TOTP inscrito
+ * antes del cambio sigue validando.
+ * Uso: php tests/two_factor_issuer_test.php
  */
 $failures = 0;
 function check($name, $ok) { global $failures; echo ($ok ? 'PASS' : 'FAIL').": $name\n"; if (!$ok) $failures++; }
@@ -41,7 +41,7 @@ preg_match_all('/new TwoFactorAuth\(([^)]*)\)/', $index, $calls);
 check('index.php builds TwoFactorAuth twice (code check, login)', count($calls[1]) === 2);
 check('every TwoFactorAuth gets PRODUCT_NAME as issuer', count(array_filter($calls[1], function ($a) { return trim($a) !== 'PRODUCT_NAME'; })) === 0);
 check('no literal issuer string left', preg_match("/new TwoFactorAuth\\(\\s*['\"]/", $index) === 0);
-// the code that is compared depends only on the enrolled secret (label-only issuer)
+// el código que se compara depende solo del secreto inscrito (emisor solo como etiqueta)
 check('login compares getCode() of the stored secret',
     preg_match('/\$sec\s*=\s*isset\(\$_SESSION\[\'2fa_user\'\]\)\s*\?\s*\$pACL->getTwoFactorSecret\(\$_SESSION\[\'2fa_user\'\]\)/', $index) === 1
     && strpos($index, '$code = ($sec != \'\') ? (string)$tfa->getCode($sec) : \'\';') !== FALSE

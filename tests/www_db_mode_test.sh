@@ -18,17 +18,17 @@
 #
 # SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
 # SPDX-License-Identifier: GPL-2.0-or-later
-# shellcheck disable=SC2016,SC2034  # check() evaluates its condition text later, in eval (variables are read there)
-# /var/www/db holds acl.db (web users), settings.db, email.db...: it must not be
-# writable by every local account (T4.12/T4.13 of the Tlania plan). php-fpm and Asterisk
-# run as asterisk (owner); prosody reads acl.db read-only, so the directory stays
-# traversable (0755), never world-writable.
-# The archive records every path as root:root (Rules-Requires-Root: no); postinst gives
-# /var/www/db to the PHP user with a dpkg statoverride. Checked on the built package: the
-# directory entry, and the statoverrides() list of the extracted postinst run for asterisk.
-# Packages: $TLANIA_DEB_DIR, the directory of the built .deb packages (exported by
-# .github/ci/deb13.sh). The test fails, never skips, when it is unset or holds no package.
-# Usage: bash tests/www_db_mode_test.sh
+# shellcheck disable=SC2016,SC2034  # check() evalúa más tarde el texto de su condición, en eval (allí se leen las variables)
+# /var/www/db contiene acl.db (usuarios web), settings.db, email.db...: no debe ser
+# escribible por cualquier cuenta local. php-fpm y Asterisk
+# se ejecutan como asterisk (dueño); prosody lee acl.db en solo lectura, así que el directorio sigue siendo
+# transitable (0755), nunca escribible por todos.
+# El archivo registra cada ruta como root:root (Rules-Requires-Root: no); postinst entrega
+# /var/www/db al usuario PHP con un dpkg statoverride. Se comprueba sobre el paquete construido: la
+# entrada de directorio, y la lista statoverrides() del postinst extraído ejecutada para asterisk.
+# Paquetes: $TLANIA_DEB_DIR, el directorio de los paquetes .deb construidos (exportado por
+# .github/ci/deb13.sh). La prueba falla, nunca omite, cuando no está definido o no contiene ningún paquete.
+# Uso: bash tests/www_db_mode_test.sh
 set -u
 top=$(cd "$(dirname "$0")/.." && pwd)
 pass=0; fail=0
@@ -51,7 +51,7 @@ mode() { awk -v p="$1" '$3 == p { print $1 }' "$T/list"; }
 check "/var/www/db shipped as a drwxr-xr-x directory (got '$(mode /var/www/db/)')" '[ "$(mode /var/www/db/)" = drwxr-xr-x ]'
 check "/var/www/backup is still shipped (previous behaviour)" '[ "$(mode /var/www/backup/)" = drwxr-xr-x ]'
 
-# statoverrides() of the postinst, run on its own: the owner and mode dpkg applies
+# statoverrides() del postinst, ejecutada por sí sola: el dueño y el modo que dpkg aplica
 sed -n '/^statoverrides() {/,/^}/p' "$T/ctl/postinst" > "$T/fn"
 check "postinst defines statoverrides()" '[ -s "$T/fn" ]'
 list=$(sh -c ". '$T/fn'; statoverrides /var/lib/php/session-asterisk asterisk" 2>/dev/null)

@@ -21,12 +21,12 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 /*
- * load_theme() (framework/html/libs/misc.lib.php) picks the first valid theme of one fixed
- * order. It used to read /etc/centos-release or /etc/redhat-release to pick an order for EL5;
- * without those files (Debian) $output was undefined and PHP warned on every page (T14.1:
- * no OS sniffing at call sites). Each case runs in a child process with stub configs and a
- * stub paloDB (no settings database), with warnings turned into failures.
- * Usage: php tests/theme_pick_test.php
+ * load_theme() (framework/html/libs/misc.lib.php) elige el primer tema válido de un orden
+ * fijo. Antes leía /etc/centos-release o /etc/redhat-release para elegir un orden para EL5;
+ * sin esos archivos (Debian) $output no estaba definido y PHP avisaba en cada página (sin
+ * detección del sistema operativo en los sitios de llamada). Cada caso se ejecuta en un proceso hijo con configuraciones simuladas y un
+ * paloDB simulado (sin base de datos de ajustes), con los avisos convertidos en fallos.
+ * Uso: php tests/theme_pick_test.php
  */
 $failures = 0;
 function check($name, $ok, $detail = '')
@@ -68,7 +68,7 @@ function rm_tree($d)
 }
 function pick($base)
 {
-    // the GUI loads configs/default.conf.php at file scope before load_theme() runs
+    // la GUI carga configs/default.conf.php en el ámbito del archivo antes de que se ejecute load_theme()
     $code = 'set_error_handler(function ($n, $s, $f, $l) { echo "WARNING: $s at $f:$l\n"; return TRUE; });'
         .' error_reporting(E_ALL); require_once '.var_export("$base/configs/default.conf.php", TRUE).';'
         .' require '.var_export($GLOBALS['misc'], TRUE).';'
@@ -80,7 +80,7 @@ function pick($base)
 }
 
 $cases = array(
-    // themes present, settings theme, expected
+    // temas presentes, tema de ajustes, esperado
     array(array('tania', 'tania2', 'tania3', 'farsi_rtl'), NULL, 'tania3'),
     array(array('tania', 'tania2', 'farsi_rtl'), NULL, 'tania2'),
     array(array('tania', 'farsi_rtl'), NULL, 'tania'),

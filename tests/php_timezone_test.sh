@@ -18,17 +18,17 @@
 #
 # SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
 # SPDX-License-Identifier: GPL-2.0-or-later
-# shellcheck disable=SC2016  # check() evaluates its condition text later, in eval
-# PHP outside the web interface (install_amp, crons, AGI, helpers, the tlaniaPBX log) used UTC:
-# only index.php/rest.php derived the timezone from /etc/localtime. postinst configure writes
-# the timezone ini named by the platform layer (file.php_timezone_ini, the file the date/time
-# module of tlania-system maintains) from the system timezone when it does not exist yet, and
-# enables it for every SAPI.
-# Checked on the built package: write_timezone_ini() of the extracted postinst runs against a
-# fake root (/etc/timezone, /etc/localtime and /usr/share/zoneinfo rewritten into it).
-# Packages: $TLANIA_DEB_DIR, the directory of the built .deb packages (exported by
-# .github/ci/deb13.sh). The test fails, never skips, when it is unset or holds no package.
-# Usage: bash tests/php_timezone_test.sh
+# shellcheck disable=SC2016  # check() evalúa más tarde el texto de su condición, en eval
+# PHP fuera de la interfaz web (install_amp, crons, AGI, ayudantes, el registro de tlaniaPBX) usaba UTC:
+# solo index.php y rest.php derivaban la zona horaria de /etc/localtime. postinst configure escribe
+# el ini de zona horaria que nombra la capa de plataforma (file.php_timezone_ini, el archivo que mantiene el módulo de
+# fecha y hora de tlania-system) a partir de la zona horaria del sistema cuando aún no existe, y
+# lo habilita para cada SAPI.
+# Se comprueba sobre el paquete construido: write_timezone_ini() del postinst extraído se ejecuta contra una
+# raíz falsa (/etc/timezone, /etc/localtime y /usr/share/zoneinfo reescritos dentro de ella).
+# Paquetes: $TLANIA_DEB_DIR, el directorio de los paquetes .deb construidos (exportado por
+# .github/ci/deb13.sh). La prueba falla, nunca omite, cuando no está definido o no contiene ningún paquete.
+# Uso: bash tests/php_timezone_test.sh
 set -u
 top=$(cd "$(dirname "$0")/.." && pwd)
 pass=0; fail=0
@@ -52,7 +52,7 @@ check "postinst configure calls write_timezone_ini with the platform file" \
 check "postinst enables the timezone ini for every SAPI with tlania.ini" \
     'grep -qF "for mod in tlania \"\$(basename \"\$tz_ini\" .ini)\"; do" "$post"'
 
-# write_timezone_ini() of the postinst, its system paths moved into the fake root $T/r
+# write_timezone_ini() del postinst, con sus rutas del sistema movidas a la raíz falsa $T/r
 sed -n '/^write_timezone_ini() {/,/^}/p' "$post" \
     | sed -e "s|/etc/timezone|$T/r/etc/timezone|g" -e "s|/etc/localtime|$T/r/etc/localtime|g" \
           -e "s|/usr/share/zoneinfo/|$T/r/zoneinfo/|g" > "$T/fn"

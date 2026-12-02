@@ -21,12 +21,12 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 /*
- * Tlania T3.11: the WSDL of the SOAP web services (SOAPhandler + WSDLcreator) no longer
- * names the upstream host cloud.issabel.org: the target namespace is the URN
- * urn:tlania:webservices. Breaking change for SOAP clients that check the namespace.
- * The round trip (WSDL generated locally, SoapServer::handle() of a request in that
- * namespace) keeps working as before.
- * Usage: php tests/soap_namespace_test.php
+ * El WSDL de los servicios web SOAP (SOAPhandler + WSDLcreator) ya no
+ * nombra el host cloud.issabel.org del proyecto original: el espacio de nombres de destino es el URN
+ * urn:tlania:webservices. Cambio incompatible para los clientes SOAP que verifican el espacio de nombres.
+ * El recorrido completo (WSDL generado localmente, SoapServer::handle() de una solicitud en ese
+ * espacio de nombres) sigue funcionando como antes.
+ * Uso: php tests/soap_namespace_test.php
  */
 $failures = 0;
 function check($name, $ok) { global $failures; echo ($ok ? 'PASS' : 'FAIL').": $name\n"; if (!$ok) $failures++; }
@@ -42,7 +42,7 @@ if (!extension_loaded('soap') || !extension_loaded('dom')) {
     exit($failures ? 1 : 0);
 }
 
-// WSDLcreator only needs misc.lib.php through DOCUMENT_ROOT
+// WSDLcreator solo necesita misc.lib.php mediante DOCUMENT_ROOT
 $_SERVER['DOCUMENT_ROOT'] = $html;
 require_once "$html/libs/WSDLcreator.class.php";
 
@@ -75,7 +75,7 @@ $request = '<?xml version="1.0" encoding="UTF-8"?>'
     .'<SOAP-ENV:Envelope xmlns:SOAP-ENV="http://schemas.xmlsoap.org/soap/envelope/" xmlns:ns1="'.$ns.'">'
     .'<SOAP-ENV:Body><ns1:echoText><text>hola</text></ns1:echoText></SOAP-ENV:Body></SOAP-ENV:Envelope>';
 ob_start();
-@$server->handle($request);   // CLI: "headers already sent" warnings only
+@$server->handle($request);   // CLI: solo avisos "headers already sent"
 $response = ob_get_clean();
 unlink($file);
 check('SoapServer answers a request in the new namespace', strpos($response, 'echo:hola') !== FALSE

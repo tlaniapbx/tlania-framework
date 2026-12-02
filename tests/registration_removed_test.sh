@@ -18,10 +18,10 @@
 #
 # SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
 # SPDX-License-Identifier: GPL-2.0-or-later
-# Tlania T3.1: the registration module (cloud registration of the upstream project through
-# cloud.issabel.org and my.issabel.com) is removed. Nothing in the GUI may still call
-# menu=registration, the framework stops managing register.db (left in place as data)
-# and the root helpers that wrote the registration key file are gone.
+# El módulo de registro (registro en la nube del proyecto original mediante
+# cloud.issabel.org y my.issabel.com) se eliminó. Nada en la GUI debe seguir llamando a
+# menu=registration, el framework deja de administrar register.db (se deja en su lugar como datos)
+# y los ayudantes de root que escribían el archivo de la clave de registro ya no existen.
 root=${1:-$(cd "$(dirname "$0")/.." && pwd)}
 html="$root/framework/html"
 fail=0
@@ -37,7 +37,7 @@ check "no theme shows the register link" "! grep -rq 'register_link' '$html/them
 check "index.php assigns no registration labels" "! grep -q 'lblRegisterCm' '$html/index.php'"
 check "db.info no longer manages register.db" "! grep -q '^\[register\]' '$root/framework/setup/db/db.info'"
 check "no register.db update scripts" "[ ! -e '$root/framework/setup/db/update/register' ]"
-# the removed helpers were the <product>key and renamekey programs: no privileged helper named *key
+# los ayudantes eliminados eran los programas <producto>key y renamekey: ningún ayudante privilegiado se llama *key
 check "registration key helpers removed (no privileged *key helper)" \
     "[ -d '$root/framework/setup/usr/share/tlania/privileged' ] && [ -z \"\$(find '$root/framework/setup/usr/share/tlania/privileged' -name '*key')\" ]"
 check "no privileged helper writes a key file in /etc" "! grep -rqE '/etc/[a-z]+\\.key' '$root/framework/setup/usr/share/tlania/privileged'"

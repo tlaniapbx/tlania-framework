@@ -18,15 +18,15 @@
 #
 # SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
 # SPDX-License-Identifier: GPL-2.0-or-later
-# shellcheck disable=SC2015,SC2016  # pass/fail never fail; the stub scripts are literal text
-# Console MOTD additionals/usr/lib/tlania-framework/motd.sh (run by profile.d/login-info.sh at login):
-# - it no longer creates the SysV link /etc/init.d/wanrouter nor restarts asterisk, dahdi and
-#   wanrouter with "service" (EL init leftover, T14.7);
-# - it uses bash features (arrays, let, echo -e), so its interpreter is bash: on Debian
-#   /bin/sh is dash, which printed "let: not found" and a literal "-e" at every login;
-# - run by its own interpreter with stub programs it exits 0, writes nothing to stderr, runs
-#   no ln/service and still prints the banner and the access URL.
-# Usage: sh tests/motd_test.sh
+# shellcheck disable=SC2015,SC2016  # pass/fail nunca fallan; los scripts stub son texto literal
+# El MOTD de consola additionals/usr/lib/tlania-framework/motd.sh (lo ejecuta profile.d/login-info.sh al iniciar sesión):
+# - ya no crea el enlace SysV /etc/init.d/wanrouter ni reinicia asterisk, dahdi y
+#   wanrouter con "service" (resto del init de EL);
+# - usa funciones de bash (arreglos, let, echo -e), así que su intérprete es bash: en Debian
+#   /bin/sh es dash, que imprimía "let: not found" y un "-e" literal en cada inicio de sesión;
+# - ejecutado con su propio intérprete y programas stub, sale con 0, no escribe nada en stderr, no ejecuta
+#   ln ni service y aún imprime el aviso y la URL de acceso.
+# Uso: sh tests/motd_test.sh
 top=$(cd "$(dirname "$0")/.." && pwd)
 MOTD=$top/additionals/usr/lib/tlania-framework/motd.sh
 fails=0
@@ -68,7 +68,7 @@ if [ -x "$interp" ]; then
         echo "SKIP: access URL (no eth/en/wl interface on this host)"
     fi
     grep -q '^-e' "$tmp/out" && fail "no literal -e in the output" || pass "no literal -e in the output"
-    # no IPv4 address on any interface: the hint is printed (the test compared "$IPADDR[@]")
+    # sin dirección IPv4 en ninguna interfaz: se imprime la sugerencia (la prueba comparaba "$IPADDR[@]")
     printf '#!/bin/sh\nexit 0\n' > "$tmp/ip"
     PATH="$tmp:$PATH" "$interp" "$MOTD" > "$tmp/out" 2> "$tmp/err"
     grep -q 'https://<YOUR-IP(s)-HERE>' "$tmp/out" && [ ! -s "$tmp/err" ] \

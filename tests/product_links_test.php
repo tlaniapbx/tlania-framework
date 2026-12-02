@@ -21,13 +21,13 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 /*
- * Tlania T3.9: the header links and the About dialog point at the project and its
- * documentation through one place (PRODUCT_URL / PRODUCT_DOCS_URL in
- * configs/default.conf.php, set for the release in T11), not at www.issabel.org,
- * help.issabel.org or the upstream manual PDF. The unused enlacer.js and
- * <product>_warning_authentication.php pages and the Patreon line of the console MOTD are gone.
- * The rest of the header menu (version details, About dialog) is unchanged.
- * Usage: php tests/product_links_test.php
+ * Los enlaces del encabezado y el diálogo Acerca de apuntan al proyecto y a su
+ * documentación mediante un solo lugar (PRODUCT_URL / PRODUCT_DOCS_URL en
+ * configs/default.conf.php, fijados para la versión publicada), no a www.issabel.org,
+ * help.issabel.org ni al PDF del manual del proyecto original. Las páginas sin uso enlacer.js y
+ * <producto>_warning_authentication.php y la línea de Patreon del MOTD de consola ya no existen.
+ * El resto del menú del encabezado (detalles de versión, diálogo Acerca de) no cambia.
+ * Uso: php tests/product_links_test.php
  */
 error_reporting(E_ALL);
 $failures = 0;
@@ -35,7 +35,7 @@ function check($name, $ok) { global $failures; echo ($ok ? 'PASS' : 'FAIL').": $
 $repo = dirname(__DIR__);
 $html = "$repo/framework/html";
 
-// default.conf.php touches /var/www/db at load time: evaluate only its define() lines
+// default.conf.php toca /var/www/db al cargarse: se evalúan solo sus líneas define()
 preg_match_all('/^defined\(\'PRODUCT_\w+\'\) \|\| define\(.*\);$/m', file_get_contents("$html/configs/default.conf.php"), $m);
 foreach ($m[0] as $line) eval($line);
 check('PRODUCT_URL is the project URL', defined('PRODUCT_URL') && PRODUCT_URL === 'https://github.com/tlaniapbx/tlania-distro');
