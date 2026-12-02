@@ -2,11 +2,11 @@ Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Upstream-Name: tlania-framework
 Upstream-Contact: Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
 Source: https://github.com/tlaniapbx/tlania-framework
-Comment: Generated from LICENSE, NOTICE and THIRD_PARTY.md of the repository (R10).
- License of the component: GPL-2.0-only AND GPL-3.0-or-later.
- Files with the Elastix "GPL Version 2" header are GPL-2.0-only; files with the
- "version 3 ... or any later version" header are GPL-3.0-or-later. Nothing was
- relicensed: every file keeps its original license and copyright header.
+Comment: Generado a partir de LICENSE, NOTICE y THIRD_PARTY.md del repositorio.
+ Licencia del componente: GPL-2.0-only AND GPL-3.0-or-later.
+ Los archivos con el encabezado Elastix "GPL Version 2" son GPL-2.0-only; los archivos con el
+ encabezado "version 3 ... or any later version" son GPL-3.0-or-later. No se relicenció nada:
+ cada archivo conserva su licencia y su encabezado de copyright originales.
  Tlania is distributed with packages of Debian 13. Tlania is not Debian and is not
  endorsed by the Debian project.
 
@@ -49,7 +49,7 @@ Files: framework/html/libs/JSON.php
 Copyright: 2005 Michal Migurski
            Matt Knapp, Brett Stimmerman (authors named in the header)
 License: BSD-2-Clause
-Comment: The header text has two conditions (no endorsement clause), which is BSD-2-Clause.
+Comment: El texto del encabezado tiene dos condiciones (sin cláusula de no endoso), que corresponde a BSD-2-Clause.
 
 Files: framework/html/libs/js/jquery/*
        framework/html/libs/js/chart.js/*
@@ -69,16 +69,16 @@ Copyright: OpenJS Foundation and other contributors (jQuery, jQuery UI)
            Gaspare Sganga (LoadingOverlay)
            Louis Lin (font-awesome-animation)
 License: Expat
-Comment: jQuery BlockUI and ColorPicker are dual licensed MIT or GPL; MIT applies.
- Per-component versions and license files: THIRD_PARTY.md. The Tlania theme shell
+Comment: jQuery BlockUI y ColorPicker tienen doble licencia MIT o GPL; se aplica MIT.
+ Versiones por componente y archivos de licencia: THIRD_PARTY.md. La estructura de temas de Tlania
  (themes/*/css/tlania-shell.css, themes/*/js/tlania-shell.js,
- themes/farsi_rtl/css/tlania-farsi.css) is original work under the license of Files: *.
+ themes/farsi_rtl/css/tlania-farsi.css) es obra original bajo la licencia de Files: *.
 
 Files: framework/html/libs/js/jquery/jquery-upl-easing-1.4.1.min.js
 Copyright: 2008 George McGinley Smith
 License: BSD-3-Clause
-Comment: The minified file has no header; libs/js/jquery/licenses/LICENSE-jquery-easing.txt
- names BSD-3-Clause.
+Comment: El archivo minificado no tiene encabezado; libs/js/jquery/licenses/LICENSE-jquery-easing.txt
+ nombra BSD-3-Clause.
 
 Files: framework/html/themes/*/css/tlania-shell.css
        framework/html/themes/*/js/tlania-shell.js
@@ -89,26 +89,26 @@ License: GPL-3.0-or-later
 Files: framework/html/libs/js/jscalendar/*
 Copyright: 2002-2005 Mihai Bazon
 License: LGPL-2.1-or-later
-Comment: README and the calendar.js header name the GNU Lesser General Public License
- without a version number; read as version 2.1 or any later version.
+Comment: El README y el encabezado de calendar.js nombran la GNU Lesser General Public License
+ sin número de versión; se interpreta como la versión 2.1 o cualquier posterior.
 
 Files: framework/html/libs/font-icons/font-awesome/*
 Copyright: Dave Gandy
 License: OFL-1.1 and Expat
-Comment: Font under OFL-1.1, CSS under MIT (header).
+Comment: La fuente tiene licencia OFL-1.1 y el CSS tiene licencia MIT (según el encabezado).
 
 Files: framework/html/libs/font-icons/entypo/*
 Copyright: Daniel Bruce
 License: CC-BY-SA-3.0 and OFL-1.1
-Comment: Pictograms CC BY-SA 3.0, font OFL-1.1. Attribution: "Entypo pictograms by
+Comment: Pictogramas CC BY-SA 3.0, fuente OFL-1.1. Atribución: "Entypo pictograms by
  Daniel Bruce - www.entypo.com".
 
 Files: framework/html/themes/*/images/tania/icons/*
 Copyright: Fonticons, Inc. (Font Awesome Free icon silhouettes)
 License: CC-BY-4.0
-Comment: 65 icons derived from Font Awesome Free (SVG solid): recolored, resized and placed
- inside emblems designed for Tlania. Attribution file: themes/tania2/images/tania/icons/ATTRIBUTION.md
- and themes/tania3/images/tania/icons/ATTRIBUTION.md. Source: https://fontawesome.com/license/free
+Comment: 65 iconos derivados de Font Awesome Free (SVG sólido): recoloreados, redimensionados y colocados
+ dentro de emblemas diseñados para Tlania. Archivo de atribución: themes/tania2/images/tania/icons/ATTRIBUTION.md
+ y themes/tania3/images/tania/icons/ATTRIBUTION.md. Fuente: https://fontawesome.com/license/free
 
 Files: framework/html/themes/*/fonts/tania/*
 Copyright: The Inter Project Authors, The Space Grotesk Project Authors, IBM Corp.

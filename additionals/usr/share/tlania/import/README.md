@@ -1,4 +1,4 @@
-# `tlania-import` (T18.3)
+# `tlania-import`
 
 Importa en un Tlania nuevo (Debian 13) una exportación escrita por `tlania-export` en el sistema
 RPM antiguo. Contratos: `docs/migration/manifest-v1.md`, `path-map.tsv` y `state-inventory.md` de
@@ -13,9 +13,9 @@ tlania-distro; `path-map.tsv` de este directorio es una copia del contrato (la p
 | `sasldb-records` | lector del sasldb de origen (GNU dbm de EL10 o Berkeley DB) para recrear las cuentas con `saslpasswd2 -p` |
 | `path-map.tsv` | mapa de rutas instalado |
 
-## Reutilización de backupengine (primera casilla de T18.3)
+## Reutilización de backupengine
 
-Decisión: `tlania-import` carga `backupengine` de tlania-system **como biblioteca PHP**
+`tlania-import` carga `backupengine` de tlania-system **como biblioteca PHP**
 (`TLANIA_HELPER_NO_MAIN`, el mismo gancho que usan sus pruebas) y llama a sus funciones; no hay
 una segunda implementación de la extracción, de la carga de bases de datos ni de la restauración
 del correo. Se usan `be_tar_list`/`be_safe_extract`, `be_restore_writer`/`be_install_items`,
@@ -30,52 +30,52 @@ mensaje que lo nombra.
 ## Orden de los pasos
 
 `restore-point` (detiene Asterisk y guarda volcados y copias de todo lo que la importación
-escribe) → `mariadb` → `names` (sentencias de D7/D18, antes del esquema: D45) → `schema`
+escribe) → `mariadb` → `names` (sentencias de migración de nombres, antes del esquema; ver `../migration/README.md`) → `schema`
 (registros de versión de los módulos desde el origen, `tlania-module-sync`, `install_amp`) →
 `sqlite` → `files` → `mail` → `dialplan` → `firewall` → `services` → `verify`.
 Asterisk se detiene solo en `restore-point`, se arranca para `install_amp` y `retrieve_conf` y
-queda en marcha al final solo si lo estaba antes (D46: nunca se reinicia por otra causa).
+queda en marcha al final solo si lo estaba antes (nunca se reinicia por otra causa).
 
 - `services` ejecuta, si tlania-prosody-auth está instalado, su helper `prosodygroup`: da a
   `acl.db` (importado `asterisk:asterisk` 0640) el grupo `prosody`, para que Prosody pueda leer
-  las contraseñas web, y reconstruye el roster compartido con los usuarios importados (T18.5 D4).
+  las contraseñas web, y reconstruye el roster compartido con los usuarios importados.
 - `verify` compara el número de filas de cada tabla con el manifiesto. Excepciones: las tablas
   vivas del manifiesto (`cdr`, `cel`, `queue_log`), `tlaniapbx_settings` (`install_amp` agrega
   claves) y las tablas de sesión y caché de Roundcube (`roundcubedb.session`, `cache`,
   `cache_shared`, `cache_index`, `cache_thread`, `cache_messages`): Roundcube borra solo las filas
-  caducadas, así que basta con que la tabla exista; el informe muestra los dos números (T18.5 D2).
+  caducadas, así que basta con que la tabla exista; el informe muestra los dos números.
   En astdb, si el número de claves difiere del manifiesto, se comparan las claves fuera de
   `/registrar/` con el archivo exportado: Asterisk borra al arrancar los contactos registrados
   que caducaron entre la exportación y la importación. En SQLite falla si falta una tabla del
   manifiesto o, salvo en `menu.db` y `acl.db` (la fusión de menús agrega y quita filas), si el
-  número de filas difiere (M1).
+  número de filas difiere.
 - `dialplan` deja `asterisk.admin.need_reload` en `false` después de `retrieve_conf` (que lo pone en
   `true`) y de recargar Asterisk: tras la importación no queda pendiente "Aplicar cambios".
 - `mail`: con Cyrus 3 por id (`uuid/`), `postrestore_em_db` crea un INBOX vacío por cuenta antes de
   copiar el spool; los buzones vacíos que creó la importación y que llevan el mismo nombre que un
   buzón importado se eliminan antes de `reconstruct -P`, que si no podía registrar el vacío en
-  lugar del importado (T18.5 FX-35).
+  lugar del importado.
 
-## Entrada no confiable (veredicto T18.6)
+## Entrada no confiable
 
 - La exportación se copia primero en un directorio nuevo solo de root bajo
   `/var/tmp/tlania-import` (un `.tar.gpg` descifrado, un directorio archivado con `tar`), con las
-  reglas de `be_safe_extract`; solo esa copia se comprueba y se lee después (F2). Un directorio de
+  reglas de `be_safe_extract`; solo esa copia se comprueba y se lee después. Un directorio de
   otro usuario se archiva como ese usuario; uno de root se rechaza si él, un subdirectorio o un
   ancestro (salvo uno con sticky bit, como `/tmp`) es de otro usuario o escribible por grupo u
   otros.
-- La copia y el descifrado se detienen en el 45 % del espacio libre de `/var/tmp` (F3).
+- La copia y el descifrado se detienen en el 45 % del espacio libre de `/var/tmp`.
 - Los volcados se cargan con el cliente en modo `--sandbox` (`be_mysql_load_untrusted`, también la
   restauración de respaldos de la GUI) y el validador rechaza un volcado con un comando del
-  cliente (`\!`, `\.`, `system`, `source`, `tee`, `pager`...) al principio de una línea (F1)
+  cliente (`\!`, `\.`, `system`, `source`, `tee`, `pager`...) al principio de una línea
   y uno con la palabra `INFILE` fuera de cadenas, nombres entre comillas invertidas y comentarios
   normales (`LOAD DATA [LOCAL] INFILE`, `LOAD XML`, también partida por espacios, saltos de línea
   o comentarios, o dentro de un comentario ejecutable `/*!...*/`): leería un archivo del sistema
-  que importa (B1). El manifiesto no puede nombrar dos veces la misma base de datos o el mismo
+  que importa. El manifiesto no puede nombrar dos veces la misma base de datos o el mismo
   archivo SQLite.
-- El estado previo de Asterisk se guarda antes de detenerlo (F4); los caracteres de control de la
-  exportación nunca llegan a la pantalla, al registro ni al informe (F5); `acl.db`, `email.db` y
-  `FTP.db` (secretos) se instalan 0640 (F6).
+- El estado previo de Asterisk se guarda antes de detenerlo; los caracteres de control de la
+  exportación nunca llegan a la pantalla, al registro ni al informe; `acl.db`, `email.db` y
+  `FTP.db` (secretos) se instalan 0640.
 
 ## Estado y reversión
 
@@ -89,8 +89,8 @@ queda en marcha al final solo si lo estaba antes (D46: nunca se reinicia por otr
   restaura, reinicia los servicios que estaban en marcha y borra el estado; el punto de
   restauración se conserva hasta la siguiente importación. `--rollback` solo recarga
   `table inet tlania` (en una transacción `nft -f`, sin `flush ruleset`): las tablas de otros
-  dueños (las de iptables-nft con expresiones `xt`, las de docker) no se guardan ni se tocan
-  (FX-106). De un punto de restauración de la 5.0.0.45/46 (`nft-ruleset.txt`, el ruleset
+  dueños (las de iptables-nft con expresiones `xt`, las de docker) no se guardan ni se tocan.
+  De un punto de restauración de la 5.0.0.45/46 (`nft-ruleset.txt`, el ruleset
   completo) toma solo `table inet tlania` y nombra las demás tablas que deja como están; si
   ese fichero no se puede leer o `nft -f` lo rechaza, avisa y deja nftables como está sin
   hacer fallar el rollback. La cola de llamadas salientes
@@ -98,10 +98,10 @@ queda en marcha al final solo si lo estaba antes (D46: nunca se reinicia por otr
   con Asterisk parado, `--rollback` mueve (nunca borra) los ficheros de llamada que contiene a
   `/var/lib/tlania/import/report/rollback-outgoing-<UTC>/` (0700), para que Asterisk no marque
   al arrancar las llamadas que tlaniaPBX (p. ej. `tc-maint` de timeconditions) encoló con el
-  estado importado (FX-101). Con un punto de restauración de una versión anterior, que no la
+  estado importado. Con un punto de restauración de una versión anterior, que no la
   guardaba, solo mueve los ficheros creados después de él (ctime).
 - Informe: `/var/lib/tlania/import/report/import-<UTC>.txt` (0600). En la salida estándar, líneas
-  separadas por tabuladores para el arnés de T18.5: `STEP`, `ITEM`, `REMOVED`, `WARNING`.
+  separadas por tabuladores para las herramientas que automatizan la importación: `STEP`, `ITEM`, `REMOVED`, `WARNING`.
 
 ## Pruebas
 
@@ -110,4 +110,4 @@ queda en marcha al final solo si lo estaba antes (D46: nunca se reinicia por otr
 `TLANIA_IMPORT_ROOT`, `TLANIA_IMPORT_BACKUPENGINE`, `TLANIA_IMPORT_PLATFORM_CLASS`,
 `TLANIA_IMPORT_PLATFORM_FILE`, `TLANIA_IMPORT_DB_SOCKET`, `TLANIA_IMPORT_FREE_BYTES`.
 `TLANIA_IMPORT_FAIL_AT=<paso>` provoca un fallo al empezar ese paso y se respeta también como
-root, porque el ensayo de reversión de T18.5 lo usa en el destino del laboratorio.
+root, porque el ensayo de reversión lo usa en el destino del laboratorio.
