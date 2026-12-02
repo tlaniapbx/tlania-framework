@@ -178,11 +178,11 @@ html[data-tlania-theme] #action-bar {
 @supports (backdrop-filter: blur(1px)) { html[data-tlania-theme] #action-bar { backdrop-filter: blur(10px); } }
 
 /* ------------------------------------------------ boxes, notifications, panels */
-html[data-tlania-theme] :is(.box, .card, .panel, .message-body, .modal-card-body, .dropdown-content) {
+html[data-tlania-theme] :is(.box, .card, .panel, .message-body, .modal-card-body, .modal-content, .dropdown-content) {
   background: var(--tl-surface) !important; color: var(--tl-text) !important; border-color: var(--tl-border) !important; box-shadow: none !important;
 }
 html[data-tlania-theme] .box { border: 1px solid var(--tl-border); border-radius: 12px; }
-html[data-tlania-theme] :is(.modal-card-head, .modal-card-foot, .card-header, .panel-heading) { background: var(--tl-surface-raised) !important; border-color: var(--tl-border) !important; }
+html[data-tlania-theme] :is(.modal-card-head, .modal-card-foot, .modal-header, .modal-footer, .card-header, .panel-heading) { background: var(--tl-surface-raised) !important; border-color: var(--tl-border) !important; }
 html[data-tlania-theme] .modal-card-title, html[data-tlania-theme] .card-header-title { color: var(--tl-text) !important; }
 html[data-tlania-theme] .modal-background { background: rgba(0, 0, 0, .6) !important; }
 html[data-tlania-theme] .notification { background: var(--tl-surface-raised) !important; color: var(--tl-text) !important; border: 1px solid var(--tl-border); border-left-width: 4px; }

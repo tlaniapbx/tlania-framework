@@ -579,3 +579,11 @@ body.page-body .main-content .flot-y3-axis div[style*="color"] { color: var(--tl
 body.page-body .main-content .ui-state-active, body.page-body .main-content .ui-state-active a { color: var(--tl-on-royal) !important; }
 /* firewall "Apply Changes" (module paints it lime): pending-apply = warning semantics */
 body.page-body .main-content .btn.applyrules { background: var(--tl-warning) !important; color: var(--tl-on-warning) !important; background-image: none !important; }
+
+/* Bootstrap dialogs of the security pages (firewall rule, port, ...): bootstrap.css paints .modal-content white and the
+   theme only sets the text color, so every label was cream on white (web interface test SEG-001). Same surfaces as the
+   other panels. */
+.modal-content { background: var(--tl-surface) !important; color: var(--tl-text) !important; border: 1px solid var(--tl-border) !important; }
+.modal-content :is(.modal-header, .modal-footer) { background: var(--tl-surface-raised) !important; border-color: var(--tl-border) !important; }
+.modal-content :is(label, td, th, p, span, h1, h2, h3, h4, h5, h6) { color: inherit; }
+.modal-content .close { color: var(--tl-text) !important; opacity: .8; text-shadow: none; }
