@@ -17,9 +17,9 @@
 --
 -- SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
 -- SPDX-License-Identifier: GPL-2.0-or-later
--- D7: tables of the PBX engine renamed issabelpbx_* -> tlaniapbx_* (schema asterisk).
--- RENAME TABLE is atomic and keeps every row, index and the table options; it never drops.
--- When both names exist the conflict query of statements.tsv refuses before this runs.
+-- Tablas del motor de la PBX renombradas issabelpbx_* -> tlaniapbx_* (esquema asterisk).
+-- RENAME TABLE es atómica y conserva cada fila, índice y las opciones de la tabla; nunca elimina.
+-- Cuando existen ambos nombres, la consulta de conflicto de statements.tsv lo rechaza antes de ejecutar esto.
 
 -- @id M1
 RENAME TABLE `issabelpbx_settings` TO `tlaniapbx_settings`;
@@ -27,7 +27,7 @@ RENAME TABLE `issabelpbx_settings` TO `tlaniapbx_settings`;
 -- @id M2
 RENAME TABLE `issabelpbx_log` TO `tlaniapbx_log`;
 
--- userman tables: present only when the optional userman module was installed
+-- tablas de userman: presentes solo cuando se instaló el módulo opcional userman
 -- @id M3
 RENAME TABLE `issabelpbx_users` TO `tlaniapbx_users`;
 

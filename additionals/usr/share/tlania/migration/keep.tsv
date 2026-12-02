@@ -1,10 +1,10 @@
-# Matches of the old name that stay in persisted data after the statements (T18.4 M7).
-# Tab separated, '#' lines are comments. Used by tlania-name-migration --scan: a match is
-# classified when one rule of its engine, database, table and column holds for the row.
-#   database, table, column  a name or * (any)
-#   where     SQL condition on the row that keeps it, or * (every row)
-#   reason    why the text stays
-#   source    where the match was found
+# Coincidencias del nombre antiguo que permanecen en los datos persistidos tras las sentencias.
+# Separado por tabuladores, las líneas '#' son comentarios. Lo usa tlania-name-migration --scan: una coincidencia se
+# clasifica cuando se cumple una regla de su motor, base de datos, tabla y columna para la fila.
+#   database, table, column  un nombre o * (cualquiera)
+#   where     condición SQL sobre la fila que la conserva, o * (toda fila)
+#   reason    por qué permanece el texto
+#   source    dónde se encontró la coincidencia
 engine	database	table	column	where	reason	source
 mariadb	asterisk	tlaniapbx_settings	name	*	GUI label of a setting: package metadata that install_amp (tlaniapbx_settings_init) rewrites from initial_settings.csv in the schema step that runs after these statements (D45); a GUI backup restore keeps the old label until the next framework install	source (a): 14 rows
 mariadb	asterisk	tlaniapbx_settings	description	*	help text of a setting: package metadata rewritten from initial_settings.csv by install_amp like the label	source (a): 50 rows

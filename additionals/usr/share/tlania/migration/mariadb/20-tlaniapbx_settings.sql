@@ -17,13 +17,13 @@
 --
 -- SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
 -- SPDX-License-Identifier: GPL-2.0-or-later
--- D18 rows of tlaniapbx_settings (renamed by M1): keywords that carry the old name and values
--- that are the old shipped default. A keyword is renamed keeping the administrator's value; a value
--- (and defaultval) is replaced only when it is byte for byte one of the old shipped defaults
--- (initial_settings.csv of IssabelPBX master and of the modernized Issabel), never when the
--- administrator changed it. BINARY: the table collation is case-insensitive.
--- Old defaults: IssabelFoundation/issabelPBX master framework/initial_settings.csv and the
--- modernized Issabel (tlaniaPBX 3ae40813^); new defaults: tlaniaPBX framework/initial_settings.csv.
+-- Filas de tlaniapbx_settings (renombrada por M1): palabras clave que llevan el nombre antiguo y valores
+-- que son el valor predeterminado antiguo. Una palabra clave se renombra conservando el valor del administrador; un valor
+-- (y defaultval) se reemplaza solo cuando es, byte por byte, uno de los antiguos valores predeterminados
+-- (initial_settings.csv de IssabelPBX master y del Issabel modernizado), nunca cuando el
+-- administrador lo cambió. BINARY: la collation de la tabla no distingue mayúsculas y minúsculas.
+-- Valores antiguos: framework/initial_settings.csv de IssabelFoundation/issabelPBX master y el
+-- Issabel modernizado (tlaniaPBX 3ae40813^); valores nuevos: framework/initial_settings.csv de tlaniaPBX.
 
 -- @id M5a
 UPDATE `tlaniapbx_settings` SET `keyword` = 'DIE_TLANIAPBX_VERBOSE' WHERE `keyword` = BINARY 'DIE_ISSABELPBX_VERBOSE';
@@ -70,12 +70,12 @@ UPDATE `tlaniapbx_settings` SET `value` = IF(BINARY `value` IN ('/var/log/asteri
 -- @id M5o
 UPDATE `tlaniapbx_settings` SET `value` = IF(BINARY `value` IN ('www.issabel.org', 'IssabelPBX'), 'TlaniaPBX', `value`), `defaultval` = IF(BINARY `defaultval` IN ('www.issabel.org', 'IssabelPBX'), 'TlaniaPBX', `defaultval`) WHERE (`keyword` = BINARY 'PDFAUTHOR' AND (BINARY `value` IN ('www.issabel.org', 'IssabelPBX') OR BINARY `defaultval` IN ('www.issabel.org', 'IssabelPBX')));
 
--- MODULE_REPO may be empty (emptyok=1 as in tlaniaPBX initial_settings.csv): an emptied value
--- with the source's emptyok=0 fails the tlaniapbx_conf validation in install_amp (T18.5 D1)
+-- MODULE_REPO puede estar vacío (emptyok=1 como en initial_settings.csv de tlaniaPBX): un valor vaciado
+-- con el emptyok=0 del origen falla la validación de tlaniapbx_conf en install_amp
 -- @id M5p
 UPDATE `tlaniapbx_settings` SET `value` = IF(BINARY `value` IN ('http://cloud.issabel.org,http://cloud2.issabel.org'), '', `value`), `defaultval` = IF(BINARY `defaultval` IN ('http://cloud.issabel.org,http://cloud2.issabel.org'), '', `defaultval`), `emptyok` = 1 WHERE (`keyword` = BINARY 'MODULE_REPO' AND (BINARY `value` IN ('http://cloud.issabel.org,http://cloud2.issabel.org') OR BINARY `defaultval` IN ('http://cloud.issabel.org,http://cloud2.issabel.org')));
 
--- PHP_ERROR_HANDLER_OUTPUT is a select: 'issabelpbxlog' is one of its option tokens, not
--- administrator text, so the token is renamed whatever was chosen
+-- PHP_ERROR_HANDLER_OUTPUT es un select: 'issabelpbxlog' es uno de sus tokens de opción, no
+-- texto del administrador, así que el token se renombra sea cual sea la opción elegida
 -- @id M5q
 UPDATE `tlaniapbx_settings` SET `value` = IF(BINARY `value` = 'issabelpbxlog', 'tlaniapbxlog', `value`), `defaultval` = IF(BINARY `defaultval` = 'issabelpbxlog', 'tlaniapbxlog', `defaultval`), `options` = IF(BINARY `options` = 'dbug,issabelpbxlog,off', 'dbug,tlaniapbxlog,off', `options`) WHERE `keyword` = BINARY 'PHP_ERROR_HANDLER_OUTPUT' AND (BINARY `value` = 'issabelpbxlog' OR BINARY `defaultval` = 'issabelpbxlog' OR BINARY `options` = 'dbug,issabelpbxlog,off');

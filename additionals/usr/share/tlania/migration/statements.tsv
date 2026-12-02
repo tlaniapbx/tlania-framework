@@ -1,15 +1,15 @@
-# Name migration statements of an imported or restored Issabel system (T18.4, D7, D18).
-# Tab separated, '#' lines are comments, one row per statement, applied in this order. See README.md.
-#   id        statement id; the body is the block "-- @id <id>" of file
+# Sentencias de migración de nombres de un sistema Issabel importado o restaurado.
+# Separado por tabuladores, las líneas '#' son comentarios, una fila por sentencia, aplicadas en este orden. Ver README.md.
+#   id        id de la sentencia; el cuerpo es el bloque "-- @id <id>" del archivo
 #   engine    mariadb | sqlite
-#   database  MariaDB schema, or the SQLite file name under /var/www/db
-#   table     target table; old>new for a table rename
-#   source    inventory row or finding the statement comes from
-#   guard     SELECT COUNT(*): > 0 when the statement has work (0: skipped, so a second run and a
-#             source that already uses the tlania names change nothing)
-#   conflict  SELECT COUNT(*): > 0 refuses with nothing changed (both names exist); - for none
-#   verify    SELECT COUNT(*): must be 0 after the statement
-#   touches   columns the statement writes; the checksum of every other column must not change
+#   database  esquema de MariaDB, o el nombre del archivo SQLite bajo /var/www/db
+#   table     tabla de destino; antigua>nueva para un renombrado de tabla
+#   source    fila del inventario o hallazgo del que proviene la sentencia
+#   guard     SELECT COUNT(*): > 0 cuando la sentencia tiene trabajo (0: se omite, así que una segunda ejecución y un
+#             origen que ya usa los nombres de tlania no cambian nada)
+#   conflict  SELECT COUNT(*): > 0 rechaza sin cambiar nada (existen ambos nombres); - para ninguno
+#   verify    SELECT COUNT(*): debe ser 0 después de la sentencia
+#   touches   columnas que escribe la sentencia; la suma de verificación de cualquier otra columna no debe cambiar
 id	engine	database	table	file	source	guard	conflict	verify	touches
 M1	mariadb	asterisk	issabelpbx_settings>tlaniapbx_settings	mariadb/10-tables.sql	rename/map.tsv:57 (P7, D7); rename/inventory/mariadb_tables.txt; docs/baseline/vm-2026-11/mariadb.txt:19 (240 rows)	SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'issabelpbx_settings'	SELECT COUNT(*) FROM information_schema.tables a JOIN information_schema.tables b ON b.table_schema = a.table_schema AND b.table_name = 'tlaniapbx_settings' WHERE a.table_schema = DATABASE() AND a.table_name = 'issabelpbx_settings'	SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'issabelpbx_settings'	-
 M2	mariadb	asterisk	issabelpbx_log>tlaniapbx_log	mariadb/10-tables.sql	rename/map.tsv:58 (P7, D7); rename/inventory/mariadb_tables.txt; rename/inventory.md:53	SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'issabelpbx_log'	SELECT COUNT(*) FROM information_schema.tables a JOIN information_schema.tables b ON b.table_schema = a.table_schema AND b.table_name = 'tlaniapbx_log' WHERE a.table_schema = DATABASE() AND a.table_name = 'issabelpbx_log'	SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'issabelpbx_log'	-
