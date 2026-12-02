@@ -1,44 +1,44 @@
-# Tlania is a web application whose document root is /var/www/html by design: Apache's
-# default site serves it, the RPM line installed it there and every Tlania module and
-# tlaniaPBX (install_amp, /var/www/html/admin) write below it (D28, S-WEB).
+# Tlania es una aplicación web cuya raíz de documentos es /var/www/html por diseño: el sitio
+# predeterminado de Apache la sirve, la línea RPM la instalaba allí y todos los módulos de Tlania y
+# tlaniaPBX (install_amp, /var/www/html/admin) escriben debajo de ella.
 dir-or-file-in-var-www [var/www/*]
-# Apache confs named after the product, not the package: the platform layer and the
-# certificate helpers refer to these names (tlania.conf, tlania-htaccess.conf).
+# Confs de Apache con el nombre del producto, no del paquete: la capa de plataforma y los
+# ayudantes de certificados se refieren a estos nombres (tlania.conf, tlania-htaccess.conf).
 non-standard-apache2-configuration-name tlania*.conf != tlania-framework.conf [etc/apache2/conf-available/*]
-# The interface needs Apache directives (proxy_fcgi, rewrite, DirectoryMatch): Apache is the
-# only supported web server (D28).
+# La interfaz necesita directivas de Apache (proxy_fcgi, rewrite, DirectoryMatch): Apache es el
+# único servidor web admitido.
 web-application-works-only-with-apache * [etc/apache2/conf-available/*]
-# Vendored third-party code listed in THIRD_PARTY.md and debian/copyright (packaging guide 8.1,
-# "bundled libraries"): the pages load these exact versions (jQuery 3.7.1, jQuery UI 1.14.2 and
-# its 24 themes, Bootstrap 3.4.1 with the inherited patch in bootstrap.js) by relative URL from the
-# web root; the Debian libjs-* files are not served from there and carry other versions.
+# Código de terceros incluido, listado en THIRD_PARTY.md y debian/copyright (guía de empaquetado 8.1,
+# «bundled libraries»): las páginas cargan estas versiones exactas (jQuery 3.7.1, jQuery UI 1.14.2 y
+# sus 24 temas, Bootstrap 3.4.1 con el parche heredado en bootstrap.js) por URL relativa desde la
+# raíz web; los archivos libjs-* de Debian no se sirven desde allí y traen otras versiones.
 embedded-javascript-library please use libjs-bootstrap [var/www/html/themes/tania/js/bootstrap.js]
 embedded-javascript-library please use libjs-bootstrap [var/www/html/themes/tania2/js/bootstrap.js]
 embedded-javascript-library please use libjs-bootstrap [var/www/html/themes/tania3/js/bootstrap.js]
 embedded-javascript-library please use libjs-jquery [var/www/html/libs/js/jquery/jquery-3.7.1.min.js]
 embedded-javascript-library please use libjs-jquery-ui [var/www/html/libs/js/jquery/css/*/jquery-ui.min.css]
-# Vendored PHP code listed in THIRD_PARTY.md and debian/copyright (packaging guide 8.1): Smarty
-# 5.8.5 is used behind TlaniaSmarty (Debian ships Smarty 3/4, whose API the templates do not
-# use); pbxapi/lib/markdown.php is the Markdown class of the bundled Fat-Free Framework (F3), not
-# the php-markdown library lintian suggests.
+# Código PHP de terceros incluido, listado en THIRD_PARTY.md y debian/copyright (guía de empaquetado 8.1): Smarty
+# 5.8.5 se usa detrás de TlaniaSmarty (Debian incluye Smarty 3/4, cuya API las plantillas no
+# usan); pbxapi/lib/markdown.php es la clase Markdown del Fat-Free Framework (F3) incluido, no
+# la biblioteca php-markdown que sugiere lintian.
 embedded-php-library please use smarty3? [var/www/html/libs/smarty/libs/Smarty.class.php]
 embedded-php-library please use php-markdown [var/www/html/pbxapi/lib/markdown.php]
-# Icon fonts of the bundled web libraries (Font Awesome 4.4.0, Entypo, Bootstrap 3.4.1
-# Glyphicons): the theme CSS loads them by relative URL below the web root, which Apache serves
-# without following symbolic links into /usr/share/fonts; the Debian font packages carry other
-# versions (Font Awesome 4.7) and are not served by the web server.
+# Fuentes de iconos de las bibliotecas web incluidas (Font Awesome 4.4.0, Entypo, Glyphicons de
+# Bootstrap 3.4.1): el CSS de los temas las carga por URL relativa debajo de la raíz web, que Apache sirve
+# sin seguir enlaces simbólicos hacia /usr/share/fonts; los paquetes de fuentes de Debian traen otras
+# versiones (Font Awesome 4.7) y el servidor web no los sirve.
 duplicate-font-file also in (fonts-entypo) [var/www/html/libs/font-icons/entypo/font/entypo.ttf]
 duplicate-font-file also in (fonts-font-awesome fonts-font-awesome) [var/www/html/libs/font-icons/font-awesome/fonts/*]
 duplicate-font-file also in (fonts-glyphicons-halflings fonts-glyphicons-halflings) [var/www/html/themes/*/fonts/glyphicons-halflings-regular.ttf]
-# The embedding flag (OS/2 fsType) is the one upstream set in these icon web fonts; browsers
-# load them through @font-face, documents never embed them, and the font files are shipped
-# unchanged from the upstream distributions (THIRD_PARTY.md).
+# La bandera de incrustación (OS/2 fsType) es la que el origen fijó en estas fuentes web de iconos; los navegadores
+# las cargan mediante @font-face, los documentos nunca las incrustan, y los archivos de fuente se instalan
+# sin cambios desde las distribuciones originales (THIRD_PARTY.md).
 truetype-font-prohibits-installable-embedding (edit only) [var/www/html/libs/font-icons/entypo/font/entypo.ttf]
 truetype-font-prohibits-installable-embedding (preview/print only) [var/www/html/libs/font-icons/font-awesome/fonts/fontawesome-webfont.ttf]
 truetype-font-prohibits-installable-embedding (preview/print only) [var/www/html/themes/*/fonts/glyphicons-halflings-regular.ttf]
-# Upstream language files of the DHTML Calendar (jscalendar 1.0), written in legacy 8-bit
-# encodings (ISO-8859-x, Windows-125x, Big5) and served to the browser as bytes; they are
-# shipped unchanged from upstream (THIRD_PARTY.md).
+# Archivos de idioma originales del calendario DHTML (jscalendar 1.0), escritos en codificaciones heredadas de
+# 8 bits (ISO-8859-x, Windows-125x, Big5) y servidos al navegador como bytes; se
+# instalan sin cambios desde el origen (THIRD_PARTY.md).
 national-encoding [var/www/html/libs/js/jscalendar/lang/calendar-big5.js]
 national-encoding [var/www/html/libs/js/jscalendar/lang/calendar-ca.js]
 national-encoding [var/www/html/libs/js/jscalendar/lang/calendar-cs-win.js]
@@ -52,21 +52,21 @@ national-encoding [var/www/html/libs/js/jscalendar/lang/calendar-ru_win_.js]
 national-encoding [var/www/html/libs/js/jscalendar/lang/calendar-sp.js]
 national-encoding [var/www/html/libs/js/jscalendar/lang/calendar-sv.js]
 national-encoding [var/www/html/libs/js/jscalendar/lang/calendar-zh.js]
-# The cron job inherited from the RPM line (the dashboard sampler every five minutes) stays a
-# conffile the administrator may edit; cron is a dependency. Moving it to a systemd timer is a
-# behaviour change outside the packaging phase.
+# El trabajo de cron heredado de la línea RPM (el muestreador del tablero cada cinco minutos) sigue siendo un
+# conffile que el administrador puede editar; cron es una dependencia. Pasarlo a un temporizador de systemd es un
+# cambio de comportamiento que no corresponde al empaquetado.
 missing-systemd-timer-for-cron-script [etc/cron.d/tlania]
-# close-on-exec.pl keeps its inherited name: tlania-helper, tlania-service, the sudoers rules and
-# the helpers of other Tlania packages (tlania-config-helpers) call it by this path.
+# close-on-exec.pl conserva su nombre heredado: tlania-helper, tlania-service, las reglas de sudoers y
+# los ayudantes de otros paquetes de Tlania (tlania-config-helpers) lo llaman por esta ruta.
 script-with-language-extension [usr/sbin/close-on-exec.pl]
-# Internal programs without a manual page, run by other programs of the platform and not by a
-# user: close-on-exec.pl (closes inherited descriptors before exec, for the root helpers),
-# compareVersion (version comparison for the install scripts), search_ami_admin_pwd (syncs the
-# AMI admin secret into /etc/tlania.conf), tlania-dbprocess, tlania-menumerge and
-# tlania-menuremove (run by tlania-module-sync and the module installers), tlania-notification
-# (posts a dashboard notice, run by services such as tlania-geoip-update) and tlania-helper (the
-# sudo entry point of the web interface, behind /usr/bin/tlania-helper). Their usage and exit
-# codes are documented in their headers.
+# Programas internos sin página de manual, que ejecutan otros programas de la plataforma y no un
+# usuario: close-on-exec.pl (cierra los descriptores heredados antes de exec, para los ayudantes de root),
+# compareVersion (comparación de versiones para los scripts de instalación), search_ami_admin_pwd (sincroniza el
+# secreto del administrador AMI en /etc/tlania.conf), tlania-dbprocess, tlania-menumerge y
+# tlania-menuremove (los ejecutan tlania-module-sync y los instaladores de módulos), tlania-notification
+# (publica un aviso en el tablero; lo ejecutan servicios como tlania-geoip-update) y tlania-helper (el
+# punto de entrada de sudo de la interfaz web, detrás de /usr/bin/tlania-helper). Su uso y sus códigos de
+# salida están documentados en sus encabezados.
 no-manual-page [usr/sbin/close-on-exec.pl]
 no-manual-page [usr/bin/compareVersion]
 no-manual-page [usr/bin/search_ami_admin_pwd]

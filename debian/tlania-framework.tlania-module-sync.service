@@ -1,11 +1,11 @@
-# Runs the Tlania module pass (tlania-module-sync) after MariaDB starts while a module has SQL
-# that tlania-dbprocess queued because MariaDB was not running (T15.2 F5): the queued
-# databases are created then, not only on the next dpkg run. Without queued SQL the condition
-# is false and nothing runs. Static unit: the drop-in mariadb.service.d/tlania-module-sync.conf
-# of tlania-framework makes mariadb.service want it; the package never starts it.
-# At the first boot of an ISO install the queued SQL GRANTs to asteriskuser, which
-# tlania-firstboot creates (deferred install_amp, MariaDB passwords): the pass runs after it
-# (FX-22). Ordering only: without tlania-firstboot, or with nothing for it to do, no wait.
+# Ejecuta la pasada de módulos de Tlania (tlania-module-sync) después de que arranca MariaDB mientras un módulo tiene SQL
+# que tlania-dbprocess puso en cola porque MariaDB no estaba en ejecución: las bases de datos en cola
+# se crean entonces, no solo en la siguiente ejecución de dpkg. Sin SQL en cola, la condición
+# es falsa y no se ejecuta nada. Unidad estática: el drop-in mariadb.service.d/tlania-module-sync.conf
+# de tlania-framework hace que mariadb.service la requiera; el paquete nunca la arranca.
+# En el primer arranque de una instalación desde la ISO, el SQL en cola otorga GRANT a asteriskuser, que
+# crea tlania-firstboot (install_amp diferido, contraseñas de MariaDB): la pasada se ejecuta después de él
+# (solo orden: sin tlania-firstboot, o con nada por hacer, no hay espera).
 [Unit]
 Description=Tlania module pass for SQL queued while MariaDB was down
 After=mariadb.service tlania-firstboot.service

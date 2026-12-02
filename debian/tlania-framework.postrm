@@ -1,38 +1,38 @@
 #!/bin/sh
-# postrm of tlania-framework (T15.2c, R4, D40). remove and upgrade keep every database and
-# record. purge deletes only what this package created: its own databases (db.info of the
-# framework), its own records under /var/lib/tlania/modules (tlania-framework.*), its
-# generated ini, its logs, the PHP sessions of its pool, the ucf-managed HTTPS site and its
-# statoverrides. The records of the modules stay (T15.2 F4): a removed module purged later
-# keeps its purge request until a pass runs again. Module data is deleted only for a module
-# whose purge was requested and not served yet (a module purged in the same dpkg run, when no
-# pass can run any more): the "joint purge" below. A request of that run is never left behind:
-# a MariaDB database it cannot delete (MariaDB stopped or removed in the same run) is named on
-# stderr as NOT deleted and the record goes with the framework (FX-75). /var/www/backup (user backups) and
-# /var/lib/tlania/backupengine (tlania-system) are never touched.
-# Nothing else is assumed installed here (R4): no platform layer, only literal paths.
+# postrm de tlania-framework. remove y upgrade conservan todas las bases de datos y
+# registros. purge borra solo lo que este paquete creó: sus propias bases de datos (db.info del
+# framework), sus propios registros en /var/lib/tlania/modules (tlania-framework.*), su
+# ini generado, sus registros, las sesiones PHP de su pool, el sitio HTTPS administrado con ucf y sus
+# statoverrides. Los registros de los módulos se quedan: un módulo quitado y purgado después
+# conserva su petición de purga hasta que vuelve a ejecutarse una pasada. Los datos de un módulo se borran solo para un módulo
+# cuya purga se pidió y aún no se atendió (un módulo purgado en la misma ejecución de dpkg, cuando ya
+# no puede ejecutarse ninguna pasada): la «purga conjunta» de más abajo. Una petición de esa ejecución nunca se deja atrás:
+# una base de datos MariaDB que no puede borrar (MariaDB detenido o quitado en la misma ejecución) se nombra en
+# stderr como NOT deleted y el registro se va con el framework. /var/www/backup (respaldos de usuarios) y
+# /var/lib/tlania/backupengine (tlania-system) nunca se tocan.
+# No se supone que haya nada más instalado (en purge no se puede contar con ninguna dependencia): ni capa de plataforma, solo rutas literales.
 set -e
 
 MODULES=/var/lib/tlania/modules
 SSL_SITE=/etc/apache2/sites-available/tlania-ssl.conf
 STATE=/var/lib/tlania-framework
-# Same list as postinst, in the order they are turned off: a module before its dependencies
+# Misma lista que en postinst, en el orden en que se deshabilitan: un módulo antes que sus dependencias
 APACHE_MODS="headers rewrite ssl socache_shmcb proxy_fcgi proxy setenvif"
 
-# Joint purge (D40): a module purged in the same dpkg run as tlania-framework files its purge
-# request but no pass runs (the framework is being removed). Served here from the snapshot
-# the pass saved (<pkg>.d), the same deletion a pass does: the sqlite files db.info marks
-# deletable = yes and the delete/<db>/*.sql scripts of its mysql databases (root through the
-# unix socket). FX-75: when MariaDB is unreachable (stopped, or removed earlier in the same apt
-# run) a mysql database cannot be deleted; the request is dropped all the same, as nothing could
-# ever serve it (the framework, which runs the passes, is being purged), and the output names
-# each database NOT deleted (still in the MariaDB data directory when that is kept: drop it by
-# hand). Every request of the run is thus served or dropped: none is left, whatever the order of
-# the purges, so $MODULES is removed and a module purged after the framework files none.
-# FX-80: "not reachable" only when MariaDB does not answer (SELECT 1 with the same client and
-# auth); a script that fails with MariaDB up names the database that "could not be deleted"
-# with the error, and a database MariaDB no longer lists ("Can't drop"/"Unknown database") was
-# already deleted: it counts as purged.
+# Purga conjunta: un módulo purgado en la misma ejecución de dpkg que tlania-framework archiva su petición
+# de purga, pero no se ejecuta ninguna pasada (el framework se está quitando). Aquí se atiende desde la instantánea
+# que guardó la pasada (<pkg>.d), con el mismo borrado que hace una pasada: los archivos sqlite que db.info marca
+# como deletable = yes y los scripts delete/<db>/*.sql de sus bases de datos mysql (root por el
+# socket unix). Cuando MariaDB no está disponible (detenido, o quitado antes en la misma ejecución de apt)
+# una base de datos mysql no puede borrarse; la petición se descarta de todos modos, porque nada podría
+# atenderla nunca (el framework, que ejecuta las pasadas, se está purgando), y la salida nombra
+# cada base de datos NOT deleted (que sigue en el directorio de datos de MariaDB cuando este se conserva: bórrela
+# a mano). Así, cada petición de la ejecución se atiende o se descarta: ninguna se deja, sea cual sea el orden de
+# las purgas, de modo que $MODULES se elimina y un módulo purgado después del framework no archiva ninguna.
+# «No disponible» solo cuando MariaDB no responde (SELECT 1 con el mismo cliente y la misma
+# autenticación); un script que falla con MariaDB activo nombra la base de datos que «could not be deleted»
+# con el error, y una base de datos que MariaDB ya no lista ("Can't drop"/"Unknown database") ya
+# estaba borrada: cuenta como purgada.
 db_rows() { # db.info -> "<name> <engine> <deletable> <path>"
     awk '
         /^[ \t]*\[.*\][ \t]*$/ { s = $0; gsub(/^[ \t]*\[|\][ \t]*$/, "", s); name[++n] = s
@@ -43,12 +43,12 @@ db_rows() { # db.info -> "<name> <engine> <deletable> <path>"
         /^[ \t]*path[ \t]*=/ && n { pth[name[n]] = v }
         END { for (i = 1; i <= n; i++) print name[i], eng[name[i]], del[name[i]], pth[name[i]] }' "$1"
 }
-# T15.5 D1: apt-get purge of the whole set removes every package first and then purges them in
-# an order of its own (the selections are already "purge"): the framework's purge can run
-# before a module's, whose postrm would then file a request no pass serves any more. A module
-# with a record that dpkg has removed and selected for purge in this run gets its request
-# filed here, and is served with the others. A module only removed (selection deinstall)
-# keeps its data and its record (D40).
+# apt-get purge de todo el conjunto quita primero todos los paquetes y luego los purga en
+# un orden propio (las selecciones ya son "purge"): el purge del framework puede ejecutarse
+# antes que el de un módulo, cuyo postrm archivaría entonces una petición que ya ninguna pasada atiende. Un módulo
+# con un registro que dpkg quitó y seleccionó para purga en esta ejecución tiene su petición
+# archivada aquí, y se atiende junto con las demás. Un módulo solo quitado (selección deinstall)
+# conserva sus datos y su registro.
 file_pending_purges() {
     for rec in "$MODULES"/*.version "$MODULES"/*.removed "$MODULES"/*.d; do
         [ -e "$rec" ] || continue
@@ -71,10 +71,10 @@ serve_purge_requests() {
         case "$db" in /*|*..*) db= ;; esac
         res=
         if [ -n "$db" ] && [ -f "$snap/$db/db.info" ]; then
-            # one line per mysql database not deleted by its scripts: "unreachable <name>" (no
-            # client, or MariaDB does not answer), "failed <name> <ERROR line>" (MariaDB
-            # answered, the SQL failed) or "gone <name>" (the database was already dropped).
-            # No xargs: a quote in a name would make it fail and abort the postrm (set -e).
+            # una línea por cada base de datos mysql que sus scripts no borraron: "unreachable <name>" (sin
+            # cliente, o MariaDB no responde), "failed <name> <línea ERROR>" (MariaDB
+            # respondió, el SQL falló) o "gone <name>" (la base de datos ya estaba borrada).
+            # Sin xargs: una comilla en un nombre lo haría fallar y abortaría el postrm (set -e).
             res=$(db_rows "$snap/$db/db.info" | while read -r n e del path; do
                 case "$n$path" in *..*) continue ;; esac
                 case "$e" in
@@ -83,7 +83,7 @@ serve_purge_requests() {
                         if [ "$del" = yes ]; then rm -f "$path/$n.db" || true; fi
                         ;;
                     mysql)
-                        # the order the pass uses: numeric prefix before the first "_"
+                        # el orden que usa la pasada: prefijo numérico antes del primer "_"
                         scripts=$(cd "$snap/$db/delete/$n" 2>/dev/null \
                             && for f in *.sql; do [ -f "$f" ] && echo "$f"; done | sort -t_ -k1,1n) \
                             || scripts=
@@ -92,13 +92,13 @@ serve_purge_requests() {
                         if [ -z "$client" ] || ! "$client" -u root -e 'SELECT 1' >/dev/null 2>&1; then
                             echo "unreachable $n"; continue
                         fi
-                        # shellcheck disable=SC2086  # file names of the snapshot, no blanks
+                        # shellcheck disable=SC2086  # nombres de archivo de la instantánea, sin espacios
                         if err=$( (cd "$snap/$db/delete/$n" && cat $scripts) \
                                 | "$client" -u root 2>&1 >/dev/null); then
                             continue
                         fi
-                        # "Can't drop database" (1008) or "Unknown database" (1049) for a
-                        # database MariaDB does not list: already purged, nothing left to do
+                        # "Can't drop database" (1008) o "Unknown database" (1049) para una
+                        # base de datos que MariaDB no lista: ya se purgó, no queda nada por hacer
                         case "$err" in
                             *"ERROR 1008 ("*|*"ERROR 1049 ("*)
                                 if dbs=$("$client" -u root -N -B -e 'SHOW DATABASES' 2>/dev/null) \
@@ -106,7 +106,7 @@ serve_purge_requests() {
                                     echo "gone $n"; continue
                                 fi ;;
                         esac
-                        # the client echoes the failed statement between "-----" lines first
+                        # el cliente primero repite la sentencia fallida entre líneas "-----"
                         why=$(printf '%s\n' "$err" | sed -n '/^ERROR /{p;q;}')
                         [ -n "$why" ] || why=$(printf '%s\n' "$err" | sed -n '/^[^-]/{p;q;}')
                         echo "failed $n $why"
@@ -142,12 +142,12 @@ serve_purge_requests() {
     done
 }
 
-# T15.5 D3: the Apache modules the postinst recorded as enabled by this package
-# ($STATE/apache-modules) are turned off with apache2_invoke dismod (remove: disabled, marked
-# disabled_by_maint; purge: the marker goes too), the apache2-maintscript-helper way. One is
-# kept while another installed package enables it in its postinst (apache2_invoke enmod,
-# a2enmod) or an enabled module depends on it (a2dismod -f, which apache2_invoke runs, would
-# turn that module off too). Needs the helper sourced in the calling branch.
+# Los módulos de Apache que el postinst registró como habilitados por este paquete
+# ($STATE/apache-modules) se deshabilitan con apache2_invoke dismod (remove: se deshabilitan y se marcan
+# disabled_by_maint; purge: también se quita la marca), a la manera de apache2-maintscript-helper. Uno se
+# conserva mientras otro paquete instalado lo habilita en su postinst (apache2_invoke enmod,
+# a2enmod) o un módulo habilitado depende de él (a2dismod -f, que apache2_invoke ejecuta,
+# deshabilitaría también ese módulo). Requiere que el ayudante esté cargado en la rama que llama.
 apache_mod_wanted_elsewhere() { # mod
     for f in /var/lib/dpkg/info/*.postinst; do
         [ -f "$f" ] || continue
@@ -182,7 +182,7 @@ release_apache_modules() {
     done
 }
 
-# Same list as postinst (owner of the override, path).
+# Misma lista que en postinst (dueño del override, ruta).
 statoverride_paths() {
     cat <<'LIST'
 asterisk /var/www/db
@@ -196,12 +196,12 @@ LIST
 
 case "$1" in
     remove)
-        # generated caches of the web interface (Smarty), not data. rm and find never follow
-        # a link: a link planted by asterisk in its own directories is removed, not followed.
+        # cachés generadas de la interfaz web (Smarty), no son datos. rm y find nunca siguen
+        # un enlace: un enlace plantado por asterisk en sus propios directorios se elimina, no se sigue.
         rm -rf /var/www/html/var/templates_c /var/www/html/var/cache
         find /var/www/html/cache /var/www/html/templates_c -mindepth 1 -delete 2>/dev/null || true
         rmdir /var/www/html/var /var/www/html/cache /var/www/html/templates_c 2>/dev/null || true
-        # Debian's stock page comes back when postinst removed it and "/" is free again
+        # la página predeterminada de Debian regresa cuando postinst la quitó y "/" vuelve a estar libre
         if [ -e /var/lib/tlania-framework/index-html-removed ]; then
             if [ ! -e /var/www/html/index.html ] && [ -f /usr/share/apache2/default-site/index.html ]; then
                 cp /usr/share/apache2/default-site/index.html /var/www/html/index.html
@@ -215,13 +215,13 @@ case "$1" in
         fi
         ;;
     purge)
-        # T15.5 D3: before $STATE (the list of modules) is deleted below
+        # antes de borrar más abajo $STATE (la lista de módulos)
         if [ -e /usr/share/apache2/apache2-maintscript-helper ]; then
             # shellcheck source=/dev/null
             . /usr/share/apache2/apache2-maintscript-helper
             release_apache_modules
         elif [ -f "$STATE/apache-modules" ]; then
-            # apache2 removed already: only its state markers of these modules are left
+            # apache2 ya se quitó: solo quedan sus marcas de estado de estos módulos
             while read -r mod; do
                 printf '%s' "$mod" | grep -qE '^[a-z0-9_]+$' || continue
                 rm -f /var/lib/apache2/module/disabled_by_maint/"$mod" /var/lib/apache2/module/enabled_by_maint/"$mod"
@@ -241,23 +241,23 @@ case "$1" in
         fi
         serve_purge_requests
         rmdir /var/www/db 2>/dev/null || true
-        # only this package's records; the lock of the pass goes with them
+        # solo los registros de este paquete; el candado de la pasada se va con ellos
         rm -rf "$MODULES"/tlania-framework.* "$MODULES/.lock" "$STATE"
         rmdir "$MODULES" /var/lib/tlania 2>/dev/null || true
         rm -f /etc/php/8.4/mods-available/tlania-timezone.ini
         rm -f /var/log/tlania/audit.log* /var/log/tlania/postfix_stats.log* /var/log/tlania/module-sync.log
         rmdir /var/log/tlania 2>/dev/null || true
         rm -rf /var/log/tlania-php /var/lib/php/session-asterisk
-        # dpkg just deleted the pool drop-ins (conffiles): stop the tlania pool workers and
-        # give the stock www pool back. Literal unit name: no platform layer at purge (R4).
+        # dpkg acaba de borrar los drop-ins del pool (conffiles): se detienen los procesos del pool tlania y
+        # se devuelve el pool www predeterminado. Nombre de unidad literal: en purge no hay capa de plataforma.
         if command -v deb-systemd-invoke >/dev/null; then
             deb-systemd-invoke try-reload-or-restart php8.4-fpm.service >/dev/null 2>&1 || true
         fi
-        # T15.5 D3: the PHP module state of tlania and tlania-timezone (markers of every SAPI,
-        # registry, a link left in conf.d). php_invoke dismod ALL does nothing here: the ini
-        # files are gone, so phpquery reports nothing to do; phpdismod -p -s ALL clears the
-        # markers of one SAPI only; php-common may be removed already (apt purge of
-        # everything). phpdismod -p per SAPI when it is there, then the same state by hand.
+        # el estado de módulos PHP de tlania y tlania-timezone (marcas de cada SAPI,
+        # registro, un enlace que queda en conf.d). php_invoke dismod ALL no hace nada aquí: los archivos
+        # ini ya no existen, así que phpquery informa que no hay nada por hacer; phpdismod -p -s ALL limpia las
+        # marcas de una sola SAPI; php-common puede estar ya quitado (apt purge de
+        # todo). phpdismod -p por SAPI cuando existe, y después el mismo estado a mano.
         for mod in tlania tlania-timezone; do
             for d in /var/lib/php/modules/8.4/*/; do
                 [ -d "$d" ] || continue
@@ -284,14 +284,14 @@ case "$1" in
             apache2_invoke disconf tlania-htaccess || true
             apache2_invoke disconf tlania || true
         fi
-        # the ucf-managed HTTPS site (what dh_ucf generates for a purge)
+        # el sitio HTTPS administrado con ucf (lo que dh_ucf genera para un purge)
         for ext in '' '~' '%' .bak .ucf-new .ucf-old .ucf-dist; do
             rm -f "$SSL_SITE$ext"
         done
         if command -v ucf >/dev/null; then ucf --purge "$SSL_SITE"; fi
         if command -v ucfr >/dev/null; then ucfr --purge tlania-framework "$SSL_SITE"; fi
-        # apache2 purged first (piuparts, apt purge of everything) could not delete its
-        # directory while the site was in it: remove what is left empty (never a non-empty one)
+        # apache2 purgado primero (piuparts, apt purge de todo) no pudo borrar su
+        # directorio mientras el sitio estaba dentro: se quita lo que queda vacío (nunca uno que no esté vacío)
         rmdir /etc/apache2/sites-available /etc/apache2 2>/dev/null || true
         ;;
     upgrade|failed-upgrade|abort-install|abort-upgrade|disappear)
