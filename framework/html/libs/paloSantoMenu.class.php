@@ -356,9 +356,9 @@ INFO_AUTH_MODULO;
 
     function deleteMenu($menu_name, &$acl)
     {
-        /* Climb the menu tree while the examined node is the only child of its parent. The
-         * climb stops at a top-level node (empty or NULL parent) and at a node whose parent
-         * row is missing: that node is the root of the subtree to delete. */
+        /* Asciende por el árbol de menús mientras el nodo examinado sea el único hijo de su padre. El
+         * ascenso se detiene en un nodo de nivel superior (padre vacío o NULL) y en un nodo cuya
+         * fila padre falta: ese nodo es la raíz del subárbol que se elimina. */
         $tuple = $this->_DB->getFirstRowQuery('SELECT IdParent FROM menu WHERE id = ?',
             TRUE, array($menu_name));
         if (!is_array($tuple)) {
@@ -366,7 +366,7 @@ INFO_AUTH_MODULO;
             return FALSE;
         }
         if (count($tuple) <= 0) {
-            // Treat a missing menu node as success
+            // Un nodo de menú ausente se trata como éxito
             return TRUE;
         }
         $sql_parent = <<<SQL_PARENT
@@ -376,7 +376,7 @@ SELECT (SELECT COUNT(*) FROM menu WHERE IdParent = ?) AS N,
 SQL_PARENT;
         $sParent = $tuple['IdParent'];
         $visited = array($menu_name => TRUE);
-        // a parent loop in a damaged menu.db stops the climb instead of hanging
+        // un ciclo de padres en un menu.db dañado detiene el ascenso en lugar de colgarse
         while (!is_null($sParent) && $sParent !== '' && !isset($visited[$sParent])) {
             $tuple = $this->_DB->getFirstRowQuery($sql_parent, TRUE,
                 array($sParent, $sParent, $sParent));
@@ -384,7 +384,7 @@ SQL_PARENT;
                 $this->errMsg = $this->_DB->errMsg;
                 return FALSE;
             }
-            // siblings, or a parent row that does not exist: the current node is the root
+            // hermanos, o una fila padre que no existe: el nodo actual es la raíz
             if ($tuple['N'] > 1 || $tuple['P'] < 1) break;
             $menu_name = $sParent;
             $visited[$menu_name] = TRUE;

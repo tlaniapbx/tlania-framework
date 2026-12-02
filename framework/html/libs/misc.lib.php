@@ -322,7 +322,7 @@ function load_theme($ruta_base='')
             $settings_theme = NULL;
     }
 
-    // Themes are tried in one fixed order (no OS sniffing; the EL5 order is gone)
+    // Los temas se prueban en un orden fijo (sin detección del sistema operativo)
     $available_themes = array('tania3', 'tania2', 'tania', 'elastixneo', 'blackmin', 'giox', 'default');
     if (!is_null($settings_theme)) array_unshift($available_themes, $settings_theme);
     foreach ($available_themes as $theme) {
@@ -528,9 +528,9 @@ function obtenerClaveCyrusAdmin($ruta_base='', $archivo='/etc/tlania.conf')
  *
  * @param   string  $sNombreUsuario     Nombre de usuario para interrogar
  * @param   string  $ruta_base          Ruta base para inclusión de librerías
- * @param   string  $sTlaniaConf        Tlania configuration file (tests); root's password source
+ * @param   string  $sTlaniaConf        archivo de configuración de Tlania (pruebas); origen de la contraseña de root
  *
- * @return  mixed   NULL si no se reconoce usuario (or, for root, when the file is missing), o la clave en plaintext
+ * @return  mixed   NULL si no se reconoce usuario (o, para root, cuando falta el archivo), o la clave en plaintext
  */
 function obtenerClaveConocidaMySQL($sNombreUsuario, $ruta_base='', $sTlaniaConf='/etc/tlania.conf')
 {
@@ -544,7 +544,7 @@ function obtenerClaveConocidaMySQL($sNombreUsuario, $ruta_base='', $sTlaniaConf=
 
     switch ($sNombreUsuario) {
     case 'root':
-        $ret = NULL;    // no configuration file: NULL, as before, without an undefined variable
+        $ret = NULL;    // sin archivo de configuración: NULL, como antes, sin una variable no definida
         if(is_file($sTlaniaConf)) {
             $pConfig = new paloConfig(dirname($sTlaniaConf), basename($sTlaniaConf), "=", "[[:space:]]*=[[:space:]]*");
             $listaParam = $pConfig->leer_configuracion(FALSE);
@@ -662,7 +662,7 @@ function checkFrameworkDatabases($dbdir)
     $arrFrameWorkDatabases = array("acl.db","menu.db","samples.db","settings.db");
     foreach($arrFrameWorkDatabases as $database){
         if(!file_exists("$dbdir/$database") || filesize("$dbdir/$database")==0){
-            // .rpmsave: a system restored from an EL backup; .dpkg-old/.dpkg-dist: dpkg
+            // .rpmsave: un sistema restaurado desde un respaldo de EL; .dpkg-old/.dpkg-dist: dpkg
             foreach (array('rpmsave', 'dpkg-old', 'dpkg-dist') as $suffix) {
                 if(file_exists("$dbdir/$database.$suffix")) {
                     rename("$dbdir/$database.$suffix","$dbdir/$database");

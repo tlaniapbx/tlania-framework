@@ -60,8 +60,8 @@ function tlaniautils_parse_release($sRelease)
 }
 
 /**
- * Row (name, version, '') of a release line: the name without its version token (see
- * tlaniautils_parse_release()) and the whole version token, or $sVersion when given.
+ * Fila (nombre, versión, '') de una línea de release: el nombre sin su token de versión (ver
+ * tlaniautils_parse_release()) y el token de versión completo, o $sVersion cuando se da.
  */
 function tlaniautils_release_row($sRelease, $sVersion = NULL)
 {
@@ -73,8 +73,8 @@ function tlaniautils_release_row($sRelease, $sVersion = NULL)
 }
 
 /**
- * Fields of an os-release(5) file: KEY=value lines, value optionally in single or double
- * quotes. Returns an empty array when the file is missing or unreadable.
+ * Campos de un archivo os-release(5): líneas CLAVE=valor, con el valor opcionalmente entre comillas
+ * simples o dobles. Devuelve un arreglo vacío cuando el archivo falta o no se puede leer.
  */
 function tlaniautils_read_os_release($sPath)
 {
@@ -93,8 +93,8 @@ function tlaniautils_read_os_release($sPath)
 }
 
 /**
- * Distribution rows of the versions panel: the product (file.product_release) and the
- * operating system (file.os_release: PRETTY_NAME, VERSION_ID). Missing files give no row.
+ * Filas de distribución del panel de versiones: el producto (file.product_release) y el
+ * sistema operativo (file.os_release: PRETTY_NAME, VERSION_ID). Los archivos ausentes no dan fila.
  */
 function tlaniautils_distro_rows()
 {
@@ -112,11 +112,11 @@ function tlaniautils_distro_rows()
 }
 
 /**
- * Installed packages as reported by bin.pkg_query (dpkg-query -W) for the given name
- * patterns: array(name => array(name, version, release)), release empty for a native
- * version. Packages that are not in the "installed" state are left out. The query runs as
- * an argument vector, without a shell; its stderr ("no packages found matching ...") and
- * exit status (1 when a pattern matches nothing) are ignored.
+ * Paquetes instalados según bin.pkg_query (dpkg-query -W) para los patrones de nombre
+ * dados: array(nombre => array(nombre, versión, release)), release vacío para una
+ * versión nativa. Los paquetes que no están en estado "installed" se omiten. La consulta se ejecuta como
+ * un vector de argumentos, sin shell; su stderr ("no packages found matching ...") y
+ * su estado de salida (1 cuando un patrón no coincide con nada) se ignoran.
  */
 function tlaniautils_installed_packages(array $patterns)
 {
@@ -169,7 +169,7 @@ function obtenerDetallesRPMS()
     $result = array();
     $packageVersions = array();
     try {
-        // logical name -> package name of this platform; "asterisk*" keeps its wildcard
+        // nombre lógico -> nombre de paquete de esta plataforma; "asterisk*" conserva su comodín
         $asterisk = TlaniaPlatform::pkg('asterisk');
         $patterns = array();
         foreach ($packageClass as $sTag => $packageLists) {
@@ -183,11 +183,11 @@ function obtenerDetallesRPMS()
         $distro = tlaniautils_distro_rows();
         if (count($distro) > 0) $result['Distro'] = $distro;
     } catch (RuntimeException $e) {
-        // platform layer unreadable: the panel shows the kernel and empty classes
+        // capa de plataforma ilegible: el panel muestra el kernel y clases vacías
         $asterisk = NULL;
     }
 
-    // packages that belong to another class are not listed again under Tlania
+    // los paquetes que pertenecen a otra clase no se listan de nuevo bajo Tlania
     $claimed = array();
     foreach ($packageVersions as $packageName => $fields) {
         if (!is_null($asterisk) && str_starts_with($packageName, $asterisk)) $claimed[$packageName] = TRUE;
