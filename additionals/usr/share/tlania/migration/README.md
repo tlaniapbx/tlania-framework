@@ -1,12 +1,12 @@
-# Sentencias de migración de nombres (T18.4, D7 y D18)
+# Sentencias de migración de nombres
 
-Este directorio contiene la única copia de las sentencias que renombran los nombres de Issabel en los datos persistidos de un sistema importado (`tlania-import`, T18.3) o restaurado desde un respaldo de la GUI (`backupengine`, `issabelbackup-*.tar`). Ninguna de las dos herramientas guarda una segunda lista (invariante 2 de la fase 18).
+Este directorio contiene la única copia de las sentencias que renombran los nombres de Issabel en los datos persistidos de un sistema importado (`tlania-import`) o restaurado desde un respaldo de la GUI (`backupengine`, `issabelbackup-*.tar`). Ninguna de las dos herramientas guarda una segunda lista.
 
 | Archivo | Contenido |
 |---|---|
 | `statements.tsv` | una fila por sentencia, en el orden de aplicación |
 | `mariadb/NN-<tabla>.sql`, `sqlite/NN-<archivo>.sql` | el cuerpo de cada sentencia, un bloque `-- @id <ID>` por sentencia, agrupados por tabla |
-| `keep.tsv` | las coincidencias con el nombre antiguo que se conservan, cada una con su motivo (M7) |
+| `keep.tsv` | las coincidencias con el nombre antiguo que se conservan, cada una con su motivo |
 | `TlaniaNameMigration.class.php` | el ejecutor (PHP 7.4 a 8.5, solo PDO) |
 | `tlania-name-migration` | la orden que usan `tlania-import` y `backupengine` |
 
@@ -21,7 +21,7 @@ Este directorio contiene la única copia de las sentencias que renombran los nom
 | Q2a-Q2e | `menu.db`, `acl.db` | ids `_issabelutils`/`_issabelpanel` (también como `IdParent` y como nombre de recurso de ACL) y la descripción distribuida `Issabel Meet` |
 | Q3 | `meet.db` | asunto distribuido de la invitación de Meet |
 
-Cada fila de `statements.tsv` lleva su origen (fila de `rename/map.tsv`, inventario de T5.1 o hallazgo de la fuente (a)), una **guarda** (`SELECT COUNT(*)` mayor que 0 cuando hay trabajo), una **consulta de conflicto** (mayor que 0 cuando existen a la vez el nombre antiguo y el nuevo) y una **consulta de verificación** (0 después de la sentencia), y la lista de columnas que la sentencia escribe.
+Cada fila de `statements.tsv` lleva su origen (fila de `rename/map.tsv`, inventario del código o hallazgo en los respaldos de la VM de referencia), una **guarda** (`SELECT COUNT(*)` mayor que 0 cuando hay trabajo), una **consulta de conflicto** (mayor que 0 cuando existen a la vez el nombre antiguo y el nuevo) y una **consulta de verificación** (0 después de la sentencia), y la lista de columnas que la sentencia escribe.
 
 ## Garantías
 
@@ -47,18 +47,18 @@ Cada fila de `statements.tsv` lleva su origen (fila de `rename/map.tsv`, inventa
 
 Códigos de salida: 0 correcto; 1 una sentencia falló o encontró un conflicto; 2 error de uso o de preparación; 3 `--scan` encontró coincidencias sin clasificar. La contraseña de MariaDB solo se lee de un archivo (`--password-file`), nunca de argv; sin ella, `root` entra por el socket con `unix_socket`.
 
-### `tlania-import` (T18.3)
+### `tlania-import`
 
-1. Después de cargar los volcados de MariaDB y **antes** del paso de esquema y de `install_amp` (D45): `tlania-name-migration --mariadb asterisk --socket /run/mysqld/mysqld.sock`. Con `--dry-run` para el informe de `tlania-import --dry-run`.
+1. Después de cargar los volcados de MariaDB y **antes** del paso de esquema y de `install_amp`: `tlania-name-migration --mariadb asterisk --socket /run/mysqld/mysqld.sock`. Con `--dry-run` para el informe de `tlania-import --dry-run`.
 2. Sobre las copias preparadas de `settings.db`, `menu.db`, `acl.db` y `meet.db`, antes de `tlania-menumerge`: `tlania-name-migration --sqlite <copia>...`, como el usuario propietario de los archivos.
-3. Verificación final: `tlania-name-migration --scan --mariadb asterisk,asteriskcdrdb,endpointconfig,meetme,roundcubedb --sqlite ...`; las líneas `UNCLASSIFIED` van al informe (R8 de T18.5 exige 0).
+3. Verificación final: `tlania-name-migration --scan --mariadb asterisk,asteriskcdrdb,endpointconfig,meetme,roundcubedb --sqlite ...`; las líneas `UNCLASSIFIED` van al informe (la verificación de la importación exige 0).
 
 Las sentencias se pueden ejecutar siempre: con un origen que ya usa los nombres de Tlania no hacen nada.
 
 ### `backupengine`
 
-La restauración de un respaldo ejecuta las sentencias de MariaDB al empezar `postrestore_as_db` (antes de `retrieve_conf` y `module_admin`) y otra vez en `postrestore_as_config_files`, y las de SQLite como `asterisk` sobre `menu.db`/`acl.db` restaurados en `postrestore_menu_permissions`. Si después de cargar un respaldo con los nombres antiguos existen las dos tablas de D7, la tabla viva `tlaniapbx_*` es la que el respaldo sustituye y se elimina solo cuando es estrictamente más antigua que la restaurada; si no se pueden distinguir, la restauración se niega y conserva las dos.
+La restauración de un respaldo ejecuta las sentencias de MariaDB al empezar `postrestore_as_db` (antes de `retrieve_conf` y `module_admin`) y otra vez en `postrestore_as_config_files`, y las de SQLite como `asterisk` sobre `menu.db`/`acl.db` restaurados en `postrestore_menu_permissions`. Si después de cargar un respaldo con los nombres antiguos existen las dos tablas de configuración (la antigua y la nueva), la tabla viva `tlaniapbx_*` es la que el respaldo sustituye y se elimina solo cuando es estrictamente más antigua que la restaurada; si no se pueden distinguir, la restauración se niega y conserva las dos.
 
 ## Lo que se conserva (`keep.tsv`)
 
-Medido sobre la fuente (a) (respaldos T0.6 de la VM de referencia) después de las sentencias: las etiquetas y textos de ayuda de `tlaniapbx_settings` (metadatos que `install_amp` reescribe desde `initial_settings.csv` en el paso de esquema), la caché del repositorio de módulos (`module_xml.data`), el historial de llamadas (`asteriskcdrdb`), el registro del configurador de teléfonos (`endpointconfig.configlog.lastlog`), los datos de usuario del webmail (`roundcubedb`) y el texto distribuido de la invitación de Meet (dirección del servicio externo `issabel.video`). Cualquier otra coincidencia aparece como `UNCLASSIFIED` (por ejemplo, un texto escrito por el administrador) para que se revise.
+Medido sobre los respaldos de la VM de referencia después de las sentencias: las etiquetas y textos de ayuda de `tlaniapbx_settings` (metadatos que `install_amp` reescribe desde `initial_settings.csv` en el paso de esquema), la caché del repositorio de módulos (`module_xml.data`), el historial de llamadas (`asteriskcdrdb`), el registro del configurador de teléfonos (`endpointconfig.configlog.lastlog`), los datos de usuario del webmail (`roundcubedb`) y el texto distribuido de la invitación de Meet (dirección del servicio externo `issabel.video`). Cualquier otra coincidencia aparece como `UNCLASSIFIED` (por ejemplo, un texto escrito por el administrador) para que se revise.
