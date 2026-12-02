@@ -1,27 +1,29 @@
-# Provenance
+# Procedencia - tlania-framework
 
-Not legal advice. Facts about where `tlania-framework` comes from; unknown values are
-`NOASSERTION`.
+Este documento no constituye asesoría legal. Registra de dónde proviene `tlania-framework` para poder
+rastrear la cadena de licencias. Los valores desconocidos se escriben `NOASSERTION`; ninguno se
+supone.
 
-| Item | Value | Evidence |
+| Dato | Valor | Evidencia |
 |---|---|---|
-| Upstream project | Issabel `framework` | `git remote -v`: `upstream` = `https://github.com/IssabelFoundation/framework.git` |
-| Upstream branch | NOASSERTION | Not derivable offline; no upstream refs are fetched |
-| Upstream commit (fork point) | NOASSERTION | History was rewritten once with filter-repo; no common ancestor is computable offline |
-| First local commit | 2017-05-18 | `git log --reverse` (indicative only) |
-| Tlania remotes | `official` = `tlaniapbx/tlania-framework`, `origin` = `evertdaniel/tlania-framework` | `git remote -v` |
-| Original license (by evidence) | Per file: 213 files with the Elastix header "(GPL) Version 2" read as `GPL-2.0-only`; Issabel `pbxapi` files `GPL-3.0-or-later`; vendored components under their own licenses (LGPL-3.0-or-later, MIT, BSD, OFL-1.1, others in `THIRD_PARTY.md`) | File headers; `NOTICE`; `LICENSE` is the GPL version 3 text |
-| Original holders | Issabel Foundation and contributors; PaloSanto Solutions S.A. (Elastix) | File headers |
+| Repositorio de Tlania | https://github.com/tlaniapbx/tlania-framework | `git remote -v`: `official` = `tlaniapbx/tlania-framework`, `origin` = `evertdaniel/tlania-framework` |
+| Proyecto original (upstream) | `framework` de Issabel | `git remote -v`: `upstream` = `https://github.com/IssabelFoundation/framework.git` |
+| Rama del upstream | NOASSERTION | No se puede obtener sin conexión; no se descarga ninguna referencia upstream |
+| Commit del punto de bifurcación | NOASSERTION | El historial se reescribió una vez con filter-repo; no hay ningún ancestro común calculable sin conexión |
+| Primer commit local | 2017-05-18 | `git log --reverse` (solo orientativo) |
+| Licencia original (por evidencia) | Por archivo: 213 archivos con el encabezado de Elastix «(GPL) Version 2» se leen como `GPL-2.0-only`; los archivos `pbxapi` de Issabel son `GPL-3.0-or-later`; los componentes incluidos tienen sus propias licencias (LGPL-3.0-or-later, MIT, BSD, OFL-1.1 y otras de `THIRD_PARTY.md`) | Cabeceras de los archivos; `NOTICE`; `LICENSE` es el texto de la GPL versión 3 |
+| Titulares originales | Issabel Foundation and contributors; PaloSanto Solutions S.A. (Elastix) | Cabeceras de los archivos |
 
-## Tlania changes
+## Cambios de Tlania
 
-Tlania ported the framework to Debian 13 and PHP 8, vendored current libraries (Smarty 5,
-TCPDF, jQuery 3, jQuery UI, Bootstrap 3.4.1, Chart.js), replaced the commercial Neon theme base
-and fonts with a new theme shell and open fonts, added the Tlania themes and branding, the
-platform helpers and the packaging in `debian/`. Inherited files keep their original headers.
+Tlania migró el framework a Debian 13 y PHP 8, incorporó bibliotecas actuales (Smarty 5, TCPDF, jQuery 3, jQuery UI, Bootstrap 3.4.1, Chart.js), reemplazó la base comercial del tema Neon y sus fuentes por una nueva capa de tema y fuentes abiertas, añadió los temas y la marca de Tlania, los ayudantes de plataforma y el empaquetado en `debian/`. Los archivos heredados conservan sus cabeceras originales.
 
-## Open items
+## Notas
 
-Provenance of the Tania mascot art, the inherited theme images and the flag icons, the
-LGPL version of the DHTML Calendar, `jquery-upl-edwidgets.js`, and the Parsedown license text
-are undetermined; see `THIRD_PARTY.md` and `tlania-distro/reports/license-audit/`.
+La cadena de origen es Elastix (PaloSanto Solutions S.A.), luego Issabel y luego Tlania PBX. Las
+licencias sin determinar se registran en `reports/license-audit/unresolved-licenses.csv` del
+repositorio [tlania-distro](https://github.com/tlaniapbx/tlania-distro); los archivos asignados a
+`LicenseRef-Tlania-Unresolved` en `REUSE.toml` forman parte de ese registro. Evidencia y puntos
+abiertos: `COPYRIGHT.md`, `REUSE.toml`, `NOTICE` y `THIRD_PARTY.md`.
+
+Puntos abiertos: la procedencia del arte de la mascota Tania, de las imágenes heredadas de los temas y de los iconos de banderas, la versión de la LGPL del DHTML Calendar, `jquery-upl-edwidgets.js` y el texto de la licencia de Parsedown están sin determinar; véanse `THIRD_PARTY.md` y `tlania-distro/reports/license-audit/`.

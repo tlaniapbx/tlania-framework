@@ -7,7 +7,7 @@
 <p align="center">
   <strong>La base de la consola web de Tlania: acceso, menús, usuarios y apariencia.</strong><br>
   Parte de <strong>Tlania</strong> · Basado en <strong>Issabel 5</strong> · Software libre<br>
-  <strong>Versión 0.1.0-alpha.2 (alfa)</strong>
+  <strong>Versión 0.1.0-alpha.3 (alfa)</strong>
 </p>
 
 > **Versión alfa.** Tlania está en su primera etapa pública de pruebas: ya funciona de punta a
@@ -55,8 +55,8 @@ navegador y se mantiene al día con las actualizaciones del sistema.
 Tlania usa una base moderna y con soporte a largo plazo: **Debian 13**, **Asterisk 24 LTS**,
 **PHP 8.4** y **MariaDB**.
 
-Tlania sigue [Versionado Semántico](https://semver.org/lang/es/): la versión actual es una alfa
-y **1.0.0** será la primera estable; los detalles están en el README de
+Tlania sigue [Versionado Semántico](https://semver.org/lang/es/): la versión actual es una
+versión alfa y **1.0.0** será la primera versión estable. Los detalles están en el README de
 [tlania-distro](https://github.com/tlaniapbx/tlania-distro#versiones).
 
 ## Basado en Issabel 5
@@ -67,15 +67,15 @@ ahora el nombre de Tlania.
 
 ## El proyecto Tlania
 
-Framework de Tlania es una de las piezas del proyecto, que vive en [github.com/tlaniapbx](https://github.com/tlaniapbx): la consola
-web ([tlaniaPBX](https://github.com/tlaniapbx/tlaniaPBX)), los módulos (reportes, seguridad, correo, sistema y más), el motor de
-telefonía, las voces de Tania y la distribución completa con su instalador y su manual
-([tlania-distro](https://github.com/tlaniapbx/tlania-distro)).
+Framework de Tlania es una de las piezas del proyecto, que vive en
+[github.com/tlaniapbx](https://github.com/tlaniapbx): la consola web
+([tlaniaPBX](https://github.com/tlaniapbx/tlaniaPBX)), los módulos (reportes, seguridad, correo,
+sistema y más), el motor de telefonía, las voces de Tania y la distribución completa con su
+instalador y su manual ([tlania-distro](https://github.com/tlaniapbx/tlania-distro)).
 
 **Para desarrolladores:** la guía para contribuir está en [CONTRIBUTING.md](CONTRIBUTING.md) y la documentación técnica en [docs/](docs/).
 
-Licencia
-----
+## Licencia
 
 Cada archivo conserva su propia licencia, la que dice su cabecera. Los archivos con la cabecera
 de Elastix "(GPL) Version 2" son GPL-2.0-only (solo versión 2); los de `pbxapi` con "version 3 ...
@@ -106,8 +106,7 @@ sus versiones y licencias, está en `THIRD_PARTY.md`.
 Tlania se distribuye con paquetes de Debian 13; Tlania no es Debian ni está respaldada por el
 proyecto Debian.
 
-Componentes y créditos
-----
+## Componentes y créditos
 
 La consola web incluye, entre otros: **Smarty** 5.8.5 y **TCPDF** 6.11.4 (LGPL-3.0 o posterior),
 **Chart.js** 4.6.1, **jQuery** 3.7.1, **jQuery UI** 1.14.2 con sus 24 temas, jQuery Timepicker
@@ -118,15 +117,13 @@ jQuery BlockUI 2.70.0 y eyecon ColorPicker (MIT/GPL), jQuery Easing 1.4.1 (BSD-3
 SIL Open Font License 1.1. Todo viene dentro del paquete: la consola no descarga nada de
 Internet. La lista completa, con versiones y licencias, está en `THIRD_PARTY.md`.
 
-Aviso sobre terceros
-----
+## Aviso sobre terceros
 
 Todos los nombres de productos y empresas son marcas comerciales™ o marcas registradas® de sus
 respectivos titulares; su uso no implica afiliación ni respaldo. ASTERISK y DAHDI son marcas
 registradas de Digium, Inc.
 
-Créditos
-----
+## Créditos
 
 Tlania está basada en [Issabel 5](https://www.issabel.org/) y es software de código abierto.
 Este repositorio conserva las licencias y los avisos de copyright del software original.
