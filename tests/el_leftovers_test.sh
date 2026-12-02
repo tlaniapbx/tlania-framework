@@ -18,14 +18,14 @@
 #
 # SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
 # SPDX-License-Identifier: GPL-2.0-or-later
-# shellcheck disable=SC2015,SC2016  # pass/fail never fail; PHP code is literal text
-# EL-only files removed from tlania-framework on Debian 13 (T14.6, D32); they stay at tag
+# shellcheck disable=SC2015,SC2016  # pass/fail nunca fallan; el código PHP es texto literal
+# Archivos exclusivos de EL eliminados de tlania-framework en Debian 13; permanecen en la etiqueta
 # el10-final:
-# - the SELinux CIL module additionals/usr/share/tlania/selinux/ (AppArmor stays as Debian
-#   ships it, no Tlania policy in the alpha) and its test selinux_policy_test.sh;
-# - tlania-add-yum-exclude (edited /etc/yum.repos.d) and no_el8_repos_test.sh, whose useful
-#   case is kept here: the package ships no yum .repo file.
-# Usage: sh tests/el_leftovers_test.sh
+# - el módulo SELinux CIL additionals/usr/share/tlania/selinux/ (AppArmor queda como lo
+#   entrega Debian, sin política de Tlania en la alfa) y su prueba selinux_policy_test.sh;
+# - tlania-add-yum-exclude (editaba /etc/yum.repos.d) y no_el8_repos_test.sh, cuyo caso
+#   útil se conserva aquí: el paquete no incluye ningún archivo .repo de yum.
+# Uso: sh tests/el_leftovers_test.sh
 top=$(cd "$(dirname "$0")/.." && pwd)
 fails=0
 pass() { echo "PASS: $1"; }

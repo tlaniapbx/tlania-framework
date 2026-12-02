@@ -18,7 +18,7 @@
 #
 # SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
 # SPDX-License-Identifier: GPL-2.0-or-later
-# shellcheck disable=SC2015,SC2016,SC2034,SC2317,SC2012,SC2030,SC2031,SC2094  # check strings are eval'd later; PHP code is literal text; the subshell PATH is meant to be local; SHA256SUMS is excluded from its own input
+# shellcheck disable=SC2015,SC2016,SC2034,SC2317,SC2012,SC2030,SC2031,SC2094  # las cadenas de check se evalúan más tarde; el código PHP es texto literal; el PATH del subshell es local a propósito; SHA256SUMS se excluye de su propia entrada
 # tlania-import sobre una raíz falsa.
 #
 #   tests/tlania_import_test.sh [repo]

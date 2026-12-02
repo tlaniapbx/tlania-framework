@@ -18,7 +18,7 @@
 #
 # SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
 # SPDX-License-Identifier: GPL-2.0-or-later
-# shellcheck disable=SC2016,SC2317,SC2034  # check() evaluates its condition text later, in eval (variables are read there)
+# shellcheck disable=SC2016,SC2317,SC2034  # check() evalúa más tarde el texto de su condición, en eval (allí se leen las variables)
 # root nunca confía en una ruta que asterisk pueda cambiar, nunca muestra un secreto en argv, y un
 # sitio HTTPS editado nunca detiene una actualización: sondas de ataque ejecutadas contra
 # el tlania-framework instalado:

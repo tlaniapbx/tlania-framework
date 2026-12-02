@@ -18,14 +18,14 @@
 #
 # SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
 # SPDX-License-Identifier: GPL-2.0-or-later
-# shellcheck disable=SC2015,SC2016  # pass/fail never fail; the stub script is literal text
-# Shell scripts of the framework that must run on Debian 13, where /bin/sh is dash and
-# /sbin is a symlink of /usr/sbin (usrmerge):
-# - additionals/usr/bin/tlania-helper is a #!/bin/sh script: no bash-only "==" inside [ ],
-#   and with TERM=dumb it passes TERM=xterm on (checked under dash when dash is installed,
-#   and under sh, with a stub in place of /usr/sbin/close-on-exec.pl);
-# - additionals/usr/bin/tlania-dbprocess finds pidof through PATH, not as /sbin/pidof.
-# Usage: sh tests/debian_shell_compat_test.sh
+# shellcheck disable=SC2015,SC2016  # pass/fail nunca fallan; el script stub es texto literal
+# Scripts de shell del framework que deben ejecutarse en Debian 13, donde /bin/sh es dash y
+# /sbin es un enlace simbólico a /usr/sbin (usrmerge):
+# - additionals/usr/bin/tlania-helper es un script #!/bin/sh: sin "==" exclusivo de bash dentro de [ ],
+#   y con TERM=dumb pasa TERM=xterm (se comprueba con dash cuando está instalado,
+#   y con sh, con un stub en lugar de /usr/sbin/close-on-exec.pl);
+# - additionals/usr/bin/tlania-dbprocess encuentra pidof mediante PATH, no como /sbin/pidof.
+# Uso: sh tests/debian_shell_compat_test.sh
 top=$(cd "$(dirname "$0")/.." && pwd)
 HELPER=$top/additionals/usr/bin/tlania-helper
 DBP=$top/additionals/usr/bin/tlania-dbprocess

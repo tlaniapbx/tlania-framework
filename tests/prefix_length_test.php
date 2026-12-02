@@ -21,12 +21,12 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 /*
- * A prefix test written as substr($s, 0, N) == 'literal' only works while N is the length of
- * the literal. The Phase 6 rename shortened literals (one letter less), which left
- * _tlaniautils comparing 8 characters with the 7-character 'tlania-' prefix: the About
- * dialog's package list lost every tlania-* package. Every such comparison in the shipped
- * PHP must use the literal's own length (or str_starts_with).
- * Usage: php tests/prefix_length_test.php
+ * Una prueba de prefijo escrita como substr($s, 0, N) == 'literal' solo funciona mientras N sea la longitud de
+ * el literal. El cambio de nombre de la fase 6 acortó literales (una letra menos), lo que dejó a
+ * _tlaniautils comparando 8 caracteres con el prefijo de 7 caracteres 'tlania-': la lista de
+ * paquetes del diálogo Acerca de perdió todos los paquetes tlania-*. Toda comparación de ese tipo en el
+ * PHP incluido debe usar la longitud del propio literal (o str_starts_with).
+ * Uso: php tests/prefix_length_test.php
  */
 error_reporting(E_ALL);
 $failures = 0;
@@ -38,7 +38,7 @@ foreach (array("$repo/framework/html", "$repo/additionals") as $dir) {
     $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($dir, FilesystemIterator::SKIP_DOTS));
     foreach ($it as $f) {
         $p = $f->getPathname();
-        if (preg_match('#/libs/(smarty|tcpdf)/|/pbxapi/lib/#', $p)) continue;   // vendored
+        if (preg_match('#/libs/(smarty|tcpdf)/|/pbxapi/lib/#', $p)) continue;   // código de terceros
         $src = @file_get_contents($p);
         if ($src !== FALSE && strpos($src, '<?php') !== FALSE) $files[$p] = $src;
     }

@@ -1,8 +1,8 @@
 asterisk ALL = NOPASSWD: /sbin/shutdown
-# Services are managed only through /usr/sbin/tlania-service, which accepts a simple unit name
-# and a short verb list. An unrestricted /sbin/service (or chkconfig) let the web user run any
-# file as root: "service ../../../tmp/x --full-restart". "COMMAND NAME *" is not enough either:
-# "*" matches any number of arguments, so the arguments are pinned with an anchored regular
-# expression (sudo >= 1.9.10) matched against the arguments joined by spaces.
+# Los servicios se administran solo mediante /usr/sbin/tlania-service, que acepta un nombre de unidad simple
+# y una lista corta de verbos. Un /sbin/service (o chkconfig) sin restricciones permitía al usuario web ejecutar cualquier
+# archivo como root: "service ../../../tmp/x --full-restart". "COMMAND NAME *" tampoco basta:
+# "*" coincide con cualquier cantidad de argumentos, así que los argumentos se fijan con una expresión
+# regular anclada (sudo >= 1.9.10) que se compara con los argumentos unidos por espacios.
 asterisk ALL = NOPASSWD: /usr/sbin/tlania-service ^[A-Za-z0-9_.@][A-Za-z0-9_.@-]* (start|stop|restart|reload|status|enable|disable|is-active|is-enabled)$
 asterisk ALL = NOPASSWD: /usr/sbin/tlania-helper

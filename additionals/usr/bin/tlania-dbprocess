@@ -690,7 +690,7 @@ function asteriskUserGrantHosts($sql)
             $list = 'created';
         }
         if (is_null($i)) continue;
-        // user [@ host] [IDENTIFIED ...] {, user [@ host] ...} [REQUIRE ...] [WITH ...]
+        // usuario [@ host] [IDENTIFIED ...] {, usuario [@ host] ...} [REQUIRE ...] [WITH ...]
         while ($i < $n) {
             if ($tk[$i][0] == 'p') break;
             $user = $tk[$i][1]; $host = '%'; $i++;

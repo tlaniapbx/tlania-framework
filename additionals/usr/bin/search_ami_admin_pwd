@@ -123,8 +123,8 @@ TEMP;
         if(file_exists("/etc/asterisk/manager.conf")) {
             $managerHandler = @fopen("/etc/asterisk/manager.conf","a");
             if ($managerHandler === false) {
-                // not writable by asterisk (root-owned, or a link to a file asterisk cannot
-                // write): never retried as root; nothing is recorded in /etc/tlania.conf
+                // no es escribible por asterisk (de root, o un enlace a un archivo que asterisk no puede
+                // escribir): nunca se reintenta como root; no se registra nada en /etc/tlania.conf
                 fail_exit("cannot write /etc/asterisk/manager.conf as asterisk: add the AMI user admin by hand");
             }
             echo "Creating the user admin in /etc/asterisk/manager.conf\n";
@@ -158,7 +158,7 @@ else
  */
 function asterisk_identity_begin()
 {
-    // without the posix extension root cannot drop its identity: refuse, never go on as root
+    // sin la extensión posix root no puede abandonar su identidad: se rechaza, nunca se continúa como root
     if (!function_exists('posix_geteuid')) {
         if (trim((string)shell_exec('id -u')) !== '0') return false;
         fail_exit("the PHP posix extension is missing: refusing to work on /etc/asterisk as root");

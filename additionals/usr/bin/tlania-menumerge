@@ -37,9 +37,9 @@
  */
 
 /*
-This script takes one argument that indicates the path to a module.xml or menu.xml
-file. This file indicates the menus that are to be merged into a Tlania menu
-installation. The corresponding folders in /var/www/html/modules/MENU must exist.
+Este script recibe un argumento que indica la ruta de un archivo module.xml o menu.xml.
+Ese archivo indica los menús que se fusionan en una instalación de menús de Tlania.
+Las carpetas correspondientes en /var/www/html/modules/MENU deben existir.
 */
 
 if ($argc < 2) die("Usage: {$_SERVER['argv'][0]} menu.xml\n");

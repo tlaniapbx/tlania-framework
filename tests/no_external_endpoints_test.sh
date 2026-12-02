@@ -53,7 +53,7 @@ allowed_path() {
         # lectores de migración: coinciden con las URL antiguas del sistema de origen para
         # eliminarlas (sin phone-home) o para leer el sistema de origen basado en RPM
         additionals/usr/bin/tlania-export|additionals/usr/share/tlania/migration/*) return 0 ;;
-        # the same migration readers in the package build tree (CI builds inside the source tree)
+        # los mismos lectores de migración en el árbol de construcción del paquete (CI construye dentro del árbol de fuentes)
         debian/tlania-framework/usr/share/tlania/migration/*) return 0 ;;
         tests/tlania_export_test.sh|tests/migration_statements_test.sh|tests/backup_issabel5_restore_test.php) return 0 ;;
         tests/fixtures/export/*|tests/fixtures/issabel5/*) return 0 ;;
