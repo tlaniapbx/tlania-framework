@@ -35,5 +35,30 @@ awk '/^\.modal-content[ ,{]/ { inrule = 1 } inrule && /background: var\(--tl-sur
     && pass "tania.css: .modal-content gets the surface background and the theme text color (main shell)" \
     || fail "tania.css: .modal-content gets the surface background and the theme text color (main shell)"
 
+# .neo-module-content keeps a transform (the tl-rise animation uses fill-mode "both") and a size container
+# (container-type: inline-size): both make it the containing block of position:fixed descendants and a stacking
+# context, so a Bootstrap dialog inside it opened 283 px low, under the backdrop that Bootstrap appends to <body>:
+# the backdrop swallowed every click (the dialog could not be used). The shell moves each dialog to <body> when it opens.
+JS="${JS:-framework/html/themes/tania3/js/tlania-shell.js}"
+grep -qE "show\.bs\.modal" "$JS" && grep -qE "appendTo\((document\.)?body|appendTo\('body'\)" "$JS" \
+    && pass "tlania-shell.js: dialogs are moved to <body> on show.bs.modal" \
+    || fail "tlania-shell.js: dialogs are moved to <body> on show.bs.modal"
+
+# The dialog lives in <body> (see below), outside .main-content, so the rules scoped to ".main-content" no longer reach
+# its controls: without its own rules the fields were white, the section titles (legend, Bootstrap #333) unreadable on
+# the dark surface and the buttons 16 px high (widgets.css ".button { height: 16px }").
+rule_has() { # $1 = selector fragment, $2 = declaration fragment
+    awk -v sel="$1" -v decl="$2" 'index($0, sel) { inrule = 1 } inrule && index($0, decl) { ok = 1 } inrule && /\}/ { if (ok) found = 1; inrule = 0; ok = 0 }
+        END { exit !found }' "$MAIN"
+}
+rule_has '.modal-content :is(input[type=text]' 'background: var(--tl-sidebar)' \
+    && pass "tania.css: dialog text fields use the dark field background" || fail "tania.css: dialog text fields use the dark field background"
+rule_has '.modal-content legend' 'color: var(--tl-text)' \
+    && pass "tania.css: dialog section titles (legend) use the theme text color" || fail "tania.css: dialog section titles (legend) use the theme text color"
+rule_has '.modal-content :is(input[type=submit]' 'height: auto' \
+    && pass "tania.css: dialog buttons reset the 16 px height of widgets.css" || fail "tania.css: dialog buttons reset the 16 px height of widgets.css"
+rule_has '.modal-content :is(input[type=submit]' 'background: var(--tl-royal)' \
+    && pass "tania.css: dialog buttons use the primary button color" || fail "tania.css: dialog buttons use the primary button color"
+
 [ "$fails" = 0 ] && echo "all checks passed" || echo "$fails check(s) failed"
 [ "$fails" = 0 ]
