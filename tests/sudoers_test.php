@@ -21,12 +21,12 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 /*
- * The asterisk user (web GUI) may run root commands only through helpers that validate their
- * arguments. An unrestricted "/sbin/service" or "/sbin/chkconfig" let it run any file as root:
- * "service ../../../var/tmp/x --full-restart" runs /etc/init.d/../../../var/tmp/x (uid 0,
- * verified in the lab). Services go through /usr/sbin/tlania-service (T14.3a), allowed by one
- * anchored regex rule (sudo >= 1.9.10) on a simple unit name and a short verb list.
- * Usage: php tests/sudoers_test.php
+ * El usuario asterisk (GUI web) puede ejecutar comandos de root solo mediante ayudantes que validan sus
+ * argumentos. Un "/sbin/service" o "/sbin/chkconfig" sin restricciones le permitía ejecutar cualquier archivo como root:
+ * "service ../../../var/tmp/x --full-restart" ejecuta /etc/init.d/../../../var/tmp/x (uid 0,
+ * verificado en el laboratorio). Los servicios pasan por /usr/sbin/tlania-service, permitido por una
+ * sola regla de expresión regular anclada (sudo >= 1.9.10) sobre un nombre de unidad simple y una lista corta de verbos.
+ * Uso: php tests/sudoers_test.php
  */
 $failures = 0;
 function check($name, $ok, $detail = '')
@@ -65,7 +65,7 @@ foreach ($lines as $l) {
     check("TLANIA_PLATFORM_FILE never kept: $l", strpos($l, 'TLANIA_PLATFORM') === FALSE);
 }
 
-/* The sorted command list before T14.3a and after it differ only by the service lines. */
+/* La lista ordenada de comandos antes y después de esa regla difiere solo en las líneas del servicio. */
 $wrapperRule = '/usr/sbin/tlania-service ^[A-Za-z0-9_.@][A-Za-z0-9_.@-]* (start|stop|restart|reload|status|enable|disable|is-active|is-enabled)$';
 $before = array(
     '/sbin/shutdown',
@@ -85,8 +85,8 @@ check('sorted command list = before minus the /sbin/service lines plus the tlani
 check('/sbin/shutdown and /usr/sbin/tlania-helper unchanged',
     in_array('/sbin/shutdown', $commands, TRUE) && in_array('/usr/sbin/tlania-helper', $commands, TRUE));
 
-/* sudo matching for "<command> <args>": an argument list starting with ^ and ending with $ is
-   an extended regex over the arguments joined by spaces, anything else matches literally */
+/* coincidencia de sudo para "<comando> <args>": una lista de argumentos que empieza con ^ y termina con $ es
+   una expresión regular extendida sobre los argumentos unidos por espacios; cualquier otra coincide literalmente */
 function command_allowed($command, $args)
 {
     global $commands;
@@ -120,8 +120,8 @@ foreach (array('generic-cloexec asterisk status', 'tlaniadialer start', '../../.
     check("sudo refuses: /sbin/service $a", !command_allowed('/sbin/service', $a));
 }
 
-/* tlania-service itself refuses paths and unknown verbs (it is the real guard: sudo joins the
-   arguments with spaces, so one argument "asterisk status" also matches the rule above) */
+/* el propio tlania-service rechaza rutas y verbos desconocidos (es la guarda real: sudo une los
+   argumentos con espacios, así que un solo argumento "asterisk status" también coincide con la regla anterior) */
 $ts = "$top/additionals/usr/sbin/tlania-service";
 foreach (array(array('../../../var/tmp/x', 'start'), array('asterisk', '--full-restart'),
                array('a/b', 'start'), array('-x', 'start'), array('asterisk', 'link'),
@@ -134,8 +134,8 @@ foreach (array(array('../../../var/tmp/x', 'start'), array('asterisk', '--full-r
     check("tlania-service refuses '{$a[0]} {$a[1]}'", $rc == 2, "rc=$rc");
 }
 
-/* additionals/utilities/sudo-config.sh (manual setup helper) adds no rule beyond the sudoers
-   file: no unrestricted /sbin/service and no generic-cloexec (T14.3a) */
+/* additionals/utilities/sudo-config.sh (ayudante de configuración manual) no agrega ninguna regla fuera del archivo
+   sudoers: ni /sbin/service sin restricciones ni generic-cloexec */
 $cfg = "$top/additionals/utilities/sudo-config.sh";
 $cfgText = is_file($cfg) ? file_get_contents($cfg) : '';
 check('sudo-config.sh exists', $cfgText !== '');
@@ -146,7 +146,7 @@ foreach (array_unique($m[1]) as $c) {
     check("sudo-config.sh only adds a command of the sudoers file: $c", in_array($c, $commands, TRUE));
 }
 
-/* visudo syntax check */
+/* comprobación de sintaxis con visudo */
 $visudo = NULL;
 foreach (array('/usr/sbin/visudo', '/usr/bin/visudo', '/sbin/visudo') as $v) {
     if (is_executable($v)) {

@@ -18,18 +18,18 @@
 #
 # SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
 # SPDX-License-Identifier: GPL-2.0-or-later
-# shellcheck disable=SC2015  # echo never fails
-# /usr/sbin/tlania-service (formerly /etc/init.d/generic-cloexec, T14.3a) runs as root through
-# sudo for the asterisk user (web GUI). Only the services the GUI manages may change state
-# (start/stop/restart/reload/enable/disable); any unit may be queried. Before this rule the GUI
-# user could stop or disable tlania-firewall, nftables or fail2ban.
-# Refusals exit 2 before anything runs. Logical names map to units through the platform layer
+# shellcheck disable=SC2015  # echo nunca falla
+# /usr/sbin/tlania-service (antes /etc/init.d/generic-cloexec) se ejecuta como root mediante
+# sudo para el usuario asterisk (GUI web). Solo los servicios que administra la GUI pueden cambiar de estado
+# (start/stop/restart/reload/enable/disable); cualquier unidad puede consultarse. Antes de esta regla el usuario
+# de la GUI podía detener o deshabilitar tlania-firewall, nftables o fail2ban.
+# Los rechazos salen con 2 antes de ejecutar nada. Los nombres lógicos se asignan a unidades mediante la capa de plataforma
 # (httpd/apache2 -> unit.apache, mysqld/mariadb -> unit.mariadb).
-# The platform layer ships in tlania-config-helpers (D42): the test needs the sibling checkout
-# ../tlania-config_helpers next to this repository and fails when it is missing.
-# The test runs a copy of the wrapper whose fixed paths (platform.sh, close-on-exec.pl) point
-# at the sibling checkout and at a stub that prints the command it would run.
-# Usage: bash tests/generic_cloexec_test.sh
+# La capa de plataforma se instala con tlania-config-helpers: la prueba necesita el clon hermano
+# ../tlania-config_helpers junto a este repositorio y falla cuando falta.
+# La prueba ejecuta una copia del envoltorio cuyas rutas fijas (platform.sh, close-on-exec.pl) apuntan
+# al clon hermano y a un stub que imprime el comando que ejecutaría.
+# Uso: bash tests/generic_cloexec_test.sh
 top=$(cd "$(dirname "$0")/.." && pwd)
 SRC=$top/additionals/usr/sbin/tlania-service
 LAYER=$(dirname "$top")/tlania-config_helpers
@@ -59,12 +59,12 @@ GC=$tmp/tlania-service
 export TLANIA_PLATFORM_FILE=$DATA
 
 refused() { bash "$GC" "$@" >/dev/null 2>&1; [ $? -eq 2 ]; }
-runs() { # <expected command> <args...>
+runs() { # <comando esperado> <args...>
     local want=$1; shift
     [ "$(bash "$GC" "$@" 2>/dev/null)" = "RUN $want" ]
 }
 
-# previous behaviour: the same refusals and the same accepted names
+# comportamiento anterior: los mismos rechazos y los mismos nombres aceptados
 for u in tlania-firewall nftables fail2ban sshd ssh firewalld auditd; do
     for v in stop disable restart start enable reload; do
         check refused "$u" "$v"
@@ -90,10 +90,10 @@ check refused -x status
 check refused 'asterisk status' ''
 check refused asterisk 'status x'
 
-# tlaniadialer (callcenter, out of scope by D14) is no longer managed
+# tlaniadialer (callcenter, fuera de alcance) ya no se administra
 for v in start stop restart; do check refused tlaniadialer "$v"; done
 
-# Debian units through the platform layer
+# unidades de Debian mediante la capa de plataforma
 check runs "/usr/bin/systemctl restart apache2.service" httpd restart
 check runs "/usr/bin/systemctl reload apache2.service" apache2 reload
 check runs "/usr/bin/systemctl restart mariadb.service" mysqld restart
@@ -105,13 +105,13 @@ check runs "/usr/bin/systemctl restart tlania-portknock.service" tlania-portknoc
 check runs "/usr/bin/systemctl status apache2.service" httpd status
 check runs "/usr/bin/systemctl is-active fail2ban.service" fail2ban is-active
 check runs "/usr/bin/systemctl is-enabled ssh.service" ssh is-enabled
-# previous behaviour: arguments after the verb are ignored (sudo never lets them through)
+# comportamiento anterior: los argumentos después del verbo se ignoran (sudo nunca los deja pasar)
 check runs "/usr/bin/systemctl status asterisk.service" asterisk status extra
 # EL10 data gives the EL unit names back (same wrapper, other data file)
 check eval "TLANIA_PLATFORM_FILE=$EL10 runs '/usr/bin/systemctl restart httpd.service' httpd restart"
 check eval "TLANIA_PLATFORM_FILE=$EL10 runs '/usr/bin/systemctl restart mariadb.service' mysqld restart"
 
-# no SysV fallback, and the data file override is dropped when running as root
+# sin respaldo SysV, y la anulación del archivo de datos se descarta cuando se ejecuta como root
 check eval "! grep -q '/etc/init.d' '$SRC'"
 check eval "grep -q 'unset TLANIA_PLATFORM_FILE' '$SRC'"
 check eval "[ ! -e '$top/additionals/etc/init.d/generic-cloexec' ]"

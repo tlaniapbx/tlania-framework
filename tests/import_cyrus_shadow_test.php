@@ -21,13 +21,13 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 /*
- * import_cyrus_shadow_test.php: the mail step of tlania-import on a Cyrus 3 target that stores
- * mailboxes by id (uuid/ layout). postrestore_em_db creates an empty INBOX per account of the
- * imported email.db with a new unique id; the imported spool brings the same mailbox under the
- * source's id. reconstruct -P registers every cyrus.header in sorted order, so the empty one
- * could win and IMAP listed 0 messages (T18.5 FX-35, source (b): "imap ok:3 -> ok:0").
- * TlaniaImport::dropShadowedMailboxes removes only the empty mailboxes created by the import
- * whose name an imported header also carries; anything else is kept.
+ * import_cyrus_shadow_test.php: el paso de correo de tlania-import en un destino Cyrus 3 que guarda
+ * los buzones por id (estructura uuid/). postrestore_em_db crea un INBOX vacío por cada cuenta del
+ * email.db importado con un id único nuevo; el spool importado trae el mismo buzón bajo el
+ * id del origen. reconstruct -P registra cada cyrus.header en orden, de modo que el vacío
+ * podía ganar e IMAP listaba 0 mensajes ("imap ok:3 -> ok:0").
+ * TlaniaImport::dropShadowedMailboxes elimina solo los buzones vacíos creados por la importación
+ * cuyo nombre también lleva un encabezado importado; todo lo demás se conserva.
  */
 require_once dirname(__DIR__).'/additionals/usr/share/tlania/import/TlaniaImport.class.php';
 
@@ -63,7 +63,7 @@ $w = sys_get_temp_dir().'/cyrus-shadow-'.getmypid();
 $spool = "$w/mail";
 @mkdir($spool, 0700, TRUE);
 
-// header names: Cyrus 3 (N field) and legacy paths of Cyrus 2.4/3.0 spools
+// nombres de encabezado: Cyrus 3 (campo N) y rutas heredadas de los spools de Cyrus 2.4/3.0
 check('name from a Cyrus 3 header (N field)',
     TlaniaImport::cyrusHeaderName($spool, 'uuid/x/y/xyz', header3('example.test!user.alice', 'xyz')) === 'example.test!user.alice');
 $legacy = $magic."user.bob\t4f2c\n\n";
@@ -74,16 +74,16 @@ check('name of a legacy header from its path (no domain, hashed, subfolder)',
 check('unknown layout: no name (never matched, never removed)',
     TlaniaImport::cyrusHeaderName($spool, 'stage./odd', $legacy) === NULL);
 
-// a system mailbox that existed before the import, untouched
+// un buzón del sistema que existía antes de la importación, intacto
 mkbox($spool, 'uuid/k/e/keep0', header3('example.test!user.root', 'keep0'));
 $before = TlaniaImport::cyrusHeaders($spool);
-// postrestore_em_db: one empty INBOX per imported account, new ids
+// postrestore_em_db: un INBOX vacío por cuenta importada, con ids nuevos
 mkbox($spool, 'uuid/v/u/vnew1', header3('migtest.invalid!user.mig1', 'vnew1'));
-mkbox($spool, 'uuid/n/o/nosrc', header3('migtest.invalid!user.nospool', 'nosrc'));   // account without spool in the export
-mkbox($spool, 'uuid/m/s/msgs1', header3('migtest.invalid!user.carol', 'msgs1'), array('1.'));   // not empty: kept
+mkbox($spool, 'uuid/n/o/nosrc', header3('migtest.invalid!user.nospool', 'nosrc'));   // cuenta sin spool en la exportación
+mkbox($spool, 'uuid/m/s/msgs1', header3('migtest.invalid!user.carol', 'msgs1'), array('1.'));   // no vacío: se conserva
 $created = array_diff_key(TlaniaImport::cyrusHeaders($spool), $before);
 check('the empty mailboxes created by the import are recorded', count($created) == 3, implode(',', array_keys($created)));
-// the imported spool: the same mailboxes under the source's ids (and a legacy one for carol)
+// el spool importado: los mismos buzones bajo los ids del origen (y uno heredado para carol)
 mkbox($spool, 'uuid/c/7/c79a91b0-a608-42e8-aae0-153105660c99', header3('migtest.invalid!user.mig1', 'c79a91b0-a608-42e8-aae0-153105660c99'), array('1.', '2.', '3.'));
 mkbox($spool, 'domain/m/migtest.invalid/c/user/carol', $magic."user.carol\tabc\n\n", array('1.'));
 
@@ -97,7 +97,7 @@ check('a mailbox that existed before the import is never removed', is_file("$spo
 check('after it, one header per mailbox name for mig1',
     count(array_keys(TlaniaImport::cyrusHeaders($spool), 'migtest.invalid!user.mig1', TRUE)) == 1);
 
-// a symlinked mailbox directory is never followed
+// un directorio de buzón que es un enlace simbólico nunca se sigue
 $out = "$w/outside"; @mkdir($out, 0700);
 file_put_contents("$out/cyrus.header", header3('migtest.invalid!user.dave', 'lnk'));
 @mkdir("$spool/uuid/l/n", 0700, TRUE); symlink($out, "$spool/uuid/l/n/lnk");

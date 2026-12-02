@@ -21,18 +21,18 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 /*
- * About/versions panel (framework/html/modules/_tlaniautils/libs/tlaniautils.lib.php,
- * obtenerDetallesRPMS(), T14.2) and its distribution rows (T14.1, no OS sniffing):
- * - packages come from bin.pkg_query of the platform layer (dpkg-query -W), run as an argv
- *   array (no shell), with the logical class names mapped through pkg.*;
- * - every row keeps the shape (name, version, release); release is empty for a native
- *   version; a package that is not installed (or only has its config files) gives no row;
- * - the distribution row comes from file.os_release (PRETTY_NAME, VERSION_ID) and the product
- *   row from file.product_release; with both files absent there is no row and no warning;
- * - an unreadable platform layer leaves the classes empty instead of a fatal error.
- * The class is loaded from the sibling checkout ../tlania-config_helpers (required); values
- * are injected with $GLOBALS['TLANIA_PLATFORM'] and a stub dpkg-query in a scratch directory.
- * Usage: php tests/package_versions_test.php
+ * Panel Acerca de/versiones (framework/html/modules/_tlaniautils/libs/tlaniautils.lib.php,
+ * obtenerDetallesRPMS()) y sus filas de distribución (sin detección del sistema operativo):
+ * - los paquetes vienen de bin.pkg_query de la capa de plataforma (dpkg-query -W), ejecutado como arreglo
+ *   de argv (sin shell), con los nombres lógicos de clase asignados mediante pkg.*;
+ * - cada fila conserva la forma (nombre, versión, release); release está vacío para una versión
+ *   nativa; un paquete que no está instalado (o solo tiene sus archivos de configuración) no da fila;
+ * - la fila de la distribución viene de file.os_release (PRETTY_NAME, VERSION_ID) y la fila del
+ *   producto de file.product_release; con ambos archivos ausentes no hay fila ni aviso;
+ * - una capa de plataforma ilegible deja las clases vacías en lugar de un error fatal.
+ * La clase se carga del clon hermano ../tlania-config_helpers (obligatorio); los valores
+ * se inyectan con $GLOBALS['TLANIA_PLATFORM'] y un stub de dpkg-query en un directorio temporal.
+ * Uso: php tests/package_versions_test.php
  */
 error_reporting(E_ALL);
 $failures = 0;
@@ -67,11 +67,11 @@ check('no release file read by a fixed path (no OS sniffing)',
     strpos($src, "'/etc/redhat-release'") === FALSE && strpos($src, "'/etc/os-release'") === FALSE
     && strpos($src, "'/etc/tlania-release'") === FALSE);
 
-// scratch: a directory with a space, so a shell command line would break the stub path
+// directorio temporal: un directorio con un espacio, para que una línea de comandos de shell rompa la ruta del stub
 $scratch = sys_get_temp_dir().'/package_versions_test.'.getmypid();
 $bin = "$scratch/bin dir";
 mkdir($bin, 0700, TRUE);
-// a copy owned by whoever runs the test: as root the layer refuses a file root does not own
+// una copia propiedad de quien ejecuta la prueba: como root la capa rechaza un archivo que root no posee
 $data = "$scratch/debian13.conf";
 copy("$layer/platform.d/debian13.conf", $data);
 chmod($data, 0644);
@@ -117,7 +117,7 @@ check('query arguments: -W -f with package, version and status',
     array_slice($argv, 0, 3) === array('-W', '-f', '${Package} ${Version} ${db:Status-Status}'),
     json_encode(array_slice($argv, 0, 3)));
 $patterns = array_slice($argv, 3);
-// the format ends with a newline, so the logged argument list has an empty line after it
+// el formato termina con un salto de línea, así que la lista de argumentos registrada tiene una línea vacía después
 if (isset($patterns[0]) && $patterns[0] === '') array_shift($patterns);
 foreach (array('tlania*', 'tlaniapbx', 'tlania-asterisk*', 'postfix', 'cyrus-imapd', 'prosody',
                'tlania-dahdi-dkms', 'iaxmodem') as $p)
@@ -162,7 +162,7 @@ check('distribution rows: product, then OS from PRETTY_NAME/VERSION_ID',
     json_encode($r['Distro'] ?? NULL));
 check('no PHP warning with the files present', count($phpErrors) == 0, implode('; ', $phpErrors));
 
-// os-release without VERSION_ID (testing/sid): version token of PRETTY_NAME; unquoted values
+// os-release sin VERSION_ID (testing/sid): token de versión de PRETTY_NAME; los valores sin comillas
 file_put_contents($osr, "NAME='Debian GNU/Linux'\nPRETTY_NAME=Debian GNU/Linux forky/sid\n");
 unlink($prod);
 $phpErrors = array();
@@ -177,7 +177,7 @@ $r = obtenerDetallesRPMS();
 check('both release files absent: no distribution row', !isset($r['Distro']), json_encode($r['Distro'] ?? NULL));
 check('both release files absent: no PHP warning', count($phpErrors) == 0, implode('; ', $phpErrors));
 
-// platform layer unreadable: empty classes, no fatal error, no warning
+// capa de plataforma ilegible: clases vacías, sin error fatal, sin aviso
 $GLOBALS['TLANIA_PLATFORM'] = array();
 $GLOBALS['TLANIA_PLATFORM_FILE'] = "$scratch/missing.conf";
 @unlink($log);

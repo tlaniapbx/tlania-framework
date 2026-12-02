@@ -18,23 +18,23 @@
 #
 # SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
 # SPDX-License-Identifier: GPL-2.0-or-later
-# shellcheck disable=SC2016,SC2317  # check strings are eval'd later; PHP code is literal text
-# Tests of the name migration statements (T18.4, D7/D18):
-# additionals/usr/share/tlania/migration/{statements.tsv,keep.tsv,mariadb/,sqlite/} and their
-# runner tlania-name-migration. A synthetic fixture with the old Issabel names is loaded into a
-# private MariaDB instance and into SQLite files; each statement's effect is checked by its id,
-# then: row counts and checksums of everything a statement does not name are unchanged, a
-# second run applies 0 statements, --dry-run changes nothing, a conflict (both names) refuses
-# without changing anything, an interrupted run resumes to the same final state, a source that
-# already uses the Tlania names is left alone, a MyISAM/latin1 table (EL7 shape) is handled, and
-# the leftover scan classifies every remaining match through keep.tsv.
+# shellcheck disable=SC2016,SC2317  # las cadenas de check se evalúan después con eval; el código PHP es texto literal
+# Pruebas de las sentencias de migración de nombres:
+# additionals/usr/share/tlania/migration/{statements.tsv,keep.tsv,mariadb/,sqlite/} y su
+# ejecutor tlania-name-migration. Un fixture sintético con los nombres antiguos de Issabel se carga en una
+# instancia privada de MariaDB y en archivos SQLite; el efecto de cada sentencia se comprueba por su id,
+# y luego: los recuentos de filas y las sumas de verificación de todo lo que una sentencia no nombra no cambian, una
+# segunda ejecución aplica 0 sentencias, --dry-run no cambia nada, un conflicto (ambos nombres) se rechaza
+# sin cambiar nada, una ejecución interrumpida se reanuda hasta el mismo estado final, un origen que
+# ya usa los nombres de Tlania se deja intacto, una tabla MyISAM/latin1 (forma de EL7) se maneja, y
+# el escaneo de sobrantes clasifica cada coincidencia restante mediante keep.tsv.
 #
-# Usage: bash tests/migration_statements_test.sh
-#   TLANIA_MIGRATION_DIR=DIR  statement directory to test (default: the one in this repository)
-# Needs bash, php with pdo_sqlite (SKIP without it); the MariaDB section needs mariadbd,
-# mariadb-install-db, the mariadb client and php pdo_mysql (SKIP without them). Runs as a
-# plain user; scratch state lives in mktemp -d and is removed on exit. No real data: every
-# value below is invented for the test.
+# Uso: bash tests/migration_statements_test.sh
+#   TLANIA_MIGRATION_DIR=DIR  directorio de sentencias que se prueba (por omisión, el de este repositorio)
+# Requiere bash, php con pdo_sqlite (SKIP sin él); la sección de MariaDB requiere mariadbd,
+# mariadb-install-db, el cliente mariadb y php pdo_mysql (SKIP sin ellos). Se ejecuta como
+# usuario normal; el estado temporal vive en mktemp -d y se elimina al salir. Sin datos reales: cada
+# valor de abajo es inventado para la prueba.
 set -u
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 repo=$(dirname "$here")
@@ -64,7 +64,7 @@ check "a block without a statements.tsv row is refused (exit 2)" "cp -r '$mdir' 
 echo "# SQLite"
 sq() { php -r '$c = new PDO("sqlite:".$argv[1]); foreach (explode(";\n", $argv[2]) as $s) if (trim($s) !== "") { $r = $c->query($s); if ($r->columnCount() > 0) foreach ($r->fetchAll(PDO::FETCH_NUM) as $row) echo implode("|", array_map(function ($v) { return is_null($v) ? "NULL" : $v; }, $row)), "\n"; }' "$@"; }
 MEET_OLD="Howdy!<br/><br/>You have been invited to a Video Conference, please <a href=''{LINK}''>click here</a> to join or go to https://issabel.video and enter the Room ID {ROOMID}"
-mk_sqlite() { # DIR: settings.db, menu.db, acl.db, meet.db with the old names (VM shapes)
+mk_sqlite() { # DIR: settings.db, menu.db, acl.db, meet.db con los nombres antiguos (formas de la VM)
     local d=$1; mkdir -p "$d"; rm -f "$d"/*.db
     sq "$d/settings.db" "CREATE TABLE settings (key varchar(32), value varchar(32));
 INSERT INTO settings VALUES ('issabel_version_release', '5.0.0-1'), ('uissabel', 'u-1234'), ('activatedIssabelPBX', '1'), ('language', 'es'), ('theme', 'tenant')"
@@ -113,7 +113,7 @@ sq "$S/menu.db" "INSERT INTO menu VALUES ('custom', 'extras', '', 'Issabel legac
 out=$(tnm --scan --sqlite "$S/menu.db"); rc=$?
 check "scan counts a further unclassified value (exit 3)" "[ $rc = 3 ] && echo \"\$out\" | grep -q '^UNCLASSIFIED value sqlite menu.db.menu.Name: 2$'"
 
-# conflict: both keys exist -> refused, and the earlier statement of the same file is rolled back
+# conflicto: existen ambas claves -> se rechaza, y la sentencia anterior del mismo archivo se revierte
 C=$scratch/sqconf; mk_sqlite "$C"
 sq "$C/settings.db" "INSERT INTO settings VALUES ('utlania', 'u-new')"
 before=$(sha "$C/settings.db")
@@ -121,14 +121,14 @@ out=$(tnm --sqlite "$C/settings.db"); rc=$?
 check "sqlite conflict (uissabel and utlania both exist): exit 1, FAIL Q1b names the conflict" "[ $rc = 1 ] && echo \"\$out\" | grep -q '^FAIL Q1b sqlite settings.db.settings: conflict'"
 check "sqlite conflict: the whole file transaction is rolled back (Q1a undone, file unchanged)" "echo \"\$out\" | grep -q '^ROLLBACK sqlite settings.db' && [ \"\$(sha '$C/settings.db')\" = '$before' ]"
 
-# interrupted run (stop after Q2a, as a kill would) resumes to the same final state
+# ejecución interrumpida (se detiene tras Q2a, como lo haría un kill) se reanuda hasta el mismo estado final
 I=$scratch/sqint; mk_sqlite "$I"
 TLANIA_MIGRATION_STOP_AFTER=Q2a tnm --sqlite "$I/menu.db" > "$scratch/sqint.out"
 check "interrupted sqlite file transaction leaves menu.db unchanged" "[ \"\$(sq '$I/menu.db' \"SELECT count(*) FROM menu WHERE id = '_issabelutils'\")\" = 1 ]"
 tnm --sqlite "$I/settings.db" --sqlite "$I/menu.db" --sqlite "$I/acl.db" --sqlite "$I/meet.db" > /dev/null
 check "the resumed run reaches the same content as an uninterrupted run" "[ \"\$(tnm --inventory --sqlite '$I/settings.db' --sqlite '$I/menu.db' --sqlite '$I/acl.db' --sqlite '$I/meet.db')\" = \"\$(cat '$scratch/sq.inv1')\" ]"
 
-# a source that already uses the Tlania names
+# un origen que ya usa los nombres de Tlania
 T=$scratch/sqtl; mkdir -p "$T"
 sq "$T/settings.db" "CREATE TABLE settings (key varchar(32), value varchar(32)); INSERT INTO settings VALUES ('tlania_version_release', '5.0.0-30'), ('utlania', 'x')"
 before=$(sha "$T/settings.db")
@@ -260,14 +260,14 @@ check "scan: settings labels/help, module_xml and CDR are KEPT with their reason
 check "scan: the only unclassified matches are the administrator text and the look-alike value (exit 3)" "[ $rc = 3 ] && [ \"\$(grep '^UNCLASSIFIED' '$scratch/db.scan' | paste -sd'|')\" = 'UNCLASSIFIED value mariadb asterisk.tlaniapbx_settings.value: 1|UNCLASSIFIED value mariadb asterisk.users.name: 1' ]"
 check "scan: no table or column name with the old name remains" "! grep -q 'UNCLASSIFIED \(table\|column\)-name' '$scratch/db.scan'"
 
-# interrupted run: stop after M5c (a kill between statements), then resume
+# ejecución interrumpida: se detiene tras M5c (un kill entre sentencias) y luego se reanuda
 fixture el10
 TLANIA_MIGRATION_STOP_AFTER=M5c tnm --mariadb asterisk "${M[@]}" > "$scratch/db.int"
 check "interrupted run stops after M5c with M1-M5c applied" "grep -q 'applied 7, .*(stopped after M5c)' '$scratch/db.int' && [ \"\$(db -e \"SELECT COUNT(*) FROM asterisk.tlaniapbx_settings WHERE keyword = BINARY 'BRAND_ISSABELPBX_ALT_FOOT'\")\" = 1 ]"
 tnm --mariadb asterisk "${M[@]}" > "$scratch/db.res"
 check "the resumed run applies the rest and reaches the same final state" "grep -q '^SUMMARY mariadb asterisk: applied 15, skipped 7, failed 0' '$scratch/db.res' && [ \"\$(inv_db)\" = \"\$(cat '$scratch/db.inv1')\" ]"
 
-# conflict: both table names exist
+# conflicto: existen ambos nombres de tabla
 fixture el10
 db -e "CREATE TABLE asterisk.tlaniapbx_settings LIKE asterisk.issabelpbx_settings; INSERT INTO asterisk.tlaniapbx_settings (keyword, value) VALUES ('AMPDBENGINE', 'mysql')"
 inv_db > "$scratch/db.conf0"
@@ -275,7 +275,7 @@ out=$(tnm --mariadb asterisk "${M[@]}"); rc=$?
 check "both issabelpbx_settings and tlaniapbx_settings: exit 1, FAIL M1 conflict naming the table" "[ $rc = 1 ] && echo \"\$out\" | grep -q '^FAIL M1 mariadb asterisk.issabelpbx_settings>tlaniapbx_settings: conflict'"
 check "conflict: nothing dropped or changed (inventory identical)" "[ \"\$(inv_db)\" = \"\$(cat '$scratch/db.conf0')\" ]"
 
-# keyword conflict inside the renamed table
+# conflicto de palabra clave dentro de la tabla renombrada
 fixture el10
 db -e "INSERT INTO asterisk.issabelpbx_settings (keyword, value) VALUES ('VIEW_TLANIAPBX', 'views/x.php')"
 out=$(tnm --mariadb asterisk "${M[@]}"); rc=$?
@@ -291,21 +291,21 @@ check "MyISAM: row statements say they ran without a transaction (idempotent WHE
 check "MyISAM: same values as the InnoDB run (BRAND_TITLE, M5q, M5g)" "[ \"\$(get BRAND_TITLE)\" = 'BRAND_TITLE|TlaniaPBX|TlaniaPBX|' ] && [ \"\$(get PHP_ERROR_HANDLER_OUTPUT)\" = 'PHP_ERROR_HANDLER_OUTPUT|tlaniapbxlog|tlaniapbxlog|dbug,tlaniapbxlog,off' ] && [ \"\$(get BRAND_TLANIAPBX_ALT_LEFT)\" = 'BRAND_TLANIAPBX_ALT_LEFT|Acme PBX|TlaniaPBX|' ]"
 check "MyISAM: row counts equal and the second run applies 0" "[ \"\$(strip '$scratch/el7.inv0' | awk '{print \$3, \$5}')\" = \"\$(inv_db > '$scratch/el7.inv1'; strip '$scratch/el7.inv1' | awk '{print \$3, \$5}')\" ] && tnm --mariadb asterisk ${M[*]} | grep -q 'applied 0, skipped 22'"
 
-# a source that already uses the Tlania names (el10-tlania)
+# un origen que ya usa los nombres de Tlania (el10-tlania)
 db -e "DROP DATABASE IF EXISTS asterisk; CREATE DATABASE asterisk; CREATE TABLE asterisk.tlaniapbx_settings (keyword varchar(50) NOT NULL PRIMARY KEY, value varchar(255), defaultval varchar(255), options text); INSERT INTO asterisk.tlaniapbx_settings VALUES ('BRAND_TITLE', 'TlaniaPBX', 'TlaniaPBX', ''), ('VIEW_TLANIAPBX', 'views/tlaniapbx.php', 'views/tlaniapbx.php', ''); CREATE TABLE asterisk.notifications (module varchar(24) NOT NULL, id varchar(24) NOT NULL, PRIMARY KEY (module, id)); INSERT INTO asterisk.notifications VALUES ('tlaniapbx', 'NEWUPDATES')"
 before=$(inv_db)
 out=$(tnm --mariadb asterisk "${M[@]}"); rc=$?
 check "Tlania-named source: 0 applied, nothing changed" "[ $rc = 0 ] && echo \"\$out\" | grep -q '^SUMMARY mariadb asterisk: applied 0, skipped 22, failed 0' && [ \"\$(inv_db)\" = \"\$before\" ]"
 check "a database without statements or absent is skipped" "tnm --mariadb asteriskcdrdb,nosuchdb ${M[*]} | paste -sd'|' | grep -q '^SKIP mariadb asteriskcdrdb: no statements for this database|SKIP mariadb nosuchdb: database absent$'"
 
-# seam with T18.2: the synthetic source databases of tests/fixtures/export (tlania-export's live section)
+# enlace con la exportación: las bases de datos de origen sintéticas de tests/fixtures/export (sección viva de tlania-export)
 src=$repo/tests/fixtures/export/source.sql
 if [ -f "$src" ]; then
     db -e "DROP DATABASE IF EXISTS asterisk; DROP DATABASE IF EXISTS asteriskcdrdb; DROP DATABASE IF EXISTS meetme; DROP DATABASE IF EXISTS endpointconfig; DROP DATABASE IF EXISTS third_party"
     db < "$src"
     out=$(tnm --mariadb asterisk "${M[@]}"); rc=$?
-    # its issabelpbx_settings has only (keyword, value): the statements that need the real columns
-    # (defaultval, options) refuse instead of guessing
+    # su issabelpbx_settings solo tiene (keyword, value): las sentencias que necesitan las columnas reales
+    # (defaultval, options) se rechazan en lugar de adivinar
     check "export fixture: M1 renames its issabelpbx_settings (3 rows, BRAND_TITLE 'Test' kept); M5c refuses the reduced schema naming the statement (exit 1)" "[ $rc = 1 ] && [ \"\$(db -e 'SELECT COUNT(*) FROM asterisk.tlaniapbx_settings')\" = 3 ] && [ \"\$(db -e \"SELECT value FROM asterisk.tlaniapbx_settings WHERE keyword = 'BRAND_TITLE'\")\" = Test ] && echo \"\$out\" | grep -q \"^FAIL mariadb asterisk: M5c mariadb asterisk.tlaniapbx_settings: guard: .*Unknown column 'defaultval'.*; nothing changed\""
     out=$(tnm --scan --mariadb asterisk,asteriskcdrdb,meetme,endpointconfig "${M[@]}"); rc=$?
     check "export fixture: scan finds 0 unclassified" "[ $rc = 0 ] && [ \"\$(echo \"\$out\" | grep -c ' 0 unclassified$')\" = 4 ]"

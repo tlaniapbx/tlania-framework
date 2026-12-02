@@ -18,13 +18,13 @@
 #
 # SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
 # SPDX-License-Identifier: GPL-2.0-or-later
-# shellcheck disable=SC2016,SC2317,SC2034  # check() evaluates its condition text later, in eval (variables are read there)
-# Built .deb packages of tlania-framework (T15.2c, R3, R4, R6, R9, D24-D26): control fields,
-# triggers, contents, modes, conffiles and maintainer scripts, read with dpkg-deb from the
-# packages themselves (no spec parsing).
-# Packages: $TLANIA_DEB_DIR, the directory of the built .deb packages (exported by
-# .github/ci/deb13.sh). The test fails, never skips, when it is unset or holds no package.
-# Usage: bash tests/deb_package_test.sh
+# shellcheck disable=SC2016,SC2317,SC2034  # check() evalúa más tarde el texto de su condición, en eval (allí se leen las variables)
+# Paquetes .deb construidos de tlania-framework: campos de control,
+# activadores, contenido, modos, conffiles y scripts del mantenedor, leídos con dpkg-deb desde los
+# propios paquetes (sin analizar el spec).
+# Paquetes: $TLANIA_DEB_DIR, el directorio de los paquetes .deb construidos (exportado por
+# .github/ci/deb13.sh). La prueba falla, nunca omite, cuando no está definido o no contiene ningún paquete.
+# Uso: bash tests/deb_package_test.sh
 set -u
 top=$(cd "$(dirname "$0")/.." && pwd)
 pass=0; fail=0
@@ -52,15 +52,15 @@ has()  { awk '{ print $3 }' "$T/list" | grep -qx "$1"; }
 mode() { awk -v p="$1" '$3 == p { print $1, $2 }' "$T/list"; }
 field() { dpkg-deb -f "$1" "$2"; }
 
-# --- control fields (D24, R2, R3) ---------------------------------------------------------
+# --- campos de control ---------------------------------------------------------------------
 check "version continues the RPM line (5.0.0-29 -> 5.0.0.30 or later)" 'dpkg --compare-versions "$ver" ge 5.0.0.30'
 check "Depends tlania-config-helpers (>= 5.0.0.10) (platform layer of the pilot)" 'field "$main" Depends | grep -q "tlania-config-helpers (>= 5.0.0.10)"'
 check "Recommends tlania-system (installed by default; not Depends: tlania-system depends on the framework)" \
     'tr "," "\n" <<< "$(field "$main" Recommends)" | grep -qE "^ *tlania-system\$" && ! tr ",|" "\n\n" <<< "$(field "$main" Depends; field "$main" Suggests)" | grep -qE "^ *tlania-system\b"'
 check "Depends ucf (the HTTPS site is ucf-managed, T15.2 F6)" 'tr "," "\n" <<< "$(field "$main" Depends)" | grep -qE "^ *ucf\$"'
-# R2 names tlania-13-testing, but lintian refuses an unknown distribution in .changes with an
-# error no override reaches (bad-distribution-in-changes-file); the aptly suite is chosen at
-# publication, not by this field (same as tlania-asterisk, tlania-config-helpers, tlania-release)
+# La distribución se llama tlania-13-testing, pero lintian rechaza una distribución desconocida en .changes con un
+# error que ningún override alcanza (bad-distribution-in-changes-file); la suite de aptly se elige al
+# publicar, no por este campo (igual que tlania-asterisk, tlania-config-helpers y tlania-release)
 check "changelog distribution trixie (lintian-clean; the suite is set by aptly)" '[ "$(dpkg-parsechangelog -l "$top/debian/changelog" -S Distribution)" = trixie ]'
 check "source format 3.0 (native)" '[ "$(cat "$top/debian/source/format")" = "3.0 (native)" ]'
 check "Rules-Requires-Root: no" 'grep -qx "Rules-Requires-Root: no" "$top/debian/control"'
@@ -79,11 +79,11 @@ check "R3: no relation names issabel, elastix or EL kernel modules" '! grep -qiE
 check "R3: no Provides/Replaces/Breaks/Conflicts at all" '[ -z "$(for f in Provides Replaces Breaks Conflicts; do field "$main" $f; field "$extra" $f; done)" ]'
 check "no EL-only dependency (chkconfig, initscripts, policycoreutils, rpm, mod_ssl, httpd)" '! tr "," "\n" <<< "$dep" | grep -qE "^ *(chkconfig|initscripts|policycoreutils|rpm|mod_ssl|httpd)\b"'
 
-# --- triggers (D25) ------------------------------------------------------------------------
+# --- activadores ----------------------------------------------------------------------------
 check "triggers: interest-noawait on the module installer directory and the web root, nothing else" \
     '[ "$(grep -v "^#" "$T/ctl/triggers" | grep . | sort)" = "$(printf "interest-noawait /usr/share/tlania/module_installer\ninterest-noawait /var/www/html")" ]'
 
-# --- contents: paths (R9), drop-ins (D26), renames ------------------------------------------
+# --- contenido: rutas, drop-ins, renombres ----------------------------------------------------
 check "R9: nothing under /usr/local" '! awk "{print \$3}" "$T/list" | grep -q "^/usr/local"'
 check "R9: nothing under /etc/init.d or /tftpboot" '! awk "{print \$3}" "$T/list" | grep -qE "^/(etc/init\.d|tftpboot)"'
 check "no lib64 path" '! grep -q lib64 "$T/list"'
@@ -106,7 +106,7 @@ for p in /etc/apache2/conf-available/tlania.conf /etc/apache2/conf-available/tla
          /var/www/html/var/ /var/www/html/cache/ /var/www/html/templates_c/; do
     check "ships $p" 'has "$p"'
 done
-# T18.2: the export tool ships beside the import tool, byte-identical to the separate download
+# la herramienta de exportación se instala junto a la de importación, idéntica byte a byte a la descarga independiente
 for p in /usr/bin/tlania-export /usr/bin/tlania-import /usr/share/man/man8/tlania-export.8.gz /usr/share/man/man8/tlania-import.8.gz; do
     check "ships $p" 'has "$p"'
 done
@@ -125,8 +125,8 @@ check "themes-extra ships no main theme" '! grep -qE "themes/tania[23]?/" "$T/xl
 check "sudoers.d/tlania is 0440" '[ "$(mode /etc/sudoers.d/tlania | cut -c1-10)" = "-r--r-----" ]'
 check "privileged helpers are 0755" '[ -z "$(grep " /usr/share/tlania/privileged/." "$T/list" | grep -v "^-rwxr-xr-x")" ] && grep -q " /usr/share/tlania/privileged/applychanges$" "$T/list"'
 check "tlania-module-sync is 0755" '[ "$(mode /usr/sbin/tlania-module-sync | cut -c1-10)" = "-rwxr-xr-x" ]'
-# T15.2 F9: data files (confs, menu.xml, db.info, *.sql, fonts, READMEs) are not executable;
-# only programs under bin/sbin, the privileged helpers, motd.sh and the PHP CLI tools are
+# los archivos de datos (confs, menu.xml, db.info, *.sql, fuentes, READMEs) no son ejecutables;
+# solo los programas de bin/sbin, los ayudantes privilegiados, motd.sh y las herramientas CLI de PHP lo son
 executable_data=$(awk '$1 ~ /^-..x/ { print $3 }' "$T/list" | grep -vE "^/usr/(s?bin|share/tlania/privileged)/|^/usr/lib/tlania-framework/motd\.sh$|^/usr/share/tlania/import/sasldb-records$|^/usr/share/tlania/migration/tlania-name-migration$|^/var/www/html/.*\.(php|sh|pl|py|cgi)$")
 check "F9: no data file is executable${executable_data:+ (found: $(echo "$executable_data" | tr "\n" " " | head -c 300))}" '[ -z "$executable_data" ]'
 check "every path is root:root in the archive (Rules-Requires-Root: no, R7)" '[ -z "$(awk "\$2 != \"root/root\"" "$T/list")" ]'
@@ -139,7 +139,7 @@ check "module.conf of the framework: db=setup/db, installer=none, no menu_remove
 check "sysusers entry identical to tlania-asterisk (dynamic uid, home, bash)" \
     'grep -qx "u asterisk - \"Asterisk PBX\" /var/lib/asterisk /bin/bash" "$T/x/usr/lib/sysusers.d/tlania-framework.conf"'
 
-# --- conffiles (dpkg-managed) -----------------------------------------------------------------
+# --- conffiles (administrados por dpkg) -------------------------------------------------------
 check "the HTTPS site is not shipped in /etc (ucf places it from the template)" '! has /etc/apache2/sites-available/tlania-ssl.conf && ! grep -q tlania-ssl "$T/ctl/conffiles"'
 for p in /etc/apache2/conf-available/tlania.conf /etc/apache2/conf-available/tlania-htaccess.conf \
          /etc/php/8.4/mods-available/tlania.ini \
@@ -150,7 +150,7 @@ for p in /etc/apache2/conf-available/tlania.conf /etc/apache2/conf-available/tla
 done
 check "the generated timezone ini is not a conffile" '! grep -q timezone "$T/ctl/conffiles"'
 
-# --- maintainer scripts (R4, R6, R8, D40) -------------------------------------------------------
+# --- scripts del mantenedor ---------------------------------------------------------------------
 for s in postinst prerm postrm; do
     f=$T/ctl/$s
     check "$s exists" '[ -f "$f" ]' || continue

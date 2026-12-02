@@ -18,24 +18,24 @@
 #
 # SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
 # SPDX-License-Identifier: GPL-2.0-or-later
-# shellcheck disable=SC2015  # pass/fail never fail
-# The service rule of additionals/etc/sudoers checked with the real sudo (Phase 14 verifier F7):
-# tests/sudoers_test.php imitates sudo's matching with PCRE; this test installs the shipped
-# sudoers file and runs real "sudo -n -u root /usr/sbin/tlania-service ..." as the user asterisk.
-# A probe is accepted when sudo runs the wrapper and the wrapper calls systemctl (a stub that logs
-# its argv); it is refused when sudo or the wrapper exits non-zero and the stub is not called.
+# shellcheck disable=SC2015  # pass/fail nunca fallan
+# La regla de servicio de additionals/etc/sudoers comprobada con el sudo real:
+# tests/sudoers_test.php imita la coincidencia de sudo con PCRE; esta prueba instala el archivo
+# sudoers incluido y ejecuta el real "sudo -n -u root /usr/sbin/tlania-service ..." como el usuario asterisk.
+# Una sonda se acepta cuando sudo ejecuta el envoltorio y el envoltorio llama a systemctl (un stub que registra
+# su argv); se rechaza cuando sudo o el envoltorio salen con un código distinto de cero y no se llama al stub.
 #
-# Needs root (a container or CI as root; it SKIPs otherwise) and sudo >= 1.9.10, visudo, runuser.
-# It installs, and removes again at exit:
-#   /etc/sudoers.d/zz-tlania-sudoers-real-test   the shipped additionals/etc/sudoers (visudo -cf first)
-#   /usr/sbin/tlania-service                     the checkout's wrapper, with close-on-exec.pl and
-#                                                systemctl replaced by the stub and platform.sh by a
-#                                                private copy (an existing file is put back at exit)
-#   user asterisk                                only when missing (removed again at exit)
-# The platform layer comes from the sibling checkout ../tlania-config_helpers (its platform.sh and
-# debian13.conf, as the installed root-owned files), or from the installed
-# /usr/share/tlania/platform.sh when the sibling is absent.
-# Usage: bash tests/sudoers_real_test.sh   (as root)
+# Requiere root (un contenedor o la CI como root; en otro caso hace SKIP) y sudo >= 1.9.10, visudo, runuser.
+# Instala, y vuelve a quitar al salir:
+#   /etc/sudoers.d/zz-tlania-sudoers-real-test   el additionals/etc/sudoers incluido (primero visudo -cf)
+#   /usr/sbin/tlania-service                     el envoltorio del repositorio, con close-on-exec.pl y
+#                                                systemctl reemplazados por el stub y platform.sh por una
+#                                                copia privada (un archivo existente se restaura al salir)
+#   usuario asterisk                             solo cuando falta (se elimina de nuevo al salir)
+# La capa de plataforma viene del clon hermano ../tlania-config_helpers (su platform.sh y
+# debian13.conf, como los archivos instalados propiedad de root), o del
+# /usr/share/tlania/platform.sh instalado cuando falta el clon hermano.
+# Uso: bash tests/sudoers_real_test.sh   (como root)
 top=$(cd "$(dirname "$0")/.." && pwd)
 SUDOERS=$top/additionals/etc/sudoers
 WRAPPER=$top/additionals/usr/sbin/tlania-service
@@ -67,7 +67,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-# the platform layer the wrapper sources (only apache2/mariadb/asterisk/postfix/prosody need it)
+# la capa de plataforma que carga el envoltorio (solo apache2/mariadb/asterisk/postfix/prosody la necesitan)
 cfg=$top/../tlania-config_helpers/platform
 if [ -f "$cfg/platform.sh" ] && [ -f "$cfg/platform.d/debian13.conf" ]; then
     cp "$cfg/platform.d/debian13.conf" "$tmp/debian13.conf"
@@ -80,7 +80,7 @@ else
 fi
 chown root:root "$tmp"/*; chmod 644 "$tmp"/*
 
-# systemctl stub: logs its argv, one call per line
+# stub de systemctl: registra su argv, una llamada por línea
 cat > "$tmp/systemctl" <<EOF
 #!/bin/sh
 printf '%s\n' "\$*" >> $tmp/calls
@@ -88,7 +88,7 @@ EOF
 chmod 755 "$tmp/systemctl"
 : > "$tmp/calls"
 
-# 1. the shipped file is valid for visudo, then installed as a drop-in
+# 1. el archivo incluido es válido para visudo, y luego se instala como drop-in
 if visudo -cf "$SUDOERS" >/dev/null 2>"$tmp/visudo.err"; then
     pass "visudo -cf accepts additionals/etc/sudoers"
 else
@@ -98,7 +98,7 @@ fi
 install -m 0440 -o root -g root "$SUDOERS" "$dropin"
 visudo -c >/dev/null 2>&1 && pass "visudo -c accepts the whole configuration with the drop-in" || fail "visudo -c with the drop-in"
 
-# 2. the user and the wrapper
+# 2. el usuario y el envoltorio
 if ! id asterisk >/dev/null 2>&1; then
     useradd -r -M -d /nonexistent -s /usr/sbin/nologin asterisk && created_user=1
 fi
@@ -111,7 +111,7 @@ if ! grep -q "exec $tmp/systemctl " "$tmp/wrapper" || ! grep -q "\. $tmp/platfor
 fi
 install -m 0755 -o root -g root "$tmp/wrapper" "$target"
 
-# probe ARGS...: runs the real sudo line as asterisk; sets rc and called (the new stub lines)
+# probe ARGS...: ejecuta la línea real de sudo como asterisk; fija rc y called (las líneas nuevas del stub)
 probe() {
     before=$(wc -l < "$tmp/calls")
     runuser -u asterisk -- sudo -n -u root /usr/sbin/tlania-service "$@" >/dev/null 2>"$tmp/probe.err"
