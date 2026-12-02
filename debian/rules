@@ -1,6 +1,6 @@
 #!/usr/bin/make -f
-# tlania-framework: PHP, shell and configuration files; nothing to compile. The repository
-# tests run in CI (.github/ci/deb13.sh), never during the package build.
+# tlania-framework: archivos PHP, de shell y de configuración; no hay nada que compilar. Las pruebas
+# del repositorio se ejecutan en la CI (.github/ci/deb13.sh), nunca durante la construcción del paquete.
 
 PKG := debian/tlania-framework
 
@@ -10,11 +10,11 @@ PKG := debian/tlania-framework
 override_dh_auto_build override_dh_auto_test:
 	:
 
-# Files the .install list cannot place (dh_install keeps the source name):
-# - cron ignores /etc/cron.d names with a dot (run-parts names): tlania.cron -> tlania;
-# - the sudoers drop-in: additionals/etc/sudoers -> /etc/sudoers.d/tlania, 0440.
-# The cron file and login-info.sh only run sampler.php and motd.sh while they are installed
-# (a removed package keeps its conffiles until purge); nothing shipped refers to /usr/local (R9).
+# Archivos que la lista .install no puede colocar (dh_install conserva el nombre de origen):
+# - cron ignora los nombres de /etc/cron.d con punto (nombres de run-parts): tlania.cron -> tlania;
+# - el drop-in de sudoers: additionals/etc/sudoers -> /etc/sudoers.d/tlania, 0440.
+# El archivo de cron y login-info.sh solo ejecutan sampler.php y motd.sh mientras están instalados
+# (un paquete quitado conserva sus conffiles hasta el purge); nada de lo que se instala hace referencia a /usr/local.
 execute_after_dh_install:
 	rm -rf $(PKG)/var/www/html/themes/farsi_rtl
 	find $(PKG)/var/www/html -name Thumbs.db -delete
@@ -23,12 +23,12 @@ execute_after_dh_install:
 	! grep -rq /usr/local/ $(PKG)/etc
 	visudo -cf $(PKG)/etc/sudoers.d/tlania
 
-# tlania-module-sync.service: a pass whenever MariaDB starts while SQL is queued (T15.2 F5).
-# Never started by the package: postinst runs the pass itself.
+# tlania-module-sync.service: una pasada cada vez que arranca MariaDB mientras hay SQL en cola.
+# El paquete nunca lo arranca: postinst ejecuta la pasada por sí mismo.
 override_dh_installsystemd:
 	dh_installsystemd --name=tlania-module-sync --no-start
 
-# dh_fixperms would make the root helpers and scripts under /usr/share non-executable
+# dh_fixperms dejaría sin permiso de ejecución los ayudantes de root y los scripts de /usr/share
 execute_after_dh_fixperms:
 	chmod 0755 $(PKG)/usr/share/tlania/privileged/* $(PKG)/usr/sbin/* $(PKG)/usr/bin/*
 	chmod 0644 $(PKG)/usr/share/tlania/sampler.php

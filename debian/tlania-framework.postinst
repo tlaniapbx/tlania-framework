@@ -1,25 +1,25 @@
 #!/bin/sh
-# postinst of tlania-framework (T15.2c; R4, R6, R7, R8; D25, D26, D28, D40, D46)
-# Nothing here edits a file of another package: the web stack is configured by enabling
-# drop-ins this package ships (apache2 conf/site, php mods-available, fpm pool.d).
-# Root never follows a path asterisk can change (T15.2 F1, F2): what lives in a directory
-# asterisk owns (/var/www/db, /var/www/html/var) is read, written and deleted as asterisk.
+# postinst de tlania-framework
+# Nada de lo que hace edita un archivo de otro paquete: la pila web se configura habilitando
+# los drop-ins que este paquete instala (conf y sitio de apache2, mods-available de php, pool.d de fpm).
+# root nunca sigue una ruta que asterisk pueda cambiar: lo que vive en un directorio
+# de asterisk (/var/www/db, /var/www/html/var) se lee, se escribe y se borra como asterisk.
 set -e
 
 PLATFORM=/usr/share/tlania/platform.sh
 STATE=/var/lib/tlania-framework
-# The HTTPS site is edited by the certificate helpers (ServerName): not a dpkg conffile but a
-# ucf-managed copy of this template, so an edited site never stops an unattended upgrade
-# (T15.2 F6; same as tlania.sources of tlania-release).
+# El sitio HTTPS lo editan los ayudantes de certificados (ServerName): no es un conffile de dpkg sino
+# una copia administrada con ucf de esta plantilla, de modo que un sitio editado nunca detiene una
+# actualización desatendida (igual que tlania.sources de tlania-release).
 SSL_TEMPLATE=/usr/share/tlania-framework/tlania-ssl.conf
 SSL_SITE=/etc/apache2/sites-available/tlania-ssl.conf
-# Apache modules the site needs, with the ones a2enmod enables as their dependencies (proxy
-# for proxy_fcgi, socache_shmcb for ssl). Same list as postrm.
+# Módulos de Apache que necesita el sitio, con los que a2enmod habilita como dependencias (proxy
+# para proxy_fcgi, socache_shmcb para ssl). Misma lista que en postrm.
 APACHE_MODS="headers rewrite ssl socache_shmcb proxy_fcgi proxy setenvif"
 
-# Places the HTTPS site with ucf: local changes are kept without a prompt (the new template is
-# left next to it as .ucf-dist). Upgrade from 5.0.0.30, where the site was a dpkg conffile: an
-# unedited copy (md5 equal to the one dpkg recorded) is replaced by the template.
+# Coloca el sitio HTTPS con ucf: los cambios locales se conservan sin preguntar (la plantilla nueva
+# queda junto a él como .ucf-dist). Actualización desde 5.0.0.30, donde el sitio era un conffile de
+# dpkg: una copia sin editar (md5 igual al que registró dpkg) se reemplaza por la plantilla.
 install_ssl_site() {
     if [ -f "$SSL_SITE" ] && [ -z "$(ucfq -w "$SSL_SITE" 2>/dev/null | cut -d: -f2)" ]; then
         old=$(dpkg-query -W -f='${Conffiles}\n' tlania-framework 2>/dev/null \
@@ -32,9 +32,9 @@ install_ssl_site() {
     ucfr tlania-framework "$SSL_SITE"
 }
 
-# Paths and owners the archive cannot record (Rules-Requires-Root: no, R7). dpkg applies a
-# statoverride on every later unpack too, so an upgrade never resets them.
-# Keep in sync with postrm (tests/deb_package_test.sh, tests/deb_installed_test.sh).
+# Rutas y dueños que el archivo no puede registrar (Rules-Requires-Root: no). dpkg también aplica un
+# statoverride en cada desempaquetado posterior, así que una actualización nunca los restablece.
+# Mantener sincronizado con postrm (tests/deb_package_test.sh, tests/deb_installed_test.sh).
 statoverrides() { # sessions-dir php-user
     cat <<LIST
 $2 $2 0755 /var/www/db
@@ -46,8 +46,8 @@ $2 $2 0755 /var/www/html/templates_c
 LIST
 }
 
-# PHP timezone for every SAPI (install_amp, crons, AGI, helpers): generated once from the
-# system timezone, later maintained by the date/time module of tlania-system. Not a conffile.
+# Zona horaria de PHP para todas las SAPI (install_amp, crons, AGI, ayudantes): se genera una vez a partir
+# de la zona horaria del sistema y después la mantiene el módulo de fecha y hora de tlania-system. No es un conffile.
 write_timezone_ini() { # file
     [ -e "$1" ] && return 0
     tz=$(cat /etc/timezone 2>/dev/null || true)
@@ -61,13 +61,13 @@ write_timezone_ini() { # file
     fi
 }
 
-# The SQLite files holding secrets (GUI password hashes, mailbox and mailing list passwords, the
-# FTP backup password) are never readable by others (T18.6 F6): 0640 for the ones the module pass
-# created 0644 (a stricter mode set by the administrator is kept). A fixed list of names, one
-# non-recursive mode change per file (lintian recursive-privilege-change): a name that is a
-# link is skipped, and the change runs as the owner of /var/www/db (asterisk), so even a link
-# swapped in after the test can never change a file of root. Same list as SECRET_SQLITE of
-# tlania-import.
+# Los archivos SQLite que guardan secretos (hashes de contraseñas de la GUI, contraseñas de buzones y de
+# listas de correo, contraseña del respaldo por FTP) nunca son legibles por otros usuarios: 0640 para los que
+# la pasada de módulos creó 0644 (un modo más estricto fijado por el administrador se conserva). Lista fija
+# de nombres, un cambio de modo no recursivo por archivo (lintian recursive-privilege-change): un nombre que
+# es un enlace se omite, y el cambio se ejecuta como el dueño de /var/www/db (asterisk), de modo que ni
+# siquiera un enlace sustituido después de la comprobación puede cambiar un archivo de root. Misma lista que
+# SECRET_SQLITE de tlania-import.
 secret_db_modes() { # php-user
     [ -d /var/www/db ] && [ ! -L /var/www/db ] || return 0
     for f in /var/www/db/acl.db /var/www/db/email.db /var/www/db/FTP.db; do
@@ -80,8 +80,8 @@ secret_db_modes() { # php-user
 
 case "$1" in
     configure)
-        # The asterisk user must exist before the ownership below. dh_installsysusers
-        # repeats this call further down, where it changes nothing.
+        # El usuario asterisk debe existir antes de asignar los dueños de abajo. dh_installsysusers
+        # repite esta llamada más adelante, donde no cambia nada.
         systemd-sysusers ${DPKG_ROOT:+--root="$DPKG_ROOT"} tlania-framework.conf
 
         # shellcheck source=/dev/null
@@ -95,27 +95,27 @@ case "$1" in
         unit_fpm=$(platform_unit php_fpm)
 
         statoverrides "$sessions" "$php_user" | while read -r user group mode path; do
-            # an override set by the administrator is kept
+            # un override fijado por el administrador se conserva
             if ! dpkg-statoverride --list "$path" >/dev/null 2>&1; then
                 dpkg-statoverride --update --add "$user" "$group" "$mode" "$path"
             fi
         done
 
-        # log files of the web interface (not shipped: logs are not package files)
+        # archivos de registro de la interfaz web (no se instalan: los registros no son archivos del paquete)
         [ -e /var/log/tlania/audit.log ] || install -o "$php_user" -g "$php_user" -m 0640 /dev/null /var/log/tlania/audit.log
         [ -e /var/log/tlania/postfix_stats.log ] || install -o root -g root -m 0640 /dev/null /var/log/tlania/postfix_stats.log
 
         mkdir -p "$STATE"
-        # S-WEB: Debian's stock page hides index.php at "/". Removed only while it is
-        # byte-identical to the copy apache2 installed (an edited page is the admin's);
-        # postrm remove puts it back.
+        # La página predeterminada de Debian oculta index.php en "/". Se quita solo mientras es
+        # idéntica byte a byte a la copia que instaló apache2 (una página editada es del administrador);
+        # postrm remove la restaura.
         if cmp -s /var/www/html/index.html /usr/share/apache2/default-site/index.html; then
             rm -f /var/www/html/index.html
             : > "$STATE/index-html-removed"
         fi
 
-        # apache2 is a Depends, but a forced removal or purge (--force-depends) can leave it
-        # without sites-available: the HTTPS site waits for it instead of failing configure
+        # apache2 es una dependencia (Depends), pero una eliminación o purga forzada (--force-depends) puede dejarlo
+        # sin sites-available: el sitio HTTPS espera en lugar de hacer fallar la configuración
         if [ -d /etc/apache2/sites-available ]; then
             install_ssl_site
         else
@@ -125,7 +125,7 @@ case "$1" in
 
         write_timezone_ini "$tz_ini"
 
-        # PHP: tlania.ini (+ the timezone ini) for every SAPI of PHP 8.4
+        # PHP: tlania.ini (y el ini de zona horaria) para cada SAPI de PHP 8.4
         for mod in tlania "$(basename "$tz_ini" .ini)"; do
             [ -e "/etc/php/8.4/mods-available/$mod.ini" ] || continue
             if [ -e /usr/lib/php/php-maintscript-helper ]; then
@@ -137,15 +137,15 @@ case "$1" in
             fi
         done
 
-        # Apache (www-data) hands PHP to the pool "tlania" (D28); php8.4-fpm.conf of
-        # php8.4-fpm is never enabled. Modules first: tlania.conf needs rewrite.
+        # Apache (www-data) entrega PHP al pool "tlania"; php8.4-fpm.conf de
+        # php8.4-fpm nunca se habilita. Primero los módulos: tlania.conf necesita rewrite.
         if [ -e /usr/share/apache2/apache2-maintscript-helper ]; then
             # shellcheck source=/dev/null
             . /usr/share/apache2/apache2-maintscript-helper
-            # T15.5 D3: the modules this run turns on (with the ones a2enmod enables as
-            # dependencies: proxy, socache_shmcb) are recorded, so remove/purge turn off only
-            # what this package enabled. One already on (setenvif of apache2, a module of the
-            # administrator or of another package) is never recorded.
+            # Se registran los módulos que esta ejecución habilita (con los que a2enmod habilita como
+            # dependencias: proxy, socache_shmcb), de modo que remove y purge deshabilitan solo
+            # lo que este paquete habilitó. Uno que ya estaba habilitado (setenvif de apache2, un módulo del
+            # administrador o de otro paquete) nunca se registra.
             was_on=""
             for mod in $APACHE_MODS; do
                 if a2query -q -m "$mod" 2>/dev/null; then was_on="$was_on $mod"; fi
@@ -161,12 +161,12 @@ case "$1" in
             done
             apache2_invoke enconf tlania
             apache2_invoke enconf tlania-htaccess
-            # Debian's default-ssl site (apache2's, disabled on a stock install) is left as the
-            # administrator set it: apache2_invoke disables a site only in prerm/postrm, and a
-            # reverse dependency must not call the apache2 wrapper scripts itself (lintian
-            # apache2-reverse-dependency-calls-wrapper-script). It does not hide the Tlania
-            # site: conf-available/tlania.conf includes the enabled tlania-ssl site before
-            # sites-enabled/, so it is the default virtual host on port 443 (T15.2b R1-001).
+            # El sitio default-ssl de Debian (el de apache2, deshabilitado en una instalación estándar) se deja como
+            # lo fijó el administrador: apache2_invoke deshabilita un sitio solo en prerm y postrm, y una
+            # dependencia inversa no debe llamar por sí misma a los scripts envoltorio de apache2 (lintian
+            # apache2-reverse-dependency-calls-wrapper-script). No oculta el sitio de Tlania:
+            # conf-available/tlania.conf incluye el sitio tlania-ssl habilitado antes que
+            # sites-enabled/, así que es el host virtual predeterminado en el puerto 443.
             if [ -f "$tls_cert" ] && [ -f "$tls_key" ]; then
                 apache2_invoke ensite "$site"
             elif [ ! -e "/etc/apache2/sites-enabled/$site.conf" ]; then
@@ -175,31 +175,31 @@ case "$1" in
             fi
         fi
 
-        # systemd loads the drop-in mariadb.service.d/tlania-module-sync.conf (MariaDB wants
-        # tlania-module-sync.service, T15.2 F5): dh_installsystemd --no-start adds no
-        # daemon-reload for a static unit, and systemd has no dpkg trigger for unit files
+        # systemd carga el drop-in mariadb.service.d/tlania-module-sync.conf (MariaDB requiere
+        # tlania-module-sync.service): dh_installsystemd --no-start no añade un
+        # daemon-reload para una unidad estática, y systemd no tiene disparador de dpkg para los archivos de unidad
         if [ -d /run/systemd/system ]; then
             systemctl --system daemon-reload >/dev/null || true
         fi
 
-        # Module pass: databases, menus and installers of the framework itself and of every
-        # module already configured (D25). Absorbs a pending trigger of this package. A module
-        # dpkg has only unpacked in this run is deferred: --rearm activates this package's
-        # trigger, so dpkg runs "triggered" (one more pass) after it configures them (T15.2c).
-        # A failing module never fails this script; it is retried on the next pass.
+        # Pasada de módulos: bases de datos, menús e instaladores del propio framework y de cada
+        # módulo ya configurado. Absorbe un disparador pendiente de este paquete. Un módulo que
+        # dpkg solo desempaquetó en esta ejecución se difiere: --rearm activa el disparador de este
+        # paquete, de modo que dpkg ejecuta "triggered" (una pasada más) después de configurarlos.
+        # Un módulo que falla nunca hace fallar este script; se reintenta en la siguiente pasada.
         if ! tlania-module-sync --rearm; then
             echo "tlania-framework: tlania-module-sync reported problems; see /var/log/tlania/module-sync.log" >&2
         fi
         secret_db_modes "$php_user"
 
-        # Since 5.0.0.55 neither tlania-dbprocess nor the menu tools create a framework
-        # database, but an empty settings.db/samples.db left by the sampler cron of 5.0.0.51
-        # and earlier is still there on an upgrade, and the first install renames such an
-        # empty file to settings_<date>: drop those empty leftovers (zero bytes: no data).
+        # Desde 5.0.0.55 ni tlania-dbprocess ni las herramientas de menús crean una base de datos del
+        # framework, pero en una actualización todavía queda un settings.db o samples.db vacío que dejó el cron
+        # del muestreador de 5.0.0.51 y anteriores, y la primera instalación renombra ese
+        # archivo vacío a settings_<fecha>: se borran esos restos vacíos (cero bytes: sin datos).
         find /var/www/db -maxdepth 1 -type f -size 0 \( -name 'acl_*' -o -name 'menu_*' \
             -o -name 'samples_*' -o -name 'settings_*' \) -delete
 
-        # version shown in the "About" page (written as asterisk: /var/www/db is its directory)
+        # versión que muestra la página "Acerca de" (se escribe como asterisk: /var/www/db es su directorio)
         if [ -f /var/www/db/settings.db ] && [ ! -L /var/www/db/settings.db ]; then
             ver=$(dpkg-query -W -f='${Version}' tlania-framework)
             runuser -u "$php_user" -- sqlite3 /var/www/db/settings.db \
@@ -210,20 +210,20 @@ case "$1" in
         fi
 
         if [ -n "$2" ] && [ -d /var/www/html/var/templates_c ] && [ ! -L /var/www/html/var/templates_c ]; then
-            # Smarty recompiles every template after an upgrade. /var/www/html/var belongs to
-            # asterisk: the cache is emptied as asterisk, and find never follows a link.
+            # Smarty vuelve a compilar todas las plantillas después de una actualización. /var/www/html/var pertenece a
+            # asterisk: la caché se vacía como asterisk, y find nunca sigue un enlace.
             runuser -u "$php_user" -- find /var/www/html/var/templates_c -mindepth 1 -delete || true
         fi
 
-        # pbxapi JWT secret in /etc/tlania.conf (tlania-firstboot's tool; Phase 4 fix)
+        # secreto JWT de pbxapi en /etc/tlania.conf (herramienta de tlania-firstboot)
         if command -v tlania-admin-passwords >/dev/null; then
             tlania-admin-passwords --ensure-jwt-secret >/dev/null 2>&1 || true
         fi
-        # AMI admin password of old installs into /etc/tlania.conf. D46: Asterisk is never
-        # restarted by a package; a changed key waits for the next Asterisk restart.
+        # Contraseña del administrador AMI de instalaciones antiguas hacia /etc/tlania.conf. Un paquete nunca
+        # reinicia Asterisk: una clave cambiada espera al siguiente reinicio de Asterisk.
         if [ -f /etc/tlania.conf ] && [ -f /etc/amportal.conf ]; then
-            # exit 1: changed; 2: refused or could not write (message on stderr, nothing
-            # recorded); never fatal for the package
+            # exit 1: cambió; 2: se rechazó o no se pudo escribir (mensaje en stderr, nada
+            # registrado); nunca es fatal para el paquete
             ami_rc=0
             search_ami_admin_pwd >/dev/null || ami_rc=$?
             case $ami_rc in
@@ -233,7 +233,7 @@ case "$1" in
             esac
         fi
 
-        # the pool drop-ins and ini changes take effect (opcache reset included)
+        # los drop-ins del pool y los cambios de ini surten efecto (incluido el reinicio de opcache)
         deb-systemd-invoke try-reload-or-restart "$unit_fpm" >/dev/null 2>&1 || true
         ;;
 
@@ -241,18 +241,18 @@ case "$1" in
         for trigger in $2; do
             case "$trigger" in
                 /usr/share/tlania/module_installer)
-                    # never --rearm here: a trigger activated while dpkg processes it loops
+                    # nunca --rearm aquí: un disparador que se activa a sí mismo mientras dpkg lo procesa entra en bucle
                     if ! tlania-module-sync; then
                         echo "tlania-framework: tlania-module-sync reported problems; see /var/log/tlania/module-sync.log" >&2
                     fi
-                    # a module (tlania-email_admin) may have created email.db in this pass
+                    # un módulo (tlania-email_admin) pudo haber creado email.db en esta pasada
                     # shellcheck source=/dev/null
                     . "$PLATFORM"
                     secret_db_modes "$(platform_get user.php)"
                     ;;
                 /var/www/html)
-                    # a package changed PHP files: reset the opcache once per dpkg run
-                    # (dpkg keeps the archive mtimes, an older mtime would keep stale code)
+                    # un paquete cambió archivos PHP: se reinicia opcache una vez por ejecución de dpkg
+                    # (dpkg conserva las mtimes del archivo; una mtime más antigua conservaría código obsoleto)
                     # shellcheck source=/dev/null
                     . "$PLATFORM"
                     deb-systemd-invoke try-reload-or-restart "$(platform_unit php_fpm)" >/dev/null 2>&1 || true

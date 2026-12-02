@@ -1,4 +1,4 @@
-# Themes of the Tlania web application, whose document root is /var/www/html (D28).
+# Temas de la aplicación web de Tlania, cuya raíz de documentos es /var/www/html.
 dir-or-file-in-var-www [var/www/*]
 # Bootstrap 3.4.1 with the inherited patch in bootstrap.js (THIRD_PARTY.md, debian/copyright): the
 # theme loads this exact file by relative URL from the web root, where libjs-bootstrap is not
