@@ -468,7 +468,7 @@ else
 fi
 
 echo "# refusals (exit 1, nothing written)"
-refused() { # mensaje patrón
+refused() { # $1: patrón del mensaje de error esperado
     [ "$rc" = 1 ] && echo "$out" | grep -q -- "$1" && [ ! -e "$OUT.partial" ] && { [ ! -e "$OUT" ] || [ -z "$(ls -A "$OUT")" ]; }
 }
 fresh; printf 'ID=debian\nVERSION_ID="13"\n' > "$R/etc/os-release"; touch "$R/etc/debian_version"; run --output "$OUT"

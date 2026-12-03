@@ -22,16 +22,16 @@
 # tlania-dbprocess con MariaDB en ejecución pone en cola (salida 3, cola de primer arranque) un script que otorga GRANT a
 # una cuenta asteriskuser que aún no existe (la crea install_amp de tlaniaPBX), y
 # ejecuta de inmediato todos los demás scripts:
-#   - una segunda ejecución de un install en cola deja un solo script en la cola, nunca un duplicado
-#   - asteriskuser nombrado solo en un comentario (--, #, /* */) o en una cadena: se ejecuta de inmediato
-#   - forma de lista "TO other@localhost, asteriskuser@localhost" y "TO/**/asteriskuser": en cola;
-#     un GRANT dentro de un comentario ejecutable (/*!50000 ... */) sigue siendo un GRANT: en cola
-#   - asteriskuser@localhost existe: se ejecuta de inmediato, nada en cola
-#   - script de actualización con la cuenta ausente: en cola (<db>_update.sql), no se aplica
-#   - un GRANT a asteriskuser@'%' busca el host de cuenta que nombra (@localhost no cuenta)
-#   - un script que crea el propio asteriskuser (CREATE USER) nunca se pone en cola
-#   - TLANIA_DBPROCESS_REASONS recibe el motivo de cada script en cola ("asteriskuser", o
-#     "mariadb" mientras MariaDB está detenido)
+#   P2   una segunda ejecución de un install en cola deja un solo script en la cola, nunca un duplicado
+#   P3   asteriskuser nombrado solo en un comentario (--, #, /* */) o en una cadena: se ejecuta de inmediato
+#   P4   forma de lista "TO other@localhost, asteriskuser@localhost" y "TO/**/asteriskuser": en cola;
+#        un GRANT dentro de un comentario ejecutable (/*!50000 ... */) sigue siendo un GRANT: en cola
+#   P7   asteriskuser@localhost existe: se ejecuta de inmediato, nada en cola
+#   P10  script de actualización con la cuenta ausente: en cola (<db>_update.sql), no se aplica
+#   HOST un GRANT a asteriskuser@'%' busca el host de cuenta que nombra (@localhost no cuenta)
+#   CU   un script que crea el propio asteriskuser (CREATE USER) nunca se pone en cola
+#   WHY  TLANIA_DBPROCESS_REASONS recibe el motivo de cada script en cola ("asteriskuser", o
+#        "mariadb" mientras MariaDB está detenido)
 # Ejecuta el tlania-dbprocess de este árbol como root contra un MariaDB local (arrancado con
 # mariadbd cuando no hay ninguno en ejecución: .github/ci/asroot); elimina lo que crea, nunca una cuenta
 # asteriskuser que no creó (los casos de la cuenta se omiten en un equipo que ya tiene una).
@@ -89,7 +89,7 @@ if au_any; then
 fi
 gr() { printf 'GRANT SELECT ON `%s`.* TO asteriskuser@localhost;' "$1"; }
 
-# --- en cola y luego se ejecuta otra vez: un solo script en la cola, el motivo registrado ----------
+# --- P2: en cola y luego se ejecuta otra vez: un solo script en la cola, el motivo registrado ----------
 mk plain zzauplain "$(gr zzauplain)"
 dbp install "$T/plain"
 check "P2: missing account: exit 3, queued, no database" '[ "$rc" = 3 ] && [ "$(spooled zzauplain)" = 1 ] && ! db_exists zzauplain'
@@ -97,7 +97,7 @@ check "WHY: the reason of the queued script is asteriskuser" '[ "$(cat "$T/why" 
 dbp install "$T/plain"
 check "P2: a second run: exit 3, still one spool script" '[ "$rc" = 3 ] && [ "$(spooled zzauplain)" = 1 ] && [ -f "$SP/zzauplain_install.sql" ]'
 
-# --- asteriskuser solo en comentarios o en una cadena: no es un GRANT, se ejecuta de inmediato -------
+# --- P3: asteriskuser solo en comentarios o en una cadena: no es un GRANT, se ejecuta de inmediato -------
 mk comm zzaucomm '-- later: GRANT SELECT ON x.* TO asteriskuser@localhost;' \
     '# GRANT SELECT ON x.* TO asteriskuser@localhost;' \
     '/* GRANT SELECT ON x.* TO '"'asteriskuser'@'localhost'"'; */' \
@@ -105,7 +105,7 @@ mk comm zzaucomm '-- later: GRANT SELECT ON x.* TO asteriskuser@localhost;' \
 dbp install "$T/comm"
 check "P3: comments and strings naming asteriskuser: exit 0, database created, nothing queued" '[ "$rc" = 0 ] && db_exists zzaucomm && [ "$(spooled zzaucomm)" = 0 ]'
 
-# --- forma de lista, comentario entre TO y el usuario, comentario ejecutable: en cola ----------------
+# --- P4: forma de lista, comentario entre TO y el usuario, comentario ejecutable: en cola ----------------
 mariadb -e "CREATE USER IF NOT EXISTS 'zzauother'@'localhost'"
 mk list zzaulist 'GRANT SELECT ON `zzaulist`.* TO zzauother@localhost, asteriskuser@localhost;'
 dbp install "$T/list"
@@ -117,7 +117,7 @@ mk exec zzauexec '/*!50000 GRANT SELECT ON `zzauexec`.* TO asteriskuser@localhos
 dbp install "$T/exec"
 check "P4: GRANT in an executable comment /*!50000 ... */: exit 3, queued" '[ "$rc" = 3 ] && [ "$(spooled zzauexec)" = 1 ] && ! db_exists zzauexec'
 
-# --- ruta de actualización con la cuenta ausente: en cola, no se aplica ---------------------------
+# --- P10: ruta de actualización con la cuenta ausente: en cola, no se aplica ---------------------------
 mk upd zzauupd
 dbp install "$T/upd"
 mkdir -p "$T/upd/update/zzauupd/version_sql"
@@ -126,21 +126,21 @@ dbp update "$T/upd" 1.0.0-1
 check "P10: update script with a GRANT to the missing account: exit 3, <db>_update.sql queued, t2 not created" \
     '[ "$rc" = 3 ] && [ -f "$SP/zzauupd_update.sql" ] && [ -z "$(mariadb -N -e "SHOW TABLES FROM zzauupd LIKE '"'t2'"'")" ]'
 
-# --- el script crea el propio asteriskuser: nunca se pone en cola ----------------------------------
+# --- CU: el script crea el propio asteriskuser: nunca se pone en cola ----------------------------------
 mk cu zzaucu "CREATE USER asteriskuser@localhost;" "$(gr zzaucu)"
 dbp install "$T/cu"
 [ -n "$(mariadb -N -e "SELECT 1 FROM mysql.user WHERE User = 'asteriskuser'" 2>/dev/null)" ] && : > "$T/au-created"
 check "CU: CREATE USER asteriskuser then GRANT in one script: exit 0, run at once, account and grant there" \
     '[ "$rc" = 0 ] && db_exists zzaucu && [ "$(spooled zzaucu)" = 0 ] && mariadb -N -e "SHOW GRANTS FOR asteriskuser@localhost" | grep -q zzaucu'
 
-# --- la cuenta existe: se ejecuta de inmediato -----------------------------------------------------
+# --- P7: la cuenta existe: se ejecuta de inmediato -----------------------------------------------------
 mariadb -e "CREATE USER IF NOT EXISTS 'asteriskuser'@'localhost'"; : > "$T/au-created"
 mk exist zzauexist "$(gr zzauexist)"
 dbp install "$T/exist"
 check "P7: asteriskuser@localhost exists: exit 0, database and GRANT there, nothing queued" \
     '[ "$rc" = 0 ] && db_exists zzauexist && [ "$(spooled zzauexist)" = 0 ] && mariadb -N -e "SHOW GRANTS FOR asteriskuser@localhost" | grep -q zzauexist'
 
-# --- un GRANT a asteriskuser@'%' busca asteriskuser@'%' ----------------------------------------------
+# --- HOST: un GRANT a asteriskuser@'%' busca asteriskuser@'%' ----------------------------------------------
 mk pct zzaupct "GRANT SELECT ON \`zzaupct\`.* TO asteriskuser@'%';"
 dbp install "$T/pct"
 check "HOST: only asteriskuser@localhost exists, GRANT to asteriskuser@'%': exit 3, queued" '[ "$rc" = 3 ] && [ "$(spooled zzaupct)" = 1 ] && ! db_exists zzaupct'
@@ -148,7 +148,7 @@ mariadb -e "CREATE USER IF NOT EXISTS 'asteriskuser'@'%'"
 dbp install "$T/pct"
 check "HOST: asteriskuser@'%' exists: exit 0, run at once, spool script removed" '[ "$rc" = 0 ] && db_exists zzaupct && [ "$(spooled zzaupct)" = 0 ]'
 
-# --- MariaDB detenido: el motivo es "mariadb" ----------------------------------------------------
+# --- WHY: MariaDB detenido: el motivo es "mariadb" ----------------------------------------------------
 db_stop
 dbp install "$T/plain"
 check "WHY: MariaDB down: exit 3, the reason of the queued script is mariadb" '[ "$rc" = 3 ] && [ "$(cat "$T/why" 2>/dev/null)" = mariadb ]'

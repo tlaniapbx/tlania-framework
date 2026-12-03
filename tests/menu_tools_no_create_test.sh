@@ -29,14 +29,14 @@
 # web del framework cuyo tlania_dbdir es un directorio temporal, y TLANIA_DB_DIR nombra el mismo
 # directorio (el directorio de bases de datos de los propios scripts, /var/www/db por omisión).
 # Casos:
-#   - dbprocess install de las bases de datos del framework en un directorio vacío: las cuatro
-#     bases de datos con sus tablas, ningún otro archivo (sin restos settings_<fecha>)
-#   - dbprocess install de una base de datos sqlite de un módulo: settings/menu/acl.db nunca se crean
-#   - menumerge sin menu.db ni acl.db: falla, nombra el archivo y no crea nada
-#   - menuremove sin menu.db ni acl.db: falla, nombra el archivo y no crea nada
-#   - menumerge con las bases de datos: se agrega el elemento de menú; settings.db nunca se crea
-#   - menuremove: se quita el elemento de menú
-#   - un menu.db que es un enlace simbólico se rechaza y el destino del enlace queda intacto
+#   DBP  dbprocess install de las bases de datos del framework en un directorio vacío: las cuatro
+#        bases de datos con sus tablas, ningún otro archivo (sin restos settings_<fecha>)
+#   DBP0 dbprocess install de una base de datos sqlite de un módulo: settings/menu/acl.db nunca se crean
+#   MM0  menumerge sin menu.db ni acl.db: falla, nombra el archivo y no crea nada
+#   MR0  menuremove sin menu.db ni acl.db: falla, nombra el archivo y no crea nada
+#   MM   menumerge con las bases de datos: se agrega el elemento de menú; settings.db nunca se crea
+#   MR   menuremove: se quita el elemento de menú
+#   LNK  un menu.db que es un enlace simbólico se rechaza y el destino del enlace queda intacto
 # Uso: bash tests/menu_tools_no_create_test.sh
 set -u
 top=$(cd "$(dirname "$0")/.." && pwd)
@@ -73,7 +73,7 @@ run() { # herramienta args... -> $rc, salida en $T/out
 files() { (cd "$1" && find . -mindepth 1 -maxdepth 1 | sed 's|^\./||' | sort | xargs); }
 tables() { sqlite3 "$1" "SELECT count(*) FROM sqlite_master WHERE type = 'table'" 2>/dev/null || echo 0; }
 
-# --- sin bases de datos ------------------------------------------------------------------------
+# --- MM0/MR0: sin bases de datos ------------------------------------------------------------------------
 cat > "$T/menu.xml" <<'EOF'
 <?xml version="1.0" encoding="UTF-8"?>
 <module>
@@ -93,7 +93,7 @@ check "MR0: menuremove without menu.db/acl.db fails and names the file" \
     '[ "$rc" != 0 ] && grep -q "menu.db" "$T/out"'
 check "MR0: no database created ($(files "$DB"))" '[ -z "$(files "$DB")" ]'
 
-# --- solo una base de datos de módulo ----------------------------------------------------------
+# --- DBP0: solo una base de datos de módulo ----------------------------------------------------------
 mkdir -p "$T/mod/install/zzmodtool" "$T/moddb"
 printf '[zzmodtool]\nignore_backup = no\nengine = sqlite3\npath = %s\n' "$T/moddb" > "$T/mod/db.info"
 printf 'CREATE TABLE t (a int);\n' > "$T/mod/install/zzmodtool/1_schema.sql"
@@ -102,7 +102,7 @@ check "DBP0: dbprocess installs a module sqlite database (rc=$rc)" \
     '[ "$rc" = 0 ] && [ "$(tables "$T/moddb/zzmodtool.db")" = 1 ]'
 check "DBP0: no framework database created ($(files "$DB"))" '[ -z "$(files "$DB")" ]'
 
-# --- las bases de datos del framework en un directorio vacío -----------------------------------
+# --- DBP: las bases de datos del framework en un directorio vacío -----------------------------------
 rm -f "$DB"/*   # un directorio vacío, como en una primera instalación
 cp -R "$top/framework/setup/db" "$T/fw"
 sed -i "s|^path = /var/www/db|path = $DB|" "$T/fw/db.info"
@@ -113,7 +113,7 @@ check "DBP: exactly acl/menu/samples/settings.db, no leftover ($(files "$DB"))" 
 check "DBP: each has its tables" \
     '(for d in acl menu samples settings; do [ "$(tables "$DB/$d.db")" -gt 0 ] || exit 1; done)'
 
-# --- con las bases de datos; settings.db nunca se abre -----------------------------------------
+# --- MM/MR: con las bases de datos; settings.db nunca se abre -----------------------------------------
 mv "$DB/settings.db" "$T/settings.db.away"
 run tlania-menumerge "$T/menu.xml"
 check "MM: menumerge adds the menu item (rc=$rc)" \
@@ -124,7 +124,7 @@ check "MR: menuremove removes the menu item (rc=$rc)" \
     '[ "$rc" = 0 ] && [ "$(sqlite3 "$DB/menu.db" "SELECT count(*) FROM menu WHERE id = '"'zzmenutool'"'")" = 0 ]'
 check "MR: settings.db not created" '[ ! -e "$DB/settings.db" ]'
 
-# --- un enlace simbólico plantado como menu.db --------------------------------------------------
+# --- LNK: un enlace simbólico plantado como menu.db --------------------------------------------------
 mv "$DB/menu.db" "$T/menu.db.real"
 ln -s "$T/menu.db.real" "$DB/menu.db"
 sum=$(cksum < "$T/menu.db.real")
