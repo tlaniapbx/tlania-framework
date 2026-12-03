@@ -1,3 +1,3 @@
-# Dashboard sampler: as asterisk (owner of /var/www/db), only once the module pass recorded the
-# framework (its databases exist) and while sampler.php is installed.
+# Muestreador del tablero: como asterisk (dueño de /var/www/db), solo después de que la pasada de módulos registró el
+# framework (sus bases de datos existen) y mientras sampler.php está instalado.
 */5 * * * *  asterisk test -f /var/lib/tlania/modules/tlania-framework.version && test -f /usr/share/tlania/sampler.php && /usr/bin/php -q /usr/share/tlania/sampler.php

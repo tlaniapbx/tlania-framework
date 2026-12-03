@@ -3,8 +3,8 @@
 # "-------------------------------------------"
 # "Configuring sudo"
 # "-------------------------------------------"
-# Services are managed only through /usr/sbin/tlania-service with the anchored rule of
-# /etc/sudoers.d/tlania (tlania-framework package); this script adds no service rule.
+# Los servicios se administran solo mediante /usr/sbin/tlania-service con la regla anclada de
+# /etc/sudoers.d/tlania (paquete tlania-framework); este script no agrega ninguna regla de servicio.
 
 if ! grep "asterisk ALL = NOPASSWD: /sbin/shutdown" /etc/sudoers >/dev/null 2>&1; then
 	echo "asterisk ALL = NOPASSWD: /sbin/shutdown" >> /etc/sudoers

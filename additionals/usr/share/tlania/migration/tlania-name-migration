@@ -22,12 +22,12 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 /*
- * tlania-name-migration: apply, preview, list or verify the name migration statements (T18.4,
- * D7/D18) on imported or restored Issabel data. The statements are statements.tsv and the SQL
- * files next to this script (see README.md); the runner is TlaniaNameMigration.class.php.
+ * tlania-name-migration: aplica, previsualiza, lista o verifica las sentencias de migración de nombres
+ * sobre datos importados o restaurados de Issabel. Las sentencias son statements.tsv y los archivos
+ * SQL junto a este script (ver README.md); el ejecutor es TlaniaNameMigration.class.php.
  *
- * Callers: tlania-import (after loading the MariaDB dumps, before the schema step, D45; and on
- * the imported SQLite files) and backupengine (GUI restore of an Issabel backup).
+ * Quienes lo llaman: tlania-import (después de cargar los volcados de MariaDB, antes del paso de esquema, y sobre
+ * los archivos SQLite importados) y backupengine (restauración desde la GUI de un respaldo de Issabel).
  */
 require_once __DIR__.'/TlaniaNameMigration.class.php';
 

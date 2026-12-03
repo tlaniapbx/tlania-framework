@@ -50,7 +50,7 @@ class asteriskmanager
 
     function __construct($config=NULL, $optconfig=array())
     {
-        // add default values to config for uninitialized values
+        // agrega valores predeterminados a la configuración para los valores no inicializados
         if(!isset($this->config['asmanager']['server'])) $this->config['asmanager']['server'] = 'localhost';
         if(!isset($this->config['asmanager']['port'])) $this->config['asmanager']['port'] = 5038;
         if(!isset($this->config['asmanager']['username'])) $this->config['asmanager']['username'] = 'admin';
@@ -102,7 +102,7 @@ class asteriskmanager
                     if(!count($parameters)) {// first line in a response?
                         $type = strtolower(substr($buffer, 0, $a));
                         if(substr($buffer, $a + 2) == 'Follows') {
-                            // A 'follows' response means there is a multiline field that follows.
+                            // Una respuesta 'follows' significa que sigue un campo de varias líneas.
                             $parameters['data'] = '';
                             $buff = fgets($this->socket, 4096);
                             while(substr($buff, 0, 6) != '--END ') {
@@ -112,7 +112,7 @@ class asteriskmanager
                         }
                     } elseif(count($parameters) == 2) {
                         if($parameters['Response'] == "Success" && isset($parameters['Message']) && $parameters['Message'] == 'Command output follows') {
-                            // A 'Command output follows' response means there is a muiltiline field that follows.
+                            // Una respuesta 'Command output follows' significa que sigue un campo de varias líneas.
                             $parameters['data'] = "Privilege: Command\n"; //Add this to make Asterisk 16 look/work like < 13
                             $parameters['data'] .= preg_replace("/^Output:\s*/","",$buffer)."\n";
                             $buff = fgets($this->socket, 4096);
@@ -125,15 +125,15 @@ class asteriskmanager
                         }
                     }
 
-                    // store parameter in $parameters
+                    // guarda el parámetro en $parameters
                     $parameters[substr($buffer, 0, $a)] = substr($buffer, $a + 2);
                 }
                 $buffer = trim(fgets($this->socket, 4096));
             }
 
-            // process response
+            // procesa la respuesta
             switch($type) {
-                case '': // timeout occured
+                case '': // se agotó el tiempo de espera
                 $timeout = $allow_timeout;
                     break;
                 case 'event':
@@ -159,12 +159,12 @@ class asteriskmanager
 
     function connect($server=NULL, $username=NULL, $secret=NULL, $events='off', &$errors=NULL)
     {
-        // use config if not specified
+        // usa la configuración si no se especifica
         if(is_null($server))   $server = $this->config['asmanager']['server'];
         if(is_null($username)) $username = $this->config['asmanager']['username'];
         if(is_null($secret))   $secret = $this->config['asmanager']['secret'];
 
-        // get port from server if specified
+        // obtiene el puerto del servidor si se especifica
         if(strpos($server, ':') !== false) {
             $c = explode(':', $server);
             $this->server = $c[0];
@@ -183,21 +183,21 @@ class asteriskmanager
             return false;
         }
 
-        // read the header
+        // lee el encabezado
         $str = fgets($this->socket);
         if($str == false) {
-            // a problem.
+            // un problema.
             $this->log("Asterisk Manager header not received.");
             $errors[]=array('status'=>'500','source'=>'Asterisk Manager','detail'=>'Connection header not received');
             return false;
         }
 
-        // If its an old asterisk, we do not receive resopnse from UserEvents so we have to signal this somehow
+        // Si es un Asterisk antiguo, no se recibe respuesta de UserEvents, así que hay que señalarlo de algún modo
         if(preg_match("/Asterisk Call Manager\/1.0/",$str)) {
             $this->waits_for_response = 0;
         }
 
-        // login
+        // inicio de sesión
         $res = $this->send_request('login', array('Username'=>$username, 'Secret'=>$secret, 'Events'=>$events));
         if($res['Response']=='Error') {
             $errors[]=array('status'=>'500','source'=>'Asterisk Manager','detail'=>$res['Message'],'verbose'=>"$server,$username,$secret");
@@ -351,7 +351,7 @@ class asteriskmanager
         $data = explode("\n",$r["data"]);
         $db   = array();
 
-        // Remove the Privilege => Command initial entry that comes from the heading
+        // Elimina la entrada inicial Privilege => Command que viene del encabezado
         //
         array_shift($data);
         foreach ($data as $line) {
@@ -401,16 +401,16 @@ class asteriskmanager
     }
 
     /**
-     * Add event handler
+     * Agrega un manejador de eventos
      *
-     * Known Events include ( http://www.voip-info.org/wiki-asterisk+manager+events )
-     *   Link - Fired when two voice channels are linked together and voice data exchange commences.
-     *   Unlink - Fired when a link between two voice channels is discontinued, for example, just before call completion.
+     * Los eventos conocidos incluyen ( http://www.voip-info.org/wiki-asterisk+manager+events )
+     *   Link - Se dispara cuando dos canales de voz se enlazan y comienza el intercambio de datos de voz.
+     *   Unlink - Se dispara cuando se interrumpe un enlace entre dos canales de voz, por ejemplo justo antes de terminar la llamada.
      *   Newexten -
      *   Hangup -
      *   Newchannel -
      *   Newstate -
-     *   Reload - Fired when the "RELOAD" console command is executed.
+     *   Reload - Se dispara cuando se ejecuta el comando de consola "RELOAD".
      *   Shutdown -
      *   ExtensionStatus -
      *   Rename -
@@ -436,9 +436,9 @@ class asteriskmanager
      *   ZapShowChannels -
      *   ZapShowChannelsComplete -
      *
-     * @param string $event type or * for default handler
-     * @param string $callback function
-     * @return boolean sucess
+     * @param string $event tipo o * para el manejador predeterminado
+     * @param string $callback función
+     * @return boolean éxito
      */
     function add_event_handler($event, $callback) {
         $event = strtolower($event);
@@ -452,11 +452,11 @@ class asteriskmanager
     }
 
     /**
-     * Process event
+     * Procesa un evento
      *
      * @access private
      * @param array $parameters
-     * @return mixed result of event handler or false if no handler was found
+     * @return mixed resultado del manejador de eventos o false si no se encontró ninguno
      */
     function process_event($parameters)
     {

@@ -1084,7 +1084,7 @@ class paloACL {
      *
      * @param string   $username  Username del usuario
      *
-     * @return boolean true or false
+     * @return boolean true o false
      */
     function isUserAdministratorGroup($username)
     {
