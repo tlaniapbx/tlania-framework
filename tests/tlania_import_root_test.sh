@@ -18,14 +18,14 @@
 #
 # SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
 # SPDX-License-Identifier: GPL-2.0-or-later
-# shellcheck disable=SC2016,SC2034,SC2317  # check() evaluates its condition text later, in eval (variables are read there; cleanup runs from the trap)
-# tlania-import as root: an export directory owned by another user is archived as that user
-# (T18.6 F2; the branch the plain-user test cannot reach, T15.2b): a file of root inside it
-# that the owner cannot read stops the copy ("cannot copy ... as its owner"), a readable one is
-# copied (the copy then goes to the export check), and nothing is left under /var/tmp.
-# Runs as root (.github/ci/asroot) on a system where tlania-framework is installed. Needs the
-# backupengine of tlania-system: when it is not installed, the sibling checkout
-# ../tlania-system provides it for the duration of the test (removed afterwards).
+# shellcheck disable=SC2016,SC2034,SC2317  # check() evalúa más tarde el texto de su condición, en eval (allí se leen las variables; la limpieza se ejecuta desde el trap)
+# tlania-import como root: un directorio de exportación de otro usuario se archiva como ese usuario
+# (la rama que la prueba con usuario normal no puede alcanzar): un archivo de root dentro de él
+# que el dueño no puede leer detiene la copia ("cannot copy ... as its owner"), uno legible se
+# copia (la copia pasa luego a la comprobación de la exportación), y no queda nada bajo /var/tmp.
+# Se ejecuta como root (.github/ci/asroot) en un sistema donde tlania-framework está instalado. Necesita el
+# backupengine de tlania-system: cuando no está instalado, el clon hermano
+# ../tlania-system lo proporciona mientras dura la prueba (se elimina después).
 # Usage: bash tests/tlania_import_root_test.sh
 set -u
 top=$(cd "$(dirname "$0")/.." && pwd)

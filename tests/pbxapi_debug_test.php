@@ -21,9 +21,9 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 /*
- * pbxapi must not send Fat-Free stack traces (file paths, code) to clients: DEBUG
- * is 0 unless /etc/tlania.conf sets pbxapidebug=1..3 (T4.14 of the Tlania plan).
- * Run: php tests/pbxapi_debug_test.php
+ * pbxapi no debe enviar trazas de pila de Fat-Free (rutas de archivo, código) a los clientes: DEBUG
+ * es 0 salvo que /etc/tlania.conf fije pbxapidebug=1..3.
+ * Ejecutar: php tests/pbxapi_debug_test.php
  */
 $src = file_get_contents(dirname(__DIR__).'/framework/html/pbxapi/index.php');
 $fail = 0;

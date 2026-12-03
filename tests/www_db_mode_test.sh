@@ -23,7 +23,7 @@
 # escribible por cualquier cuenta local. php-fpm y Asterisk
 # se ejecutan como asterisk (dueño); prosody lee acl.db en solo lectura, así que el directorio sigue siendo
 # transitable (0755), nunca escribible por todos.
-# El archivo registra cada ruta como root:root (Rules-Requires-Root: no); postinst entrega
+# El paquete .deb registra cada ruta como root:root (Rules-Requires-Root: no); postinst entrega
 # /var/www/db al usuario PHP con un dpkg statoverride. Se comprueba sobre el paquete construido: la
 # entrada de directorio, y la lista statoverrides() del postinst extraído ejecutada para asterisk.
 # Paquetes: $TLANIA_DEB_DIR, el directorio de los paquetes .deb construidos (exportado por

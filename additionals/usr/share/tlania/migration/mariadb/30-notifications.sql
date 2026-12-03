@@ -17,10 +17,10 @@
 --
 -- SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
 -- SPDX-License-Identifier: GPL-2.0-or-later
--- D18: module id of the notifications the PBX framework raises about itself (NEWUPDATES,
--- NOEMAIL, modules_broken...): 'issabelpbx' -> 'tlaniapbx' (tlaniaPBX module.functions.php,
--- utility.functions.php, view.functions.php). The primary key is (module, id): a row that
--- already exists under the new id makes the conflict query refuse.
+-- Id de módulo de las notificaciones que el framework de la PBX genera sobre sí mismo (NEWUPDATES,
+-- NOEMAIL, modules_broken...): 'issabelpbx' -> 'tlaniapbx' (module.functions.php,
+-- utility.functions.php y view.functions.php de tlaniaPBX). La clave primaria es (module, id): una fila que
+-- ya existe con el id nuevo hace que la consulta de conflicto lo rechace.
 
 -- @id M6
 UPDATE `notifications` SET `module` = 'tlaniapbx' WHERE `module` = BINARY 'issabelpbx';

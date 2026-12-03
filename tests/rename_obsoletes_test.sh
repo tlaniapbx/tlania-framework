@@ -18,13 +18,13 @@
 #
 # SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
 # SPDX-License-Identifier: GPL-2.0-or-later
-# shellcheck disable=SC2016  # check() evaluates its condition text later, in eval
-# R3 (Phase 15) on the built packages: the Debian packages keep the Tlania names and carry no
-# upgrade relation to the package names of the upstream projects. The RPM spec obsoleted and
-# provided them (D5); a Debian system never had those packages, so the
-# Provides/Replaces/Breaks/Conflicts lines are dropped, not translated.
-# Packages: $TLANIA_DEB_DIR, the directory of the built .deb packages (exported by
-# .github/ci/deb13.sh). The test fails, never skips, when it is unset or holds no package.
+# shellcheck disable=SC2016  # check() evalúa más tarde el texto de su condición, en eval
+# Los paquetes Debian conservan los nombres de Tlania y no llevan ninguna
+# relación de actualización con los nombres de paquete de los proyectos originales. La spec RPM los declaraba
+# Obsoletes y Provides; un sistema Debian nunca tuvo esos paquetes, así que las
+# líneas Provides/Replaces/Breaks/Conflicts se eliminan, no se traducen.
+# Paquetes: $TLANIA_DEB_DIR, el directorio de los paquetes .deb construidos (exportado por
+# .github/ci/deb13.sh). La prueba falla, nunca omite, cuando no está definido o no contiene ningún paquete.
 # Usage: bash tests/rename_obsoletes_test.sh
 set -u
 top=$(cd "$(dirname "$0")/.." && pwd)

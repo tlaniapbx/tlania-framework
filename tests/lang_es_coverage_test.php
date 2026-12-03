@@ -27,8 +27,8 @@
  * lang/es.lang de la propia página (más el del módulo padre para un applet del tablero) sobre el catálogo lang/es.lang
  * del framework. La traducción conserva las conversiones printf de la clave, en el mismo orden.
  * Los comentarios de PHP se ignoran (los ejemplos en docblocks no se muestran a nadie).
- * The framework catalog also needs the words of $SHARED (grid labels translated through a
- * variable, and common words many modules leave to the framework catalog).
+ * El catálogo del framework también necesita las palabras de $SHARED (etiquetas de rejilla traducidas mediante una
+ * variable, y palabras comunes que muchos módulos dejan al catálogo del framework).
  *
  * El catálogo del framework se busca en este repositorio, en el clon hermano ../tlania-framework
  * y en el /var/www/html/lang/es.lang instalado; cuando no existe ninguno, una cadena ausente de
@@ -39,17 +39,17 @@
 error_reporting(E_ALL);
 
 /* scan: archivo, directorio o glob de la página (relativo al repositorio);
-   catalogs: directories whose lang/es.lang the page loads, most specific first;
+   catalogs: directorios cuyo lang/es.lang carga la página, el más específico primero;
    exclude: prefijos de ruta que no se escanean (otras páginas, código incluido de terceros) */
 $PAGES = array(
-    // login, two-factor and session pages, the menu and the shared libraries (framework catalog)
+    // páginas de inicio de sesión, de dos factores y de sesión, el menú y las bibliotecas compartidas (catálogo del framework)
     array('scan' => 'framework/html', 'catalogs' => array('framework/html'), 'exclude' => array('framework/html/modules')),
     array('scan' => 'framework/html/modules/{userlist,grouplist,group_permission,language,themes_system,_tlaniautils}',
           'catalogs' => array('{SCAN}')),
 );
 
-/* Words that the framework translates through a variable (the paloSantoGrid toolbar labels) or that
-   many modules leave to the shared framework catalog: they need an entry there too. */
+/* Palabras que el framework traduce mediante una variable (las etiquetas de la barra de herramientas de paloSantoGrid) o que
+   muchos módulos dejan al catálogo compartido del framework: también necesitan una entrada allí. */
 $SHARED = array('Export', 'Start', 'Previous', 'Next', 'End', 'Page', 'of', 'records',
     'Yes', 'No', 'Active', 'Close', 'Notice', 'Saved', 'Content', 'Limit', 'Default', 'Queue',
     'Recording', 'Deleted', 'seconds');

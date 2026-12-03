@@ -99,7 +99,7 @@ class asteriskmanager
             while($buffer != '') {
                 $a = strpos($buffer, ':');
                 if($a) {
-                    if(!count($parameters)) {// first line in a response?
+                    if(!count($parameters)) {// ¿primera línea de una respuesta?
                         $type = strtolower(substr($buffer, 0, $a));
                         if(substr($buffer, $a + 2) == 'Follows') {
                             // Una respuesta 'follows' significa que sigue un campo de varias líneas.
@@ -113,7 +113,7 @@ class asteriskmanager
                     } elseif(count($parameters) == 2) {
                         if($parameters['Response'] == "Success" && isset($parameters['Message']) && $parameters['Message'] == 'Command output follows') {
                             // Una respuesta 'Command output follows' significa que sigue un campo de varias líneas.
-                            $parameters['data'] = "Privilege: Command\n"; //Add this to make Asterisk 16 look/work like < 13
+                            $parameters['data'] = "Privilege: Command\n"; // se agrega para que Asterisk 16 se vea y funcione como las versiones anteriores a la 13
                             $parameters['data'] .= preg_replace("/^Output:\s*/","",$buffer)."\n";
                             $buff = fgets($this->socket, 4096);
                             while($buff !== "\r\n") {

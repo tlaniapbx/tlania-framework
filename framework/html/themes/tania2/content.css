@@ -8,7 +8,7 @@
     background-color:#fafafa;
     background-image:url(images/content-bg.png);
     background-repeat:no-repeat;*/
-    overflow:auto;  /*FIX BUG WITH CONTAINED FLOATED DIVS */
+    overflow:auto;  /* CORRECCIÓN DEL ERROR CON DIVS FLOTANTES CONTENIDOS */
 }
 #neo-contentbox-leftcolumn {
     position:relative;

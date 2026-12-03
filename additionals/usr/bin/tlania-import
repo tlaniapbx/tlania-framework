@@ -134,8 +134,8 @@ if (!$bRoot && $root === '') {
 $dir = $bRoot ? '/usr/share/tlania/import' : realpath(__DIR__.'/../share/tlania/import');
 umask(0077);
 
-/* A real import or rollback runs in a child whose stdout and stderr (including the messages of
- * the backupengine functions) are copied to the log; the parent prints them too. */
+/* Una importación o reversión real se ejecuta en un proceso hijo cuya salida estándar y de error (incluidos los mensajes de
+ * las funciones de backupengine) se copian al registro; el proceso padre también las imprime. */
 $bLog = ($mode === 'rollback' || ($mode === 'import' && !$opt['dry-run']));
 if ($bLog && getenv('TLANIA_IMPORT_CHILD') !== '1') {
     $env = getenv();

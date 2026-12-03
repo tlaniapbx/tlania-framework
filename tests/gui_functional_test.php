@@ -31,7 +31,7 @@
  *  - userlist: un usuario sin el privilegio create/editany obtenía un
  *    ArgumentCountError fatal de listUsers() en lugar del mensaje "not allowed";
  *  - group_permission: un filter_group desconocido generaba "Undefined array key".
- *  (El módulo registration se eliminó en Tlania T3.1: ver registration_removed_test.sh.)
+ *  (El módulo registration se eliminó: ver registration_removed_test.sh.)
  *
  * Ejecutar: php tests/gui_functional_test.php
  * Imprime PASS/FAIL por cada verificación y termina con 1 si alguna falla. No se escriben

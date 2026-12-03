@@ -37,9 +37,9 @@
  */
 
 /*
-This script takes one argument that indicates the path to a module.xml or menu.xml
-file. This file indicates the menus that are to be merged into a Tlania menu
-installation. The corresponding folders in /var/www/html/modules/MENU must exist.
+Este script recibe un argumento que indica la ruta de un archivo module.xml o menu.xml.
+Ese archivo indica los menús que se fusionan en una instalación de menús de Tlania.
+Las carpetas correspondientes en /var/www/html/modules/MENU deben existir.
 */
 
 if ($argc < 2) die("Usage: {$_SERVER['argv'][0]} menu.xml\n");
@@ -148,7 +148,7 @@ exit(0);
  * Borra las plantillas compiladas de Smarty. /var/www/html/var es de asterisk, que puede
  * cambiar templates_c por un enlace simbólico: root nunca recorre ese directorio. Como root,
  * los archivos se borran como el dueño del directorio (find no sigue enlaces); un
- * templates_c que es un enlace se deja sin tocar (T15.2 F1).
+ * templates_c que es un enlace se deja sin tocar.
  */
 function deleteSmartyCompileFiles()
 {

@@ -1,43 +1,43 @@
-.TH TLANIA-SERVICE 8 "November 2026" "tlania-framework" "Tlania administration"
+.TH TLANIA-SERVICE 8 "noviembre de 2026" "tlania-framework" "Administración de Tlania"
 .SH NAME
-tlania-service \- start, stop and query the services of Tlania for the web interface
-.SH SYNOPSIS
+tlania-service \- inicia, detiene y consulta los servicios de Tlania para la interfaz web
+.SH SINOPSIS
 .B tlania-service
-.I unit
-.I verb
-.SH DESCRIPTION
+.I unidad
+.I verbo
+.SH DESCRIPCIÓN
 .B tlania-service
-is the only way the Tlania web interface (user
+es la única forma en que la interfaz web de Tlania (usuario
 .BR asterisk )
-manages services as root; sudoers allows exactly
-.BI "sudo -n -u root /usr/sbin/tlania-service " "unit verb" .
-It runs
-.BI "systemctl " "verb unit"
-through
+administra servicios como root; sudoers permite exactamente
+.BI "sudo -n -u root /usr/sbin/tlania-service " "unidad verbo" .
+Ejecuta
+.BI "systemctl " "verbo unidad"
+mediante
 .BR close-on-exec.pl .
 .PP
-The logical names of the interface are mapped to the units of the platform
+Los nombres lógicos de la interfaz se asignan a las unidades de la plataforma
 .RB ( /usr/share/tlania/platform.sh ):
 .BR httpd / apache2 ,
 .BR mysqld / mariadb ,
 .BR asterisk ,
 .B postfix
-and
+y
 .BR prosody ;
-any other name is used as
-.IR unit .service.
-.SH VERBS
+cualquier otro nombre se usa como
+.IR unidad .service.
+.SH VERBOS
 .TP
 .BR status ", " is-active ", " is-enabled
-Allowed for any unit.
+Permitidos para cualquier unidad.
 .TP
 .BR start ", " stop ", " restart ", " reload ", " enable ", " disable
-Allowed only for the services the interface manages: asterisk, httpd, apache2, postfix,
-mariadb, mysqld, prosody, openfire, hylafax and tlania-portknock.
-.SH EXIT STATUS
-The exit status of
+Permitidos solo para los servicios que administra la interfaz: asterisk, httpd, apache2, postfix,
+mariadb, mysqld, prosody, openfire, hylafax y tlania-portknock.
+.SH ESTADO DE SALIDA
+El estado de salida de
 .BR systemctl (1);
-2 when the unit name, the verb or the unit is refused (nothing runs).
-.SH SEE ALSO
+2 cuando se rechaza el nombre de la unidad, el verbo o la unidad (no se ejecuta nada).
+.SH VÉASE TAMBIÉN
 .BR systemctl (1),
 .BR sudo (8)

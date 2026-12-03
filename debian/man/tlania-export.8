@@ -1,83 +1,83 @@
-.TH TLANIA-EXPORT 8 "November 2026" "tlania-framework" "Tlania administration"
+.TH TLANIA-EXPORT 8 "noviembre de 2026" "tlania-framework" "Administración de Tlania"
 .SH NAME
-tlania-export \- export the data of an Issabel 4, Issabel 5 or Tlania RPM system for tlania-import
-.SH SYNOPSIS
+tlania-export \- exporta los datos de un sistema RPM de Issabel 4, Issabel 5 o Tlania para tlania-import
+.SH SINOPSIS
 .B tlania-export
 .B \-\-output
 .I DIR
 .RB [ \-\-dry\-run ]
 .RB [ \-\-passphrase\-file
-.IR file ]
+.IR archivo ]
 .RB [ \-\-skip
-.IR item ]...
+.IR elemento ]...
 .br
 .B tlania-export
 .B \-\-help
-.SH DESCRIPTION
+.SH DESCRIPCIÓN
 .B tlania-export
-runs as root on the old system (Issabel 4 on CentOS 7, Issabel 5 on Rocky 8 or AlmaLinux 10,
-Tlania on AlmaLinux 10) and writes the export that
+se ejecuta como root en el sistema antiguo (Issabel 4 sobre CentOS 7, Issabel 5 sobre Rocky 8 o AlmaLinux 10,
+Tlania sobre AlmaLinux 10) y escribe la exportación que
 .BR tlania-import (8)
-loads into a new Tlania on Debian 13. It refuses to run on Debian: this package ships it so
-that the same file can be copied to the old system; it needs no other Tlania file.
+carga en un Tlania nuevo sobre Debian 13. Se niega a ejecutarse en Debian: este paquete lo incluye para que
+el mismo archivo pueda copiarse al sistema antiguo; no necesita ningún otro archivo de Tlania.
 .PP
-It only reads: no service is stopped, started or locked and no file of the system changes.
-MariaDB must be running; the tool never starts it. The result is the directory
+Solo lee: no se detiene, inicia ni bloquea ningún servicio y no cambia ningún archivo del sistema.
+MariaDB debe estar en ejecución; la herramienta nunca la inicia. El resultado es el directorio
 .I DIR
-(0700, every file 0600) with
+(0700, cada archivo 0600) con
 .IR manifest.json ,
 .I SHA256SUMS
-and one file per item (format 1). It holds password hashes and secrets in clear text unless
-.B \-\-passphrase\-file
-is given. Check an export with
+y un archivo por elemento (formato 1). Contiene hashes de contraseñas y secretos en texto claro salvo que se dé
+.BR \-\-passphrase\-file .
+Una exportación se comprueba con
 .BR "(cd DIR && sha256sum \-c SHA256SUMS)" .
-Leftover configuration files of the package manager
+Los archivos de configuración sobrantes del gestor de paquetes
 .RI ( *.rpmsave ", " *.rpmnew )
-under
+bajo
 .I /etc
-are listed in
+se listan en
 .IR report/config\-leftovers.txt ,
-never imported.
-.SH OPTIONS
+y nunca se importan.
+.SH OPCIONES
 .TP
 .BI \-\-output " DIR"
-Where to write the export. It must not exist or be empty and must not lie inside an exported
-tree. The export is built in
+Dónde escribir la exportación. No debe existir o debe estar vacío, y no debe estar dentro de un árbol
+exportado. La exportación se construye en
 .I DIR.partial
-and renamed at the end.
+y se renombra al final.
 .TP
 .B \-\-dry\-run
-List each item with its source path, size and warning codes; check every precondition and
-write nothing.
+Lista cada elemento con su ruta de origen, tamaño y códigos de aviso; comprueba cada precondición y
+no escribe nada.
 .TP
-.BI \-\-passphrase\-file " file"
-Encrypt: the result is one
+.BI \-\-passphrase\-file " archivo"
+Cifra: el resultado es un solo archivo
 .I tlania-export-<UTC>.tar.gpg
-file (gpg \-\-symmetric, first line of
-.I file
-as the passphrase, never shown or passed in a command line).
+(gpg \-\-symmetric, la primera línea de
+.I archivo
+como contraseña, que nunca se muestra ni se pasa en una línea de comandos).
 .TP
-.BI \-\-skip " item"
-Do not export
-.I item
-(for example mail-spool or asterisk-monitor); recorded in the manifest. Repeatable.
+.BI \-\-skip " elemento"
+No exporta
+.I elemento
+(por ejemplo mail-spool o asterisk-monitor); se registra en el manifiesto. Se puede repetir.
 .TP
 .BR \-h ", " \-\-help
-Print the usage text, the exit codes and the warning codes.
-.SH VERIFYING A DOWNLOADED COPY
-Before any Tlania machine exists, take
+Imprime el texto de uso, los códigos de salida y los códigos de aviso.
+.SH VERIFICACIÓN DE UNA COPIA DESCARGADA
+Antes de que exista cualquier equipo Tlania, tome
 .B tlania-export
-from the release assets of tlania-framework, which hold three files:
+de los activos de la versión de tlania-framework, que contienen tres archivos:
 .IR tlania-export ,
 .I tlania-export.sha256
-and
+y
 .IR tlania-export.asc ,
-a detached signature made with the Tlania repository key. Put the three files and the
-public key
+una firma separada hecha con la clave del repositorio de Tlania. Ponga los tres archivos y la
+clave pública
 .I tlania-archive-keyring.pgp
-(shipped by the tlania-archive-keyring package as
+(que entrega el paquete tlania-archive-keyring como
 .IR /usr/share/keyrings/tlania-archive-keyring.pgp )
-in one directory and run there:
+en un mismo directorio y ejecute allí:
 .PP
 .nf
 .RS
@@ -86,9 +86,9 @@ gpgv \-\-keyring ./tlania-archive-keyring.pgp tlania-export.asc tlania-export
 .RE
 .fi
 .PP
-On a Debian machine
+En un equipo Debian,
 .B sqv
-checks the same signature:
+comprueba la misma firma:
 .PP
 .nf
 .RS
@@ -96,11 +96,11 @@ sqv \-\-keyring /usr/share/keyrings/tlania-archive-keyring.pgp tlania-export.asc
 .RE
 .fi
 .PP
-Both commands must succeed (sha256sum prints
+Ambos comandos deben tener éxito (sha256sum imprime
 .IR "tlania-export: OK" ,
-gpgv prints
+gpgv imprime
 .IR "Good signature" ,
-sqv prints the signing key fingerprint and exits 0). Then run it as root:
+sqv imprime la huella de la clave firmante y sale con 0). Después ejecútelo como root:
 .PP
 .nf
 .RS
@@ -109,21 +109,21 @@ install \-m 0700 tlania-export /root/tlania-export
 .RE
 .fi
 .PP
-The release assets are signed with the real repository key only after its user ID is
-reissued with the tlaniapbx project address (release task FX-44); until then a release
-carries no
+Los activos de la versión se firman con la clave real del repositorio solo después de que su ID de usuario se
+vuelva a emitir con la dirección del proyecto tlaniapbx; hasta entonces una versión
+no incluye
 .I tlania-export.asc
-and only the checksum can be checked. The installed copy,
+y solo se puede comprobar la suma de verificación. La copia instalada,
 .IR /usr/bin/tlania-export ,
-is the same file and is verified by apt.
-.SH EXIT STATUS
-0 export written (or a successful
-.BR \-\-dry\-run );
-1 a precondition was refused and nothing was left behind;
-2 wrong usage or not run as root; 130, 143 interrupted (only
-.I DIR.partial
-is left).
-.SH SEE ALSO
+es el mismo archivo y la verifica apt.
+.SH ESTADO DE SALIDA
+0 exportación escrita (o un
+.B \-\-dry\-run
+correcto);
+1 se rechazó una precondición y no se dejó nada;
+2 uso incorrecto o no se ejecutó como root; 130, 143 interrumpido (solo queda
+.IR DIR.partial ).
+.SH VÉASE TAMBIÉN
 .BR tlania-import (8),
 .BR sha256sum (1),
 .BR gpgv (1),

@@ -1,52 +1,52 @@
-.TH TLANIA-IMPORT 8 "November 2026" "tlania-framework" "Tlania administration"
+.TH TLANIA-IMPORT 8 "noviembre de 2026" "tlania-framework" "Administración de Tlania"
 .SH NAME
-tlania-import \- load an export of an Issabel 4, Issabel 5 or Tlania RPM system into a new Tlania
-.SH SYNOPSIS
+tlania-import \- carga una exportación de un sistema RPM de Issabel 4, Issabel 5 o Tlania en un Tlania nuevo
+.SH SINOPSIS
 .B tlania-import
 .RB [ \-\-dry\-run ]
 .RB [ \-\-passphrase\-file
-.IR file ]
+.IR archivo ]
 .RB [ \-\-keep\-admin\-password ]
-.I export
+.I exportación
 .br
 .B tlania-import
 .BR \-\-status " | " \-\-rollback " | " \-\-help
-.SH DESCRIPTION
+.SH DESCRIPCIÓN
 .B tlania-import
-loads
-.IR export ,
-written by tlania-export on the old system, into this new Tlania. It runs as root.
-.I export
-is the export directory or the encrypted
-.I tlania-export-<UTC>.tar.gpg
-file. The export is untrusted input: it is copied into
+carga
+.IR exportación ,
+escrita por tlania-export en el sistema antiguo, en este Tlania nuevo. Se ejecuta como root.
+.I exportación
+es el directorio de exportación o el archivo cifrado
+.IR tlania-export-<UTC>.tar.gpg .
+La exportación es entrada no confiable: se copia en
 .I /var/tmp/tlania-import
-and every file is checked against its manifest and SHA256SUMS before anything changes.
-Only a new Tlania (no extension, trunk, mailbox or GUI user but admin) is accepted.
+y cada archivo se comprueba contra su manifiesto y SHA256SUMS antes de cambiar nada.
+Solo se acepta un Tlania nuevo (sin extensiones, troncales, buzones ni usuarios de la GUI salvo admin).
 .PP
-The steps, in order, are restore-point, mariadb, names, schema, sqlite, files, mail,
-dialplan, firewall, services and verify. Asterisk is stopped during the import and started at
-the end only if it was running. Report lines are written to standard output, tab-separated.
-.SH OPTIONS
+Los pasos, en orden, son restore-point, mariadb, names, schema, sqlite, files, mail,
+dialplan, firewall, services y verify. Asterisk se detiene durante la importación y se inicia al
+final solo si estaba en ejecución. Las líneas del informe se escriben en la salida estándar, separadas por tabuladores.
+.SH OPCIONES
 .TP
 .B \-\-dry\-run
-Check the export and every precondition and print what would be done; nothing is changed.
+Comprueba la exportación y cada precondición e imprime lo que se haría; no se cambia nada.
 .TP
-.BI \-\-passphrase\-file " file"
-Passphrase of an encrypted export (first line of
-.IR file ).
+.BI \-\-passphrase\-file " archivo"
+Contraseña de una exportación cifrada (primera línea de
+.IR archivo ).
 .TP
 .B \-\-keep\-admin\-password
-Keep the GUI admin password of this system.
+Conserva la contraseña de admin de la GUI de este sistema.
 .TP
 .B \-\-status
-Print the steps of the recorded import.
+Imprime los pasos de la importación registrada.
 .TP
 .B \-\-rollback
-Put back the restore point and remove the import state.
+Restablece el punto de restauración y elimina el estado de la importación.
 .TP
 .BR \-h ", " \-\-help
-Print the usage text.
-.SH FILES
+Imprime el texto de uso.
+.SH ARCHIVOS
 .I /var/lib/tlania/import/
-(state, restore point and report)
+(estado, punto de restauración e informe)

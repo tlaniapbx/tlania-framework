@@ -21,13 +21,13 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 /*
- * obtenerClaveConocidaMySQL('root') (libs/misc.lib.php) reads the MariaDB root password
- * (mysqlrootpwd) from /etc/tlania.conf.
- * - Without the file it returned an undefined variable ("Undefined variable $ret" warning on
- *   PHP 8). It now returns NULL without a warning (the value the undefined variable gave);
- *   with the file and no mysqlrootpwd it still returns '' and with the key, its value.
- * - The file can be given as a third argument (tests); the default stays /etc/tlania.conf.
- * Usage: php tests/mysql_root_password_test.php
+ * obtenerClaveConocidaMySQL('root') (libs/misc.lib.php) lee la contraseña de root de MariaDB
+ * (mysqlrootpwd) de /etc/tlania.conf.
+ * - Sin el archivo devolvía una variable no definida (aviso "Undefined variable $ret" en
+ *   PHP 8). Ahora devuelve NULL sin aviso (el valor que daba la variable no definida);
+ *   con el archivo y sin mysqlrootpwd sigue devolviendo '' y con la clave, su valor.
+ * - El archivo se puede dar como tercer argumento (pruebas); el predeterminado sigue siendo /etc/tlania.conf.
+ * Uso: php tests/mysql_root_password_test.php
  */
 error_reporting(E_ALL);
 $failures = 0;

@@ -70,7 +70,7 @@ foreach ($api as $m) check("paloACL::$m exists", method_exists('paloACL', $m));
 check('paloACL::authenticateUser (pass-the-hash) is gone', !method_exists('paloACL', 'authenticateUser'));
 foreach ($api as $m) if (!method_exists('paloACL', $m)) finish();
 
-/* ---- S2 formato y verificación ---- */
+/* ---- formato y verificación ---- */
 $h = paloACL::hashPassword('palosanto');
 check('default hash format pbkdf2_sha256$600000$<32 hex>$<64 hex>',
     preg_match('/^pbkdf2_sha256\$600000\$[0-9a-f]{32}\$[0-9a-f]{64}$/', $h) === 1, $h);
@@ -149,7 +149,7 @@ $pdb->exec('INSERT INTO portknock_user_auth VALUES (10, 2, 1)');
 $pdb = NULL;
 file_put_contents("$scratch/notable.db", '');
 
-/* S6: adición diferida de la columna en un acl.db antiguo restaurado */
+/* adición diferida de la columna en un acl.db antiguo restaurado */
 old_acl_db("$scratch/lazy.db", $users);
 $acl = make_acl("$scratch/lazy.db");
 $t = $acl->sessionToken('admin');
@@ -184,7 +184,7 @@ check('checkSessionToken rejects the stored hash', !$acl->checkSessionToken('adm
 check('checkSessionToken rejects another user', !$acl->checkSessionToken('carol', $newToken));
 check('checkSessionToken rejects empty/non-string', !$acl->checkSessionToken('admin', '') && !$acl->checkSessionToken('admin', NULL));
 
-/* S4: los usuarios de portknock conservan md5(password) */
+/* los usuarios de portknock conservan md5(password) */
 check('portknock user: legacy password accepted', $acl->checkPassword('pkuser', 'knock'));
 $r = row("$scratch/acl.db", 'pkuser');
 check('portknock user: md5_password kept', $r['md5_password'] === md5('knock'), var_export($r['md5_password'], true));
@@ -243,7 +243,7 @@ $a = make_acl("$scratch/old3.db");
 check('createUser on old acl.db adds the column', $a->createUser('erin', '', 'erinpw')
     && paloACL::verifyPasswordHash('erinpw', row("$scratch/old3.db", 'erin')['password_hash']));
 
-/* ---- S6: archivos de actualización del esquema, aplicados como lo hace tlania-dbprocess ---- */
+/* ---- archivos de actualización del esquema, aplicados como lo hace tlania-dbprocess ---- */
 $src = file_get_contents("$repo/additionals/usr/bin/tlania-dbprocess");
 $tokens = token_get_all($src);
 $want = array('sortArray', 'compareRpmVersion', 'imprimirArreglo', 'getSQLUpdateString');

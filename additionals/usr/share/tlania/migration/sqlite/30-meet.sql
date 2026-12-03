@@ -17,11 +17,11 @@
 --
 -- SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
 -- SPDX-License-Identifier: GPL-2.0-or-later
--- D18: /var/www/db/meet.db (table emailconfig: id, subject, content), the invitation template of
--- the Meet module. Changed only when equal to the text shipped by the old module
--- (tlania-extras e1c212e modules/meet/index.php:252); a subject the administrator wrote is kept.
--- The shipped content is the same text in Issabel and Tlania (it names the external service host
--- issabel.video): it has no statement and is listed in keep.tsv.
+-- /var/www/db/meet.db (tabla emailconfig: id, subject, content), la plantilla de invitación del
+-- módulo Meet. Se cambia solo cuando es igual al texto que incluía el módulo antiguo
+-- (modules/meet/index.php:252 de tlania-extras e1c212e); un asunto que escribió el administrador se conserva.
+-- El contenido incluido es el mismo texto en Issabel y Tlania (nombra el host del servicio externo
+-- issabel.video): no tiene sentencia y está listado en keep.tsv.
 
 -- @id Q3
 UPDATE "emailconfig" SET "subject" = 'Tlania Meet Invitation' WHERE "subject" = 'Issabel Meet Invitation';

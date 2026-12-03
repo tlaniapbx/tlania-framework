@@ -35,10 +35,10 @@
   +----------------------------------------------------------------------+
   $Id: sampler.php,v 1.2 2007/07/07 22:50:40 admin Exp $ */
 
-// /etc/cron.d/tlania runs this every five minutes as asterisk, once the module pass recorded
-// the framework. Only existing, non-empty databases are opened: opening a missing sqlite
-// database creates an empty file (default.conf.php opens settings.db, paloSampler samples.db),
-// and such a file left before the first module pass made it skip the framework's databases.
+// /etc/cron.d/tlania lo ejecuta cada cinco minutos como asterisk, una vez que la pasada de módulos registró
+// el framework. Solo se abren las bases de datos existentes y no vacías: abrir una base sqlite
+// inexistente crea un archivo vacío (default.conf.php abre settings.db, paloSampler samples.db),
+// y un archivo así dejado antes de la primera pasada de módulos hacía que se omitieran las bases de datos del framework.
 foreach (array('settings.db', 'samples.db') as $db) {
     $f = "/var/www/db/$db";
     if (!is_file($f) || filesize($f) == 0) exit(0);

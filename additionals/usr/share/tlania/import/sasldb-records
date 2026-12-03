@@ -18,14 +18,14 @@
 #
 # SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
 # SPDX-License-Identifier: GPL-2.0-or-later
-# sasldb-records FORMAT FILE: print the userPassword records of a Cyrus SASL sasldb as
-# "user\0realm\0password\0" triples on stdout, for tlania-import (T18.3, state-inventory P2).
+# sasldb-records FORMATO ARCHIVO: imprime los registros userPassword de un sasldb de Cyrus SASL como
+# tripletas "user\0realm\0password\0" en la salida estándar, para tlania-import.
 #
-# FORMAT is gdbm (EL9/EL10 sasl2: GNU dbm, unreadable by Debian's Berkeley DB sasl2) or bdb
-# (EL7/EL8, Berkeley DB). The file is untrusted input: it is opened read-only and only its keys
-# "user\0realm\0userPassword" are used; every other property is ignored. Nothing is written to
-# disk and nothing goes to argv: tlania-import reads this pipe and feeds each password to
-# saslpasswd2 -p on stdin. Needs python3-gdbm for gdbm; bdb needs a dbm.ndbm built on Berkeley DB.
+# FORMATO es gdbm (sasl2 de EL9/EL10: GNU dbm, ilegible para el sasl2 de Debian basado en Berkeley DB) o bdb
+# (EL7/EL8, Berkeley DB). El archivo es entrada no confiable: se abre en solo lectura y solo se usan sus claves
+# "user\0realm\0userPassword"; cualquier otra propiedad se ignora. No se escribe nada en
+# disco y no va nada por argv: tlania-import lee esta tubería y entrega cada contraseña a
+# saslpasswd2 -p por stdin. Requiere python3-gdbm para gdbm; bdb requiere un dbm.ndbm construido sobre Berkeley DB.
 import sys
 
 

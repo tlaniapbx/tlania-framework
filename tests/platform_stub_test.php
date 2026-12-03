@@ -21,17 +21,17 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 /*
- * Web stub of the platform layer: framework/html/libs/TlaniaPlatform.class.php is a one-line
- * require_once of the root-owned class /usr/share/tlania/libs/TlaniaPlatform.class.php, which
- * the tlania-config-helpers package ships (D42). Web code never gets its own copy of the class.
- * Checks:
- * - the stub's only statement is that require_once (no other path, no fallback);
- * - with the installed path replaced by the sibling checkout ../tlania-config_helpers in a
- *   scratch copy (Sandbox pattern), loading the stub defines TlaniaPlatform and reads the
- *   shipped Debian data;
- * - this repository carries no copy of the class, of platform.sh or of the data files.
- * The sibling checkout is required: the test fails with a message when it is missing.
- * Usage: php tests/platform_stub_test.php
+ * Stub web de la capa de plataforma: framework/html/libs/TlaniaPlatform.class.php es un
+ * require_once de una línea de la clase /usr/share/tlania/libs/TlaniaPlatform.class.php, propiedad de root, que
+ * entrega el paquete tlania-config-helpers. El código web nunca tiene su propia copia de la clase.
+ * Comprobaciones:
+ * - la única sentencia del stub es ese require_once (sin otra ruta, sin alternativa);
+ * - con la ruta instalada reemplazada por el clon hermano ../tlania-config_helpers en una
+ *   copia temporal (patrón Sandbox), cargar el stub define TlaniaPlatform y lee los
+ *   datos de Debian incluidos;
+ * - este repositorio no lleva ninguna copia de la clase, de platform.sh ni de los archivos de datos.
+ * El clon hermano es obligatorio: la prueba falla con un mensaje cuando falta.
+ * Uso: php tests/platform_stub_test.php
  */
 error_reporting(E_ALL);
 $failures = 0;
