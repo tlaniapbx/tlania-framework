@@ -9,7 +9,7 @@ paquete hace y lo que cada componente debe copiar.
 debian/
   changelog                     5.0.0.31 trixie (ver "Distribución" en la sección 7)
   control                       fuente + dos binarios, Architecture: all
-  copyright                     DEP-5 a partir de LICENSE, NOTICE y THIRD_PARTY.md
+  copyright                     DEP-5 a partir de LICENSE, NOTICE y THIRD_PARTY.md (R10)
   rules                         dh $@, sin compilación ni pruebas durante la construcción
   source/format                 3.0 (native)
   tlania-framework.install      origen -> destino de cada archivo
