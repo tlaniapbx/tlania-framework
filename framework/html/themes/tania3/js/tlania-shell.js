@@ -125,5 +125,14 @@
     var $ = window.jQuery;
     if ($ && $.fn.tooltip) { $('[data-toggle="tooltip"]').tooltip(); }
     if ($ && $.fn.popover) { $('[data-toggle="popover"]').popover(); }
+
+    // Bootstrap dialogs: .neo-module-content keeps a transform and a size container, so it is the containing block
+    // of position:fixed descendants and a stacking context. A dialog opened inside it sat under the backdrop that
+    // Bootstrap appends to <body> (it looked dim and every click hit the backdrop). Move the dialog to <body>.
+    if ($) {
+      $(document).on('show.bs.modal', '.modal', function () {
+        if (this.parentNode !== document.body) { $(this).appendTo(document.body); }
+      });
+    }
   });
 })();

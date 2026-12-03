@@ -586,3 +586,24 @@ body.page-body .main-content .flot-y3-axis div[style*="color"] { color: var(--tl
 body.page-body .main-content .ui-state-active, body.page-body .main-content .ui-state-active a { color: var(--tl-on-royal) !important; }
 /* "Apply Changes" del firewall (el módulo lo pinta lima): aplicación pendiente = semántica de advertencia */
 body.page-body .main-content .btn.applyrules { background: var(--tl-warning) !important; color: var(--tl-on-warning) !important; background-image: none !important; }
+
+/* Bootstrap dialogs of the security pages (firewall rule, port, ...). bootstrap.css paints .modal-content white and the
+   theme only sets the text color, so every label was cream on white (web interface test SEG-001). The shell moves each
+   dialog to <body> when it opens (tlania-shell.js: inside .neo-module-content it sat under the backdrop), which leaves
+   it outside .main-content: the rules scoped to .main-content no longer reach it, so it needs its own, with the same
+   tokens as the page and as the popup dialogs above. */
+.modal-content { background: var(--tl-surface) !important; color: var(--tl-text) !important; border: 1px solid var(--tl-border) !important; }
+.modal-content :is(.modal-header, .modal-footer) { background: var(--tl-surface-raised) !important; border-color: var(--tl-border) !important; }
+.modal-content :is(label, td, th, p, span, h1, h2, h3, h4, h5, h6) { color: inherit; }
+.modal-content legend, .modal-content legend strong { color: var(--tl-text) !important; border-color: var(--tl-border) !important; }
+.modal-content .close { color: var(--tl-text) !important; opacity: .8; text-shadow: none; }
+.modal-content :is(input[type=text], input[type=password], input[type=email], input:not([type]), select, textarea) {
+  background: var(--tl-sidebar) !important; color: var(--tl-text) !important; border: 1px solid var(--tl-border) !important; border-radius: var(--tl-radius-field) !important;
+}
+.modal-content :is(input, select, textarea):focus { border-color: var(--tl-focus) !important; box-shadow: 0 0 0 3px color-mix(in srgb, var(--tl-glow) 22%, transparent) !important; outline: none; }
+.modal-content :is(input[type=submit], input[type=button], input[type=reset], button.button, .btn-default, .btn-primary, .button) {
+  background: var(--tl-royal); color: var(--tl-on-primary); border: 1px solid transparent; border-radius: var(--tl-radius-field);
+  height: auto; min-height: 34px; padding: 6px 16px; font: 600 13.5px var(--tl-font-ui); text-shadow: none; box-shadow: none; cursor: pointer;
+}
+.modal-content :is(input[type=submit], input[type=button], button.button, .btn-default, .btn-primary, .button):hover { background: var(--tl-primary-hover); }
+.modal-content .btn-danger { background: transparent; color: var(--tl-danger); border-color: var(--tl-danger); }
