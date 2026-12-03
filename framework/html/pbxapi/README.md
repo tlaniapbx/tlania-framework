@@ -23,9 +23,7 @@
 <a name='installation'></a>
 ## INSTALACIÓN
 
->**Tlania Framework 4.0.0-6, publicado en octubre de 2018, ya incluye la API instalada; si usted tiene esta versión, no necesita seguir estas instrucciones.**
-
-Edite `/etc/httpd/conf.d/tlania-htaccess.conf` y agregue al final (si aún no está):
+El paquete `tlania-framework` ya instala y habilita `/etc/apache2/conf-available/tlania-htaccess.conf` (con `a2enconf`), que incluye el bloque siguiente para la API:
 
 ```
 <Directory "/var/www/html/pbxapi">
@@ -33,9 +31,9 @@ Edite `/etc/httpd/conf.d/tlania-htaccess.conf` y agregue al final (si aún no es
 </Directory>
 ```
 
-Después recargue el servidor web:
+Si ese bloque falta en su instalación, agréguelo a ese archivo y recargue el servidor web:
 
-> systemctl reload httpd
+> systemctl reload apache2
 
 Es necesario crear una vista nueva en MySQL:
 
@@ -72,7 +70,7 @@ exit(0);
 ## USO
 
 Para realizar acciones, envíe solicitudes GET, POST, PUT y DELETE a `http://suservidor/pbxapi/recurso`. Como en cualquier
-API REST, puede indicar un ID para consultar o actuar sobre un elemento en particular, con la forma `http://susservidor/pbxapi/recurso/id`.
+API REST, puede indicar un ID para consultar o actuar sobre un elemento en particular, con la forma `http://suservidor/pbxapi/recurso/id`.
 
 Los verbos que aceptan el ID del elemento son GET, DELETE y PUT.
 
