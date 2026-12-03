@@ -18,44 +18,44 @@
 #
 # SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
 # SPDX-License-Identifier: GPL-2.0-or-later
-# shellcheck disable=SC2016,SC2317,SC2034  # check() evaluates its condition text later, in eval (variables are read there)
-# The tlania-framework dpkg file trigger with real module packages (D25, D40, T15.2b): throwaway
-# module .debs (built with dpkg-deb in the shape every component package has: installer
-# directory + module.conf, a postrm purge that files the purge request; tests/deb_lib.sh) are
-# installed, upgraded, removed, reinstalled and purged with dpkg on a system where
-# tlania-framework is installed:
-#   - the lifecycle twice: a sqlite database with ignore_backup = yes and with = no (the
-#     shape of the real modules; T15.2 F10); every step runs exactly one pass for the module
-#   - "needs attention": a database of the module exists before its first install
-#   - F5: a mysql module installed while MariaDB is down is pending (--check 1) until a pass
-#     with MariaDB up creates its database (with systemd: tlania-module-sync.service, started
-#     by MariaDB)
-#   - F4: purging tlania-framework keeps the records of removed modules (their later purge is
-#     served by the next framework install), and a joint purge (modules + framework in one
-#     dpkg run) deletes the module databases
-#   - T15.5 D1: the order of an apt-get purge of the whole set (every package removed, all
-#     selected for purge, the framework's purge first) still deletes the module data
-#   - T15.5 D3: remove/purge of the framework turn off the Apache modules it enabled (and the
-#     PHP state of its ini files), never one another package enables or an enabled module needs
-#   - T15.2c: without tlania-system (no acl_user_profile) menu removal works; one dpkg run that
-#     unpacks the framework and modules together defers the modules at the framework's
-#     configure and applies them in the "triggered" pass, a parent menu module before the
-#     child module named before it; a mysql module whose GRANT needs an account created later
-#     is rolled back (no half-created database, never "needs attention") and installed by
-#     the first pass after the account exists
-#   - FX-80: with MariaDB up, a delete script that fails names the database that "could not be
-#     deleted" (never "MariaDB not reachable"), a database already dropped counts as purged,
-#     and a quote in a database name does not abort the framework's postrm
-#   - FX-22: SQL queued while MariaDB was down whose GRANT needs an account created later (the
-#     first boot of an ISO install) stays pending across failed passes and is applied, GRANT
-#     included, by the first pass after the account exists
-#   - asteriskuser (from-zero run 14): with MariaDB up, install SQL that GRANTs to asteriskuser (the account install_amp
-#     creates, deferred to the first boot) before that account exists is queued and pending
-#     (module recorded, menus merged), never failed and rolled back; the first pass after the
-#     account exists applies it, GRANT included
-# Runs as root (.github/ci/asroot) with the built packages in $TLANIA_DEB_DIR (the F4 part
-# purges and reinstalls tlania-framework); leaves the modules purged and the framework installed.
-# Usage: bash tests/deb_trigger_lifecycle_test.sh
+# shellcheck disable=SC2016,SC2317,SC2034  # check() evalúa más tarde el texto de su condición, en eval (allí se leen las variables)
+# El activador de archivo de dpkg de tlania-framework con paquetes de módulo reales: .deb de módulo
+# desechables (construidos con dpkg-deb con la forma que tiene todo paquete de componente: directorio
+# instalador + module.conf, un postrm purge que archiva la petición de purga; tests/deb_lib.sh) se
+# instalan, actualizan, quitan, reinstalan y purgan con dpkg en un sistema donde
+# tlania-framework está instalado:
+#   - el ciclo de vida dos veces: una base de datos sqlite con ignore_backup = yes y con = no (la
+#     forma de los módulos reales); cada paso ejecuta exactamente una pasada para el módulo
+#   - "needs attention": existe una base de datos del módulo antes de su primera instalación
+#   - un módulo mysql instalado mientras MariaDB está detenido queda pendiente (--check 1) hasta que una pasada
+#     con MariaDB activo crea su base de datos (con systemd: tlania-module-sync.service, arrancado
+#     por MariaDB)
+#   - purgar tlania-framework conserva los registros de los módulos quitados (su purga posterior la
+#     atiende la siguiente instalación del framework), y una purga conjunta (módulos + framework en una
+#     sola ejecución de dpkg) borra las bases de datos de los módulos
+#   - el orden de un apt-get purge de todo el conjunto (todos los paquetes quitados, todos
+#     seleccionados para purga, con la purga del framework primero) aún borra los datos de los módulos
+#   - remove y purge del framework deshabilitan los módulos de Apache que habilitó (y el
+#     estado de PHP de sus archivos ini), nunca uno que otro paquete habilita o que necesita un módulo habilitado
+#   - sin tlania-system (sin acl_user_profile) la eliminación de menús funciona; una ejecución de dpkg que
+#     desempaqueta el framework y los módulos juntos difiere los módulos en el
+#     configure del framework y los aplica en la pasada "triggered", con un módulo de menú padre antes que el
+#     módulo hijo nombrado antes que él; un módulo mysql cuyo GRANT necesita una cuenta creada después
+#     se revierte (sin base de datos a medio crear, nunca "needs attention") y se instala en
+#     la primera pasada después de que existe la cuenta
+#   - con MariaDB activo, un script de borrado que falla nombra la base de datos que "could not be
+#     deleted" (nunca "MariaDB not reachable"), una base de datos ya borrada cuenta como purgada,
+#     y una comilla en el nombre de una base de datos no aborta el postrm del framework
+#   - SQL en cola mientras MariaDB estaba detenido, cuyo GRANT necesita una cuenta creada después (el
+#     primer arranque de una instalación desde la ISO), queda pendiente durante las pasadas fallidas y se aplica, GRANT
+#     incluido, en la primera pasada después de que existe la cuenta
+#   - asteriskuser: con MariaDB activo, un SQL de instalación que otorga GRANT a asteriskuser (la cuenta que install_amp
+#     crea, diferido al primer arranque) antes de que exista esa cuenta se pone en cola y queda pendiente
+#     (módulo registrado, menús fusionados), nunca falla ni se revierte; la primera pasada después de que
+#     existe la cuenta lo aplica, GRANT incluido
+# Se ejecuta como root (.github/ci/asroot) con los paquetes construidos en $TLANIA_DEB_DIR (la parte de purga del framework
+# purga y reinstala tlania-framework); deja los módulos purgados y el framework instalado.
+# Uso: bash tests/deb_trigger_lifecycle_test.sh
 set -u
 top=$(cd "$(dirname "$0")/.." && pwd)
 pass=0; fail=0
@@ -82,7 +82,7 @@ MODS="tlania-zz-trigyes tlania-zz-trigno tlania-zz-trigatt tlania-zz-trigmy tlan
       tlania-zz-triga tlania-zz-trigp tlania-zz-triggr tlania-zz-apacheuser tlania-zz-trigfx tlania-zz-triglate tlania-zz-trigq tlania-zz-trigau"
 T=$(mktemp -d)
 db_was_up=0; db_up && db_was_up=1
-au_created=0   # this test created asteriskuser (dropped again by cleanup)
+au_created=0   # esta prueba creó asteriskuser (se elimina de nuevo en la limpieza)
 cleanup() {
     # shellcheck disable=SC2086
     dpkg --purge $MODS >/dev/null 2>&1
@@ -102,8 +102,8 @@ cleanup() {
 trap cleanup EXIT
 # shellcheck disable=SC2086
 dpkg --purge $MODS >/dev/null 2>&1
-# T15.2c: the menu removals of this test run without the tables only tlania-system creates
-# (the helper of deb_lib.sh may have created them for an earlier test; restored at the end)
+# las eliminaciones de menús de esta prueba se ejecutan sin las tablas que solo crea tlania-system
+# (el ayudante de deb_lib.sh pudo haberlas creado para una prueba anterior; se restauran al final)
 had_profile=0
 if [ "$(dpkg-query -W -f='${db:Status-Status}' tlania-system 2>/dev/null)" != installed ] \
     && [ -n "$(sqlite3 /var/www/db/acl.db "select name from sqlite_master where name='acl_user_profile'")" ]; then
@@ -116,7 +116,7 @@ menu() { sqlite3 /var/www/db/menu.db "select count(*) from menu where id='m$1'";
 rows() { sqlite3 "/var/www/db/$1.db" "select count(*) from t" 2>/dev/null; }
 passes() { grep -c " $1 " "$LOG" 2>/dev/null; }
 
-# --- the lifecycle, with ignore_backup = yes and = no (F10) ----------------------------------
+# --- el ciclo de vida, con ignore_backup = yes y = no ----------------------------------------
 lifecycle() { # ignore_backup
     local P=tlania-zz-trig$1 DB=tlaniazztrig$1 n0 rc
     mkmoddeb "$T" "$P" 1.0.1 "$DB" sqlite3 "$1"; mkmoddeb "$T" "$P" 1.0.2 "$DB" sqlite3 "$1"
@@ -158,7 +158,7 @@ lifecycle yes
 lifecycle no
 check "tlania-module-sync --check exits 0 after both lifecycles" 'tlania-module-sync --check >/dev/null'
 
-# --- needs attention: a database of the module exists before its first install --------------
+# --- needs attention: existe una base de datos del módulo antes de su primera instalación ----
 P=tlania-zz-trigatt; DB=tlaniazztrigatt
 mkmoddeb "$T" "$P" 1.0.1 "$DB" sqlite3 no
 runuser -u asterisk -- sqlite3 "/var/www/db/$DB.db" "CREATE TABLE t (id INTEGER PRIMARY KEY, v TEXT); INSERT INTO t VALUES (7, 'old data');"
@@ -172,7 +172,7 @@ check "attention: the advice printed (version into <pkg>.dbinstalled) adopts the
     '[ "$advice" = 0 ] && tail -1 "$LOG" | grep -q "$P update ok" && [ "$(menu "$DB")" = 1 ] && [ "$(sqlite3 "/var/www/db/$DB.db" "select v from t where id=7")" = "old data" ] && tlania-module-sync --check >/dev/null'
 dpkg --purge "$P" >/dev/null 2>&1
 
-# --- F5: a mysql module installed while MariaDB is down ---------------------------------------
+# --- un módulo mysql instalado mientras MariaDB está detenido ----------------------------------
 P=tlania-zz-trigmy; DB=tlaniazztrigmy
 mkmoddeb "$T" "$P" 1.0.1 "$DB" mysql no
 if ! db_stop; then bad "F5: MariaDB stops"; fi
@@ -193,10 +193,10 @@ else
     bad "F5: MariaDB starts"
 fi
 
-# --- FX-22: queued SQL whose GRANT needs an account the first boot creates later --------------
-# (an ISO install: MariaDB is down in d-i, the module SQL is queued; at the first boot MariaDB
-# starts before tlania-firstboot creates asteriskuser). The failed retry stays pending, even
-# though tlania-dbprocess already removed the spool script, and leaves no half-created database.
+# --- SQL en cola cuyo GRANT necesita una cuenta que el primer arranque crea después -----------
+# (una instalación desde la ISO: MariaDB está detenido en d-i y el SQL del módulo se pone en cola; en el primer arranque MariaDB
+# arranca antes de que tlania-firstboot cree asteriskuser). El reintento fallido sigue pendiente, aunque
+# tlania-dbprocess ya haya eliminado el script de cola, y no deja ninguna base de datos a medio crear.
 PF=tlania-zz-trigfx; DBF=tlaniazztrigfx
 db_start || bad "FX-22: MariaDB starts"
 mariadb -e "DROP USER IF EXISTS 'tlaniazzfx'@'localhost'" >/dev/null 2>&1
@@ -218,11 +218,11 @@ check "FX-22: the account exists: the next pass applies the queued SQL (database
 dpkg --purge "$PF" >/dev/null 2>&1
 mariadb -e "DROP USER IF EXISTS 'tlaniazzfx'@'localhost'" >/dev/null 2>&1
 
-# --- asteriskuser: MariaDB up, install SQL GRANTs to asteriskuser before install_amp created it -------
-# (an apt-get install on a running system, e.g. the netinstall or a systemd build host: MariaDB
-# runs at the module pass, but install_amp is deferred to the first boot). The SQL is queued
-# exactly as with MariaDB down: the module is recorded and its menus merged (a module whose menu
-# hangs from it does not wait forever), the pass reports it pending, never failed/rolled back.
+# --- asteriskuser: MariaDB activo, el SQL de instalación otorga GRANT a asteriskuser antes de que install_amp lo creara -------
+# (un apt-get install en un sistema en ejecución, p. ej. la instalación por red o un equipo de construcción con systemd: MariaDB
+# está en ejecución durante la pasada de módulos, pero install_amp se difiere al primer arranque). El SQL se pone en cola
+# exactamente como con MariaDB detenido: el módulo se registra y sus menús se fusionan (un módulo cuyo menú
+# cuelga de él no espera para siempre), y la pasada lo informa como pendiente, nunca como fallido ni revertido.
 PU=tlania-zz-trigau; DBU=tlaniazztrigau
 db_start || bad "asteriskuser: MariaDB starts"
 if [ -n "$(mariadb -N -e "SELECT 1 FROM mysql.user WHERE User = 'asteriskuser' AND Host = 'localhost'" 2>/dev/null)" ]; then
@@ -249,10 +249,10 @@ else
     mariadb -e "DROP USER IF EXISTS 'asteriskuser'@'localhost'" >/dev/null 2>&1 && au_created=0
 fi
 
-# --- T15.2c: one dpkg run unpacks the framework and the modules together ---------------------
-# (an apt-get install of the whole system: the framework's configure runs with the modules only
-# unpacked). tlania-zz-triga's menu hangs from tlania-zz-trigp's (name order is the wrong
-# order); tlania-zz-triggr's install script GRANTs to an account that does not exist yet.
+# --- una ejecución de dpkg desempaqueta el framework y los módulos juntos ---------------------
+# (un apt-get install de todo el sistema: el configure del framework se ejecuta con los módulos solo
+# desempaquetados). El menú de tlania-zz-triga cuelga del de tlania-zz-trigp (el orden por nombre es el
+# incorrecto); el script de instalación de tlania-zz-triggr otorga GRANT a una cuenta que aún no existe.
 db_start || bad "T15.2c: MariaDB starts"
 mariadb -e "DROP USER IF EXISTS 'tlaniazzlate'@'localhost'" >/dev/null 2>&1
 PA=tlania-zz-triga; PP=tlania-zz-trigp; PG=tlania-zz-triggr
@@ -283,12 +283,12 @@ check "T15.2c: removing the modules without acl_user_profile removes their menus
 dpkg --purge "$PA" "$PP" "$PG" >/dev/null 2>&1
 mariadb -e "DROP USER IF EXISTS 'tlaniazzlate'@'localhost'" >/dev/null 2>&1
 
-# --- F4: records and module data across a framework purge -------------------------------------
+# --- registros y datos de módulos a lo largo de una purga del framework ------------------------
 reinstall_fw() { dpkg -i "${FW[@]}" > "$T/fw.out" 2>&1; }
 P2=tlania-zz-trigf4; DB2=tlaniazztrigf4
 mkmoddeb "$T" "$P2" 1.0.1 "$DB2" sqlite3 no
 dpkg -i "$T/${P2}_1.0.1.deb" > "$T/out" 2>&1
-# A: modules removed, framework purged, modules purged later
+# A: módulos quitados, framework purgado, módulos purgados después
 dpkg -r "$P" "$P2" > "$T/out" 2>&1
 # shellcheck disable=SC2086
 dpkg --purge $FWPKGS > "$T/out" 2>&1; rc=$?
@@ -299,7 +299,7 @@ dpkg --purge "$P" "$P2" > "$T/out" 2>&1; rc=$?
 check "F4: module purge without the framework: dpkg succeeds, request kept" '[ "$rc" = 0 ] && [ -e "$STATE/$P.purge" ] && [ -e "$STATE/$P2.purge" ]'
 reinstall_fw; rc=$?
 check "F4: the next framework install serves the requests: module data deleted" '[ "$rc" = 0 ] && [ ! -e "/var/www/db/$DB2.db" ] && ! db_exists "$DB" && [ -z "$(ls "$STATE" | grep "^tlania-zz-")" ]'
-# B: joint purge, modules and framework in one dpkg run; P3's database is deletable = no
+# B: purga conjunta, módulos y framework en una sola ejecución de dpkg; la base de datos de P3 es deletable = no
 P3=tlania-zz-trigkeep; DB3=tlaniazztrigkeep
 mkmoddeb "$T" "$P3" 1.0.1 "$DB3" sqlite3 no none no
 dpkg -i "$T/${P}_1.0.1.deb" "$T/${P2}_1.0.1.deb" "$T/${P3}_1.0.1.deb" > "$T/out" 2>&1
@@ -311,7 +311,7 @@ check "F4: joint purge deletes the module data (sqlite deletable = yes, mysql de
 check "F4: joint purge keeps a database marked deletable = no" '[ -f "/var/www/db/$DB3.db" ]'
 check "F4: joint purge leaves no module record" '[ -z "$(ls "$STATE" 2>/dev/null | grep "^tlania-zz-")" ]'
 
-# --- T15.5 D3: what the framework turned on in Apache and PHP goes with its purge -------------
+# --- lo que el framework habilitó en Apache y PHP se va con su purga ----------------------------
 D3MODS="headers proxy proxy_fcgi rewrite socache_shmcb ssl"
 any_on() { local m; for m in "$@"; do a2query -q -m "$m" 2>/dev/null && return 0; done; return 1; }
 all_on() { local m; for m in "$@"; do a2query -q -m "$m" 2>/dev/null || return 1; done; }
@@ -322,17 +322,17 @@ check "D3: framework purge turned off the Apache modules it enabled ($D3MODS)" '
 check "D3: framework purge left no maintainer-script marker of them" '[ -z "$(apache_markers $D3MODS)" ]'
 check "D3: setenvif (enabled by apache2 itself) stays enabled" 'a2query -q -m setenvif'
 check "D3: framework purge left no PHP state of tlania/tlania-timezone (markers of cli and fpm, registry, links)" '[ -z "$(php_state)" ]'
-# --- first install racing the sampler cron job (from-zero run 15) ------------------------------
-# configure puts /etc/cron.d/tlania in place before the postinst runs; when cron fires in that
-# window, sampler.php (as root) opens settings.db and samples.db before the module pass and
-# leaves them empty (0 bytes, root-owned). The first install still creates the framework
-# databases, owned by asterisk, records itself and the version reaches settings.db.
+# --- primera instalación en competencia con el cron del muestreador ------------------------------
+# configure coloca /etc/cron.d/tlania antes de que se ejecute el postinst; cuando cron se dispara en esa
+# ventana, sampler.php (como root) abre settings.db y samples.db antes de la pasada de módulos y
+# los deja vacíos (0 bytes, de root). La primera instalación aún crea las bases de datos del framework,
+# con dueño asterisk, se registra a sí misma y la versión llega a settings.db.
 rm -f /var/www/db/acl.db /var/www/db/menu.db /var/www/db/samples.db /var/www/db/settings.db
 dpkg --unpack "${FW[@]}" > "$T/fw.out" 2>&1
 php -q /usr/share/tlania/sampler.php > /dev/null 2>&1
 check "sampler race: the sampler creates no database before the module pass" \
     '[ ! -e /var/www/db/settings.db ] && [ ! -e /var/www/db/samples.db ]'
-: > /var/www/db/settings.db; : > /var/www/db/samples.db   # leftover of an older sampler (5.0.0.51 and earlier)
+: > /var/www/db/settings.db; : > /var/www/db/samples.db   # resto de un muestreador anterior (5.0.0.51 y anteriores)
 check "sampler race: empty settings.db and samples.db before the module pass" \
     '[ -f /var/www/db/settings.db ] && [ ! -s /var/www/db/settings.db ] && [ -f /var/www/db/samples.db ] && [ ! -s /var/www/db/samples.db ]'
 n0=$(wc -l < "$LOG" 2>/dev/null || echo 0)
@@ -349,11 +349,11 @@ check "framework installed again, --check exits 0" '[ "$rc" = 0 ] && tlania-modu
 check "D3: the install records the Apache modules it enabled" \
     '[ "$(sort /var/lib/tlania-framework/apache-modules 2>/dev/null | xargs)" = "$D3MODS" ] && all_on $D3MODS'
 
-# --- C (T15.5 D1, D3): the order of apt-get purge of the whole set ----------------------------
-# apt removes every package, sets the selection of all of them to purge and then purges them in
-# an order of its own: here the framework's purge runs before the modules' (T15.5 seam: the data
-# of agenda, control-panel, my-extension, reports and security stayed). A package of another
-# vendor enables rewrite and proxy_http (which depends on proxy): those stay on.
+# --- C: el orden de apt-get purge de todo el conjunto -------------------------------------------
+# apt quita todos los paquetes, fija la selección de todos ellos en purge y luego los purga en
+# un orden propio: aquí la purga del framework se ejecuta antes que la de los módulos (con ese orden los datos
+# de agenda, control-panel, my-extension, reports y security se quedaban). Un paquete de otro
+# proveedor habilita rewrite y proxy_http (que depende de proxy): esos se quedan habilitados.
 PU=tlania-zz-apacheuser
 mkdir -p "$T/pu/DEBIAN"
 printf 'Package: %s\nVersion: 1.0\nArchitecture: all\nMaintainer: Tlania CI <ci@invalid>\nDepends: apache2\nDescription: throwaway Apache module user\n Not shipped.\n' "$PU" > "$T/pu/DEBIAN/control"
@@ -391,12 +391,12 @@ a2dismod -p -f -q proxy_http rewrite proxy >/dev/null 2>&1
 reinstall_fw; rc=$?
 check "framework installed again at the end, --check exits 0" '[ "$rc" = 0 ] && tlania-module-sync --check >/dev/null'
 
-# --- FX-75: the order of C with MariaDB already gone -------------------------------------------
-# The seam purge of the whole set removed mariadb-server in the same apt run, before the
-# framework's purge: the mysql delete of a module could not run. The framework is going away and
-# no pass will ever serve that request again, so its record goes with the framework and the
-# output names the database that was NOT deleted; the modules whose postrm runs after the
-# framework's purge file no request any more ($STATE is gone): nothing is left, whatever the order.
+# --- el orden de C con MariaDB ya desaparecido ---------------------------------------------------
+# La purga de todo el conjunto quitó mariadb-server en la misma ejecución de apt, antes de la
+# purga del framework: el borrado mysql de un módulo no pudo ejecutarse. El framework se va y
+# ninguna pasada volverá a atender esa petición, así que su registro se va con el framework y la
+# salida nombra la base de datos que NO se borró; los módulos cuyo postrm se ejecuta después de la
+# purga del framework ya no archivan ninguna petición ($STATE ya no existe): no queda nada, sea cual sea el orden.
 P4=tlania-zz-triglate; DB4=tlaniazztriglate
 mkmoddeb "$T" "$P4" 1.0.1 "$DB4" sqlite3 no
 dpkg -i "$T/${P}_1.0.1.deb" "$T/${P2}_1.0.1.deb" "$T/${P4}_1.0.1.deb" > "$T/out" 2>&1; rc=$?
@@ -421,11 +421,11 @@ check "FX-75: the database the output names is really still there" 'db_exists "$
 mariadb -e "DROP DATABASE IF EXISTS $DB" >/dev/null 2>&1
 reinstall_fw; rc=$?
 check "FX-75: framework installed again, --check exits 0" '[ "$rc" = 0 ] && tlania-module-sync --check >/dev/null'
-# --- FX-80: the joint purge with MariaDB up and delete scripts that fail ------------------------
-# P's database was dropped by hand and its delete script is a plain DROP DATABASE (fails with
-# "Can't drop database"): already purged, never "MariaDB not reachable". P5's snapshot names a
-# second database with a quote in its name whose script fails: "could not be deleted" with the
-# error, and the postrm (set -e) still finishes.
+# --- la purga conjunta con MariaDB activo y scripts de borrado que fallan -----------------------
+# La base de datos de P se eliminó a mano y su script de borrado es un simple DROP DATABASE (falla con
+# "Can't drop database"): ya estaba purgada, nunca "MariaDB not reachable". La instantánea de P5 nombra una
+# segunda base de datos con una comilla en su nombre cuyo script falla: "could not be deleted" con el
+# error, y el postrm (set -e) aun así termina.
 P5=tlania-zz-trigq; DB5=tlaniazztrigq; QN="tlaniazz'q"
 mkmoddeb "$T" "$P5" 1.0.1 "$DB5" mysql no
 dpkg -i "$T/${P}_1.0.1.deb" "$T/${P5}_1.0.1.deb" > "$T/out" 2>&1; rc=$?
