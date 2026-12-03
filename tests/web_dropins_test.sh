@@ -91,8 +91,8 @@ done
 for f in "$CONF" "$HTA"; do
     [ -f "$f" ] || continue
     hit=$(grep -niE '^[[:space:]]*(User|Group)[[:space:]]' "$f" | head -1)
-    [ -z "$hit" ] && pass "${f##*/}: no User/Group directive (Apache stays www-data, D28)" \
-        || fail "${f##*/}: no User/Group directive (Apache stays www-data, D28)" "$hit"
+    [ -z "$hit" ] && pass "${f##*/}: no User/Group directive (Apache stays www-data)" \
+        || fail "${f##*/}: no User/Group directive (Apache stays www-data)" "$hit"
 done
 
 # --- tlania.conf

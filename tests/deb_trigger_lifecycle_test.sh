@@ -33,11 +33,11 @@
 #   - F4: purgar tlania-framework conserva los registros de los módulos quitados (su purga posterior la
 #     atiende la siguiente instalación del framework), y una purga conjunta (módulos + framework en una
 #     sola ejecución de dpkg) borra las bases de datos de los módulos
-#   - D1: el orden de un apt-get purge de todo el conjunto (todos los paquetes quitados, todos
+#   - el orden de un apt-get purge de todo el conjunto (todos los paquetes quitados, todos
 #     seleccionados para purga, con la purga del framework primero) aún borra los datos de los módulos
-#   - D3: remove y purge del framework deshabilitan los módulos de Apache que habilitó (y el
+#   - remove y purge del framework deshabilitan los módulos de Apache que habilitó (y el
 #     estado de PHP de sus archivos ini), nunca uno que otro paquete habilita o que necesita un módulo habilitado
-#   - T15.2c: sin tlania-system (sin acl_user_profile) la eliminación de menús funciona; una ejecución de dpkg que
+#   - sin tlania-system (sin acl_user_profile) la eliminación de menús funciona; una ejecución de dpkg que
 #     desempaqueta el framework y los módulos juntos difiere los módulos en el
 #     configure del framework y los aplica en la pasada "triggered", con un módulo de menú padre antes que el
 #     módulo hijo nombrado antes que él; un módulo mysql cuyo GRANT necesita una cuenta creada después
@@ -102,7 +102,7 @@ cleanup() {
 trap cleanup EXIT
 # shellcheck disable=SC2086
 dpkg --purge $MODS >/dev/null 2>&1
-# T15.2c: las eliminaciones de menús de esta prueba se ejecutan sin las tablas que solo crea tlania-system
+# las eliminaciones de menús de esta prueba se ejecutan sin las tablas que solo crea tlania-system
 # (el ayudante de deb_lib.sh pudo haberlas creado para una prueba anterior; se restauran al final)
 had_profile=0
 if [ "$(dpkg-query -W -f='${db:Status-Status}' tlania-system 2>/dev/null)" != installed ] \
@@ -110,7 +110,7 @@ if [ "$(dpkg-query -W -f='${db:Status-Status}' tlania-system 2>/dev/null)" != in
     had_profile=1
     runuser -u asterisk -- sqlite3 /var/www/db/acl.db "DROP TABLE acl_user_profile; DROP TABLE IF EXISTS acl_profile_properties;"
 fi
-check "T15.2c: acl.db has no acl_user_profile (framework only, as without tlania-system)" \
+check "acl.db has no acl_user_profile (framework only, as without tlania-system)" \
     '[ "$(dpkg-query -W -f="\${db:Status-Status}" tlania-system 2>/dev/null)" = installed ] || [ -z "$(sqlite3 /var/www/db/acl.db "select name from sqlite_master where name='"'"'acl_user_profile'"'"'")" ]'
 menu() { sqlite3 /var/www/db/menu.db "select count(*) from menu where id='m$1'"; }
 rows() { sqlite3 "/var/www/db/$1.db" "select count(*) from t" 2>/dev/null; }
@@ -140,7 +140,7 @@ lifecycle() { # ignore_backup
     dpkg -r "$P" > "$T/out" 2>&1; rc=$?; [ "$rc" = 0 ] || { echo "dpkg rc=$rc"; cat "$T/out"; }
     check "[$1] remove: the trigger fired with the files gone (one pass)" '[ "$(passes "$P")" = $((n0 + 1)) ] && tail -1 "$LOG" | grep -q "$P removed ok"'
     check "[$1] remove: menu row gone" '[ "$(menu "$DB")" = 0 ]'
-    check "[$1] remove: database and user data kept (D40)" '[ "$(rows "$DB")" = 3 ]'
+    check "[$1] remove: database and user data kept" '[ "$(rows "$DB")" = 3 ]'
     check "[$1] remove: record kept with state removed" '[ "$(cat "$STATE/$P.version")" = 1.0.2 ] && [ -e "$STATE/$P.removed" ]'
 
     dpkg -i "$T/${P}_1.0.2.deb" > "$T/out" 2>&1; rc=$?; [ "$rc" = 0 ] || { echo "dpkg rc=$rc"; cat "$T/out"; }
@@ -249,11 +249,11 @@ else
     mariadb -e "DROP USER IF EXISTS 'asteriskuser'@'localhost'" >/dev/null 2>&1 && au_created=0
 fi
 
-# --- T15.2c: una ejecución de dpkg desempaqueta el framework y los módulos juntos ---------------------
+# --- una ejecución de dpkg desempaqueta el framework y los módulos juntos ---------------------
 # (un apt-get install de todo el sistema: el configure del framework se ejecuta con los módulos solo
 # desempaquetados). El menú de tlania-zz-triga cuelga del de tlania-zz-trigp (el orden por nombre es el
 # incorrecto); el script de instalación de tlania-zz-triggr otorga GRANT a una cuenta que aún no existe.
-db_start || bad "T15.2c: MariaDB starts"
+db_start || bad "MariaDB starts"
 mariadb -e "DROP USER IF EXISTS 'tlaniazzlate'@'localhost'" >/dev/null 2>&1
 PA=tlania-zz-triga; PP=tlania-zz-trigp; PG=tlania-zz-triggr
 MKMOD_PARENT=mtlaniazztrigp mkmoddeb "$T" "$PA" 1.0.1 tlaniazztriga sqlite3 no
@@ -262,23 +262,23 @@ MKMOD_SQL="GRANT SELECT ON tlaniazztriggr.* TO 'tlaniazzlate'@'localhost';" mkmo
 n0=$(wc -l < "$LOG")
 dpkg -i "${FW[@]}" "$T/${PA}_1.0.1.deb" "$T/${PP}_1.0.1.deb" "$T/${PG}_1.0.1.deb" > "$T/out" 2>&1; rc=$?
 tail -n +$((n0 + 1)) "$LOG" > "$T/log.new"
-check "T15.2c: one dpkg run with the framework and three modules succeeds" '[ "$rc" = 0 ]'
-check "T15.2c: the framework's configure deferred the unpacked modules" 'grep -q "$PA install deferred(package not configured yet)" "$T/log.new" && grep -q "$PP install deferred" "$T/log.new"'
-check "T15.2c: dpkg ran the triggered pass after configuring them" 'grep -q "Processing triggers for tlania-framework" "$T/out"'
-check "T15.2c: the parent module and then its child (named first) installed, menus present" \
+check "one dpkg run with the framework and three modules succeeds" '[ "$rc" = 0 ]'
+check "the framework's configure deferred the unpacked modules" 'grep -q "$PA install deferred(package not configured yet)" "$T/log.new" && grep -q "$PP install deferred" "$T/log.new"'
+check "dpkg ran the triggered pass after configuring them" 'grep -q "Processing triggers for tlania-framework" "$T/out"'
+check "the parent module and then its child (named first) installed, menus present" \
     'grep -n "install ok" "$T/log.new" | grep -E "$PP|$PA" | cut -d: -f2- | awk "{print \$2}" | tr "\n" " " | grep -qx "$PP $PA " && [ "$(menu tlaniazztrigp)" = 1 ] && [ "$(menu tlaniazztriga)" = 1 ]'
-check "T15.2c: no menumerge failure in the run" '! grep -q "failed(menumerge)" "$T/log.new"'
-check "T15.2c: the module whose GRANT fails: rolled back, no record, no database left" \
+check "no menumerge failure in the run" '! grep -q "failed(menumerge)" "$T/log.new"'
+check "the module whose GRANT fails: rolled back, no record, no database left" \
     'grep -q "$PG install rolled-back" "$T/log.new" && [ ! -e "$STATE/$PG.version" ] && [ ! -e "$STATE/$PG.installing" ] && ! db_exists tlaniazztriggr'
-check "T15.2c: never needs attention, --check: pending install" \
+check "never needs attention, --check: pending install" \
     '! grep -q "$PG attention" "$LOG" && tlania-module-sync --check 2>&1 | grep -q "pending: $PG (install)"'
 mariadb -e "CREATE USER 'tlaniazzlate'@'localhost'"
 tlania-module-sync > "$T/out" 2>&1; rc=$?
-check "T15.2c: the account exists: the next pass installs the module (database, GRANT, record)" \
+check "the account exists: the next pass installs the module (database, GRANT, record)" \
     '[ "$rc" = 0 ] && tail -1 "$LOG" | grep -q "$PG install ok" && db_exists tlaniazztriggr && [ "$(cat "$STATE/$PG.version")" = 1.0.1 ] && mariadb -N -e "show grants for '"'"'tlaniazzlate'"'"'@'"'"'localhost'"'"'" | grep -q tlaniazztriggr'
-check "T15.2c: --check exits 0 at the end" 'tlania-module-sync --check >/dev/null'
+check "--check exits 0 at the end" 'tlania-module-sync --check >/dev/null'
 dpkg -r "$PA" "$PP" > "$T/out" 2>&1; rc=$?
-check "T15.2c: removing the modules without acl_user_profile removes their menus (tlania-menuremove)" \
+check "removing the modules without acl_user_profile removes their menus (tlania-menuremove)" \
     '[ "$rc" = 0 ] && [ "$(menu tlaniazztriga)" = 0 ] && [ "$(menu tlaniazztrigp)" = 0 ] && grep -q "$PA removed ok" "$LOG" && grep -q "$PP removed ok" "$LOG"'
 dpkg --purge "$PA" "$PP" "$PG" >/dev/null 2>&1
 mariadb -e "DROP USER IF EXISTS 'tlaniazzlate'@'localhost'" >/dev/null 2>&1
@@ -311,17 +311,17 @@ check "F4: joint purge deletes the module data (sqlite deletable = yes, mysql de
 check "F4: joint purge keeps a database marked deletable = no" '[ -f "/var/www/db/$DB3.db" ]'
 check "F4: joint purge leaves no module record" '[ -z "$(ls "$STATE" 2>/dev/null | grep "^tlania-zz-")" ]'
 
-# --- D3: lo que el framework habilitó en Apache y PHP se va con su purga ----------------------------
+# --- lo que el framework habilitó en Apache y PHP se va con su purga ----------------------------
 D3MODS="headers proxy proxy_fcgi rewrite socache_shmcb ssl"
 any_on() { local m; for m in "$@"; do a2query -q -m "$m" 2>/dev/null && return 0; done; return 1; }
 all_on() { local m; for m in "$@"; do a2query -q -m "$m" 2>/dev/null || return 1; done; }
 apache_markers() { local m; for m in "$@"; do ls /var/lib/apache2/module/*/"$m" 2>/dev/null; done; }
 php_state() { find /var/lib/php/modules /etc/php/8.4 \( -name tlania -o -name tlania-timezone \
     -o -name '*-tlania.ini' -o -name '*-tlania-timezone.ini' \) 2>/dev/null; }
-check "D3: framework purge turned off the Apache modules it enabled ($D3MODS)" '! any_on $D3MODS'
-check "D3: framework purge left no maintainer-script marker of them" '[ -z "$(apache_markers $D3MODS)" ]'
-check "D3: setenvif (enabled by apache2 itself) stays enabled" 'a2query -q -m setenvif'
-check "D3: framework purge left no PHP state of tlania/tlania-timezone (markers of cli and fpm, registry, links)" '[ -z "$(php_state)" ]'
+check "framework purge turned off the Apache modules it enabled ($D3MODS)" '! any_on $D3MODS'
+check "framework purge left no maintainer-script marker of them" '[ -z "$(apache_markers $D3MODS)" ]'
+check "setenvif (enabled by apache2 itself) stays enabled" 'a2query -q -m setenvif'
+check "framework purge left no PHP state of tlania/tlania-timezone (markers of cli and fpm, registry, links)" '[ -z "$(php_state)" ]'
 # --- primera instalación en competencia con el cron del muestreador ------------------------------
 # configure coloca /etc/cron.d/tlania antes de que se ejecute el postinst; cuando cron se dispara en esa
 # ventana, sampler.php (como root) abre settings.db y samples.db antes de la pasada de módulos y
@@ -346,10 +346,10 @@ check "sampler race: the version is recorded in settings.db" \
     '[ "$(sqlite3 /var/www/db/settings.db "SELECT value FROM settings WHERE key = '"'"'tlania_version_release'"'"'")" = "$ver" ]'
 check "sampler race: no empty leftover renamed aside" '[ -z "$(find /var/www/db -maxdepth 1 -type f -size 0)" ]'
 check "framework installed again, --check exits 0" '[ "$rc" = 0 ] && tlania-module-sync --check >/dev/null'
-check "D3: the install records the Apache modules it enabled" \
+check "the install records the Apache modules it enabled" \
     '[ "$(sort /var/lib/tlania-framework/apache-modules 2>/dev/null | xargs)" = "$D3MODS" ] && all_on $D3MODS'
 
-# --- C (D1, D3): el orden de apt-get purge de todo el conjunto -------------------------------------------
+# --- C: el orden de apt-get purge de todo el conjunto -------------------------------------------
 # apt quita todos los paquetes, fija la selección de todos ellos en purge y luego los purga en
 # un orden propio: aquí la purga del framework se ejecuta antes que la de los módulos (con ese orden los datos
 # de agenda, control-panel, my-extension, reports y security se quedaban). Un paquete de otro
@@ -374,18 +374,18 @@ check "C: modules and the other vendor's package installed" '[ "$rc" = 0 ] && db
 # shellcheck disable=SC2086
 dpkg -r "$P" "$P2" $FWPKGS > "$T/out" 2>&1; rc=$?
 check "C: remove of the modules and the framework: dpkg succeeds" '[ "$rc" = 0 ]'
-check "D3: framework remove turns off headers proxy_fcgi socache_shmcb ssl (disabled_by_maint)" \
+check "framework remove turns off headers proxy_fcgi socache_shmcb ssl (disabled_by_maint)" \
     '! any_on headers proxy_fcgi socache_shmcb ssl && [ -e /var/lib/apache2/module/disabled_by_maint/ssl ]'
-check "D3: framework remove keeps rewrite (enabled by another package) and proxy (proxy_http needs it)" 'all_on rewrite proxy proxy_http'
+check "framework remove keeps rewrite (enabled by another package) and proxy (proxy_http needs it)" 'all_on rewrite proxy proxy_http'
 # shellcheck disable=SC2086
 printf '%s purge\n' $FWPKGS "$P" "$P2" | dpkg --set-selections
 # shellcheck disable=SC2086
 dpkg --purge $FWPKGS "$P" "$P2" > "$T/out" 2>&1; rc=$?
-check "D1: purge with the framework first (apt order, selections purge): dpkg succeeds" '[ "$rc" = 0 ]'
-check "D1: the framework served the purge of the modules purged after it: data deleted" '[ ! -e "/var/www/db/$DB2.db" ] && ! db_exists "$DB"'
-check "D1: no record, snapshot or request of the modules left" '[ -z "$(ls "$STATE" 2>/dev/null | grep "^tlania-zz-")" ] && [ ! -d "$STATE" ]'
-check "D3: framework purge leaves no marker of the modules it turned off" '[ -z "$(apache_markers headers proxy_fcgi socache_shmcb ssl)" ] && [ -z "$(php_state)" ]'
-check "D3: framework purge still keeps rewrite, proxy and proxy_http on" 'all_on rewrite proxy proxy_http'
+check "purge with the framework first (apt order, selections purge): dpkg succeeds" '[ "$rc" = 0 ]'
+check "the framework served the purge of the modules purged after it: data deleted" '[ ! -e "/var/www/db/$DB2.db" ] && ! db_exists "$DB"'
+check "no record, snapshot or request of the modules left" '[ -z "$(ls "$STATE" 2>/dev/null | grep "^tlania-zz-")" ] && [ ! -d "$STATE" ]'
+check "framework purge leaves no marker of the modules it turned off" '[ -z "$(apache_markers headers proxy_fcgi socache_shmcb ssl)" ] && [ -z "$(php_state)" ]'
+check "framework purge still keeps rewrite, proxy and proxy_http on" 'all_on rewrite proxy proxy_http'
 dpkg --purge "$PU" >/dev/null 2>&1
 a2dismod -p -f -q proxy_http rewrite proxy >/dev/null 2>&1
 reinstall_fw; rc=$?

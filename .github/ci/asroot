@@ -1,6 +1,6 @@
 tests/logrotate_test.sh   # logrotate checks the permissions of the log directory only as root (as logrotate.service runs)
 tests/deb_installed_test.sh   # owners, statoverrides, enabled drop-ins and the module pass of the installed package
-tests/deb_root_safety_test.sh   # root never follows asterisk paths, no secret in argv, ucf site (T15.2 verifier probes)
+tests/deb_root_safety_test.sh   # root never follows asterisk paths, no secret in argv, ucf site
 tests/deb_trigger_lifecycle_test.sh   # module packages through install..purge with dpkg; stops/starts MariaDB; purges and reinstalls the framework
 tests/sudoers_real_test.sh   # installs a sudoers drop-in and /usr/sbin/tlania-service, runs the real sudo as asterisk
 tests/tlania_import_root_test.sh   # tlania-import as root: an export directory of another user is read as that user

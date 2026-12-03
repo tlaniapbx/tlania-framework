@@ -306,11 +306,11 @@ check "Asterisk stopped by the restore-point step, started for install_amp and r
 check "mariadb: every table has the manifest row count" "[ \"\$(q 'SELECT COUNT(*) FROM asteriskcdrdb.cdr')\" = 4 ] && [ \"\$(q 'SELECT COUNT(*) FROM asterisk.users')\" = 2 ] && [ \"\$(q 'SELECT COUNT(*) FROM endpointconfig.endpoint')\" = 1 ] && [ \"\$(q 'SELECT COUNT(*) FROM asterisk.fax_details')\" = 1 ]"
 check "mariadb: the database without a path-map row is not loaded" "[ -z \"\$(q \"SELECT schema_name FROM information_schema.schemata WHERE schema_name = 'third_party'\")\" ]"
 check "mariadb: the DEFINER view is dropped, tables and engines kept (MyISAM latin1 not converted)" "[ -z \"\$(q \"SELECT table_name FROM information_schema.views WHERE table_schema = 'asterisk'\")\" ] && [ \"\$(q \"SELECT CONCAT(engine, ' ', table_collation) FROM information_schema.tables WHERE table_schema = 'asterisk' AND table_name = 'fax_details'\")\" = 'MyISAM latin1_swedish_ci' ]"
-check "D45: one settings table, tlaniapbx_settings with the 5 imported rows (install_amp ran after the rename)" "[ \"\$(q \"SELECT GROUP_CONCAT(table_name) FROM information_schema.tables WHERE table_schema = 'asterisk' AND table_name LIKE '%pbx_settings'\")\" = tlaniapbx_settings ] && [ \"\$(q 'SELECT COUNT(*) FROM asterisk.tlaniapbx_settings')\" = 5 ] && grep -q '^install_amp --dbuser=root --scripted' '$STUB/argv.log'"
-check "D18 rows renamed: notifications module, VIEW keyword" "[ \"\$(q \"SELECT COUNT(*) FROM asterisk.notifications WHERE module = 'tlaniapbx'\")\" = 1 ] && [ \"\$(q \"SELECT COUNT(*) FROM asterisk.tlaniapbx_settings WHERE keyword = 'VIEW_TLANIAPBX'\")\" = 1 ]"
+check "one settings table, tlaniapbx_settings with the 5 imported rows (install_amp ran after the rename)" "[ \"\$(q \"SELECT GROUP_CONCAT(table_name) FROM information_schema.tables WHERE table_schema = 'asterisk' AND table_name LIKE '%pbx_settings'\")\" = tlaniapbx_settings ] && [ \"\$(q 'SELECT COUNT(*) FROM asterisk.tlaniapbx_settings')\" = 5 ] && grep -q '^install_amp --dbuser=root --scripted' '$STUB/argv.log'"
+check "rows renamed: notifications module, VIEW keyword" "[ \"\$(q \"SELECT COUNT(*) FROM asterisk.notifications WHERE module = 'tlaniapbx'\")\" = 1 ] && [ \"\$(q \"SELECT COUNT(*) FROM asterisk.tlaniapbx_settings WHERE keyword = 'VIEW_TLANIAPBX'\")\" = 1 ]"
 check "the install_amp password reaches it through the environment only" "grep -q 'install_amp got a password' '$STUB/argv.log' && ! grep -F 'install_amp' '$STUB/argv.log' | grep -qF 'pw#1'"
 check "schema: module record set from the source version (issabel-framework 5.0.0-19 -> 5.0.0.19), tlania-module-sync run" "[ \"\$(cat '$R/var/lib/tlania/modules/tlania-framework.version')\" = 5.0.0.19 ] && grep -q '^tlania-module-sync' '$STUB/argv.log'"
-check "sqlite: copiar files replaced, D18 keys renamed (settings, menu, acl)" "[ \"\$(sqlite3 '$R/var/www/db/settings.db' \"select group_concat(key) from settings order by key\")\" = 'tlania_version_release,language' ] && [ \"\$(sqlite3 '$R/var/www/db/acl.db' \"select count(*) from acl_resource where name = '_tlaniautils'\")\" = 1 ] && [ \"\$(sqlite3 '$R/var/www/db/menu.db' \"select count(*) from menu where id like '%issabel%' or IdParent like '%issabel%'\")\" = 0 ]"
+check "sqlite: copiar files replaced, keys renamed (settings, menu, acl)" "[ \"\$(sqlite3 '$R/var/www/db/settings.db' \"select group_concat(key) from settings order by key\")\" = 'tlania_version_release,language' ] && [ \"\$(sqlite3 '$R/var/www/db/acl.db' \"select count(*) from acl_resource where name = '_tlaniautils'\")\" = 1 ] && [ \"\$(sqlite3 '$R/var/www/db/menu.db' \"select count(*) from menu where id like '%issabel%' or IdParent like '%issabel%'\")\" = 0 ]"
 check "sqlite: iptables.db and acl.db imported together, ids kept" "[ \"\$(sqlite3 '$R/var/www/db/acl.db' 'select group_concat(id) from acl_user')\" = '1,2' ] && [ \"\$(sqlite3 '$R/var/www/db/iptables.db' 'select count(*) from filter')\" = 2 ]"
 check "sqlite: the source GUI admin hash is imported and still logs in (web_password_hash_test behaviour)" "php -r 'require \"$here/framework/html/libs/paloSantoDB.class.php\"; require \"$here/framework/html/libs/paloSantoACL.class.php\"; \$d = new paloDB(\"sqlite3:///$R/var/www/db/acl.db\"); \$a = new paloACL(\$d); exit(\$a->checkPassword(\"admin\", \"$SRCADMIN\") && !\$a->checkPassword(\"admin\", \"target-admin-pass\") ? 0 : 1);' > /dev/null 2>&1"
 check "astdb: the source keys replace the new system's" "[ \"\$(sqlite3 '$R/var/lib/asterisk/astdb.sqlite3' 'select count(*) from astdb')\" = 4 ] && [ \"\$(sqlite3 '$R/var/lib/asterisk/astdb.sqlite3' \"select value from astdb where key = '/CF/100'\")\" = 200 ]"
@@ -319,7 +319,7 @@ check "/etc/asterisk: extensions_override_issabelpbx.conf content carried to ext
 check "files: voicemail, monitor, sounds, MOH, AGI and TFTP (/tftpboot -> /srv/tftp) in their Debian paths" "[ -f '$R/var/spool/asterisk/voicemail/default/100/INBOX/msg0000.wav' ] && [ -f '$R/var/spool/asterisk/monitor/rec-20261120-100-101.wav' ] && [ -f '$R/var/lib/asterisk/sounds/custom/welcome.wav' ] && [ -f '$R/var/lib/asterisk/moh/default/tune.wav' ] && [ -f '$R/var/lib/asterisk/agi-bin/custom.agi' ] && [ -f '$R/srv/tftp/SEP000000000001.cnf.xml' ]"
 check "files: modes masked by the path map (0664 files in the voicemail tree, no setuid)" "[ -z \"\$(find '$R/var/spool/asterisk/voicemail' -type f -perm /7113)\" ]"
 check "files: the content equals the source" "cmp -s '$fx/export/root/var/lib/asterisk/moh/default/tune.wav' '$R/var/lib/asterisk/moh/default/tune.wav'"
-check "sqlite: the files holding secrets (acl.db, email.db) are 0640, the others keep the path-map mode 0644 (T18.6 F6)" "[ \"\$(stat -c %a '$R/var/www/db/acl.db')\" = 640 ] && [ \"\$(stat -c %a '$R/var/www/db/email.db')\" = 640 ] && [ \"\$(stat -c %a '$R/var/www/db/settings.db')\" = 644 ]"
+check "sqlite: the files holding secrets (acl.db, email.db) are 0640, the others keep the path-map mode 0644" "[ \"\$(stat -c %a '$R/var/www/db/acl.db')\" = 640 ] && [ \"\$(stat -c %a '$R/var/www/db/email.db')\" = 640 ] && [ \"\$(stat -c %a '$R/var/www/db/settings.db')\" = 644 ]"
 check "files: report-only items are never installed (gui-modules-extra, cron-d-admin, queued scripts)" "[ ! -e '$R/var/www/html/admin/modules/thirdparty' ] && [ ! -e '$R/etc/cron.d/vacations' ] && [ ! -e '$R/var/spool/issabel-mysqldbscripts' ]"
 if [ "$PYGDBM" = 1 ]; then
     check "mail: the GNU dbm sasldb accounts recreated with saslpasswd2, the cyrus admin of the new system kept" "[ \"\$(cut -d' ' -f1 '$STUB/sasl.log')\" = alice@example.test ] && [ \"\$(cut -d' ' -f2 '$STUB/sasl.log')\" = \"\$(printf %s '$MAILPW' | sha256sum | cut -c1-16)\" ] && grep -q '^saslpasswd2 -p -c -f $R/etc/sasldb2 -u example.test -- alice@example.test\$' '$STUB/argv.log'"
@@ -331,8 +331,8 @@ check "dialplan: need_reload cleared after retrieve_conf and the reload (no pend
 check "firewall: fwconfig --load and fb_client setjail per jail with the source ignoreip" "grep -qx 'fwconfig --load' '$STUB/argv.log' && grep -qx 'fb_client setjail sshd --ignoreip=127.0.0.1/8 198.51.100.7' '$STUB/argv.log' && grep -qx 'fb_client setjail asterisk --ignoreip=198.51.100.0/24' '$STUB/argv.log'"
 rep=$(ls "$R"/var/lib/tlania/import/report/import-*.txt 2> /dev/null | head -1)
 check "verify: the report lists every step, the counts, the name scan and the reported items" "[ -n '$rep' ] && grep -q 'mariadb asterisk: [0-9]* of [0-9]* tables with the manifest row count' '$rep' && grep -q 'names: 0 unclassified' '$rep' && grep -q 'report/network.txt (reported, never applied)' '$rep' && grep -q 'gui-modules-extra: report only' '$rep'"
-check "services (T18.5 D4): prosodygroup run once as root after the import (Prosody reads acl.db, roster rebuilt)" "[ \"\$(grep -c '^prosodygroup' '$STUB/argv.log')\" = 1 ] && grep -q 'XMPP: Prosody may read the imported acl.db' '$rep'"
-check "verify (T18.5 D2): roundcubedb.session purged by Roundcube (3 -> 1 rows) passes as a session/cache table and is reported" "[ \"\$(q 'SELECT COUNT(*) FROM roundcubedb.session')\" = 1 ] && grep -q 'roundcubedb.session: 1, manifest 3 (session/cache table: Roundcube deletes expired rows)' '$rep' && grep -q 'mariadb roundcubedb: 2 of 2 tables with the manifest row count' '$rep'"
+check "services: prosodygroup run once as root after the import (Prosody reads acl.db, roster rebuilt)" "[ \"\$(grep -c '^prosodygroup' '$STUB/argv.log')\" = 1 ] && grep -q 'XMPP: Prosody may read the imported acl.db' '$rep'"
+check "verify: roundcubedb.session purged by Roundcube (3 -> 1 rows) passes as a session/cache table and is reported" "[ \"\$(q 'SELECT COUNT(*) FROM roundcubedb.session')\" = 1 ] && grep -q 'roundcubedb.session: 1, manifest 3 (session/cache table: Roundcube deletes expired rows)' '$rep' && grep -q 'mariadb roundcubedb: 2 of 2 tables with the manifest row count' '$rep'"
 leak=0; for s in "${SECRETS[@]}"; do grep -rqF -- "$s" "$R/var/log/tlania" "$R/var/lib/tlania/import/report" "$R/var/lib/tlania/import/state" && { echo "  secret found: ${s:0:4}..."; leak=1; }; done
 check "no seeded secret in the log, the report or the state (passwords, AMI secret, extension secret, mailbox password)" "[ $leak = 0 ]"
 leak=0; for s in "${SECRETS[@]}"; do grep -qF -- "$s" "$STUB/argv.log" && leak=1; done
@@ -426,11 +426,11 @@ for row in 'ip	nat	-' 'inet	tlania	nft/../inet-tlania.nft'; do
     check "--rollback (FX-106) refuses the nft-tables.tsv row '$row': nothing loaded (rc=$rc)" "[ $rc = 1 ] && [ ! -e '$STUB/nft.loaded' ] && echo \"\$out\" | grep -q 'unexpected line'"
 done
 
-echo "# verify: only session/cache tables may lose rows (T18.5 D2)"
+echo "# verify: only session/cache tables may lose rows"
 fresh; touch "$STUB/rc-users"; run "$EXP"
 check "a data table that lost rows after the load (roundcubedb.users 1 -> 0) still fails verify (rc=$rc)" "[ $rc = 1 ] && echo \"\$out\" | grep -qP '^STEP\\tverify\\tfailed' && echo \"\$out\" | grep -q 'mariadb roundcubedb.users: 0, manifest 1'"
 
-echo "# verify: registrations that expired between export and import (T18.5 rerun)"
+echo "# verify: registrations that expired between export and import"
 # Asterisk descarta los contactos de /registrar/ cuya expiración pasó cuando arranca después de la copia
 fresh; printf '%s\n' "$R/var/lib/asterisk/astdb.sqlite3" > "$STUB/purge-registrar"; run "$EXP"
 check "expired /registrar/ contacts dropped by Asterisk are not a verify failure (rc=$rc)" "[ $rc = 0 ] && echo \"\$out\" | grep -q 'astdb: 3 keys, manifest 4 (3 without the /registrar/ contacts'"
@@ -449,7 +449,7 @@ fresh; TLANIA_IMPORT_FAIL_AT=sqlite run "$EXP"; run --rollback
 check "fail at sqlite then --rollback: databases back to the new system" "[ $rc = 0 ] && [ \"\$(q 'SELECT COUNT(*) FROM asterisk.users')\" = 0 ] && [ \"\$(sqlite3 '$R/var/www/db/settings.db' 'select key from settings')\" = tlania_version_release ]"
 check "fail at sqlite then --rollback: the kept copy of the export is removed" "[ ! -e '$R/var/lib/tlania/import/export-copy' ]"
 
-echo "# a resumed import and a dry run reuse the checked copy of a failed import (T15.2b)"
+echo "# a resumed import and a dry run reuse the checked copy of a failed import"
 COPY=$R/var/lib/tlania/import/export-copy
 fresh; mkx; TLANIA_IMPORT_FAIL_AT=sqlite run "$scratch/bad"; rc1=$rc
 check "a failed import keeps its checked copy, root-only (rc=$rc1)" "[ $rc1 = 1 ] && [ -f '$COPY/SHA256SUMS' ] && [ \"\$(stat -c %a '$COPY')\" = 700 ] && [ -z \"\$(ls -A '$R/var/tmp/tlania-import' 2> /dev/null)\" ]"
@@ -476,7 +476,7 @@ if [ -n "$GPG" ] && [ -n "${ENC:-}" ]; then
     check "an encrypted export imports; nothing decrypted is left under /var/tmp" "[ $rc = 0 ] && [ \"\$(stepstatus)\" = '$alldone' ] && [ -z \"\$(ls -A '$R/var/tmp/tlania-import' 2> /dev/null)\" ]"
 fi
 
-echo "# hostile exports (T18.6 verifier findings)"
+echo "# hostile exports"
 fixsha() { # ruta-relativa: su sha256 y su tamaño en el manifiesto de la exportación defectuosa, y luego SHA256SUMS
     php -r '$f = $argv[1]; $d = dirname($f); $rel = $argv[2]; $m = json_decode(file_get_contents($f), TRUE);
         $h = hash_file("sha256", "$d/$rel"); $b = filesize("$d/$rel");

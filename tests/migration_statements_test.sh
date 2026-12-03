@@ -55,7 +55,7 @@ tnm() { php "$tool" "$@"; }
 echo "# statement files"
 check "the runner exists and the statement files load (--list)" "[ -f '$tool' ] && tnm --list > '$scratch/list' 2> '$scratch/list.err'"
 ids=$(cut -f1 "$scratch/list" 2> /dev/null | paste -sd' ')
-check "every statement of the T18.4 list is defined (M1-M6, Q1-Q3): $ids" "[ \"\$ids\" = 'M1 M2 M3 M4 M5a M5b M5c M5d M5e M5f M5g M5h M5i M5j M5k M5l M5m M5n M5o M5p M5q M6 Q1a Q1b Q1c Q2a Q2b Q2c Q2d Q2e Q3' ]"
+check "every statement of the migration list is defined (M1-M6, Q1-Q3): $ids" "[ \"\$ids\" = 'M1 M2 M3 M4 M5a M5b M5c M5d M5e M5f M5g M5h M5i M5j M5k M5l M5m M5n M5o M5p M5q M6 Q1a Q1b Q1c Q2a Q2b Q2c Q2d Q2e Q3' ]"
 check "every statement names its source" "[ -s '$scratch/list' ] && ! awk -F'\t' '\$5 == \"\" { bad = 1 } END { exit !bad }' '$scratch/list'"
 check "a statement file with two statements in one block is refused (exit 2)" "cp -r '$mdir' '$scratch/bad' && printf -- '-- @id X1\nSELECT 1;\nSELECT 2;\n' >> '$scratch/bad/sqlite/30-meet.sql' && php '$scratch/bad/tlania-name-migration' --list > /dev/null 2>&1; [ \$? = 2 ]"
 check "a block without a statements.tsv row is refused (exit 2)" "cp -r '$mdir' '$scratch/bad2' && printf -- '-- @id X2\nSELECT 1;\n' >> '$scratch/bad2/sqlite/30-meet.sql' && php '$scratch/bad2/tlania-name-migration' --list > /dev/null 2>&1; [ \$? = 2 ]"
@@ -239,8 +239,8 @@ check "M5l BRAND_TITLE IssabelPBX -> TlaniaPBX" "[ \"\$(get BRAND_TITLE)\" = 'BR
 check "M5m IPBXDBUGFILE default path renamed" "[ \"\$(get IPBXDBUGFILE)\" = 'IPBXDBUGFILE|/var/log/asterisk/tlaniapbx_dbug|/var/log/asterisk/tlaniapbx_dbug|' ]"
 check "M5n IPBX_LOG_FILE administrator path kept, defaultval renamed" "[ \"\$(get IPBX_LOG_FILE)\" = 'IPBX_LOG_FILE|/srv/logs/pbx.log|/var/log/asterisk/tlaniapbx.log|' ]"
 check "M5o PDFAUTHOR www.issabel.org -> TlaniaPBX" "[ \"\$(get PDFAUTHOR)\" = 'PDFAUTHOR|TlaniaPBX|TlaniaPBX|' ]"
-check "M5p MODULE_REPO old repository default emptied (D12)" "[ \"\$(get MODULE_REPO)\" = 'MODULE_REPO|||' ]"
-check "M5p MODULE_REPO may stay empty: emptyok 0 -> 1 like a fresh install (T18.5 D1)" "[ \"\$(db -e \"SELECT emptyok FROM asterisk.tlaniapbx_settings WHERE keyword = BINARY 'MODULE_REPO'\")\" = 1 ]"
+check "M5p MODULE_REPO old repository default emptied" "[ \"\$(get MODULE_REPO)\" = 'MODULE_REPO|||' ]"
+check "M5p MODULE_REPO may stay empty: emptyok 0 -> 1 like a fresh install" "[ \"\$(db -e \"SELECT emptyok FROM asterisk.tlaniapbx_settings WHERE keyword = BINARY 'MODULE_REPO'\")\" = 1 ]"
 check "M5q PHP_ERROR_HANDLER_OUTPUT option token renamed" "[ \"\$(get PHP_ERROR_HANDLER_OUTPUT)\" = 'PHP_ERROR_HANDLER_OUTPUT|tlaniapbxlog|tlaniapbxlog|dbug,tlaniapbxlog,off' ]"
 check "rows without a statement are untouched (secret, case-insensitive look-alike value)" "[ \"\$(get AMPMGRPASS)\" = 'AMPMGRPASS|synthetic-ami-secret|amp111|' ] && [ \"\$(get BRAND_TITLE_LOWER)\" = 'BRAND_TITLE_LOWER|issabelpbx||' ]"
 check "M6 notifications module issabelpbx -> tlaniapbx, other modules kept" "[ \"\$(db -e \"SELECT GROUP_CONCAT(CONCAT(module, '/', id) ORDER BY id) FROM asterisk.notifications\")\" = 'tlaniapbx/NEWUPDATES,tlaniapbx/NOEMAIL,retrieve_conf/SYMLINKNOTICE' ]"
@@ -310,6 +310,6 @@ if [ -f "$src" ]; then
     out=$(tnm --scan --mariadb asterisk,asteriskcdrdb,meetme,endpointconfig "${M[@]}"); rc=$?
     check "export fixture: scan finds 0 unclassified" "[ $rc = 0 ] && [ \"\$(echo \"\$out\" | grep -c ' 0 unclassified$')\" = 4 ]"
 else
-    echo "SKIP: tests/fixtures/export/source.sql not found (T18.2 seam)"
+    echo "SKIP: tests/fixtures/export/source.sql not found"
 fi
 exit $fail

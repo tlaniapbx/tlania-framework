@@ -1,4 +1,4 @@
--- Synthetic "new Tlania" databases for tests/tlania_import_test.sh (T18.3): what a fresh
+-- Synthetic "new Tlania" databases for tests/tlania_import_test.sh: what a fresh
 -- install holds before an import. Tiny schemas written for the test; no data of a real system.
 CREATE DATABASE asterisk DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE asterisk;

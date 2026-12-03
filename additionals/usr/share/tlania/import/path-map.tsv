@@ -5,22 +5,22 @@ mariadb-endpointconfig	mariadb:endpointconfig	mariadb:endpointconfig	mariadb:end
 mariadb-meetme	mariadb:meetme	mariadb:meetme	mariadb:meetme	mariadb:meetme	mariadb:meetme	-	-	-	copiar	baseline mariadb.txt:11; backupengine:525
 mariadb-roundcubedb	mariadb:roundcubedb	mariadb:roundcubedb	mariadb:roundcubedb	mariadb:roundcubedb	mariadb:roundcubedb	-	-	-	copiar	baseline mariadb.txt:14; backupengine:262; tlania-webmail-config:57
 mariadb-asteriskrealtime	mariadb:asteriskrealtime	mariadb:asteriskrealtime	mariadb:asteriskrealtime	mariadb:asteriskrealtime	mariadb:asteriskrealtime	-	-	-	copiar	backupengine:108 (optional); tlania-firstboot compat-dbscripts/02-asteriskuser-password.sql
-mariadb-call_center	mariadb:call_center	mariadb:call_center	mariadb:call_center	mariadb:call_center	-	-	-	-	informar	backupengine:377; D14 (out of scope)
-mariadb-qstats	mariadb:qstats	mariadb:qstats	mariadb:qstats	mariadb:qstats	-	-	-	-	informar	backupengine:387; D14 (out of scope)
-mariadb-sugarcrm	mariadb:sugarcrm	mariadb:sugarcrm	mariadb:sugarcrm	mariadb:sugarcrm	-	-	-	-	informar	backupengine:408; D14 (out of scope)
-mariadb-vtigercrm510	mariadb:vtigercrm510	mariadb:vtigercrm510	mariadb:vtigercrm510	mariadb:vtigercrm510	-	-	-	-	informar	backupengine:418; D14 (out of scope)
-mariadb-mya2billing	mariadb:mya2billing	mariadb:mya2billing	mariadb:mya2billing	mariadb:mya2billing	-	-	-	-	informar	backupengine:428; D14 (out of scope)
+mariadb-call_center	mariadb:call_center	mariadb:call_center	mariadb:call_center	mariadb:call_center	-	-	-	-	informar	backupengine:377 (out of scope)
+mariadb-qstats	mariadb:qstats	mariadb:qstats	mariadb:qstats	mariadb:qstats	-	-	-	-	informar	backupengine:387 (out of scope)
+mariadb-sugarcrm	mariadb:sugarcrm	mariadb:sugarcrm	mariadb:sugarcrm	mariadb:sugarcrm	-	-	-	-	informar	backupengine:408 (out of scope)
+mariadb-vtigercrm510	mariadb:vtigercrm510	mariadb:vtigercrm510	mariadb:vtigercrm510	mariadb:vtigercrm510	-	-	-	-	informar	backupengine:418 (out of scope)
+mariadb-mya2billing	mariadb:mya2billing	mariadb:mya2billing	mariadb:mya2billing	mariadb:mya2billing	-	-	-	-	informar	backupengine:428 (out of scope)
 sqlite-acl	/var/www/db/acl.db	/var/www/db/acl.db	/var/www/db/acl.db	/var/www/db/acl.db	/var/www/db/acl.db	-	asterisk:asterisk	0644	copiar	backupengine:448 (menus_permissions)
 sqlite-address_book	/var/www/db/address_book.db	/var/www/db/address_book.db	/var/www/db/address_book.db	/var/www/db/address_book.db	/var/www/db/address_book.db	-	asterisk:asterisk	0644	copiar	backupengine:509
 sqlite-calendar	/var/www/db/calendar.db	/var/www/db/calendar.db	/var/www/db/calendar.db	/var/www/db/calendar.db	/var/www/db/calendar.db	-	asterisk:asterisk	0644	copiar	backupengine:498
 sqlite-control_panel_design	/var/www/db/control_panel_design.db	/var/www/db/control_panel_design.db	/var/www/db/control_panel_design.db	/var/www/db/control_panel_design.db	/var/www/db/control_panel_design.db	-	asterisk:asterisk	0644	copiar	backupengine:530
 sqlite-email	/var/www/db/email.db	/var/www/db/email.db	/var/www/db/email.db	/var/www/db/email.db	/var/www/db/email.db	-	asterisk:asterisk	0644	copiar	backupengine:262
 sqlite-iptables	/var/www/db/iptables.db	/var/www/db/iptables.db	/var/www/db/iptables.db	/var/www/db/iptables.db	/var/www/db/iptables.db	-	asterisk:asterisk	0644	copiar	tlania-security setup/db/install/iptables/1_schema.sql; fb_client jails table (TlaniaF2Bservice.class.php:61)
-sqlite-meet	/var/www/db/meet.db	/var/www/db/meet.db	/var/www/db/meet.db	/var/www/db/meet.db	/var/www/db/meet.db	-	asterisk:asterisk	0644	copiar	baseline sqlite-schema.txt:338; map.tsv Issabel Meet / D18 Q3
+sqlite-meet	/var/www/db/meet.db	/var/www/db/meet.db	/var/www/db/meet.db	/var/www/db/meet.db	/var/www/db/meet.db	-	asterisk:asterisk	0644	copiar	baseline sqlite-schema.txt:338; map.tsv Issabel Meet
 sqlite-menu	/var/www/db/menu.db	/var/www/db/menu.db	/var/www/db/menu.db	/var/www/db/menu.db	/var/www/db/menu.db	-	asterisk:asterisk	0644	copiar	backupengine:448 (menus_permissions)
 sqlite-network	/var/www/db/network.db	/var/www/db/network.db	/var/www/db/network.db	/var/www/db/network.db	/var/www/db/network.db	-	asterisk:asterisk	0644	copiar	tlania-system modules/dhcp_by_mac/configs/default.conf.php:27
 sqlite-rate	/var/www/db/rate.db	/var/www/db/rate.db	/var/www/db/rate.db	/var/www/db/rate.db	/var/www/db/rate.db	-	asterisk:asterisk	0644	copiar	tlania-reports modules/billing_rates/configs/default.conf.php:27
-sqlite-settings	/var/www/db/settings.db	/var/www/db/settings.db	/var/www/db/settings.db	/var/www/db/settings.db	/var/www/db/settings.db	-	asterisk:asterisk	0644	copiar	tlania-framework configs/default.conf.php; map.tsv issabel_version_release, uissabel (D18 Q1)
+sqlite-settings	/var/www/db/settings.db	/var/www/db/settings.db	/var/www/db/settings.db	/var/www/db/settings.db	/var/www/db/settings.db	-	asterisk:asterisk	0644	copiar	tlania-framework configs/default.conf.php; map.tsv issabel_version_release, uissabel
 sqlite-trunk	/var/www/db/trunk.db	/var/www/db/trunk.db	/var/www/db/trunk.db	/var/www/db/trunk.db	/var/www/db/trunk.db	-	asterisk:asterisk	0644	copiar	tlania-pbx setup/installer.php:64
 sqlite-FTP	/var/www/db/FTP.db	/var/www/db/FTP.db	/var/www/db/FTP.db	/var/www/db/FTP.db	/var/www/db/FTP.db	-	asterisk:asterisk	0644	copiar	tlania-system modules/backup_restore/libs/paloSantoFTPBackup.class.php:96-98,252-264 (admin data, not volatile)
 sqlite-fax	/var/www/db/fax.db	/var/www/db/fax.db	/var/www/db/fax.db	/var/www/db/fax.db	/var/www/db/fax.db	-	asterisk:asterisk	0666	copiar	backupengine:226-237 (0666: hylafax writes as uucp); absent on the reference VM
@@ -29,8 +29,8 @@ sqlite-dashboard	/var/www/db/dashboard.db	/var/www/db/dashboard.db	/var/www/db/d
 sqlite-attacks	/var/www/db/attacks.db	/var/www/db/attacks.db	/var/www/db/attacks.db	/var/www/db/attacks.db	/var/www/db/attacks.db	-	asterisk:asterisk	0644	regenerar	tlania-security action.d/nftables-tlania.conf:12 (ban log)
 sqlite-countries	/var/www/db/countries.db	/var/www/db/countries.db	/var/www/db/countries.db	/var/www/db/countries.db	/var/www/db/countries.db	-	asterisk:asterisk	0644	regenerar	tlania-security setup/db/install/countries/1_schema.sql (static, shipped)
 sqlite-dhcp_client	/var/www/db/dhcp_client.db	/var/www/db/dhcp_client.db	/var/www/db/dhcp_client.db	/var/www/db/dhcp_client.db	/var/www/db/dhcp_client.db	-	asterisk:asterisk	0644	regenerar	tlania-system modules/dhcp_clientlist (lease view; empty schema on the VM, sqlite-schema.txt:170)
-sqlite-hardware_detector	/var/www/db/hardware_detector.db	/var/www/db/hardware_detector.db	/var/www/db/hardware_detector.db	/var/www/db/hardware_detector.db	-	-	-	-	informar	tlania-system modules/hardware_detector/configs/default.conf.php:26; D33
-sqlite-register	/var/www/db/register.db	/var/www/db/register.db	/var/www/db/register.db	/var/www/db/register.db	-	-	-	-	informar	tlania-framework.spec:547-550 (registration removed, D12; file no longer read)
+sqlite-hardware_detector	/var/www/db/hardware_detector.db	/var/www/db/hardware_detector.db	/var/www/db/hardware_detector.db	/var/www/db/hardware_detector.db	-	-	-	-	informar	tlania-system modules/hardware_detector/configs/default.conf.php:26
+sqlite-register	/var/www/db/register.db	/var/www/db/register.db	/var/www/db/register.db	/var/www/db/register.db	-	-	-	-	informar	tlania-framework.spec:547-550 (registration removed; file no longer read)
 astdb	/var/lib/asterisk/astdb.sqlite3	/var/lib/asterisk/astdb.sqlite3	/var/lib/asterisk/astdb.sqlite3	/var/lib/asterisk/astdb.sqlite3	/var/lib/asterisk/astdb.sqlite3	-	asterisk:asterisk	0664	copiar	backupengine:114-118
 asterisk-etc-custom	/etc/asterisk	/etc/asterisk	/etc/asterisk	/etc/asterisk	/etc/asterisk	-	asterisk:asterisk	0775/0664	copiar	backupengine:137-148; only admin-data files (state-inventory.md /etc/asterisk rules); tlania-asterisk postinst statoverride 0775
 asterisk-etc-generated	/etc/asterisk	/etc/asterisk	/etc/asterisk	/etc/asterisk	/etc/asterisk	-	asterisk:asterisk	0775/0664	regenerar	retrieve_conf:307,880-885 (WARNING_BANNER); never copied
@@ -43,7 +43,7 @@ asterisk-agi-bin	/var/lib/asterisk/agi-bin	/var/lib/asterisk/agi-bin	/var/lib/as
 asterisk-keys	/etc/asterisk/keys	/etc/asterisk/keys	/etc/asterisk/keys	/etc/asterisk/keys	-	-	-	-	informar	baseline handmade-raw/unowned.txt (keys/asterisk.pem); TLS for Asterisk is regenerated by tlania-security
 gui-modules-extra	/var/www/html/admin/modules	/var/www/html/admin/modules	/var/www/html/admin/modules	/var/www/html/admin/modules	-	-	-	-	informar	backupengine:120-125 (dirkeep var.www.html.admin); module set follows the Tlania packages
 fax-pdf	/var/www/faxes	/var/www/faxes	/var/www/faxes	/var/www/faxes	/var/www/faxes	-	asterisk:asterisk	0775/0664	copiar	backupengine:240-254 (optional)
-tftp-root	/tftpboot	/tftpboot	/tftpboot	/tftpboot	/srv/tftp	dir.tftp_root	asterisk:asterisk	0775/0664	copiar	backupengine:351-368 (still literal /tftpboot); L20 (/srv/tftp 0775 root:asterisk); T18.5 D6: members asterisk:asterisk (endpointconfig2 postinst copies as user.php; the directory itself root:asterisk 0775 by tmpfiles.d)
+tftp-root	/tftpboot	/tftpboot	/tftpboot	/tftpboot	/srv/tftp	dir.tftp_root	asterisk:asterisk	0775/0664	copiar	backupengine:351-368 (still literal /tftpboot); /srv/tftp 0775 root:asterisk; members asterisk:asterisk (endpointconfig2 postinst copies as user.php; the directory itself root:asterisk 0775 by tmpfiles.d)
 mail-sasldb	/etc/sasldb2	/etc/sasldb2	/etc/sasl2/sasldb2	/etc/sasl2/sasldb2	/etc/sasldb2	file.sasldb	root:sasl	0640	copiar	backupengine:273-281,692-696,3251-3260; S-MAIL SASL
 mail-spool	/var/spool/imap	/var/spool/imap	/var/spool/imap	/var/spool/imap	/var/spool/cyrus/mail	dir.cyrus_partition	cyrus:mail	0700/0600	copiar	backupengine:287-311,3582-3603 (user/ and uuid/ layouts); S-MAIL spool paths
 mail-cyrus-domain	/var/lib/imap/domain	/var/lib/imap/domain	/var/lib/imap/domain	/var/lib/imap/domain	/var/lib/cyrus/domain	dir.cyrus_lib	cyrus:mail	0700/0600	copiar	backupengine:312-326
@@ -51,11 +51,11 @@ postfix-relay-networks	/etc/postfix/network_table	/etc/postfix/network_table	/et
 postfix-remote-smtp	/etc/postfix/sasl/passwd	/etc/postfix/sasl/passwd	/etc/postfix/sasl/passwd	/etc/postfix/sasl/passwd	/etc/postfix/sasl/passwd	-	root:root	0600	copiar	tlania-email_admin privileged/remotesmtp:34-39 (password stored only here)
 mail-cron	/etc/cron.d	/etc/cron.d	/etc/cron.d	/etc/cron.d	/etc/cron.d	-	root:root	0644	regenerar	vacationconfig:52, spamconfig:88 (written from email.db by the helpers)
 mail-config	/etc/postfix	/etc/postfix	/etc/postfix	/etc/postfix	/etc/postfix	-	-	-	regenerar	tlania-email-config + postfix-main.settings; imapd.settings (S-MAIL deltas)
-tls-cert	/etc/pki/tls/certs/localhost.crt	/etc/pki/tls/certs/localhost.crt	/etc/pki/tls/certs/localhost.crt	/etc/pki/tls/certs/localhost.crt	/etc/ssl/tlania/tlania.crt	file.tls_cert	root:root	0644	copiar	handmade.md unowned table; generate_self_signed.sh; L22
-tls-key	/etc/pki/tls/private/localhost.key	/etc/pki/tls/private/localhost.key	/etc/pki/tls/private/localhost.key	/etc/pki/tls/private/localhost.key	/etc/ssl/tlania/tlania.key	file.tls_key	root:ssl-cert	0640	copiar	handmade.md unowned table; L22 (0640 root:ssl-cert)
+tls-cert	/etc/pki/tls/certs/localhost.crt	/etc/pki/tls/certs/localhost.crt	/etc/pki/tls/certs/localhost.crt	/etc/pki/tls/certs/localhost.crt	/etc/ssl/tlania/tlania.crt	file.tls_cert	root:root	0644	copiar	handmade.md unowned table; generate_self_signed.sh
+tls-key	/etc/pki/tls/private/localhost.key	/etc/pki/tls/private/localhost.key	/etc/pki/tls/private/localhost.key	/etc/pki/tls/private/localhost.key	/etc/ssl/tlania/tlania.key	file.tls_key	root:ssl-cert	0640	copiar	handmade.md unowned table (0640 root:ssl-cert)
 tls-letsencrypt	/etc/letsencrypt	/etc/letsencrypt	/etc/letsencrypt	/etc/letsencrypt	/etc/letsencrypt	-	root:root	0755/0644	copiar	tlania-security privileged/ssl_certbot:51-52
-prosody-cert	?	?	/etc/pki/prosody/issabel.crt	/etc/pki/prosody/tlania.crt	/etc/ssl/tlania/prosody.crt	file.prosody_cert	root:ssl-cert	0644	regenerar	handmade.md unowned table; L22 (prosody-auth packaging)
-prosody-key	?	?	/etc/pki/prosody/issabel.key	/etc/pki/prosody/tlania.key	/etc/ssl/tlania/prosody.key	file.prosody_key	root:ssl-cert	0640	regenerar	handmade.md unowned table; L22
+prosody-cert	?	?	/etc/pki/prosody/issabel.crt	/etc/pki/prosody/tlania.crt	/etc/ssl/tlania/prosody.crt	file.prosody_cert	root:ssl-cert	0644	regenerar	handmade.md unowned table (prosody-auth packaging)
+prosody-key	?	?	/etc/pki/prosody/issabel.key	/etc/pki/prosody/tlania.key	/etc/ssl/tlania/prosody.key	file.prosody_key	root:ssl-cert	0640	regenerar	handmade.md unowned table
 fail2ban-ignoreip	?	?	/etc/fail2ban/jail.d/issabel.conf	/etc/fail2ban/jail.d/tlania.conf	/etc/fail2ban/jail.d/tlania.conf	-	root:root	0644	copiar	map.tsv jail.d/issabel.conf (P7); fb_client:17-27 (only ignoreip, applied with setjail)
 firewall-nft	-	-	-	-	-	-	-	-	regenerar	fwconfig --load from iptables.db; map.tsv inet issabel, issabel_input (P7)
 firewall-legacy	/etc/sysconfig/iptables	/etc/firewalld	/etc/firewalld	/etc/firewalld	-	-	-	-	informar	baseline firewall.txt; el-assumptions-inventory.md §7
@@ -66,10 +66,10 @@ asterisk-tlaniapbx-conf	/etc/asterisk/issabelpbx.conf	/etc/asterisk/issabelpbx.c
 amportal-conf	/etc/amportal.conf	/etc/amportal.conf	/etc/amportal.conf	/etc/amportal.conf	/etc/amportal.conf	-	-	-	regenerar	retrieve_conf:831
 odbc-ini	/etc/odbc.ini	/etc/odbc.ini	/etc/odbc.ini	/etc/odbc.ini	/etc/odbc.ini	-	-	-	regenerar	handmade.md (install_amp); S-DB ODBC
 module-versions	/usr/share/issabel/module_installer	/usr/share/issabel/module_installer	/usr/share/issabel/module_installer	/usr/share/tlania/module_installer	/var/lib/tlania/modules	-	-	-	regenerar	map.tsv /usr/share/issabel (P7); tlania-framework debian/tlania-module-sync:6,42 (from manifest packages[])
-dahdi-etc	/etc/dahdi	/etc/dahdi	/etc/dahdi	/etc/dahdi	/etc/dahdi	-	-	-	informar	backupengine:200-223; D33
-packetbl-defaults	?	?	/etc/sysconfig/packetbl	/etc/sysconfig/packetbl	/etc/default/packetbl	-	-	-	informar	tlania-packetbl.spec:50; packetbl.service:9; L20
-network-identity	/etc/sysconfig/network-scripts	/etc/sysconfig/network-scripts	/etc/NetworkManager/system-connections	/etc/NetworkManager/system-connections	-	-	-	-	informar	D29; phase-18 T18.3 (reported, never applied)
-crontabs	/var/spool/cron	/var/spool/cron	/var/spool/cron	/var/spool/cron	-	-	-	-	informar	phase-18 T18.1 (admin cron jobs reported)
+dahdi-etc	/etc/dahdi	/etc/dahdi	/etc/dahdi	/etc/dahdi	/etc/dahdi	-	-	-	informar	backupengine:200-223
+packetbl-defaults	?	?	/etc/sysconfig/packetbl	/etc/sysconfig/packetbl	/etc/default/packetbl	-	-	-	informar	tlania-packetbl.spec:50; packetbl.service:9
+network-identity	/etc/sysconfig/network-scripts	/etc/sysconfig/network-scripts	/etc/NetworkManager/system-connections	/etc/NetworkManager/system-connections	-	-	-	-	informar	(reported, never applied)
+crontabs	/var/spool/cron	/var/spool/cron	/var/spool/cron	/var/spool/cron	-	-	-	-	informar	(admin cron jobs reported)
 cron-d-admin	/etc/cron.d	/etc/cron.d	/etc/cron.d	/etc/cron.d	-	-	-	-	informar	handmade.md (/etc/cron.d/vacations); files not owned by a package
 gui-backups	/var/www/backup	/var/www/backup	/var/www/backup	/var/www/backup	-	-	-	-	informar	backupengine:77 DEFAULT_BACKUP_DIR; map.tsv issabelbackup- (P7)
 queued-db-scripts	/var/spool/issabel-mysqldbscripts	/var/spool/issabel-mysqldbscripts	/var/spool/issabel-mysqldbscripts	/var/spool/tlania-mysqldbscripts	-	-	-	-	informar	map.tsv /var/spool/issabel-mysqldbscripts (P7); scriptlet-audit.md issabel-pbx %preun :167
