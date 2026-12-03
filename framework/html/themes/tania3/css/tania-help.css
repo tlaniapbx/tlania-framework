@@ -19,7 +19,7 @@
  * SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
-/* TLANIA "tania" — help window frames (help/frameLeft.php, help/frameRight.php). Injected by _common/help.tpl. */
+/* TLANIA "tania": marcos de la ventana de ayuda (help/frameLeft.php, help/frameRight.php). Los inyecta _common/help.tpl. */
 html[data-tlania-theme], html[data-tlania-theme] body {
   background: var(--tl-canvas) !important; color: var(--tl-text) !important;
   font: 400 14px/1.6 var(--tl-font-ui) !important;
@@ -39,7 +39,7 @@ html[data-tlania-theme] :is(th, td) { border-color: var(--tl-border-soft) !impor
 html[data-tlania-theme] th { background: var(--tl-surface-raised) !important; }
 html[data-tlania-theme] :is(code, pre) { background: var(--tl-obsidian) !important; color: var(--tl-gold) !important; border-radius: 6px; padding: 1px 5px; font-family: var(--tl-font-mono) !important; }
 html[data-tlania-theme] ::selection { background: var(--tl-neon); color: var(--tl-on-neon); }
-/* selected tree node is highlighted by the framework with an inline background (e.g. yellow) */
+/* el framework resalta el nodo seleccionado del árbol con un fondo en línea (p. ej. amarillo) */
 html[data-tlania-theme] :is([style*="background"], [bgcolor]) {
   background: color-mix(in srgb, var(--tl-solar) 16%, transparent) !important; color: var(--tl-gold) !important; border-radius: 4px; padding: 0 4px;
 }

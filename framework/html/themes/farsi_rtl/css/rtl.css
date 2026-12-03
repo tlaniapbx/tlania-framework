@@ -38,7 +38,7 @@ body .profile-info.dropdown.pull-right .dropdown-menu , th , .detailText , .deta
     text-align:right;
 }
 
-/* the flex shell (tlania-shell.css) puts the sidebar on the right under direction: rtl */
+/* el shell flex (tlania-shell.css) coloca la barra lateral a la derecha con direction: rtl */
 .page-container .sidebar-menu #main-menu li a { padding: 10px 20px 10px 36px; }
 .page-container .sidebar-menu #main-menu li a > i { margin: 0 0 0 6px; }
 .page-container .sidebar-menu #main-menu li.has-sub > a::after { right: auto; left: 18px; transform: rotate(135deg); }

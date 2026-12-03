@@ -20,10 +20,10 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 /*
- * TLANIA "tania2" theme — design tokens, palette "MesoFuturismo Policromático" (DESIGN.md v3).
- * Overlay for themes/tania: same token names, new values. Components use var(--tl-*) only.
- * Brand: obsidian #08131b, turquoise #12b8b0, hematite #c84032, terracotta #ea753a,
- *        ochre #f2ae49, violet #963fca, ivory #f7ebdd. Light primary #086f6b.
+ * Tema "tania2" de TLANIA: tokens de diseño, paleta "MesoFuturismo Policromático".
+ * Capa superpuesta a themes/tania: mismos nombres de token, valores nuevos. Los componentes usan solo var(--tl-*).
+ * Marca: obsidiana #08131b, turquesa #12b8b0, hematita #c84032, terracota #ea753a,
+ *        ocre #f2ae49, violeta #963fca, marfil #f7ebdd. Primario claro #086f6b.
  */
 :root,
 [data-tlania-theme="dark"] {
@@ -35,7 +35,7 @@
   --tl-violet: #963fca;
   --tl-ivory: #f7ebdd;
 
-  /* elevation ladder (lighter = higher) */
+  /* escala de elevación (más claro = más alto) */
   --tl-canvas: #08131b;
   --tl-sidebar: #0c222b;
   --tl-surface: #102b34;
@@ -44,7 +44,7 @@
   --tl-border: #3d636b;
   --tl-border-soft: rgba(61, 99, 107, .6);
 
-  /* text hierarchy (>= 4.5:1 on canvas..overlay) */
+  /* jerarquía del texto (>= 4.5:1 de canvas a overlay) */
   --tl-text: #f7ebdd;
   --tl-text-2: #c3cfcc;
   --tl-text-3: #a3b6b2;
@@ -73,8 +73,8 @@
   --tl-hover: rgba(18, 184, 176, .13);
   --tl-selected: rgba(242, 174, 73, .13);
 
-  /* materials (§12.1) */
-  --tl-royal: #12b8b0;             /* filled buttons: turquoise with obsidian text (7.6:1) */
+  /* materiales */
+  --tl-royal: #12b8b0;             /* botones rellenos: turquesa con texto de obsidiana (7.6:1) */
   --tl-lilac-light: #78e7dd;
   --tl-neon: #963fca;
   --tl-solar: #f2ae49;
@@ -124,7 +124,7 @@
   --tl-motion-normal: 180ms;
   --tl-ease: cubic-bezier(.2, .8, .2, 1);
 
-  /* polychrome stepped fret: turquoise + hematite + ochre */
+  /* greca escalonada policromática: turquesa, hematita y ocre */
   --tl-greca: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='16' viewBox='0 0 48 16'%3E%3Cpath d='M0 15h8V9h8v6h8' fill='none' stroke='%2312b8b0' stroke-width='2'/%3E%3Cpath d='M24 15V1h16v10h-8V7h-4' fill='none' stroke='%23c84032' stroke-width='2'/%3E%3Cpath d='M40 15h8' fill='none' stroke='%23f2ae49' stroke-width='2'/%3E%3C/svg%3E");
 }
 

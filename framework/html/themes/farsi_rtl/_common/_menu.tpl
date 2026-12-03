@@ -98,30 +98,30 @@ function removeNeoDisplayOnMouseOver(ref){
 <!-- inicio del menú tipo acordeon-->
 <div class="sidebar-menu">
     <header class="logo-env">
-        <!-- logo -->
+        <!-- logotipo -->
         <div class="logo">
             <a href="index.php">
                 <img src="{$WEBPATH}themes/{$THEMENAME}/images/tlania/tlania-wordmark-light.svg" width="160" height="40" alt="Tlania" />
             </a>
         </div>
-        <!-- logo collapse icon -->
+        <!-- icono de colapso del logotipo -->
         <div class="sidebar-collapse">
-            <a href="#" class="sidebar-collapse-icon with-animation"><!-- add class "with-animation" if you want sidebar to have animation during expanding/collapsing transition -->
+            <a href="#" class="sidebar-collapse-icon with-animation"><!-- agregue la clase "with-animation" si quiere animar la barra lateral al expandirse o colapsarse -->
                 <i class="entypo-menu"></i>
             </a>
         </div>
-        <!-- open/close menu icon (do not remove if you want to enable menu on mobile devices) -->
+        <!-- icono para abrir y cerrar el menú (no se debe quitar si se quiere habilitar el menú en dispositivos móviles) -->
         <div class="sidebar-mobile-menu visible-xs">
-            <a href="#" class="with-animation"><!-- add class "with-animation" to support animation -->
+            <a href="#" class="with-animation"><!-- agregue la clase "with-animation" para admitir la animación -->
                 <i class="entypo-menu"></i>
             </a>
         </div>
     </header>
 
     <ul id="main-menu" class="">
-        <!-- add class "multiple-expanded" to allow multiple submenus to open -->
-        <!-- class "auto-inherit-active-class" will automatically add "active" class for parent elements who are marked already with class "active" -->
-        <!-- Search Bar -->
+        <!-- agregue la clase "multiple-expanded" para permitir abrir varios submenús a la vez -->
+        <!-- la clase "auto-inherit-active-class" agrega automáticamente la clase "active" a los elementos padre que ya la tienen -->
+        <!-- Barra de búsqueda -->
         <li id="search">
             <form method="get" action="">
                 <input type="text" id="search_module_tlania" name="search_module_tlania" class="search-input" placeholder="{$MODULES_SEARCH}"/>
@@ -192,24 +192,24 @@ function removeNeoDisplayOnMouseOver(ref){
 <!-- inicio del head principal-->
 <div class="main-content">
 <div style="height:83px;background-color:#373e4a;padding:15px;">
-    <!-- Profile Info and Notifications -->
+    <!-- Información del perfil y notificaciones -->
     <span style='float:right; text-align:right; padding:0px 5px 0px 0px; width:175px;' class="col-md-6 col-sm-8 clearfix">
         <ul style='float:right;' class="user-info pull-none-xsm">
-            <!-- Profile Info -->
-            <li class="profile-info dropdown pull-right"><!-- add class "pull-right" if you want to place this from right -->
+            <!-- Información del perfil -->
+            <li class="profile-info dropdown pull-right"><!-- agregue la clase "pull-right" si quiere colocarlo a la derecha -->
                 <a href="#" class="dropdown-toggle" data-toggle="dropdown">
                     <img  style="border:0px" src="index.php?menu=address_book&type=internal&action=getImage&idPhoto={$EXTENSION}&rawmode=yes&thumbnail=yes" alt="" class="img-circle" width="44" />
                     {$USER_LOGIN}
                 </a>
-                <!-- Reverse Caret -->
+                <!-- Flecha invertida -->
                 <i style='font-size:15px;font-weight:bold;' class="fa fa-angle-down"></i>
-                <!-- Profile sub-links -->
+                <!-- Subenlaces del perfil -->
                 <ul class="dropdown-menu">
 
-                    <!-- Reverse Caret -->
+                    <!-- Flecha invertida -->
                     <li class="caret"></li>
 
-                    <!-- Profile sub-links -->
+                    <!-- Subenlaces del perfil -->
                     <li class="dropdown">
                         <a href="#" class="setadminpassword">
                             <i class="fa fa-user"></i>
@@ -227,7 +227,7 @@ function removeNeoDisplayOnMouseOver(ref){
         </ul>
     </span>
 
-    <!-- Raw Links -->
+    <!-- Enlaces directos -->
     <span style='float:right; width:400px;'>
         <ul style="padding-top:12px;" class="list-inline links-list pull-right neo-topbar-notification">
 
@@ -237,10 +237,10 @@ function removeNeoDisplayOnMouseOver(ref){
             </a>
             <ul class="dropdown-menu">
 
-                <!-- Reverse Caret -->
+                <!-- Flecha invertida -->
                 <li class="caret"></li>
 
-                <!-- Profile sub-links -->
+                <!-- Subenlaces del perfil -->
                 <li><a href="#" id="viewDetailsRPMs"><i class="fa fa-cube"></i>{$VersionDetails}</a></li>
                 <li><a href="{$PRODUCT_URL}" target="_blank" rel="noopener"><i class="fa fa-external-link"></i>{$TlaniaWebsite}</a></li>
                 <li><a href="{$PRODUCT_DOCS_URL}" target="_blank" rel="noopener"><i class="fa fa-book"></i>{$DOCUMENTATION}</a></li>
@@ -254,20 +254,20 @@ function removeNeoDisplayOnMouseOver(ref){
             </a>
         </li-->
 
-        <!-- notification dropdown start-->
+        <!-- inicio del menú desplegable de notificaciones-->
         <!--li id="header_notification_bar" class="dropdown">
             <a data-toggle="dropdown" class="" href="#">
                 <i class="fa fa-heartbeat"></i>
             </a>
         </li-->
-        <!-- notification dropdown end -->
+        <!-- fin del menú desplegable de notificaciones -->
         <li id="header_notification_bar" class="profile-info dropdown pull-right notifications" style="float: none !important;">
             <a data-toggle="dropdown" class="" href="#">
                 <i id='notibell' class="fa fa-bell-o {$ANIMATE_NOTIFICATION}"></i>
             </a>
             <ul class="dropdown-menu">
 
-                <!-- Reverse Caret -->
+                <!-- Flecha invertida -->
                 <li class="caret"></li>
 
                         <li><p>{$NOTIFICATIONS.LBL_NOTIFICATION_SYSTEM}</p></li>
@@ -297,7 +297,7 @@ function removeNeoDisplayOnMouseOver(ref){
             </ul>
         </li>
 {if $TLANIA_PANELS}
-        <!-- SIDEBAR LIST -->
+        <!-- LISTA DE LA BARRA LATERAL -->
         <li id="header_open_sidebar">
             <a href="#" data-toggle="chat" data-collapse-sidebar="1"><i class="fa fa-th-list"></i></a>
         </li>
@@ -308,7 +308,7 @@ function removeNeoDisplayOnMouseOver(ref){
 
 </div>
 
-				<!-- Breadcrumb 3 -->
+				<!-- Ruta de navegación 3 -->
 <ol class="breadcrumb bc-2">
 
     {foreach from=$BREADCRUMB item=value name=menu}

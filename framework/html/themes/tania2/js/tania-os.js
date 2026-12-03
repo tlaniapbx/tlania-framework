@@ -20,15 +20,15 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 /*
- * TLANIA "tania2" — TLANIA OS shell: builds the Dock, folders (submenus) and Launchpad from the
- * framework menu (#main-menu, rendered by _menu.tpl). The original menu stays in the DOM, hidden.
- * Keyboard: Ctrl/Cmd+K opens Launchpad search, Escape closes, arrow keys move in the Dock.
+ * TLANIA "tania2": shell TLANIA OS. Construye el Dock, las carpetas (submenús) y el Launchpad a partir del
+ * menú del framework (#main-menu, generado por _menu.tpl). El menú original permanece oculto en el DOM.
+ * Teclado: Ctrl/Cmd+K abre la búsqueda del Launchpad, Escape cierra y las flechas se mueven por el Dock.
  */
 (function () {
   'use strict';
 
   var M = window.TaniaMenu;
-  if (!M) { return; }                               /* tania-menu.js must load first */
+  if (!M) { return; }                               /* tania-menu.js debe cargarse primero */
   var BASE = M.base, iconFor = M.iconFor;
   function readMenu() { return M.read(); }
 
@@ -40,7 +40,7 @@
   }
   function img(slug, cls) { return el('img', cls || '', { src: M.icon(slug), alt: '', width: '64', height: '64', loading: 'lazy', decoding: 'async' }); }
 
-  /* ---------------------------------------------------------------- tiles */
+  /* ---------------------------------------------------------------- mosaicos */
   function appTile(node, parentIcon) {
     var li = el('li');
     var a = el('a', 'tl-app' + (node.active ? ' is-active' : ''), { href: node.href || '#' });
@@ -71,12 +71,12 @@
     if (!flat.children.length) { container.removeChild(flat); }
   }
 
-  /* ---------------------------------------------------------------- build */
+  /* ---------------------------------------------------------------- construcción */
   function build() {
     var menu = readMenu();
     if (!menu.length || document.querySelector('.tl-dock')) { return; }
 
-    /* menu bar: brand + current app name + spotlight + clock + Tlania search */
+    /* barra de menús: marca, nombre de la aplicación actual, spotlight, reloj y búsqueda de Tlania */
     var bar = document.querySelector('.tl-topbar');
     var current = menu.filter(function (m) { return m.active; })[0];
     if (bar) {
@@ -211,7 +211,7 @@
     close.addEventListener('click', closeLaunchpad);
     lp.addEventListener('click', function (e) { if (e.target === lp) { closeLaunchpad(); } });
 
-    /* global keys + outside click */
+    /* teclas globales y clic fuera */
     window.addEventListener('keydown', function (e) {
       if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')) {
         e.preventDefault(); e.stopPropagation();

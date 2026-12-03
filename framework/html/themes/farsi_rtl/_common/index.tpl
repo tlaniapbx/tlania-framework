@@ -51,7 +51,7 @@
             </div>
         </div><!-- neo-contentbox -->
 
-        <!-- Footer -->
+        <!-- Pie de página -->
         <footer class="main" style="margin-left:16px;">
             <a href="{$PRODUCT_URL}" style="color: #444; text-decoration: none;" target='_blank'>Tlania</a> is licensed under <a href="http://www.opensource.org/licenses/gpl-license.php" target='_blank' style="color: #445; text-decoration: none;" >GPL</a>. 2006 - {$currentyear}.
         </footer>
@@ -79,7 +79,7 @@ $(document).ready(function(e) {
 </script>
 {/literal}{/if}
 
-        <!-- Neo Progress Bar -->
+        <!-- Barra de progreso Neo -->
         <div class="neo-modal-tlania-popup-box">
             <div class="neo-modal-tlania-popup-title"></div>
             <div class="neo-modal-tlania-popup-close"></div>
@@ -92,7 +92,7 @@ $(document).ready(function(e) {
                 <h2 class="chat-header">
                     <a href="#" class="chat-close"><i class="entypo-cancel"></i></a>
                     <i class="entypo-users"></i>
-                    {* TODO: i18n *}
+                    {* PENDIENTE: i18n *}
                     <span id="panel-header-text">{$LBL_TLANIA_PANELS_SIDEBAR|escape:html}</span>
                 </h2>
                 <div id="tlania-panels" class="panel-group joined">
@@ -123,9 +123,9 @@ $(document).ready(function(e) {
             </div>
         </div>
 {/if}
-        <!-- Bottom Scripts -->
+        <!-- Scripts finales -->
         <script type='text/javascript' src="{$WEBPATH}themes/{$THEMENAME}/js/bootstrap.js"></script>
-        <script>/* keep the jQuery UI $.fn.button; Bootstrap stays reachable via data-toggle */ $.fn.button.noConflict();</script>
+        <script>/* se conserva $.fn.button de jQuery UI; Bootstrap sigue accesible mediante data-toggle */ $.fn.button.noConflict();</script>
         <script type='text/javascript' src="{$WEBPATH}themes/{$THEMENAME}/js/jquery.validate.min.js"></script>
         <script src="{$WEBPATH}themes/{$THEMENAME}/js/tlania-shell.js"></script>
     </div>

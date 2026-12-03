@@ -27,7 +27,7 @@
     <link rel="icon" href="../themes/{$THEMENAME}/images/tania/favicon.ico">
     <link rel="stylesheet" href="../themes/{$THEMENAME}/help.css" />
     <script>{literal}
-    /* help/*.php frames are framework pages without theme CSS: inject the tania help skin (same origin). */
+    /* los marcos help/*.php son páginas del framework sin CSS del tema: se inyecta la apariencia de ayuda de tania (mismo origen). */
     (function () {
       var base = '../themes/' + {/literal}'{$THEMENAME|escape:"javascript"}'{literal} + '/css/';
       var mode = 'dark';
@@ -43,7 +43,7 @@
             if (i === 2) { l.id = 'tania-help-css'; }
             (doc.head || doc.documentElement).appendChild(l);
           });
-        } catch (e) { /* cross-origin: ignore */ }
+        } catch (e) { /* otro origen: se ignora */ }
       }
       window.addEventListener('DOMContentLoaded', function () {
         Array.prototype.forEach.call(document.querySelectorAll('frame'), function (fr) {

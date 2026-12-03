@@ -20,10 +20,10 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 /*
- * TLANIA "tania" — TlaniaPBX (/admin/) skin.
- * Injected by tania.js into the same-origin #myframe iframe; TlaniaPBX files are never modified.
- * Stack inside the frame: Bulma + jQuery UI + chosen + sweetalert2 + mainstyle.css. Requires tania-tokens.css.
- * Expressiveness 2/5 (DESIGN v2 §12.3): forms first; brand only in navbar line and section seals.
+ * TLANIA "tania": apariencia de TlaniaPBX (/admin/).
+ * La inyecta tania.js en el iframe #myframe del mismo origen; los archivos de TlaniaPBX nunca se modifican.
+ * Componentes dentro del marco: Bulma, jQuery UI, chosen, sweetalert2 y mainstyle.css. Requiere tania-tokens.css.
+ * Expresividad 2/5: primero los formularios; la marca solo en la línea de la barra de navegación y en los sellos de sección.
  */
 html[data-tlania-theme] { background: var(--tl-canvas) !important; }
 html[data-tlania-theme] body {
@@ -41,7 +41,7 @@ html[data-tlania-theme] ::-webkit-scrollbar-track { background: var(--tl-canvas)
 html[data-tlania-theme] ::-webkit-scrollbar-thumb { background: var(--tl-border); border-radius: 4px; }
 html[data-tlania-theme] ::selection { background: var(--tl-neon); color: var(--tl-on-neon); }
 
-/* ------------------------------------------------ top navbar (Bulma .navbar.is-dark) */
+/* ------------------------------------------------ barra de navegación superior (.navbar.is-dark de Bulma) */
 html[data-tlania-theme] nav.navbar.is-dark {
   background: var(--tl-glass) !important; border-bottom: 1px solid var(--tl-border);
   box-shadow: none !important;
@@ -67,7 +67,7 @@ html[data-tlania-theme] .navbar-dropdown a.navbar-item:hover { background: var(-
 html[data-tlania-theme] .navbar-dropdown .navbar-divider { background: var(--tl-border-soft); }
 html[data-tlania-theme] #menusearch { background: var(--tl-canvas) !important; color: var(--tl-text) !important; border-color: var(--tl-border) !important; }
 
-/* ------------------------------------------------ forms */
+/* ------------------------------------------------ formularios */
 html[data-tlania-theme] :is(.input, .textarea, input[type=text], input[type=password], input[type=number], input[type=email], input:not([type]), textarea, select, .select select) {
   background-color: var(--tl-sidebar) !important; color: var(--tl-text) !important;
   border: 1px solid var(--tl-border) !important; box-shadow: none !important; border-radius: 8px;
@@ -85,7 +85,7 @@ html[data-tlania-theme] .label { color: var(--tl-text-muted) !important; }
 html[data-tlania-theme] :is(.help, .infohelp) { color: var(--tl-text-muted); }
 html[data-tlania-theme] a.info, html[data-tlania-theme] .info { color: var(--tl-lilac-light); }
 
-/* radio toggles (label chips) */
+/* selectores de opción (etiquetas tipo chip) */
 html[data-tlania-theme] .radiotoggle label, html[data-tlania-theme] .radioset label {
   background: var(--tl-sidebar) !important; color: var(--tl-text-muted) !important; border: 1px solid var(--tl-border) !important;
 }
@@ -94,7 +94,7 @@ html[data-tlania-theme] label.ui-state-active {
   background: var(--tl-royal) !important; color: var(--tl-on-royal) !important; border-color: var(--tl-royal) !important;
 }
 
-/* chosen selects */
+/* selects de chosen */
 html[data-tlania-theme] .chosen-container .chosen-single,
 html[data-tlania-theme] .chosen-container-multi .chosen-choices {
   background: var(--tl-sidebar) !important; color: var(--tl-text) !important;
@@ -111,11 +111,11 @@ html[data-tlania-theme] .chosen-container .chosen-results li.highlighted { backg
 html[data-tlania-theme] .chosen-container .chosen-results li.group-result { color: var(--tl-gold-text) !important; }
 html[data-tlania-theme] .chosen-container-multi .chosen-choices li.search-choice { background: var(--tl-surface-raised) !important; color: var(--tl-text) !important; border-color: var(--tl-border) !important; box-shadow: none !important; }
 
-/* switches (bulma-switch) */
+/* interruptores (bulma-switch) */
 html[data-tlania-theme] .switch[type=checkbox] + label::before { background: var(--tl-border) !important; }
 html[data-tlania-theme] .switch[type=checkbox]:checked + label::before { background: var(--tl-royal) !important; }
 
-/* ------------------------------------------------ section headers (h5 with toggles) */
+/* ------------------------------------------------ encabezados de sección (h5 con conmutadores) */
 html[data-tlania-theme] :is(h5, .h5) {
   background: var(--tl-surface-raised) !important; color: var(--tl-text) !important;
   border: 1px solid var(--tl-border) !important; border-left: 3px solid var(--tl-gold) !important;
@@ -123,7 +123,7 @@ html[data-tlania-theme] :is(h5, .h5) {
 }
 html[data-tlania-theme] #modulelist h5 { background: transparent !important; border: 0 !important; color: var(--tl-text) !important; }
 
-/* ------------------------------------------------ tables */
+/* ------------------------------------------------ tablas */
 html[data-tlania-theme] .table { background: transparent !important; color: var(--tl-text) !important; }
 html[data-tlania-theme] .table :is(th, thead td) { color: var(--tl-text-muted) !important; border-color: var(--tl-border) !important; font: 600 12px var(--tl-font-mono); text-transform: uppercase; letter-spacing: .05em; }
 html[data-tlania-theme] .table td { border-color: var(--tl-border-soft) !important; }
@@ -131,7 +131,7 @@ html[data-tlania-theme] .table.is-striped tbody tr:not(.is-selected):nth-child(e
 html[data-tlania-theme] .table.is-hoverable tbody tr:not(.is-selected):hover { background: var(--tl-hover) !important; }
 html[data-tlania-theme] .table tr.is-selected { background: var(--tl-royal) !important; }
 
-/* ------------------------------------------------ buttons */
+/* ------------------------------------------------ botones */
 html[data-tlania-theme] .button {
   background: var(--tl-surface-raised); color: var(--tl-text); border: 1px solid var(--tl-border);
   transition: background var(--tl-motion-fast), border-color var(--tl-motion-fast), transform var(--tl-motion-fast);
@@ -151,7 +151,7 @@ html[data-tlania-theme] .button.is-danger.is-light { background: rgba(239, 68, 6
 html[data-tlania-theme] .button.is-success { background: rgba(34, 197, 94, .15) !important; color: var(--tl-success) !important; border-color: var(--tl-success) !important; }
 html[data-tlania-theme] label.is-checkbox.is-link { background: var(--tl-royal) !important; color: var(--tl-on-royal) !important; }
 
-/* ------------------------------------------------ right nav (record list) */
+/* ------------------------------------------------ navegación derecha (lista de registros) */
 html[data-tlania-theme] .rnav {
   background: var(--tl-glass) !important; border: 1px solid var(--tl-border); border-right: 0;
   box-shadow: var(--tl-shadow-2) !important; border-radius: 12px 0 0 12px !important;
@@ -170,14 +170,14 @@ html[data-tlania-theme] .tag.is-danger { color: var(--tl-danger) !important; bor
 html[data-tlania-theme] .tag.is-warning { color: var(--tl-warning) !important; border-color: var(--tl-warning); }
 html[data-tlania-theme] .tag.is-info, html[data-tlania-theme] .tag.is-link { color: var(--tl-info) !important; border-color: var(--tl-info); }
 
-/* ------------------------------------------------ floating action bar */
+/* ------------------------------------------------ barra de acciones flotante */
 html[data-tlania-theme] #action-bar {
   background: var(--tl-glass) !important; border: 1px solid var(--tl-border); border-right: 0;
   box-shadow: var(--tl-shadow-2), 0 0 24px color-mix(in srgb, var(--tl-glow-2) 18%, transparent) !important;
 }
 @supports (backdrop-filter: blur(1px)) { html[data-tlania-theme] #action-bar { backdrop-filter: blur(10px); } }
 
-/* ------------------------------------------------ boxes, notifications, panels */
+/* ------------------------------------------------ cajas, notificaciones, paneles */
 html[data-tlania-theme] :is(.box, .card, .panel, .message-body, .modal-card-body, .dropdown-content) {
   background: var(--tl-surface) !important; color: var(--tl-text) !important; border-color: var(--tl-border) !important; box-shadow: none !important;
 }
@@ -192,14 +192,14 @@ html[data-tlania-theme] .notification.is-success, html[data-tlania-theme] .succe
 html[data-tlania-theme] .notification.is-info { background: rgba(56, 189, 248, .10) !important; border-color: var(--tl-info) !important; }
 html[data-tlania-theme] .notification a:not(.button) { color: var(--tl-gold-text) !important; }
 
-/* tabs */
+/* pestañas */
 html[data-tlania-theme] .tabs ul { border-bottom-color: var(--tl-border) !important; }
 html[data-tlania-theme] .tabs a { color: var(--tl-text-muted) !important; border-bottom-color: transparent !important; }
 html[data-tlania-theme] .tabs a:hover { color: var(--tl-text) !important; }
 html[data-tlania-theme] .tabs li.is-active a { color: var(--tl-gold-text) !important; border-bottom-color: var(--tl-gold-text) !important; }
 html[data-tlania-theme] .tabs.is-boxed li.is-active a { background: var(--tl-surface) !important; border-color: var(--tl-border) !important; }
 
-/* ------------------------------------------------ TlaniaPBX dashboard (display=index) */
+/* ------------------------------------------------ tablero de TlaniaPBX (display=index) */
 html[data-tlania-theme] :is(.ui-widget-content, .infobox) {
   background: var(--tl-surface) !important; color: var(--tl-text) !important; border: 1px solid var(--tl-border) !important; border-radius: 12px !important;
 }
@@ -216,31 +216,31 @@ html[data-tlania-theme] :is(.bargraph, .datavalue).graphok { background: linear-
 html[data-tlania-theme] :is(.bargraph, .datavalue).graphwarn { background: var(--tl-warning) !important; color: var(--tl-on-warning) !important; }
 html[data-tlania-theme] :is(.bargraph, .datavalue).grapherror { background: var(--tl-danger-fill) !important; color: #fff !important; }
 
-/* ------------------------------------------------ module admin */
+/* ------------------------------------------------ administración de módulos */
 html[data-tlania-theme] #modulelist .moduleheader { background: var(--tl-surface) !important; border-bottom: 1px solid var(--tl-border-soft); }
 html[data-tlania-theme] #modulelist .moduleheader:nth-child(even) { background: var(--tl-surface-raised) !important; }
 html[data-tlania-theme] #modulelist .moduleheader:hover { background: var(--tl-hover) !important; }
 html[data-tlania-theme] :is(.moduleinfopane, .modulebuttons, .repo_boxes) { background: var(--tl-surface) !important; color: var(--tl-text) !important; }
 
-/* ------------------------------------------------ sweetalert2 + toasts */
+/* ------------------------------------------------ sweetalert2 y avisos emergentes */
 html[data-tlania-theme] .swal2-popup { background: var(--tl-surface) !important; color: var(--tl-text) !important; border: 1px solid var(--tl-border); border-radius: 16px !important; }
 html[data-tlania-theme] :is(.swal2-title, .swal2-html-container) { color: var(--tl-text) !important; }
 html[data-tlania-theme] .swal2-confirm { background: var(--tl-royal) !important; }
 html[data-tlania-theme] .colored-toast { box-shadow: var(--tl-shadow-2) !important; }
 
-/* ------------------------------------------------ footer */
+/* ------------------------------------------------ pie de página */
 html[data-tlania-theme] #footer { background: var(--tl-canvas) !important; color: var(--tl-text-muted) !important; border-top: 1px solid var(--tl-border-soft); }
 html[data-tlania-theme] #footer a { color: var(--tl-link) !important; }
 
-/* ------------------------------------------------ light theme tweaks */
+/* ------------------------------------------------ ajustes del tema claro */
 html[data-tlania-theme="light"] .table.is-striped tbody tr:not(.is-selected):nth-child(even) { background: color-mix(in srgb, var(--tl-primary) 5%, transparent) !important; }
 
-/* ------------------------------------------------ motion (hover only; forms stay calm) */
+/* ------------------------------------------------ movimiento (solo al pasar el cursor; los formularios se mantienen en calma) */
 @media (prefers-reduced-motion: reduce) {
   html[data-tlania-theme] *, html[data-tlania-theme] *::before, html[data-tlania-theme] *::after { transition: none !important; animation: none !important; }
 }
 
-/* ------------------------------------------------ inline help badges: <span class="infohelp">?<span>text</span></span> */
+/* ------------------------------------------------ insignias de ayuda en línea: <span class="infohelp">?<span>texto</span></span> */
 html[data-tlania-theme] .infohelp {
   background: color-mix(in srgb, var(--tl-solar) 14%, transparent) !important; color: var(--tl-gold-text) !important;
   border: 1px solid color-mix(in srgb, var(--tl-solar) 55%, transparent); font: 700 10px/12px var(--tl-font-ui) !important;
@@ -252,21 +252,21 @@ html[data-tlania-theme] .infohelp > span {
   border-radius: 8px !important; box-shadow: var(--tl-shadow-2) !important; font: 400 13px/1.45 var(--tl-font-ui) !important;
 }
 
-/* collapse toggles for the right nav and action bar */
+/* conmutadores de colapso para la navegación derecha y la barra de acciones */
 html[data-tlania-theme] :is(.menu_icon, .action_menu_icon, #collapsemenuicon) {
   background: var(--tl-glass) !important; color: var(--tl-gold-text) !important;
   border: 1px solid var(--tl-border) !important; border-right: 0 !important; box-shadow: var(--tl-shadow-1) !important;
 }
 html[data-tlania-theme] :is(.menu_icon, .action_menu_icon, #collapsemenuicon):hover { color: var(--tl-text) !important; background: var(--tl-surface-raised) !important; }
 
-/* ------------------------------------------------ brand replacement inside TlaniaPBX */
+/* ------------------------------------------------ reemplazo de marca dentro de TlaniaPBX */
 html[data-tlania-theme] #MENU_BRAND_IMAGE_TANGO_LEFT {
   content: url(../images/tania/tania-mark.webp); width: 34px !important; height: 34px !important; max-height: none !important;
   border-radius: 50%; filter: drop-shadow(0 0 8px color-mix(in srgb, var(--tl-solar) 35%, transparent));
 }
 html[data-tlania-theme] #footer_logo1 { content: url(../images/tania/tania-wordmark.webp); height: 34px !important; width: auto !important; }
 
-/* ------------------------------------------------ remaining light surfaces (sweep 2026-11-19) */
+/* ------------------------------------------------ superficies claras restantes */
 html[data-tlania-theme] button.audio { background: var(--tl-surface-raised) !important; color: var(--tl-gold-text) !important; border: 1px solid var(--tl-border) !important; border-radius: 50%; }
 html[data-tlania-theme] .message { background: transparent !important; }
 html[data-tlania-theme] .message .message-body { border-left: 4px solid var(--tl-border) !important; }
