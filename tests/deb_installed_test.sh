@@ -18,13 +18,13 @@
 #
 # SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
 # SPDX-License-Identifier: GPL-2.0-or-later
-# shellcheck disable=SC2016,SC2317,SC2034  # check() evaluates its condition text later, in eval (variables are read there)
-# State of a system after "apt-get install ./tlania-framework_*.deb" (T15.2c, R7, D26, D28):
-# owners and modes, drop-ins enabled, the stock index.html gone, framework databases created
-# by the first pass, the record written, the pass idempotent. Runs as root on a system where
-# the package is installed (the deb13 CI installs the built packages before the tests:
-# .github/ci/asroot). Fails, never skips, when the package is not installed.
-# Usage: bash tests/deb_installed_test.sh
+# shellcheck disable=SC2016,SC2317,SC2034  # check() evalúa más tarde el texto de su condición, en eval (allí se leen las variables)
+# Estado de un sistema después de "apt-get install ./tlania-framework_*.deb":
+# dueños y modos, drop-ins habilitados, el index.html predeterminado eliminado, bases de datos del framework creadas
+# por la primera pasada, el registro escrito, la pasada idempotente. Se ejecuta como root en un sistema donde
+# el paquete está instalado (la CI deb13 instala los paquetes construidos antes de las pruebas:
+# .github/ci/asroot). Falla, nunca omite, cuando el paquete no está instalado.
+# Uso: bash tests/deb_installed_test.sh
 set -u
 pass=0; fail=0
 ok()  { pass=$((pass + 1)); echo "PASS: $*"; }
@@ -38,7 +38,7 @@ st=$(dpkg-query -W -f='${db:Status-Status}' tlania-framework 2>/dev/null)
 ver=$(dpkg-query -W -f='${Version}' tlania-framework)
 own() { stat -c '%U:%G %a' "$1" 2>/dev/null; }
 
-# --- user and ownership (R7) ---------------------------------------------------------------
+# --- usuario y dueños -----------------------------------------------------------------------
 check "user asterisk exists with home /var/lib/asterisk and bash" '[ "$(getent passwd asterisk | cut -d: -f6,7)" = "/var/lib/asterisk:/bin/bash" ]'
 check "asterisk is a system user (dynamic uid below 1000)" '[ "$(id -u asterisk)" -lt 1000 ]'
 check "/var/www/db asterisk:asterisk 0755" '[ "$(own /var/www/db)" = "asterisk:asterisk 755" ]'
@@ -53,8 +53,8 @@ check "the rest of the web root stays root-owned" '[ "$(stat -c %U /var/www/html
 check "ownership comes from dpkg-statoverride (kept across upgrades)" 'dpkg-statoverride --list /var/www/db | grep -qE "^asterisk asterisk 0?755 /var/www/db$"'
 check "framework databases created by the first pass, owned by asterisk" \
     'for db in acl menu samples settings; do [ "$(stat -c %U /var/www/db/$db.db 2>/dev/null)" = asterisk ] || exit 1; done'
-# no empty framework database, renamed aside or not: since 5.0.0.55 tlania-dbprocess,
-# tlania-menumerge and tlania-menuremove never create one (the postinst only deletes renamed ones)
+# ninguna base de datos vacía del framework, renombrada aparte o no: desde 5.0.0.55 tlania-dbprocess,
+# tlania-menumerge y tlania-menuremove nunca la crean (el postinst solo borra las renombradas)
 check "no empty renamed framework database left by the first install" '[ -z "$(find /var/www/db -maxdepth 1 -size 0 -name "*_*")" ]'
 check "no empty framework database (acl/menu/samples/settings) after the first install" \
     '[ -z "$(find /var/www/db -maxdepth 1 -size 0 \( -name "acl*" -o -name "menu*" -o -name "samples*" -o -name "settings*" \))" ]'
@@ -64,15 +64,15 @@ check "no secret database readable by others or writable by the group" \
 check "/var/www/db not world-writable" '[ -z "$(find /var/www/db -perm -o+w)" ]'
 check "sudoers.d/tlania root:root 0440 and valid" '[ "$(own /etc/sudoers.d/tlania)" = "root:root 440" ] && visudo -cf /etc/sudoers.d/tlania >/dev/null'
 
-# --- web stack drop-ins (D26, D28, S-WEB) ---------------------------------------------------------
+# --- drop-ins de la pila web --------------------------------------------------------------------
 check "conf tlania and tlania-htaccess enabled" '[ -e /etc/apache2/conf-enabled/tlania.conf ] && [ -e /etc/apache2/conf-enabled/tlania-htaccess.conf ]'
 check "php8.4-fpm.conf of php8.4-fpm stays disabled" '[ ! -e /etc/apache2/conf-enabled/php8.4-fpm.conf ]'
 for m in proxy_fcgi setenvif rewrite ssl headers; do
     check "apache module $m enabled" '[ -e /etc/apache2/mods-enabled/$m.load ]'
 done
-# Debian's default-ssl site belongs to apache2 and is left as the administrator set it (a
-# reverse dependency never calls the apache2 wrappers itself; T15.2 F8). Only the postinst of
-# 5.0.0.30 disabled it, leaving its own marker (prerm remove gives the site back).
+# El sitio default-ssl de Debian pertenece a apache2 y se deja como lo fijó el administrador (una
+# dependencia inversa nunca llama por sí misma a los envoltorios de apache2). Solo el postinst de
+# 5.0.0.30 lo deshabilitaba, dejando su propia marca (prerm remove devuelve el sitio).
 check "Debian default-ssl site untouched: not disabled by maintainer script (except by 5.0.0.30)" \
     '[ ! -e /var/lib/apache2/site/disabled_by_maint/default-ssl ] || [ -e /var/lib/tlania-framework/default-ssl-was-enabled ]'
 check "HTTPS site placed by ucf and registered to tlania-framework (T15.2 F6)" '[ -f /etc/apache2/sites-available/tlania-ssl.conf ] && [ "$(ucfq -w /etc/apache2/sites-available/tlania-ssl.conf | cut -d: -f2)" = tlania-framework ]'
@@ -89,7 +89,7 @@ check "apache2ctl configtest" 'apache2ctl -t >/dev/null 2>&1'
 check "php-fpm8.4 configtest" 'php-fpm8.4 -t >/dev/null 2>&1'
 check "Debian index.html removed (/ serves the application)" '[ ! -e /var/www/html/index.html ]'
 
-# --- the first pass (D25) --------------------------------------------------------------------------
+# --- la primera pasada ----------------------------------------------------------------------------
 check "record of the framework = installed version" '[ "$(cat /var/lib/tlania/modules/tlania-framework.version)" = "$ver" ]'
 check "state directory 0755 root:root" '[ "$(own /var/lib/tlania/modules)" = "root:root 755" ]'
 check "the pass lock lives in the state directory, not in /run/lock (T15.2 F3)" '[ -f /var/lib/tlania/modules/.lock ] && [ ! -e /run/lock/tlania-module-sync.lock ]'
@@ -106,8 +106,8 @@ sqlite3 /var/www/db/menu.db .dump > "$T/menu1"; sqlite3 /var/www/db/acl.db .dump
 touch "$T/stamp"; sleep 1
 tlania-module-sync > "$T/out" 2>&1; rc=$?
 check "second pass exits 0" '[ "$rc" = 0 ]'
-# samples.db is written every 5 minutes by the cron sampler (/etc/cron.d/tlania), not by the
-# pass; its journal also touches the directory /var/www/db
+# samples.db lo escribe cada 5 minutos el muestreador de cron (/etc/cron.d/tlania), no la
+# pasada; su journal también toca el directorio /var/www/db
 newer=$(find /var/lib/tlania /var/www/db -newer "$T/stamp" ! -name 'samples.db*')
 if [ -n "$(find /var/www/db -maxdepth 1 -name 'samples.db*' -newer "$T/stamp")" ]; then
     newer=$(printf '%s\n' "$newer" | grep -vx /var/www/db)

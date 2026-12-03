@@ -18,31 +18,31 @@
 #
 # SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
 # SPDX-License-Identifier: GPL-2.0-or-later
-# shellcheck disable=SC2015,SC2016,SC2034,SC2317  # check strings are eval'd later; PHP code is literal text
-# tlania-export on a fake root (phase 18 T18.2 of the Tlania plan; format: tlania-distro
-# docs/migration/manifest-v1.md).
+# shellcheck disable=SC2015,SC2016,SC2034,SC2317  # las cadenas de check se evalúan después con eval; el código PHP es texto literal
+# tlania-export sobre una raíz falsa (formato: docs/migration/manifest-v1.md de
+# tlania-distro).
 #
 #   tests/tlania_export_test.sh [repo]
-#       Unit cases on a fake root built from tests/fixtures/export/ (synthetic data only).
-#       rpm, mariadb, mariadb-dump, df, systemctl, nft, asterisk, php, ip and hostname are stubs;
-#       sqlite3, tar, gpg and the coreutils are real. Each case starts from a fresh fake root.
-#       When mariadbd and mariadb-install-db exist, a live section starts a private MariaDB
-#       (plain user, socket in the scratch directory, no network), loads
-#       tests/fixtures/export/source.sql and exports it with the real client and dumper.
-#       When the tlania-distro clone is next to this repository (or TLANIA_PATH_MAP names
-#       path-map.tsv), the path map embedded in the tool is compared with it.
+#       Casos unitarios sobre una raíz falsa construida a partir de tests/fixtures/export/ (solo datos sintéticos).
+#       rpm, mariadb, mariadb-dump, df, systemctl, nft, asterisk, php, ip y hostname son stubs;
+#       sqlite3, tar, gpg y las coreutils son los reales. Cada caso parte de una raíz falsa nueva.
+#       Cuando existen mariadbd y mariadb-install-db, una sección viva arranca un MariaDB privado
+#       (usuario normal, socket en el directorio temporal, sin red), carga
+#       tests/fixtures/export/source.sql y lo exporta con el cliente y el volcador reales.
+#       Cuando el clon de tlania-distro está junto a este repositorio (o TLANIA_PATH_MAP nombra
+#       path-map.tsv), el mapa de rutas integrado en la herramienta se compara con él.
 #   tests/tlania_export_test.sh --validate DIR [path-map.tsv]
-#       Validates an export directory against manifest-v1.md (layout, manifest fields and
-#       types, SHA256SUMS, tar members, path-map coverage). Prints one line per finding.
+#       Valida un directorio de exportación contra manifest-v1.md (estructura, campos y tipos del
+#       manifiesto, SHA256SUMS, miembros de tar, cobertura del mapa de rutas). Imprime una línea por hallazgo.
 #
-# Needs bash, coreutils, tar, sqlite3 (SKIP without it) and php or python3 for the JSON checks.
-# Runs as a plain user; scratch state lives in mktemp -d and is removed on exit.
+# Requiere bash, coreutils, tar, sqlite3 (SKIP sin él) y php o python3 para las comprobaciones de JSON.
+# Se ejecuta como usuario normal; el estado temporal vive en mktemp -d y se elimina al salir.
 set -u
 LC_ALL=C; export LC_ALL
 here=$(cd "$(dirname "$0")/.." && pwd)
 
 # ---------------------------------------------------------------- validator ------------
-# PHP (php-cli is in every Tlania CI image); python3 is not used so the check needs one runtime.
+# PHP (php-cli está en toda imagen de CI de Tlania); no se usa python3 para que la comprobación necesite un solo entorno de ejecución.
 validator_php() {
     cat << 'EOF'
 <?php
@@ -201,7 +201,7 @@ tool_map() {
     sed -n '/^# path-map-begin/,/^# path-map-end/p' "$1" | sed '1d;$d' | grep -v "^PATH_MAP=\|^'$" | tr '|' '\t'
 }
 
-# validate DIR [map] -> 0 when the export is valid; prints findings
+# validate DIR [mapa] -> 0 cuando la exportación es válida; imprime los hallazgos
 validate() {
     local dir=$1 map=${2:-} tmpv rc=0 line item entries cbytes n sum bad
     tmpv=$(mktemp -d) || return 2
@@ -213,7 +213,7 @@ validate() {
     validator_php > "$tmpv/v.php"
     "${PHPBIN:-php}" "$tmpv/v.php" "$dir" "$tmpv/map.tsv" > "$tmpv/out" 2>&1 || rc=1
     grep -v '^FILES' "$tmpv/out"
-    # tar members (be_safe_extract rules): relative, no '..', no './', only files and directories
+    # miembros de tar (reglas de be_safe_extract): relativos, sin '..', sin './', solo archivos y directorios
     while IFS=$'\t' read -r line item entries cbytes; do
         [ "$line" = FILES ] || continue
         bad=$(tar -tf "$dir/files/$item.tar" --quoting-style=escape | grep -E '^/|(^|/)\.\.(/|$)|^\./' | head -3)
@@ -253,10 +253,10 @@ cleanup() {
 trap cleanup EXIT
 fail=0
 check() { if eval "$2"; then echo "PASS: $1"; else echo "FAIL: $1"; fail=1; fi; }
-PW='te"st\pw#1'   # synthetic MariaDB root password with a quote, a backslash and a '#'
+PW='te"st\pw#1'   # contraseña sintética de root de MariaDB con una comilla, una barra invertida y un '#'
 PASS_LINE='synthetic passphrase 1'
 
-stubs() { # command stubs in $bin; they log argv to $STUB/argv.log
+stubs() { # stubs de comandos en $bin; registran su argv en $STUB/argv.log
     bin=$scratch/bin; rm -rf "$bin"; mkdir -p "$bin"
     cat > "$bin/rpm" << 'EOF'
 #!/bin/bash
@@ -319,7 +319,7 @@ EOF
     chmod +x "$bin"/*
 }
 
-meta() { # synthetic information_schema answer of the stub: V, D and T rows (names in hex)
+meta() { # respuesta sintética de information_schema del stub: filas V, D y T (nombres en hexadecimal)
     local us=$'\x1f'
     hex() { printf '%s' "$1" | od -An -tx1 | tr -d ' \n' | tr a-f A-F; }
     {
@@ -340,7 +340,7 @@ meta() { # synthetic information_schema answer of the stub: V, D and T rows (nam
     echo 1 > "$STUB/counts/third_party.notes"
 }
 
-fresh() { # fake root: an Issabel on AlmaLinux 10 built from the synthetic fixture
+fresh() { # raíz falsa: un Issabel sobre AlmaLinux 10 construido a partir del fixture sintético
     R=$scratch/root; STUB=$scratch/stub; OUT=$scratch/out/export
     chmod -R u+rwx "$scratch/root" "$scratch/out" 2> /dev/null
     rm -rf "$R" "$STUB" "$scratch/out"; mkdir -p "$STUB" "$scratch/out"
@@ -356,7 +356,7 @@ fresh() { # fake root: an Issabel on AlmaLinux 10 built from the synthetic fixtu
     printf 'not a database\n' > "$R/var/www/db/notes.txt"
     cp "$R/var/www/db/menu.db" "$R/var/www/db/settings.db.bak-x"
     "$SQLITE" "$R/var/lib/asterisk/astdb.sqlite3" "create table astdb(key varchar(256), value varchar(256), primary key(key)); insert into astdb values ('/AMPUSER/100/cidname','Test One'),('/DND/100','YES'),('/CF/100','200');"
-    # a symlink with a quote, a backslash and a newline in its name: archived never, named in the warning
+    # un enlace simbólico con una comilla, una barra invertida y un salto de línea en su nombre: nunca se archiva, se nombra en el aviso
     WEIRD=$'we"ird\\na\nme'
     ln -s msg0000.txt "$R/var/spool/asterisk/voicemail/default/100/INBOX/$WEIRD"
     STUB_PWESC=$(printf '%s' "$PW" | sed 's/[\\"]/\\&/g')
@@ -468,7 +468,7 @@ else
 fi
 
 echo "# refusals (exit 1, nothing written)"
-refused() { # message pattern
+refused() { # $1: patrón del mensaje de error esperado
     [ "$rc" = 1 ] && echo "$out" | grep -q -- "$1" && [ ! -e "$OUT.partial" ] && { [ ! -e "$OUT" ] || [ -z "$(ls -A "$OUT")" ]; }
 }
 fresh; printf 'ID=debian\nVERSION_ID="13"\n' > "$R/etc/os-release"; touch "$R/etc/debian_version"; run --output "$OUT"
@@ -571,7 +571,7 @@ if [ -n "$MDB" ] && [ -n "$MDI" ]; then
     "$CLI" --no-defaults -S "$SOCK" -uroot -e "DROP DATABASE IF EXISTS test; ALTER USER root@localhost IDENTIFIED BY '$(printf '%s' "$PW" | sed "s/[\\\\']/\\\\&/g")';" 2> "$L/alter.err"
     "$CLI" --no-defaults -S "$SOCK" -uroot -p"$PW" < "$fixtures/source.sql" 2> "$L/load.err"
     fresh
-    # real client and dumper: a bin directory without the database stubs
+    # cliente y volcador reales: un directorio bin sin los stubs de bases de datos
     lbin=$scratch/lbin; rm -rf "$lbin"; mkdir -p "$lbin"; cp -a "$bin"/. "$lbin/"; rm -f "$lbin/mariadb" "$lbin/mariadb-dump"
     export PATH=$lbin:$BASEPATH TLANIA_EXPORT_DB_SOCKET=$SOCK
     run --output "$OUT"

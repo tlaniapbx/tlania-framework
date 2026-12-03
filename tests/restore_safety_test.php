@@ -21,21 +21,21 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 /*
- * Hostile exports against tlania-import (phase 18 T18.3; the cases of tlania-system
- * tests/restore_safety_test.php applied to an export, which is untrusted input processed as root).
+ * Exportaciones hostiles contra tlania-import (los casos del tests/restore_safety_test.php de tlania-system
+ * aplicados a una exportación, que es entrada no confiable procesada como root).
  *
- * Each case builds a small export that is valid except for one planted fault, then checks that
- * (1) the shared validator (additionals/usr/share/tlania/import/export-validator.php with
- * backupengine's be_tar_list) names the fault, and (2) tlania-import, in a fake root, refuses
- * it with exit 1 both with --dry-run and for a real run, writes no state, and creates nothing
- * outside the fake root's own bookkeeping. A control export without a fault validates.
+ * Cada caso construye una exportación pequeña válida salvo por un defecto plantado, y luego comprueba que
+ * (1) el validador compartido (additionals/usr/share/tlania/import/export-validator.php con
+ * be_tar_list de backupengine) nombra el defecto, y (2) tlania-import, en una raíz falsa, la rechaza
+ * con salida 1 tanto con --dry-run como en una ejecución real, no escribe estado, y no crea nada
+ * fuera de los registros propios de la raíz falsa. Una exportación de control sin defecto valida.
  *
- * Run: php tests/restore_safety_test.php
- * Needs the sibling checkouts ../tlania-system (backupengine) and ../tlania-config_helpers
- * (platform layer), or TLANIA_BACKUPENGINE / TLANIA_PLATFORM_CLASS / TLANIA_PLATFORM_FILE.
- * No root, no network, no MariaDB (every refusal happens before the database is opened).
- * Prints PASS/FAIL per check and exits 1 when one fails. Scratch: a private directory under the
- * system temporary directory, removed at the end.
+ * Ejecutar: php tests/restore_safety_test.php
+ * Requiere los clones hermanos ../tlania-system (backupengine) y ../tlania-config_helpers
+ * (capa de plataforma), o TLANIA_BACKUPENGINE / TLANIA_PLATFORM_CLASS / TLANIA_PLATFORM_FILE.
+ * Sin root, sin red, sin MariaDB (todo rechazo ocurre antes de abrir la base de datos).
+ * Imprime PASS/FAIL por comprobación y termina con 1 cuando una falla. Temporal: un directorio privado bajo el
+ * directorio temporal del sistema, que se elimina al final.
  */
 error_reporting(E_ALL);
 ini_set('display_errors', 'stderr');
@@ -71,7 +71,7 @@ require_once "$IMPDIR/export-validator.php";
 $MAP = tlania_path_map_read("$IMPDIR/path-map.tsv");
 check(is_array($MAP) && isset($MAP['asterisk-voicemail']), 'the installed path map is readable');
 
-/* ---- minimal tar writer that can produce hostile archives (as tlania-system's test) ---- */
+/* ---- escritor de tar mínimo que puede producir archivos hostiles (como la prueba de tlania-system) ---- */
 function tar_header($sName, $sType, $iSize, $iMode, $sLink = '')
 {
     $h = str_pad($sName, 100, "\0").sprintf("%07o\0", $iMode).sprintf("%07o\0", 0).sprintf("%07o\0", 0)
@@ -83,7 +83,7 @@ function tar_header($sName, $sType, $iSize, $iMode, $sLink = '')
     return substr_replace($h, sprintf("%06o\0 ", $iSum), 148, 8);
 }
 function tar_pad($s) { return $s.str_repeat("\0", (512 - strlen($s) % 512) % 512); }
-// entries: array(name, type f|d|l|h|c|p|x(pax GNU.sparse), data, link)
+// entradas: array(nombre, tipo f|d|l|h|c|p|x(pax GNU.sparse), datos, enlace)
 function tar_build(array $entries)
 {
     $map = array('f' => '0', 'd' => '5', 'l' => '2', 'h' => '1', 'c' => '3', 'p' => '6');
@@ -105,7 +105,7 @@ function tar_build(array $entries)
     return str_pad($s.str_repeat("\0", 1024), (int)ceil((strlen($s) + 1024) / 10240) * 10240, "\0");
 }
 
-/* ---- a minimal format-1 export: one voicemail tar, every other item "absent" ---- */
+/* ---- una exportación mínima de formato 1: un tar de buzón de voz, todos los demás elementos "absent" ---- */
 function make_export($sDir, array $entries, $mutate = NULL)
 {
     global $MAP;
@@ -176,7 +176,7 @@ function import_run(array $args)
     return array(proc_close($p), $out);
 }
 
-// a mutation that adds a database dump (no item) with this SQL text
+// una mutación que agrega un volcado de base de datos (sin elemento) con este texto SQL
 function with_dump($sName, $sSql, $iCopies = 1)
 {
     return function (&$m, $d) use ($sName, $sSql, $iCopies) {
@@ -190,7 +190,7 @@ function with_dump($sName, $sSql, $iCopies = 1)
 }
 $cleanDump = "-- MariaDB dump\nCREATE TABLE `t` (`infile` text);\nINSERT INTO `t` VALUES ('LOAD DATA LOCAL INFILE \\'/etc/shadow\\'');\n/* load data local infile */\n";
 
-// name => array(tar entries, manifest/dir mutation or NULL, expected validator finding)
+// nombre => array(entradas de tar, mutación del manifiesto o directorio, o NULL, hallazgo esperado del validador)
 $ok = array(array('default', 'd'), array('default/100', 'd'), array('default/100/msg0000.txt', 'f', "synthetic\n"));
 $cases = array(
     'absolute member' => array(array_merge($ok, array(array('/etc/cron.d/evil', 'f', "x\n"))), NULL, 'unsafe member name "\/etc\/cron.d\/evil"'),
@@ -212,13 +212,13 @@ $cases = array(
     'symbolic link in the export' => array($ok, function (&$m, $d) { symlink('/etc/passwd', "$d/report-link.txt"); }, 'not a regular file or directory'),
     'format 2' => array($ok, function (&$m, $d) { $m['format'] = 2; }, 'format is not 1'),
     'manifest sha256 differs' => array($ok, function (&$m, $d) { $m['files'][0]['sha256'] = str_repeat('a', 64); }, 'manifest sha256 differs from SHA256SUMS'),
-    // B1: the client must never read a file of the importing host (LOAD DATA/XML ... INFILE)
+    // el cliente nunca debe leer un archivo del equipo que importa (LOAD DATA/XML ... INFILE)
     'LOAD DATA LOCAL INFILE in a dump' => array($ok, with_dump('evil', "CREATE TABLE t (a text);\nLOAD DATA LOCAL INFILE '/etc/shadow' INTO TABLE t;\n"), 'mariadb/evil.sql line 2: INFILE'),
     'load data local infile, lower case' => array($ok, with_dump('evil', "load data local infile '/etc/shadow' into table t;\n"), 'mariadb/evil.sql line 1: INFILE'),
     'LOCAL and INFILE split by a comment and lines' => array($ok, with_dump('evil', "SELECT 1;\nLOAD DATA LOCAL/* x */\n -- y\n\tINFILE '/etc/shadow' INTO TABLE t;\n"), 'mariadb/evil.sql line 4: INFILE'),
     'INFILE inside an executable comment' => array($ok, with_dump('evil', "/*!50000 LOAD DATA LOCAL INFILE '/etc/shadow' INTO TABLE t */;\n"), 'mariadb/evil.sql line 1: INFILE'),
     'LOAD XML LOCAL INFILE' => array($ok, with_dump('evil', "LOAD XML LOCAL INFILE '/etc/passwd' INTO TABLE t;\n"), 'INFILE'),
-    // m5: one entry per name
+    // una entrada por nombre
     'duplicate database in the manifest' => array($ok, with_dump('dup', "SELECT 1;\n", 2), 'mariadb.databases has a duplicate name: "dup"'),
     'duplicate sqlite file in the manifest' => array($ok, function (&$m, $d) {
         @mkdir("$d/sqlite", 0700); file_put_contents("$d/sqlite/x.db", '');
@@ -226,14 +226,14 @@ $cases = array(
             'bytes' => 0, 'integrity' => 'ok', 'tables' => array(array('name' => 't', 'rows' => 0))); }, 'sqlite has a duplicate name: "x.db"'),
 );
 
-// control: the same export without a fault validates
+// control: la misma exportación sin defecto valida
 $d = "$SCRATCH/control";
 make_export($d, $ok);
 $v = tlania_export_validate($d, $MAP, 'be_tar_list');
 check(count($v['errors']) == 0, 'control export validates'.(count($v['errors']) ? ': '.implode('; ', $v['errors']) : ''));
 list($rc, $out) = import_run(array('--dry-run', $d));
 check(strpos($out, 'not valid') === FALSE, 'control export passes the export check of tlania-import');
-// B1: INFILE only as data (string, backquoted name, comment) is no reason to refuse a dump
+// INFILE solo como dato (cadena, nombre entre comillas invertidas, comentario) no es motivo para rechazar un volcado
 $d = "$SCRATCH/control-infile-data";
 make_export($d, $ok, with_dump('data', $cleanDump));
 $v = tlania_export_validate($d, $MAP, 'be_tar_list');

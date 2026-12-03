@@ -18,18 +18,18 @@
 #
 # SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
 # SPDX-License-Identifier: GPL-2.0-or-later
-# shellcheck disable=SC2015,SC2016,SC2034  # ok/bad never fail; check() evaluates its condition text later, in eval (variables are read there)
-# logrotate policies shipped by tlania-framework (/etc/logrotate.d/tlaniaAudit,
-# tlaniaEmailStats) for the logs in /var/log/tlania.
+# shellcheck disable=SC2015,SC2016,SC2034  # ok/bad nunca fallan; check() evalúa más tarde el texto de su condición, en eval (allí se leen las variables)
+# Políticas de logrotate que instala tlania-framework (/etc/logrotate.d/tlaniaAudit,
+# tlaniaEmailStats) para los registros en /var/log/tlania.
 #
-# Unlike /var/log/asterisk (0775 asterisk, needs "su"), /var/log/tlania is root:root 0755
-# (shipped by the package, no statoverride), so logrotate accepts it without "su" (on the
-# reference server both files rotate without errors). The test reads the built package (the
-# directory entry, the conffiles, the extracted postinst) and runs "logrotate -d" with the
-# shipped files against a fake tree with the same permissions. CI runs it as root
-# (.github/ci/asroot); logrotate missing fails in CI (CI set) and skips only that run elsewhere.
-# Packages: $TLANIA_DEB_DIR, the directory of the built .deb packages (exported by
-# .github/ci/deb13.sh). The test fails, never skips, when it is unset or holds no package.
+# A diferencia de /var/log/asterisk (0775 asterisk, necesita "su"), /var/log/tlania es root:root 0755
+# (lo instala el paquete, sin statoverride), así que logrotate lo acepta sin "su" (en el
+# servidor de referencia ambos archivos rotan sin errores). La prueba lee el paquete construido (la
+# entrada de directorio, los conffiles, el postinst extraído) y ejecuta "logrotate -d" con los
+# archivos incluidos contra un árbol falso con los mismos permisos. La CI la ejecuta como root
+# (.github/ci/asroot); si falta logrotate falla en la CI (con CI definido) y en otros entornos solo omite esa ejecución.
+# Paquetes: $TLANIA_DEB_DIR, el directorio de los paquetes .deb construidos (exportado por
+# .github/ci/deb13.sh). La prueba falla, nunca omite, cuando no está definido o no contiene ningún paquete.
 set -uo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 top=$here/..
@@ -57,8 +57,8 @@ sed -n '/^statoverrides() {/,/^}/p' "$tmp/ctl/postinst" > "$tmp/fn"
 overrides=$(sh -c ". '$tmp/fn'; statoverrides /var/lib/php/session-asterisk asterisk" 2>/dev/null)
 check "postinst statoverrides() lists /var/www/db but no /var/log/tlania" \
     'grep -q " /var/www/db\$" <<< "$overrides" && ! grep -q " /var/log/tlania\$" <<< "$overrides"'
-# root 0755 works because asterisk (the web code) never creates files there: writeLOG() is its
-# only writer and appends to audit.log, which postinst creates owned by the PHP user
+# root 0755 funciona porque asterisk (el código web) nunca crea archivos allí: writeLOG() es su
+# único escritor y agrega a audit.log, que el postinst crea con el usuario PHP como dueño
 check "postinst creates audit.log owned by the PHP user (the web code appends to it)" \
     'grep -qF "install -o \"\$php_user\" -g \"\$php_user\" -m 0640 /dev/null /var/log/tlania/audit.log" "$tmp/ctl/postinst"'
 grep -q 'logPATH = "/var/log/tlania"' "$top/framework/html/libs/misc.lib.php" \
@@ -74,7 +74,7 @@ for f in tlaniaAudit tlaniaEmailStats; do
         || ok "$f without su"
 done
 
-# CI (CI or GITHUB_ACTIONS set; .github/ci/deps installs logrotate) must run it, never skip
+# la CI (con CI o GITHUB_ACTIONS definidos; .github/ci/deps instala logrotate) debe ejecutarla, nunca omitirla
 in_ci() { [ -n "${CI:-}" ] || [ -n "${GITHUB_ACTIONS:-}" ]; }
 if ! command -v logrotate >/dev/null 2>&1; then
     if in_ci; then bad "logrotate not installed in CI (.github/ci/deps)"; else echo "SKIP logrotate not installed"; fi
@@ -84,7 +84,7 @@ fi
 d=$tmp/var/log/tlania; mkdir -p "$d"; chmod 0755 "$tmp" "$tmp/var" "$tmp/var/log" "$d"
 echo x > "$d/audit.log"; echo x > "$d/postfix_stats.log"
 user=asterisk; group=asterisk
-# as root the real account when it exists; any other user can only "su" to itself
+# como root, la cuenta real cuando existe; cualquier otro usuario solo puede hacer "su" a sí mismo
 [ "$(id -u)" = 0 ] && getent passwd asterisk >/dev/null || { user=$(id -un); group=$(id -gn); }
 mkdir "$tmp/conf"
 for f in tlaniaAudit tlaniaEmailStats; do

@@ -18,18 +18,18 @@
 #
 # SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
 # SPDX-License-Identifier: GPL-2.0-or-later
-# Helpers shared by the root tests of the installed packages (deb_root_safety_test.sh,
-# deb_trigger_lifecycle_test.sh): throwaway module packages and a MariaDB they can stop and
-# start with or without systemd (the GitHub job runs debian:13 without systemd). Sourced, not
-# a test (its name does not end in _test.sh).
-# shellcheck disable=SC2034  # variables are read by the sourcing test
+# Ayudantes compartidos por las pruebas de root de los paquetes instalados (deb_root_safety_test.sh,
+# deb_trigger_lifecycle_test.sh): paquetes de módulo desechables y un MariaDB que se puede detener e
+# iniciar con o sin systemd (el trabajo de GitHub ejecuta debian:13 sin systemd). Se carga con source, no es
+# una prueba (su nombre no termina en _test.sh).
+# shellcheck disable=SC2034  # la prueba que lo carga lee las variables
 
-# mkmoddeb <dir> <pkg> <version> <db> <engine sqlite3|mysql> <ignore_backup yes|no> [installer]
+# mkmoddeb <dir> <pkg> <versión> <db> <motor sqlite3|mysql> <ignore_backup yes|no> [instalador]
 #          [deletable yes|no]
-# -> <dir>/<pkg>_<version>.deb: the shape of a real module (installer directory, module.conf,
-# menu.xml, setup/db with db.info, the postrm purge request of the packaging guide)
-# Environment: MKMOD_PARENT the parent menu of its menu item (default system); MKMOD_SQL extra
-# SQL appended to the install script (e.g. a GRANT to an account created later)
+# -> <dir>/<pkg>_<versión>.deb: la forma de un módulo real (directorio instalador, module.conf,
+# menu.xml, setup/db con db.info, la petición de purga del postrm de la guía de empaquetado)
+# Entorno: MKMOD_PARENT el menú padre de su elemento de menú (por omisión system); MKMOD_SQL SQL
+# adicional que se agrega al script de instalación (p. ej. un GRANT a una cuenta creada después)
 mkmoddeb() {
     local out=$1 p=$2 v=$3 db=$4 eng=$5 ign=$6 inst=${7:-none} del=${8:-yes} r d
     r=$(mktemp -d); d=$r/usr/share/tlania/module_installer/$p
@@ -86,7 +86,7 @@ XML
         printf 'CREATE TABLE t (id INTEGER PRIMARY KEY, v TEXT);\nINSERT INTO t VALUES (1, %s);\n' "'seed'" \
             > "$d/setup/db/install/$db/1_schema.sql"
     fi
-    # install applies every shipped update script: only the second version ships 1.0-1 -> 1.0-2
+    # install aplica todos los scripts de actualización incluidos: solo la segunda versión incluye 1.0-1 -> 1.0-2
     if [ "$v" = 1.0.2 ]; then
         printf "INSERT INTO t VALUES (2, 'from-1.0-1');\n" > "$d/setup/db/update/$db/version_sql/1_1.0-1_1.0-2.sql"
     fi
@@ -98,7 +98,7 @@ XML
     rm -rf "$r"
 }
 
-# MariaDB as root through the unix socket; systemd when it runs, mariadbd by hand otherwise
+# MariaDB como root por el socket unix; systemd cuando está en ejecución, mariadbd a mano en caso contrario
 db_systemd() { [ -d /run/systemd/system ]; }
 db_up() { mariadb-admin ping >/dev/null 2>&1; }
 db_start() {
@@ -122,11 +122,11 @@ db_stop() {
 }
 db_exists() { [ -n "$(mariadb -N -e "SHOW DATABASES LIKE '$1'" 2>/dev/null)" ]; }
 
-# tlania-menuremove (paloACL::deleteIdResource) deleted from acl_user_profile, a table only
-# tlania-system creates: before T15.2c every menu removal failed on a framework-only system.
-# tlania-menuremove now skips the ACL tables that do not exist (T15.2c, covered by
-# deb_trigger_lifecycle_test.sh without these tables); tests that still call this create the
-# tables as tlania-system does.
+# tlania-menuremove (paloACL::deleteIdResource) borraba de acl_user_profile, una tabla que solo
+# crea tlania-system: antes toda eliminación de menú fallaba en un sistema con solo el framework.
+# tlania-menuremove ahora omite las tablas de ACL que no existen (cubierto por
+# deb_trigger_lifecycle_test.sh sin esas tablas); las pruebas que aún lo llaman crean las
+# tablas como lo hace tlania-system.
 acl_profile_tables() {
     [ -n "$(sqlite3 /var/www/db/acl.db "select name from sqlite_master where name='acl_user_profile'")" ] && return 0
     runuser -u asterisk -- sqlite3 /var/www/db/acl.db "CREATE TABLE IF NOT EXISTS acl_profile_properties (id_profile INTEGER NOT NULL,

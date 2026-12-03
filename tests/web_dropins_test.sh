@@ -18,24 +18,24 @@
 #
 # SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
 # SPDX-License-Identifier: GPL-2.0-or-later
-# shellcheck disable=SC2015,SC2016  # pass/fail never fail; PHP code is literal text
-# Web stack drop-ins of tlania-framework on Debian 13 (T14.4, D26, D28), in the layout spike
-# S-WEB measured: Apache stays www-data, PHP runs in the php-fpm pool "tlania" as asterisk.
-# Replaces the EL assertions of httpd_module_libs_test.php (its cases are ported here) and of
-# php_timezone_test.sh (the timezone ini lives next to tlania.ini, in mods-available).
-# - each file sits in the directory the platform layer names (dir.apache_conf,
-#   dir.php_fpm_pool, the directory of file.php_timezone_ini); the EL files are gone;
-# - no drop-in carries an EL path, Apache gets no User/Group directive;
-# - tlania.conf hands *.php to the pool socket, keeps SSE streaming (flushpackets=auto), the
-#   https redirect and the deny of modules/<module>/libs|configs/;
-# - the pool runs as user.php, its socket belongs to group.web (values of the layer);
-# - the stock www pool is neutralised by a later [www] section, without editing www.conf;
-# - tlania.ini sets session.save_path to dir.php_sessions and the upload/memory limits, and
-#   leaves date.timezone to file.php_timezone_ini (written by the date/time module);
-# - no runtime file of the framework edits another package's file in place with sed.
-# The platform data comes from the sibling checkout ../tlania-config_helpers (required).
-# Usage: sh tests/web_dropins_test.sh [BASE_URL]   (BASE_URL, e.g. https://127.0.0.1:18443,
-#        also checks a live server with curl)
+# shellcheck disable=SC2015,SC2016  # pass/fail nunca fallan; el código PHP es texto literal
+# Drop-ins de la pila web de tlania-framework en Debian 13, con la disposición medida: Apache sigue
+# siendo www-data, PHP se ejecuta en el pool php-fpm "tlania" como asterisk.
+# Reemplaza las aserciones de EL de httpd_module_libs_test.php (sus casos se portaron aquí) y de
+# php_timezone_test.sh (el ini de zona horaria vive junto a tlania.ini, en mods-available).
+# - cada archivo está en el directorio que nombra la capa de plataforma (dir.apache_conf,
+#   dir.php_fpm_pool, el directorio de file.php_timezone_ini); los archivos de EL ya no existen;
+# - ningún drop-in lleva una ruta de EL, y Apache no recibe directivas User/Group;
+# - tlania.conf entrega *.php al socket del pool, conserva la transmisión SSE (flushpackets=auto), la
+#   redirección a https y la denegación de modules/<módulo>/libs|configs/;
+# - el pool se ejecuta como user.php y su socket pertenece a group.web (valores de la capa);
+# - el pool www predeterminado se neutraliza con una sección [www] posterior, sin editar www.conf;
+# - tlania.ini fija session.save_path en dir.php_sessions y los límites de carga y memoria, y
+#   deja date.timezone a file.php_timezone_ini (lo escribe el módulo de fecha y hora);
+# - ningún archivo de ejecución del framework edita en el lugar un archivo de otro paquete con sed.
+# Los datos de plataforma vienen del clon hermano ../tlania-config_helpers (obligatorio).
+# Uso: sh tests/web_dropins_test.sh [URL_BASE]   (URL_BASE, p. ej. https://127.0.0.1:18443,
+#      también comprueba un servidor en vivo con curl)
 top=$(cd "$(dirname "$0")/.." && pwd)
 layer=$(dirname "$top")/tlania-config_helpers/platform
 fails=0
@@ -52,7 +52,7 @@ if [ ! -f "$layer/platform.sh" ] || [ ! -f "$layer/platform.d/debian13.conf" ]; 
         "missing $layer: clone tlania-config_helpers next to tlania-framework (branch debian13)"
     finish
 fi
-# a copy owned by whoever runs the test: as root the layer refuses a file root does not own
+# una copia propiedad de quien ejecuta la prueba: como root la capa rechaza un archivo que root no posee
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 cp "$layer/platform.d/debian13.conf" "$tmp/debian13.conf"
@@ -113,7 +113,7 @@ grep -qE '^[[:space:]]*RewriteRule \(\.\*\) https://%\{HTTP_HOST\}%\{REQUEST_URI
 grep -qE '^[[:space:]]*DirectoryIndex index\.php' "$CONF" 2>/dev/null \
     && pass "tlania.conf: DirectoryIndex starts with index.php" || fail "tlania.conf: DirectoryIndex starts with index.php"
 
-# ported from httpd_module_libs_test.php: libs/ and configs/ of a module are denied
+# portado de httpd_module_libs_test.php: libs/ y configs/ de un módulo se deniegan
 re=$(sed -n 's/^[[:space:]]*<DirectoryMatch[[:space:]]*"\([^"]*\)">.*/\1/p' "$CONF" 2>/dev/null | head -1)
 denied=$(sed -n '/^[[:space:]]*<DirectoryMatch/,/<\/DirectoryMatch>/p' "$CONF" 2>/dev/null | grep -cE '^[[:space:]]*Require all denied[[:space:]]*$')
 if [ -n "$re" ] && [ "$denied" -ge 1 ]; then
@@ -131,16 +131,16 @@ else
     fail "tlania.conf denies a DirectoryMatch block"
 fi
 
-# --- tlania-htaccess.conf: .htaccess allowed where it was on EL
+# --- tlania-htaccess.conf: .htaccess permitido donde lo estaba en EL
 for d in modules admin recordings mail panel var pbxapi fop2 stats; do
     sed -n "/^<Directory \"\/var\/www\/html\/$d\">/,/<\/Directory>/p" "$HTA" 2>/dev/null | grep -qE '^[[:space:]]*AllowOverride All' \
         && pass "tlania-htaccess.conf: AllowOverride All for /var/www/html/$d" \
         || fail "tlania-htaccess.conf: AllowOverride All for /var/www/html/$d"
 done
 
-# --- pool and www-off: values parsed by PHP itself
+# --- pool y www-off: valores analizados por el propio PHP
 ini_get() {
-    # $1 file, $2 section, $3 key
+    # $1 archivo, $2 sección, $3 clave
     php -n -r '$a = @parse_ini_file($argv[1], TRUE, INI_SCANNER_RAW);
         if ($a === FALSE) { echo "__unparsable__"; exit; }
         echo isset($a[$argv[2]][$argv[3]]) ? $a[$argv[2]][$argv[3]] : "__unset__";' "$1" "$2" "$3"
@@ -163,11 +163,11 @@ if command -v php >/dev/null 2>&1; then
     wl=$(ini_get "$WWW" www listen)
     [ "$wl" != "$sock" ] && [ "$wl" != /run/php/php8.4-fpm.sock ] && [ "$wl" != __unset__ ] \
         && pass "stock pool moved off its socket ($wl)" || fail "stock pool moved off its socket" "$wl"
-    # FPM reads pool.d/*.conf in order: the [www] override must come after the stock www.conf
+    # FPM lee pool.d/*.conf en orden: la sección [www] que lo anula debe ir después del www.conf original
     first=$(printf '%s\n%s\n' www.conf "${WWW##*/}" | LC_ALL=C sort | head -1)
     [ "$first" = www.conf ] && pass "${WWW##*/} sorts after www.conf" || fail "${WWW##*/} sorts after www.conf"
 
-    # --- tlania.ini (PHP settings for every SAPI; phpenmod links it as 90-tlania.ini)
+    # --- tlania.ini (ajustes de PHP para cada SAPI; phpenmod lo enlaza como 90-tlania.ini)
     for kv in "session.save_path=$sessions" upload_max_filesize=1024M post_max_size=1024M memory_limit=1024M; do
         k=${kv%%=*}; v=${kv#*=}
         got=$(php -n -r '$a = @parse_ini_file($argv[1], FALSE, INI_SCANNER_RAW);
@@ -186,12 +186,12 @@ grep -qE '^[[:space:]]*date\.timezone' "$INI" 2>/dev/null \
     && pass "tlania.ini and the timezone ini share one directory (mods-available)" \
     || fail "tlania.ini and the timezone ini share one directory (mods-available)"
 
-# --- no in-place edit of another package's file in runtime code (D26)
+# --- ninguna edición en el lugar de un archivo de otro paquete en el código de ejecución
 hit=$(grep -rnE 'sed[[:space:]]+(-[a-zA-Z]*i|--in-place)' "$top/additionals" "$top/framework/html" \
     --include='*.php' --include='*.sh' --include='*.pl' 2>/dev/null | grep -v '/libs/smarty/' | head -1)
 [ -z "$hit" ] && pass "no sed -i in runtime code" || fail "no sed -i in runtime code" "$hit"
 
-# --- live server (optional)
+# --- servidor en vivo (opcional)
 if [ -n "$1" ]; then
     code() { curl -sk -o /dev/null -w '%{http_code}' "$1$2"; }
     for p in /modules/vacations/libs/paloSantoVacations.class.php /modules/qr_batch/libs/phpqrcode/README; do

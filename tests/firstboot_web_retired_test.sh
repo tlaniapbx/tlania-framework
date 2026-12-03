@@ -18,15 +18,15 @@
 #
 # SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
 # SPDX-License-Identifier: GPL-2.0-or-later
-# The first-boot web form (libs/TlaniaFirstBoot.class.php, shown by index.php while
-# /etc/asterisk/firstboot exists) and its root helper change_tlania_passwords are retired: no
-# Tlania package creates that marker on Debian, the first boot is done by tlania-firstboot
-# (tty1 dialog or answers file) and later password changes by /usr/bin/change-passwords as root.
-# The helper let the web user set the root password; it must not come back in the source tree,
-# the packaging or the built package, and the login page must not load the class.
-# Packages: when $TLANIA_DEB_DIR (exported by .github/ci/deb13.sh) holds the built
-# tlania-framework .deb, its contents are checked too.
-# Usage: bash tests/firstboot_web_retired_test.sh
+# El formulario web de primer arranque (libs/TlaniaFirstBoot.class.php, que muestra index.php mientras
+# existe /etc/asterisk/firstboot) y su ayudante de root change_tlania_passwords están retirados: ningún
+# paquete de Tlania crea esa marca en Debian; el primer arranque lo hace tlania-firstboot
+# (diálogo en tty1 o archivo de respuestas) y los cambios de contraseña posteriores /usr/bin/change-passwords como root.
+# El ayudante permitía al usuario web fijar la contraseña de root; no debe volver al árbol de código fuente,
+# al empaquetado ni al paquete construido, y la página de inicio de sesión no debe cargar la clase.
+# Paquetes: cuando $TLANIA_DEB_DIR (exportado por .github/ci/deb13.sh) contiene el .deb construido de
+# tlania-framework, también se comprueba su contenido.
+# Uso: bash tests/firstboot_web_retired_test.sh
 set -u
 top=$(cd "$(dirname "$0")/.." && pwd)
 html=$top/framework/html
@@ -46,9 +46,9 @@ check "nothing under framework/ or additionals/ references the form or the helpe
     "! grep -rqE 'TlaniaFirstBoot|change_tlania_passwords' '$top/framework' '$top/additionals'"
 check "the removed helper test is not listed in .github/ci/asroot" "! grep -q 'change_tlania_passwords' '$top/.github/ci/asroot'"
 
-# every class index.php instantiates is a PHP class or one the libs directory defines: the login
-# page cannot reach a class that is gone (index.php autoloads libs/<Class>.class.php; a
-# missing class there is a fatal error on every page load)
+# toda clase que instancia index.php es una clase de PHP o una que define el directorio libs: la página de
+# inicio de sesión no puede alcanzar una clase que ya no existe (index.php carga automáticamente libs/<Clase>.class.php; una
+# clase ausente allí es un error fatal en cada carga de página)
 missing=$(php -r '
     $html = $argv[1];
     $index = file_get_contents("$html/index.php");
