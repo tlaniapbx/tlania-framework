@@ -1,17 +1,17 @@
-// Detects if frame source changes to display loader
-// and hides the loader on frame onload
+// Detecta si cambia el origen del marco para mostrar el indicador de carga
+// y lo oculta cuando el marco termina de cargar (onload)
 function iframeURLChange(iframe, callback) {
     var unloadHandler = function () {
-        // Timeout needed because the URL changes immediately after
-        // the `unload` event is dispatched.
+        // Se necesita un temporizador porque la URL cambia inmediatamente después de que
+        // se despacha el evento `unload`.
         setTimeout(function () {
             callback(iframe.contentWindow.location.href);
         }, 0);
     };
 
     function attachUnload() {
-        // Remove the unloadHandler in case it was already attached.
-        // Otherwise, the change will be dispatched twice.
+        // Se quita unloadHandler por si ya estaba asociado.
+        // De lo contrario, el cambio se despacharía dos veces.
         iframe.contentWindow.removeEventListener("unload", unloadHandler);
         iframe.contentWindow.addEventListener("unload", unloadHandler);
     }
@@ -20,7 +20,7 @@ function iframeURLChange(iframe, callback) {
     attachUnload();
 }
 
-// Spinner image resolved relative to this script (portable: any host, IP or install path).
+// La imagen del indicador de carga se resuelve respecto a este script (portable: cualquier host, IP o ruta de instalación).
 var TANIA_SPINNER = (function () {
     var s = document.currentScript;
     return s ? new URL('../images/tania/tania-mark.webp', s.src).href : 'themes/tania/images/tania/tania-mark.webp';
