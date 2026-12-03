@@ -19,7 +19,7 @@
  * SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
-/* TLANIA "tania" theme helpers — vanilla JS, no dependencies. */
+/* Ayudantes del tema "tania" de TLANIA: JS puro, sin dependencias. */
 (function () {
   'use strict';
 
@@ -27,7 +27,7 @@
   var root = document.documentElement;
 
   function store(value) {
-    try { localStorage.setItem(KEY, value); } catch (e) { /* storage blocked: keep in-memory only */ }
+    try { localStorage.setItem(KEY, value); } catch (e) { /* almacenamiento bloqueado: se conserva solo en memoria */ }
   }
 
   function toggleTheme() {
@@ -37,7 +37,7 @@
     forEachPbxFrame(function (doc) { doc.documentElement.setAttribute('data-tlania-theme', next); });
   }
 
-  /* ---------- TlaniaPBX (/admin/) iframe skin: inject tania CSS, never modify TlaniaPBX files ---------- */
+  /* ---------- apariencia del iframe de TlaniaPBX (/admin/): inyecta el CSS de tania, nunca modifica archivos de TlaniaPBX ---------- */
   function themeBase() {
     var input = document.getElementById('tlania_theme_name');
     var name = input && /^\w+$/.test(input.value) ? input.value : 'tania';
@@ -46,9 +46,9 @@
 
   function pbxDoc(frame) {
     try {
-      var doc = frame.contentDocument;                       // throws / null if cross-origin
+      var doc = frame.contentDocument;                       // lanza una excepción o devuelve null si es de otro origen
       if (!doc || !doc.documentElement) { return null; }
-      return /(^|\/)admin(\/|$)/.test(frame.contentWindow.location.pathname) ? doc : null;   // works under any install path
+      return /(^|\/)admin(\/|$)/.test(frame.contentWindow.location.pathname) ? doc : null;   // funciona con cualquier ruta de instalación
     } catch (e) { return null; }
   }
 
@@ -72,14 +72,14 @@
       });
     }
     frame.style.opacity = '1';
-    // hide the frame while it navigates away, to avoid a white flash before the next injection
+    // oculta el marco mientras navega a otra página, para evitar un destello blanco antes de la siguiente inyección
     try {
       frame.contentWindow.addEventListener('pagehide', function () {
         frame.style.opacity = '0';
-        // safety net: downloads or aborted navigations fire no load event
+        // red de seguridad: las descargas y las navegaciones abortadas no disparan el evento load
         setTimeout(function () { frame.style.opacity = '1'; }, 4000);
       });
-    } catch (e) { /* cross-origin: ignore */ }
+    } catch (e) { /* otro origen: se ignora */ }
   }
 
   function watchFrames() {
@@ -89,7 +89,7 @@
       frame.style.transition = 'opacity 160ms ease';
       frame.style.background = 'var(--tl-canvas)';
       frame.addEventListener('load', function () { skinFrame(frame); });
-      skinFrame(frame);                                       // already loaded (cached) case
+      skinFrame(frame);                                       // caso de carga previa (en caché)
     });
   }
 
@@ -100,12 +100,12 @@
   onReady(function () {
     watchFrames();
 
-    // Light/dark toggle (any element with .tl-theme-toggle)
+    // Conmutador claro/oscuro (cualquier elemento con .tl-theme-toggle)
     Array.prototype.forEach.call(document.querySelectorAll('.tl-theme-toggle'), function (btn) {
       btn.addEventListener('click', function (e) { e.preventDefault(); toggleTheme(); });
     });
 
-    // Password reveal on login
+    // Mostrar la contraseña en el inicio de sesión
     Array.prototype.forEach.call(document.querySelectorAll('.tl-reveal'), function (btn) {
       btn.addEventListener('click', function () {
         var input = btn.parentNode.querySelector('input');
@@ -117,7 +117,7 @@
       });
     });
 
-    // Ctrl/Cmd+K focuses the real Tlania module search (if present)
+    // Ctrl/Cmd+K enfoca la búsqueda real de módulos de Tlania (si existe)
     document.addEventListener('keydown', function (e) {
       if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')) {
         var search = document.getElementById('search_module_tlania');

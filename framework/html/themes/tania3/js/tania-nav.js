@@ -20,15 +20,15 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 /*
- * TLANIA "tania3" — "TLANIA Broadcast" layout (distribution inspired by eurovisionservices.com, TLANIA palette,
- * icons and images from tania2). Builds from the framework menu (window.TaniaMenu, js/tania-menu.js):
- *   - fixed top navigation: brand left, first-level modules with dropdowns, pill actions right; transparent at the
- *     top of the page, glass after scrolling; full-width accordion panel under 1280px;
- *   - section header (eyebrow path + polychrome hairline + large title + pill actions) replacing the breadcrumb;
- *   - dashboard hero (kicker, large title with one accent word, divider, pill CTA, TLANIA avatar);
- *   - search overlay (Ctrl/Cmd+K) listing every module;
- *   - footer band (brand + pills, module link grid) above the attribution bar.
- * The original sidebar, top bar and breadcrumb stay in the DOM (framework JS depends on them).
+ * TLANIA "tania3": diseño "TLANIA Broadcast" (distribución inspirada en eurovisionservices.com, paleta de TLANIA,
+ * iconos e imágenes de tania2). Se construye a partir del menú del framework (window.TaniaMenu, js/tania-menu.js):
+ *   - navegación superior fija: marca a la izquierda, módulos de primer nivel con menús desplegables, acciones en forma de píldora a la derecha;
+ *     transparente al inicio de la página, de vidrio tras desplazarse; panel de acordeón a todo ancho por debajo de 1280px;
+ *   - encabezado de sección (ruta como sobretítulo, línea fina policromática, título grande y acciones en píldora) que reemplaza la ruta de navegación;
+ *   - portada del tablero (sobretítulo, título grande con una palabra de acento, divisor, botón en píldora, avatar de TLANIA);
+ *   - superposición de búsqueda (Ctrl/Cmd+K) que lista todos los módulos;
+ *   - banda de pie de página (marca y píldoras, rejilla de enlaces de módulos) sobre la barra de atribución.
+ * La barra lateral, la barra superior y la ruta de navegación originales permanecen en el DOM (el JS del framework depende de ellas).
  */
 (function () {
   'use strict';
@@ -71,7 +71,7 @@
     var current = menu.filter(function (m) { return m.active; })[0];
     var currentSub = current && current.children.filter(function (c) { return c.active; })[0];
 
-    /* ------------------------------------------------------------ top navigation */
+    /* ------------------------------------------------------------ navegación superior */
     var nav = el('header', 'tl-nav', { 'data-state': 'top' });
     var inner = el('div', 'tl-nav__inner');
     var brand = el('a', 'tl-nav__brand', { href: 'index.php', 'aria-label': 'TLANIA - Inicio' });
@@ -148,7 +148,7 @@
     };
     if (DESKTOP.addEventListener) { DESKTOP.addEventListener('change', onMedia); }
 
-    /* ------------------------------------------------------------ dropdown behaviour */
+    /* ------------------------------------------------------------ comportamiento de los menús desplegables */
     function closeAll(except) {
       Array.prototype.forEach.call(list.querySelectorAll('.tl-nav__link[aria-expanded="true"]'), function (b) {
         if (b === except) { return; }
@@ -179,7 +179,7 @@
     }
     document.addEventListener('click', function (e) { if (!list.contains(e.target)) { closeAll(); } });
 
-    /* ------------------------------------------------------------ section header (replaces the breadcrumb) */
+    /* ------------------------------------------------------------ encabezado de sección (reemplaza la ruta de navegación) */
     var crumbs = Array.prototype.map.call(document.querySelectorAll('ol.breadcrumb > li:not(#tenant-help):not(#tenant-sticky)'), function (li) {
       return li.textContent.replace(/\s+/g, ' ').trim();
     }).filter(Boolean);
@@ -204,7 +204,7 @@
       sec.appendChild(row);
       contentbox.parentNode.insertBefore(sec, contentbox);
 
-      /* dashboard hero */
+      /* portada del tablero */
       var moduleId = (document.getElementById('tlania_framework_module_id') || {}).value || (currentSub && currentSub.id) || '';
       if (moduleId === 'dashboard') {
         var pbx = menu.filter(function (m) { return m.id === 'pbxconfig'; })[0];
@@ -227,7 +227,7 @@
       }
     }
 
-    /* ------------------------------------------------------------ search overlay */
+    /* ------------------------------------------------------------ superposición de búsqueda */
     var ov = el('div', 'tl-search', { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Buscar módulo', hidden: '' });
     var ovInner = el('div', 'tl-search__inner');
     var ovHead = el('div', 'tl-search__head');
@@ -290,7 +290,7 @@
       }
     }, true);
 
-    /* ------------------------------------------------------------ footer band */
+    /* ------------------------------------------------------------ banda de pie de página */
     var footer = document.querySelector('footer.tl-footer');
     if (footer) {
       var band = el('section', 'tl-foot', { 'aria-label': 'Navegación de pie de página' });
