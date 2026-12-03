@@ -20,8 +20,8 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 /*
- * farsi_rtl colour skin (own code, part of tlania-framework, same license as the repository).
- * Plum palette on top of css/tlania-shell.css; css/rtl.css adds the right-to-left rules and the font.
+ * Apariencia de color de farsi_rtl (código propio, parte de tlania-framework, con la misma licencia que el repositorio).
+ * Paleta ciruela sobre css/tlania-shell.css; css/rtl.css agrega las reglas de derecha a izquierda y la fuente.
  */
 :root {
   --ts-sidebar-bg: #2b1a3d;
@@ -39,6 +39,6 @@ body.page-body .btn-primary:focus { background-color: #5c3487; border-color: #4d
 body .profile-info.dropdown .dropdown-menu { border-color: #5c3487; }
 body .profile-info.dropdown .dropdown-menu > li > a:hover { background: #efe8f7; color: #3a2552; }
 .breadcrumb.bc-2 > li.active { color: #5c3487; }
-/* the top bar keeps its dark inline background in _menu.tpl */
+/* la barra superior conserva su fondo oscuro en línea de _menu.tpl */
 ul.user-info > li.profile-info > a, ul.links-list > li > a { color: #e9e3f2; }
 ul.user-info > li.profile-info > a:hover, ul.links-list > li > a:hover { color: #ffffff; }

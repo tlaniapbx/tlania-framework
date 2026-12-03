@@ -81,7 +81,7 @@ class authorize {
         }
 
         if(in_array($_SERVER['REMOTE_ADDR'], $this->whitelist)){
-            // always accept from localhost
+            // siempre acepta desde localhost
             return;
         }
         */

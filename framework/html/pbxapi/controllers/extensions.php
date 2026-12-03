@@ -1649,7 +1649,7 @@ class extensions extends rest {
         }
     }
 
-    /** Write the voicemail.conf file
+    /** Escribe el archivo voicemail.conf
      * Es llamada por saveVoicemail()
      * Es importante hacer una copia de $vmconf antes de pasarla. Como esta función es recursiva, tiene que
      * pasarse por referencia. Al mismo tiempo, elimina las entradas a medida que las escribe en el archivo, así que si no hay

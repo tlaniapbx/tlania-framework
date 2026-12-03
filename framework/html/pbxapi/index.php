@@ -47,8 +47,8 @@ if(!is_file("/etc/tlania.conf")) {
 }
 
 $data    = parse_conf("/etc/tlania.conf");
-// DEBUG > 0 makes Fat-Free send stack traces (paths, code) to the client: off unless
-// /etc/tlania.conf sets pbxapidebug=1..3 for troubleshooting.
+// DEBUG > 0 hace que Fat-Free envíe trazas de pila (rutas, código) al cliente: desactivado a menos que
+// /etc/tlania.conf fije pbxapidebug=1..3 para diagnóstico.
 $f3->set('DEBUG', isset($data['pbxapidebug']) ? max(0, min(3, (int)$data['pbxapidebug'])) : 0);
 $dbpass  = $data['mysqlrootpwd'];
 $mgrpass = $data['amiadminpwd'];

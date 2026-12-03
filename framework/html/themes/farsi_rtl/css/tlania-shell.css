@@ -20,13 +20,13 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 /*
- * Tlania shell layout (own code, part of tlania-framework, same license as the repository).
- * Lays out the framework page skeleton rendered by _common/index.tpl and _menu.tpl on top of
- * Bootstrap 3.4.1: sidebar menu, collapsed sidebar, mobile menu, top bar with user/notification
- * dropdowns, breadcrumb, footer, the right-hand panels sidebar (#chat) and the login page.
- * The class names are the ones the templates and the module templates already use.
- * Behaviour (submenus, collapse, mobile toggle) lives in js/tlania-shell.js.
- * Same file in every theme; a theme restyles it with its own stylesheet loaded afterwards.
+ * Diseño del shell de Tlania (código propio, parte de tlania-framework, con la misma licencia que el repositorio).
+ * Distribuye el esqueleto de página del framework que generan _common/index.tpl y _menu.tpl sobre
+ * Bootstrap 3.4.1: menú lateral, barra lateral colapsada, menú móvil, barra superior con los menús
+ * desplegables de usuario y notificaciones, ruta de navegación, pie de página, la barra lateral derecha de paneles (#chat) y la página de inicio de sesión.
+ * Los nombres de clase son los que ya usan las plantillas del tema y las de los módulos.
+ * El comportamiento (submenús, colapso, conmutador móvil) está en js/tlania-shell.js.
+ * Es el mismo archivo en todos los temas; cada tema lo reestiliza con su propia hoja de estilos cargada después.
  */
 
 :root {
@@ -45,7 +45,7 @@
   --ts-speed: 180ms;
 }
 
-/* ------------------------------------------------------------------ page */
+/* ------------------------------------------------------------------ página */
 html, body.page-body { min-height: 100%; }
 body.page-body { margin: 0; background: var(--ts-canvas); color: var(--ts-text); }
 
@@ -56,7 +56,7 @@ body.page-body { margin: 0; background: var(--ts-canvas); color: var(--ts-text);
   min-height: 100vh;
 }
 
-/* --------------------------------------------------------------- sidebar */
+/* --------------------------------------------------------------- barra lateral */
 .page-container .sidebar-menu {
   flex: 0 0 var(--ts-sidebar-w);
   width: var(--ts-sidebar-w);
@@ -92,7 +92,7 @@ body.page-body { margin: 0; background: var(--ts-canvas); color: var(--ts-text);
 .page-container .sidebar-menu .logo-env > div a:focus { color: var(--ts-sidebar-text-hi); background: var(--ts-sidebar-bg-2); text-decoration: none; }
 .page-container .sidebar-menu .logo-env > div.sidebar-mobile-menu { display: none; }
 
-/* menu tree */
+/* árbol del menú */
 .page-container .sidebar-menu #main-menu { list-style: none; margin: 0; padding: 0 0 24px; }
 .page-container .sidebar-menu #main-menu ul { list-style: none; margin: 0; padding: 0; }
 .page-container .sidebar-menu #main-menu li { position: relative; }
@@ -112,7 +112,7 @@ body.page-body { margin: 0; background: var(--ts-canvas); color: var(--ts-text);
 .page-container .sidebar-menu #main-menu li.active > a { color: var(--ts-sidebar-text-hi); }
 .page-container .sidebar-menu #main-menu > li.active > a { box-shadow: inset 3px 0 0 var(--ts-accent); }
 
-/* caret of the entries that have a submenu (class added by tlania-shell.js) */
+/* flecha de las entradas con submenú (clase que agrega tlania-shell.js) */
 .page-container .sidebar-menu #main-menu li.has-sub > a::after {
   content: "";
   position: absolute;
@@ -129,7 +129,7 @@ body.page-body { margin: 0; background: var(--ts-canvas); color: var(--ts-text);
 }
 .page-container .sidebar-menu #main-menu li.has-sub.opened > a::after { transform: rotate(45deg); }
 
-/* submenus: closed unless the entry is "opened"; tlania-shell.js animates max-height */
+/* submenús: cerrados salvo que la entrada esté "opened"; tlania-shell.js anima max-height */
 .page-container .sidebar-menu #main-menu li > ul {
   display: none;
   overflow: hidden;
@@ -140,7 +140,7 @@ body.page-body { margin: 0; background: var(--ts-canvas); color: var(--ts-text);
 .page-container .sidebar-menu #main-menu li ul > li > a { padding-left: 48px; font-size: 12.5px; }
 .page-container .sidebar-menu #main-menu li ul > li ul > li > a { padding-left: 64px; }
 
-/* module search box */
+/* cuadro de búsqueda de módulos */
 .page-container .sidebar-menu #main-menu li#search { border-bottom: 1px solid var(--ts-sidebar-line); }
 .page-container .sidebar-menu #main-menu li#search form { position: relative; margin: 10px 12px; }
 .page-container .sidebar-menu #main-menu li#search .search-input {
@@ -165,7 +165,7 @@ body.page-body { margin: 0; background: var(--ts-canvas); color: var(--ts-text);
   color: var(--ts-sidebar-text);
 }
 
-/* collapsed sidebar: icons only, submenus fly out on hover */
+/* barra lateral colapsada: solo iconos, los submenús se despliegan al pasar el cursor */
 .page-container.sidebar-collapsed .sidebar-menu { flex-basis: var(--ts-sidebar-w-collapsed); width: var(--ts-sidebar-w-collapsed); }
 .page-container.sidebar-collapsed .sidebar-menu .logo-env { padding: 12px 8px; justify-content: center; }
 .page-container.sidebar-collapsed .sidebar-menu .logo-env > div.logo { display: none; }
@@ -191,7 +191,7 @@ body.page-body { margin: 0; background: var(--ts-canvas); color: var(--ts-text);
 }
 .page-container.sidebar-collapsed .sidebar-menu #main-menu > li:hover > ul > li > a { padding-left: 20px; }
 
-/* ------------------------------------------------------------ main area */
+/* ------------------------------------------------------------ área principal */
 .page-container .main-content {
   flex: 1 1 auto;
   min-width: 0;
@@ -208,7 +208,7 @@ body.page-body { margin: 0; background: var(--ts-canvas); color: var(--ts-text);
   font-size: 12px;
 }
 
-/* top bar: user menu and the icon links */
+/* barra superior: menú de usuario y enlaces con iconos */
 ul.user-info, ul.links-list { margin: 0; padding: 0; list-style: none; }
 ul.user-info > li { display: inline-block; position: relative; }
 ul.user-info > li.profile-info > a { display: inline-flex; align-items: center; gap: 8px; color: var(--ts-text); text-decoration: none; }
@@ -217,7 +217,7 @@ ul.links-list > li { display: inline-block; position: relative; vertical-align: 
 ul.links-list > li > a { display: inline-block; padding: 6px 9px; color: var(--ts-text); font-size: 16px; text-decoration: none; }
 ul.links-list > li > a:hover { color: var(--ts-accent); }
 
-/* dropdowns of the top bar (Bootstrap .dropdown-menu, plus the decorative caret entry) */
+/* menús desplegables de la barra superior (.dropdown-menu de Bootstrap, más la entrada decorativa de la flecha) */
 .profile-info.dropdown .dropdown-menu { min-width: 220px; padding: 6px 0; border-radius: 4px; }
 .profile-info.dropdown.pull-right .dropdown-menu,
 ul.links-list .dropdown-menu { left: auto; right: 0; }
@@ -225,7 +225,7 @@ ul.links-list .dropdown-menu { left: auto; right: 0; }
 .profile-info.dropdown .dropdown-menu > li > a { display: flex; align-items: center; gap: 8px; padding: 7px 14px; }
 .profile-info.dropdown .dropdown-menu > li > p { margin: 6px 14px 2px; font-size: 11px; font-weight: 600; text-transform: uppercase; color: var(--ts-muted); }
 
-/* notifications list */
+/* lista de notificaciones */
 li.notifications .dropdown-menu { width: 320px; max-height: 70vh; overflow-y: auto; }
 li.notifications .dropdown-menu ul { list-style: none; margin: 0; padding: 0; }
 li.notifications .dropdown-menu ul > li > a { display: flex; gap: 8px; padding: 7px 14px; color: var(--ts-text); white-space: normal; text-decoration: none; }
@@ -235,7 +235,7 @@ li.notification-info > a > i { color: #2f80c4; }
 li.notification-warning > a > i { color: #d08c18; }
 li.notification-danger > a > i { color: #cc3f44; }
 
-/* breadcrumb (Bootstrap .breadcrumb + the "bc-2" variant of the templates) */
+/* ruta de navegación (.breadcrumb de Bootstrap y la variante "bc-2" de las plantillas) */
 .breadcrumb.bc-2 { margin: 12px 0; padding: 8px 12px; background: #fff; border: 1px solid var(--ts-line); border-radius: 4px; }
 .breadcrumb.bc-2 > li#tenant-help,
 .breadcrumb.bc-2 > li#tenant-sticky { float: right; }
@@ -243,7 +243,7 @@ li.notification-danger > a > i { color: #cc3f44; }
 .breadcrumb.bc-2 > li#tenant-help::before,
 .breadcrumb.bc-2 > li#tenant-sticky::before { content: none; }
 
-/* ------------------------------------------ right-hand panels sidebar */
+/* ------------------------------------------ barra lateral derecha de paneles */
 #chat {
   position: fixed;
   top: 0;
@@ -270,7 +270,7 @@ li.notification-danger > a > i { color: #cc3f44; }
 #chat .panel-title > a { display: flex; align-items: center; gap: 6px; color: var(--ts-sidebar-text-hi); font-size: 13px; text-decoration: none; }
 #chat .panel-body { padding: 8px 16px 16px; color: var(--ts-sidebar-text); }
 
-/* ------------------------------------------------------------- mobile */
+/* ------------------------------------------------------------- móvil */
 @media (max-width: 767px) {
   .page-container { flex-direction: column; }
   .page-container .sidebar-menu,
@@ -283,7 +283,7 @@ li.notification-danger > a > i { color: #cc3f44; }
   #chat { width: 100%; }
 }
 
-/* ---------------------------------------------- login page (farsi_rtl) */
+/* ---------------------------------------------- página de inicio de sesión (farsi_rtl) */
 body.login-page { min-height: 100vh; margin: 0; background: var(--ts-sidebar-bg); color: var(--ts-sidebar-text); }
 body.login-page .login-header { padding: 56px 16px 28px; text-align: center; }
 body.login-page .login-header .description { margin: 12px 0 0; color: var(--ts-sidebar-text); }
