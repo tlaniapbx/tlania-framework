@@ -3,7 +3,7 @@ Soporte para paneles en la barra lateral de Tlania
 
 Desde las versiones de elastix-framework-2.5.0-15 y elastix-framework-4.0.0-13
 está soportada la visualización de una barra lateral en la interfaz web de
-Tlania (para los temas tenant, blackmin, elastixneo, elastixwave, giox). En
+Tlania (para los temas tania, tania2, tania3 y farsi_rtl). En
 esta barra lateral se pueden colocar uno o más paneles con contenido y controles
 para acciones personalizadas. Estos paneles siempre están disponibles (si el
 código del panel decide mostrarlos) sin importar el usuario que haya iniciado sesión ni el módulo
