@@ -112,7 +112,7 @@ if [ "$name" = tlania-dbprocess ]; then
     if [ "$1" = install ]; then
         for db in $(sed -n 's/^\[\(.*\)\]$/\1/p' "$2/db.info"); do : > "$FAKEROOT/var/www/db/$db.db"; done
     fi
-    # like the real one, delete only runs delete/<db>/*.sql: no sqlite file is removed here
+    # como el real, delete solo ejecuta delete/<db>/*.sql: aquí no se elimina ningún archivo sqlite
     if [ -n "${STUB_QUEUE:-}" ] && grep -qx "\[$STUB_QUEUE\]" "$2/db.info"; then
         echo "-- queued" > "$FAKEROOT/var/spool/tlania-mysqldbscripts/${STUB_QUEUE}_$1.sql"
         [ -z "${TLANIA_DBPROCESS_REASONS:-}" ] || echo "${STUB_QUEUE_WHY:-mariadb}" > "$TLANIA_DBPROCESS_REASONS"

@@ -107,7 +107,7 @@ check runs "/usr/bin/systemctl is-active fail2ban.service" fail2ban is-active
 check runs "/usr/bin/systemctl is-enabled ssh.service" ssh is-enabled
 # comportamiento anterior: los argumentos después del verbo se ignoran (sudo nunca los deja pasar)
 check runs "/usr/bin/systemctl status asterisk.service" asterisk status extra
-# EL10 data gives the EL unit names back (same wrapper, other data file)
+# los datos de EL10 devuelven los nombres de unidad de EL (el mismo envoltorio, otro archivo de datos)
 check eval "TLANIA_PLATFORM_FILE=$EL10 runs '/usr/bin/systemctl restart httpd.service' httpd restart"
 check eval "TLANIA_PLATFORM_FILE=$EL10 runs '/usr/bin/systemctl restart mariadb.service' mysqld restart"
 

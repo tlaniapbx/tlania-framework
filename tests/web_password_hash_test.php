@@ -157,7 +157,7 @@ check('sessionToken on old acl.db adds password_hash', in_array('password_hash',
 check('legacy session token = sha256("tlania-session:" . md5_password)',
     $t === hash('sha256', 'tlania-session:'.md5('palosanto')), var_export($t, true));
 
-/* S3/S5/S7: fila con MD5 heredado aceptada una vez y actualizada; el MD5 nunca es una contraseña */
+/* fila con MD5 heredado aceptada una vez y actualizada; el MD5 nunca es una contraseña */
 old_acl_db("$scratch/acl.db", $users);
 $acl = make_acl("$scratch/acl.db", $pk);
 check('MD5 itself rejected as password (legacy row)', !$acl->checkPassword('admin', md5('palosanto')));

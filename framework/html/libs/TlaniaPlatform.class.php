@@ -20,5 +20,5 @@
  * SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
-/* Web stub of the platform layer: the canonical class is root-owned outside the web root. */
+/* Stub web de la capa de plataforma: la clase canónica es de root y está fuera de la raíz web. */
 require_once '/usr/share/tlania/libs/TlaniaPlatform.class.php';
