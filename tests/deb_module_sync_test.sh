@@ -27,9 +27,9 @@
 # pero base de datos presente -> nunca install, module.conf mal formado, dbprocess que falla, pasada interrumpida,
 # remove (solo menús, datos conservados), reinstalación tras remove, petición de purga, menu_obsolete,
 # installer=install|always|none, candado retenido, framework primero, ningún archivo sobrante en el directorio instalador,
-# un enlace simbólico plantado como nombre de base de datos, un archivo de candado plantado en /run/lock,
-# SQL en cola mientras MariaDB está detenido = pendiente hasta que se aplica, el motivo por el que está pendiente
-# (MariaDB detenido o falta la cuenta asteriskuser) en el aviso y en el registro; un módulo cuyo paquete
+# un enlace simbólico plantado como nombre de base de datos (F2), un archivo de candado plantado en /run/lock (F3),
+# SQL en cola mientras MariaDB está detenido = pendiente hasta que se aplica (F5), el motivo por el que está pendiente
+# (MariaDB detenido o falta la cuenta asteriskuser) en el aviso y en el registro; T15.2c: un módulo cuyo paquete
 # dpkg solo desempaquetó se difiere (--rearm activa el disparador), un módulo de menú hijo nombrado
 # antes que su módulo padre espera a que este se aplique, y una primera instalación fallida o interrumpida se revierte
 # y se instala de nuevo en una pasada posterior (nunca "needs attention").
@@ -252,7 +252,7 @@ printf '[acl]\nignore_backup = yes\nengine = sqlite3\npath = /var/www/db\ndeleta
 run
 check "an existing database marked ignore_backup = yes does not block install" 'grep -q "^tlania-dbprocess install .*tlania-shared" "$CALLS" && [ "$(rec tlania-shared)" = 5.0.0.4 ]'
 
-# --- un enlace simbólico plantado como nombre de base de datos (asterisk es dueño de /var/www/db) ----
+# --- F2: un enlace simbólico plantado como nombre de base de datos (asterisk es dueño de /var/www/db) ----
 # un enlace colgante debe contar como una base de datos existente: install haría que root creara (y
 # cambiara el dueño de) su destino
 mkmod tlania-link 5.0.0.1 yes none "menu_remove=link"
@@ -353,7 +353,7 @@ DELETABLE=no mkmod tlania-keep 5.0.0.1 yes none "menu_remove=keep"
 run; rm -rf "$INST/tlania-keep"; : > "$STATE/tlania-keep.purge"; run
 check "purge: deletable = no keeps the sqlite database" '[ -e "$R/var/www/db/tlania_keep.db" ] && [ ! -e "$STATE/tlania-keep.version" ]'
 
-# --- SQL en cola mientras MariaDB está detenido queda pendiente, nunca se registra como aplicado ----
+# --- F5: SQL en cola mientras MariaDB está detenido queda pendiente, nunca se registra como aplicado ----
 qmod() { # paquete versión: una base de datos sqlite y una mysql
     mkmod "$1" "$2" yes none "menu_remove=q"
     printf '[%s_m]\nignore_backup = no\nengine = mysql\npath = /var/lib/mysql\ndeletable = yes\n' "${1//-/_}" \
@@ -402,7 +402,7 @@ check "F5: --check exits 1 while the purge is pending" '[ "$(rc)" = 1 ]'
 run
 check "F5: next pass completes the purge" '[ -z "$(ls "$STATE" | grep "^tlania-q\.")" ] && [ "$(rc)" = 0 ]'
 
-# --- el reintento de un install en cola falla (GRANT antes de que exista asteriskuser) ----------
+# --- FX-22: el reintento de un install en cola falla (GRANT antes de que exista asteriskuser) ----------
 # dbprocess elimina el script de cola antes de ejecutarlo: un reintento fallido debe seguir pendiente y
 # reintentarse, nunca darse por "aplicado por el primer arranque", y su base de datos a medio crear se descarta
 qmod tlania-g 1.0.1
@@ -420,7 +420,7 @@ rm -f "$ACCOUNT"; rm -rf "$INST/tlania-g"; : > "$STATE/tlania-g.purge"; run
 UNIT=$top/debian/tlania-framework.tlania-module-sync.service
 check "FX-22: the unit runs after the first boot (tlania-firstboot creates asteriskuser)" 'grep -Eq "^After=.*\btlania-firstboot\.service\b" "$UNIT" && grep -Eq "^After=.*\bmariadb\.service\b" "$UNIT"'
 
-# --- un módulo de menú hijo nombrado antes que su módulo padre espera a que este se aplique ------
+# --- T15.2c (b): un módulo de menú hijo nombrado antes que su módulo padre espera a que este se aplique ------
 mkmod tlania-a-child 1.0.1 no none "menu_remove=cmenu"
 mkmod tlania-b-parent 1.0.1 no none "menu_remove=pmenu"
 setmenu tlania-a-child "cmenu:pmenu"
@@ -454,7 +454,7 @@ run
 check "T15.2c(b): a loop of menu parents ends (both attempted, in name order)" 'merged_before tlania-loop1 tlania-loop2 && [ "$(rc)" = 1 ]'
 rm -rf "$INST/tlania-loop1" "$INST/tlania-loop2"; run
 
-# --- un módulo cuyo paquete solo está desempaquetado se difiere -------------------------------
+# --- T15.2c (a): un módulo cuyo paquete solo está desempaquetado se difiere -------------------------------
 mkmod tlania-a-unp 1.0.1 yes none "menu_remove=umenu"
 mkmod tlania-a-uchild 1.0.1 no none "menu_remove=ucmenu"
 setmenu tlania-a-unp "umenu:"; setmenu tlania-a-uchild "ucmenu:umenu"
@@ -478,7 +478,7 @@ setstatus tlania-a-unp triggers-pending; setver tlania-a-unp 1.0.2
 run
 check "T15.2c(a): triggers-pending counts as configured" '[ "$(rec tlania-a-unp)" = 1.0.2 ] && [ "$(rc)" = 0 ]'
 
-# --- una primera instalación que falla se revierte y se reintenta, nunca "attention" ----------
+# --- T15.2c (a): una primera instalación que falla se revierte y se reintenta, nunca "attention" ----------
 mkmod tlania-acct 1.0.1 yes none "menu_remove=acct"
 STUB_FAILDB=tlania_acct run
 check "T15.2c: failed install: no record, the pass exits 1" '[ "$(rc)" = 1 ] && [ ! -e "$STATE/tlania-acct.version" ]'
@@ -513,7 +513,7 @@ rm -rf "$INST/tlania-gone"
 run
 check "T15.2c: module removed with a pending rollback: rolled back, no state left" '[ "$(rc)" = 0 ] && [ -z "$(ls "$STATE" | grep "^tlania-gone\.")" ] && [ ! -e "$R/var/www/db/tlania_gone.db" ]'
 
-# --- un archivo de candado plantado en /run/lock (escribible por todos) nunca bloquea la pasada ----
+# --- F3: un archivo de candado plantado en /run/lock (escribible por todos) nunca bloquea la pasada ----
 : > "$R/run/lock/tlania-module-sync.lock"; chmod 000 "$R/run/lock/tlania-module-sync.lock"
 mkmod tlania-lock 5.0.0.1 no none
 run

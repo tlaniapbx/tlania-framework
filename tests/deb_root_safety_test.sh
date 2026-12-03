@@ -22,27 +22,27 @@
 # root nunca confía en una ruta que asterisk pueda cambiar, nunca muestra un secreto en argv, y un
 # sitio HTTPS editado nunca detiene una actualización: sondas de ataque ejecutadas contra
 # el tlania-framework instalado:
-#   - templates_c reemplazado por asterisk con un enlace a un directorio de root: una actualización
-#     (postinst) y tlania-menumerge dejan intacto el destino
-#   - un enlace colgante plantado como nombre de base de datos de un módulo: instalar el módulo no crea ni
-#     cambia el dueño de nada a través de él (el módulo queda en "needs attention"); tlania-dbprocess lo rechaza
-#   - un archivo de candado creado de antemano por asterisk en /run/lock no detiene la pasada de módulos
-#   - tlania-ssl.conf editado como lo hacen los ayudantes de certificados (ServerName) sobrevive a una
-#     actualización no interactiva a un paquete cuya plantilla cambió (ucf, sin preguntas)
-#   - ninguna contraseña de root de MariaDB en argv mientras se instala un módulo mysql (escaneo con ps)
-#   - un enlace plantado por asterisk como nombre de una base de datos de secretos (email.db) que apunta al exterior:
-#     postinst nunca cambia el modo ni el dueño del destino; los archivos reales quedan en 0640
-#     (lintian recursive-privilege-change: sin find -exec chmod, sin chmod -R)
+#   F1  templates_c reemplazado por asterisk con un enlace a un directorio de root: una actualización
+#       (postinst) y tlania-menumerge dejan intacto el destino
+#   F2  un enlace colgante plantado como nombre de base de datos de un módulo: instalar el módulo no crea ni
+#       cambia el dueño de nada a través de él (el módulo queda en "needs attention"); tlania-dbprocess lo rechaza
+#   F3  un archivo de candado creado de antemano por asterisk en /run/lock no detiene la pasada de módulos
+#   F6  tlania-ssl.conf editado como lo hacen los ayudantes de certificados (ServerName) sobrevive a una
+#       actualización no interactiva a un paquete cuya plantilla cambió (ucf, sin preguntas)
+#   F7  ninguna contraseña de root de MariaDB en argv mientras se instala un módulo mysql (escaneo con ps)
+#   SDB un enlace plantado por asterisk como nombre de una base de datos de secretos (email.db) que apunta al exterior:
+#       postinst nunca cambia el modo ni el dueño del destino; los archivos reales quedan en 0640
+#       (lintian recursive-privilege-change: sin find -exec chmod, sin chmod -R)
 #   - search_ami_admin_pwd: un enlace plantado como /etc/asterisk/manager.conf nunca se escribe
-# Casos adicionales:
-#   - con default-ssl de Debian también habilitado, tlania-ssl es el host *:443 predeterminado
-#   - search_ami_admin_pwd: el manager.conf de asterisk recibe el usuario admin (salida 1); uno
-#     de root nunca se escribe y falla con un mensaje claro (salida 2, nada registrado)
-#   - search_ami_admin_pwd se niega (salida 2) sin la extensión posix o sin el usuario
-#     asterisk en lugar de continuar como root
-#   - tlania-dbprocess como root en un directorio solo de root: el nuevo .db es de asterisk
-#   - tlania-dbprocess sale con 3 (en cola, pendiente) para una base de datos mysql con MariaDB detenido
-#   - postinst configure tiene éxito sin /etc/apache2/sites-available
+# T15.2b (advertencias de la revisión de 5.0.0.31):
+#   R1-001  con default-ssl de Debian también habilitado, tlania-ssl es el host *:443 predeterminado
+#   R3-001  search_ami_admin_pwd: el manager.conf de asterisk recibe el usuario admin (salida 1); uno
+#           de root nunca se escribe y falla con un mensaje claro (salida 2, nada registrado)
+#   R3-002  search_ami_admin_pwd se niega (salida 2) sin la extensión posix o sin el usuario
+#           asterisk en lugar de continuar como root
+#   R3-003  tlania-dbprocess como root en un directorio solo de root: el nuevo .db es de asterisk
+#   R3-004  tlania-dbprocess sale con 3 (en cola, pendiente) para una base de datos mysql con MariaDB detenido
+#   R3-005  postinst configure tiene éxito sin /etc/apache2/sites-available
 # Se ejecuta como root en un sistema donde el paquete está instalado (.github/ci/asroot) y necesita los
 # paquetes construidos en $TLANIA_DEB_DIR (exportado por .github/ci/deb13.sh). Restaura lo que
 # cambia; falla, nunca omite, cuando falta un requisito.
@@ -98,7 +98,7 @@ cleanup() {
 trap cleanup EXIT
 acl_profile_tables
 
-# --- la caché de Smarty reemplazada por un enlace a un directorio de root -----------------------
+# --- F1: la caché de Smarty reemplazada por un enlace a un directorio de root -----------------------
 mkdir -p "$V1" "$V2"; echo keep > "$V1/sentinel"; echo '<?php // keep' > "$V2/keep.php"
 runuser -u asterisk -- sh -c "rm -rf $TC && ln -s $V1 $TC"
 dpkg -i "$main" > "$T/out" 2>&1; rc=$?
@@ -112,7 +112,7 @@ runuser -u asterisk -- sh -c "echo x > $TC/compiled.php && mkdir -p $TC/sub && e
 dpkg -i "$main" > "$T/out" 2>&1
 check "F1: an upgrade still empties a real templates_c (as asterisk)" '[ -d "$TC" ] && [ -z "$(ls -A "$TC")" ] && [ "$(stat -c %U "$TC")" = asterisk ]'
 
-# --- un enlace plantado como nombre de una base de datos de secretos (secret_db_modes del postinst) ----
+# --- SDB: un enlace plantado como nombre de una base de datos de secretos (secret_db_modes del postinst) ----
 SV=/etc/zz-tlania-test-sdbvictim
 printf 'root file\n' > "$SV"; chown root:root "$SV"; chmod 0644 "$SV"
 if [ ! -e /var/www/db/email.db ] && [ ! -L /var/www/db/email.db ]; then
@@ -139,7 +139,7 @@ check "SDB: no recursive or find-driven mode/owner change in the maintainer scri
 [ -f "$T/sdb-ftp" ] && rm -f /var/www/db/FTP.db "$T/sdb-ftp"
 rm -f "$SV"
 
-# --- un enlace colgante plantado como nombre de base de datos de un módulo -----------------------------
+# --- F2: un enlace colgante plantado como nombre de base de datos de un módulo -----------------------------
 mkmoddeb "$T" tlania-zz-rslink 1.0.1 zzrslink sqlite3 no
 runuser -u asterisk -- ln -s "$PROFILE" /var/www/db/zzrslink.db
 dpkg -i "$T/tlania-zz-rslink_1.0.1.deb" > "$T/out" 2>&1; rc=$?
@@ -153,7 +153,7 @@ tlania-dbprocess install "$T/db2" > "$T/out" 2>&1; rc=$?
 check "F2: tlania-dbprocess (as root) refuses the link and fails" '[ "$rc" = 1 ] && [ ! -e "$PROFILE" ] && grep -q "symbolic link" "$T/out"'
 dpkg --purge tlania-zz-rslink >/dev/null 2>&1; rm -f /var/www/db/zzrslink.db; tlania-module-sync >/dev/null 2>&1
 
-# --- un archivo de candado creado de antemano en /run/lock por otro usuario -------------------------------
+# --- F3: un archivo de candado creado de antemano en /run/lock por otro usuario -------------------------------
 mkdir -p /run/lock; rm -f /run/lock/tlania-module-sync.lock
 runuser -u asterisk -- sh -c 'umask 077; : > /run/lock/tlania-module-sync.lock'
 mkmoddeb "$T" tlania-zz-rslock 1.0.1 zzrslock sqlite3 no
@@ -162,7 +162,7 @@ check "F3: the pass still applies a module" '[ "$(cat "$STATE/tlania-zz-rslock.v
 check "F3: the lock lives in the root-only state directory" '[ -f "$STATE/.lock" ] && [ "$(stat -c %U:%a "$STATE")" = root:755 ]'
 dpkg --purge tlania-zz-rslock >/dev/null 2>&1; rm -f /run/lock/tlania-module-sync.lock
 
-# --- ningún secreto en argv mientras se instala un módulo mysql ---------------------------------------
+# --- F7: ningún secreto en argv mientras se instala un módulo mysql ---------------------------------------
 if db_start; then
     secret=Sekr3t-T152-$$
     mariadb -e "ALTER USER root@localhost IDENTIFIED VIA unix_socket OR mysql_native_password USING PASSWORD('$secret')"
@@ -195,21 +195,21 @@ check "search_ami_admin_pwd never chowns the link target" '[ "$(stat -c %U /etc/
 check "R3-001: the planted link fails loudly (exit 2), no key recorded" '[ "$rc" = 2 ] && grep -q "^ERR: cannot write /etc/asterisk/manager.conf" "$T/out" && ! grep -q "^amiadminpwd" /etc/tlania.conf'
 rm -f /etc/asterisk/manager.conf
 noadmin='[general]\nenabled = yes\n'
-# manager.conf de root (0644, p. ej. conffile de otro paquete): nunca se escribe como root
+# R3-001: manager.conf de root (0644, p. ej. conffile de otro paquete): nunca se escribe como root
 printf '%b' "$noadmin" > /etc/asterisk/manager.conf; chown root:root /etc/asterisk/manager.conf; chmod 0644 /etc/asterisk/manager.conf
 cp -a /etc/asterisk/manager.conf "$T/mgr-root"
 grep -v '^amiadminpwd' "$T/tlania.conf.orig" > /etc/tlania.conf 2>/dev/null || : > /etc/tlania.conf
 search_ami_admin_pwd > "$T/out" 2>&1; rc=$?
 check "R3-001: root-owned manager.conf: exit 2 with a message" '[ "$rc" = 2 ] && grep -q "^ERR: cannot write /etc/asterisk/manager.conf as asterisk" "$T/out"'
 check "R3-001: root-owned manager.conf left unchanged, no key recorded" 'cmp -s /etc/asterisk/manager.conf "$T/mgr-root" && [ "$(stat -c %U /etc/asterisk/manager.conf)" = root ] && ! grep -q "^amiadminpwd" /etc/tlania.conf'
-# manager.conf de asterisk: se agrega el usuario admin (como asterisk)
+# R3-001: manager.conf de asterisk: se agrega el usuario admin (como asterisk)
 rm -f /etc/asterisk/manager.conf
 runuser -u asterisk -- sh -c "printf '$noadmin' > /etc/asterisk/manager.conf"
 grep -v '^amiadminpwd' "$T/tlania.conf.orig" > /etc/tlania.conf 2>/dev/null || : > /etc/tlania.conf
 search_ami_admin_pwd > "$T/out" 2>&1; rc=$?
 check "R3-001: asterisk-owned manager.conf: admin user added, exit 1 (changed)" '[ "$rc" = 1 ] && grep -q "^\[admin\]" /etc/asterisk/manager.conf && [ "$(stat -c %U /etc/asterisk/manager.conf)" = asterisk ]'
 check "R3-001: the key is recorded in /etc/tlania.conf" 'grep -q "^amiadminpwd=" /etc/tlania.conf'
-# sin la extensión posix (php -n no carga ningún ini de extensiones) o sin el usuario asterisk: se rechaza
+# R3-002: sin la extensión posix (php -n no carga ningún ini de extensiones) o sin el usuario asterisk: se rechaza
 rm -f /etc/asterisk/manager.conf
 runuser -u asterisk -- sh -c "printf '$noadmin' > /etc/asterisk/manager.conf"
 cp -a /etc/asterisk/manager.conf "$T/mgr-ast"
@@ -224,7 +224,7 @@ search_ami_admin_pwd > "$T/out" 2>&1; rc=$?
 cp -a "$T/passwd.orig" /etc/passwd; rm -f "$T/passwd.orig"
 check "R3-002: without the asterisk user as root: exit 2, message, nothing written" '[ "$rc" = 2 ] && grep -q "user asterisk does not exist" "$T/out" && cmp -s /etc/asterisk/manager.conf "$T/mgr-ast" && ! grep -q "^amiadminpwd" /etc/tlania.conf'
 
-# --- tlania-dbprocess como root, ruta de db.info en un directorio solo de root ----------------
+# --- R3-003: tlania-dbprocess como root, ruta de db.info en un directorio solo de root ----------------
 RD=/var/lib/zz-tlania-test-rootdb
 install -d -o root -g root -m 0755 "$RD"
 mkdir -p "$T/db3/install/zzrootdb"
@@ -238,7 +238,7 @@ tlania-dbprocess install "$T/db3" > "$T/out" 2>&1; rc=$?
 check "R3-003: a link there is still refused, target untouched" '[ "$rc" = 1 ] && grep -q "symbolic link" "$T/out" && [ "$(stat -c %U /etc/zz-tlania-test-victim)" = root ]'
 rm -rf "$RD"
 
-# --- tlania-dbprocess sale con 3 para una base de datos mysql mientras MariaDB está detenido ----
+# --- R3-004: tlania-dbprocess sale con 3 para una base de datos mysql mientras MariaDB está detenido ----
 mkdir -p "$T/db4/install/zzrsq"
 printf '[zzrsq]\nignore_backup = yes\nengine = mysql\n' > "$T/db4/db.info"
 echo 'CREATE TABLE t (a INT);' > "$T/db4/install/zzrsq/1_schema.sql"
@@ -248,7 +248,7 @@ check "R3-004: MariaDB down: exit 3 (queued), the script is in the spool" '[ "$r
 rm -f /var/spool/tlania-mysqldbscripts/zzrsq_install.sql
 db_start >/dev/null 2>&1
 
-# --- postinst configure sin /etc/apache2/sites-available (apache2 desaparecido) ----------------
+# --- R3-005: postinst configure sin /etc/apache2/sites-available (apache2 desaparecido) ----------------
 # como en una primera instalación (sin registro de ucf del sitio): de lo contrario ucf solo diría "not
 # replacing deleted config file"; su estado se restaura después
 cp -a /var/lib/ucf "$T/ucf.orig"
@@ -266,7 +266,7 @@ mv "$T/sites-available.orig" /etc/apache2/sites-available
 rm -rf /var/lib/ucf; cp -a "$T/ucf.orig" /var/lib/ucf; rm -rf "$T/ucf.orig"
 [ -f "$T/helper-moved" ] && mv "$T/apache2-maintscript-helper" /usr/share/apache2/apache2-maintscript-helper && rm -f "$T/helper-moved"
 
-# --- default-ssl de Debian también habilitado: tlania-ssl sigue siendo el host *:443 predeterminado ----
+# --- R1-001: default-ssl de Debian también habilitado: tlania-ssl sigue siendo el host *:443 predeterminado ----
 if [ ! -f /etc/ssl/tlania/tlania.crt ] && [ ! -f /etc/ssl/tlania/tlania.key ]; then
     mkdir -p /etc/ssl/tlania
     openssl req -x509 -newkey rsa:2048 -nodes -subj /CN=tlania-r1-test -days 2 \
@@ -290,7 +290,7 @@ fi
 [ -f "$T/ssl-pair-created" ] && rm -f /etc/ssl/tlania/tlania.crt /etc/ssl/tlania/tlania.key "$T/ssl-pair-created"
 if command -v systemctl >/dev/null && systemctl is-active --quiet apache2; then systemctl reload apache2; fi
 
-# --- tlania-ssl.conf editado por un ayudante de certificados, y luego una actualización no interactiva ------
+# --- F6: tlania-ssl.conf editado por un ayudante de certificados, y luego una actualización no interactiva ------
 SITE=/etc/apache2/sites-available/tlania-ssl.conf
 check "F6: the HTTPS site is registered with ucf, not a dpkg conffile" \
     '[ "$(ucfq -w "$SITE" | cut -d: -f2)" = tlania-framework ] && ! dpkg-query -W -f="\${Conffiles}\n" tlania-framework | grep -v obsolete | grep -q " $SITE "'
