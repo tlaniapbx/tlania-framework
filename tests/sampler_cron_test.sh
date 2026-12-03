@@ -72,7 +72,7 @@ check "sampler.php names /var/www/db and /var/www/html (the copy below rewrites 
     'grep -q "/var/www/db" "$src" && grep -q "/var/www/html/" "$src"'
 html=$top/framework/html
 n=0
-sampler() { # $1: base de datos, $2: carpeta -> ejecuta copias reescritas, salida en $T/out.N, código de salida en $T/rc.N
+sampler() { # $1: directorio de bases de datos, $2: carpeta -> ejecuta copias reescritas, salida en $T/out.N, código de salida en $T/rc.N
     n=$((n+1)); local w=$T/html.$n
     mkdir -p "$w/configs"; ln -s "$html/libs" "$w/libs"; ln -s "$html/themes" "$w/themes"
     sed "s|/var/www/db|$1|g" "$html/configs/default.conf.php" > "$w/configs/default.conf.php"
