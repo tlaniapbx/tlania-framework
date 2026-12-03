@@ -20,9 +20,9 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 /*
- * TLANIA "tania" theme — shell + module skin. Loaded LAST (after bootstrap and tlania-shell.css).
- * Expressiveness (DESIGN v2 §12.3): shell 4/5, module content 2/5, alerts/tables 1/5.
- * Layout mechanics (sidebar, collapse, dropdowns) come from tlania-shell.css/.js; this file restyles only.
+ * Tema "tania" de TLANIA: apariencia del shell y de los módulos. Se carga al FINAL (después de bootstrap y de tlania-shell.css).
+ * Expresividad: shell 4/5, contenido de módulos 2/5, alertas y tablas 1/5.
+ * La mecánica del diseño (barra lateral, colapso, menús desplegables) viene de tlania-shell.css/.js; este archivo solo cambia el estilo.
  */
 
 /* ===================================================================== base */
@@ -52,7 +52,7 @@ body.page-body ::-webkit-scrollbar-thumb:hover { background: var(--tl-neon); }
 
 body .page-container { background: var(--tl-canvas); }
 
-/* ===================================================================== sidebar (4/5) */
+/* ===================================================================== barra lateral (4/5) */
 body .page-container .sidebar-menu {
   background: var(--tl-obsidian-grad);
   background-color: var(--tl-sidebar);
@@ -60,12 +60,12 @@ body .page-container .sidebar-menu {
   font-family: var(--tl-font-ui);
 }
 body .page-container .sidebar-menu .logo-env {
-  display: flow-root;            /* contain floated .logo / collapse icons */
+  display: flow-root;            /* contiene el .logo flotante y los iconos de colapso */
   padding: 18px 16px 14px;
   border-bottom: 1px solid var(--tl-border-soft);
   position: relative;
 }
-body .page-container .sidebar-menu .logo-env::after {           /* solar line under brand */
+body .page-container .sidebar-menu .logo-env::after {           /* línea solar bajo la marca */
   content: ""; position: absolute; left: 16px; right: 16px; bottom: -1px; height: 1px;
   background: var(--tl-solar-line); opacity: .7;
 }
@@ -83,7 +83,7 @@ body .page-container .sidebar-menu .logo-env > div.sidebar-mobile-menu a {
 }
 body .page-container .sidebar-menu .logo-env > div.sidebar-collapse a:hover { color: var(--tl-gold-text); background: transparent; }
 
-/* search */
+/* búsqueda */
 body .page-container .sidebar-menu #main-menu li#search { background: transparent; border-bottom: 1px solid var(--tl-border-soft); }
 body .page-container .sidebar-menu #main-menu li#search .search-input {
   background: var(--tl-canvas); color: var(--tl-text);
@@ -98,7 +98,7 @@ body .page-container .sidebar-menu #main-menu li#search button {
 body .page-container .sidebar-menu #main-menu li#search .search-input::placeholder { color: var(--tl-text-3); opacity: 1; }
 body .page-container .sidebar-menu #main-menu li#search button i { color: var(--tl-text-muted); }
 
-/* items */
+/* elementos */
 body .page-container .sidebar-menu #main-menu li,
 body .page-container .sidebar-menu #main-menu li.opened,
 body .page-container .sidebar-menu #main-menu li.active { border: 0 !important; background: transparent !important; }
@@ -115,7 +115,7 @@ body .page-container .sidebar-menu #main-menu > li.active > a,
 body .page-container .sidebar-menu #main-menu > li.opened > a {
   background: var(--tl-surface-raised); color: var(--tl-text); position: relative;
 }
-body .page-container .sidebar-menu #main-menu > li.active > a::after {   /* stepped gold rail (talud) */
+body .page-container .sidebar-menu #main-menu > li.active > a::after {   /* riel dorado escalonado (talud) */
   content: "" !important; position: absolute; left: 0 !important; top: 6px !important; bottom: 6px !important;
   width: 4px !important; height: auto !important; margin: 0 !important;
   background: var(--tl-solar); border-radius: 0 3px 3px 0;
@@ -132,18 +132,18 @@ body .page-container .sidebar-menu #main-menu li ul > li.active > a {
 }
 body .page-container .sidebar-menu #main-menu li ul > li ul > li > a { padding-left: 64px; }
 
-/* collapsed flyouts */
+/* submenús flotantes de la barra colapsada */
 body .page-container.sidebar-collapsed .sidebar-menu #main-menu > li > ul,
 body .page-container.sidebar-collapsed .sidebar-menu #main-menu > li > a > span:not(.badge) {
   background: var(--tl-surface-raised); border: 1px solid var(--tl-border); color: var(--tl-text);
 }
 
-/* TLANIA icons replace FA glyphs on first-level items (ids from themesetup.php setIcon) */
+/* los iconos de TLANIA reemplazan los glifos de FA en los elementos de primer nivel (ids de setIcon en themesetup.php) */
 .tl-ico[data-tl-icon] {
   width: 22px; height: 22px; display: inline-block; vertical-align: middle;
   background: center / contain no-repeat; margin-right: 6px;
 }
-/* hide the FontAwesome glyph only where a TLANIA icon exists */
+/* oculta el glifo de FontAwesome solo donde existe un icono de TLANIA */
 .tl-ico[data-tl-icon]:is([data-tl-icon="manager"], [data-tl-icon="system"], [data-tl-icon="email_admin"], [data-tl-icon="security"], [data-tl-icon="pbxconfig"], [data-tl-icon="fax"], [data-tl-icon="reports"], [data-tl-icon="im"], [data-tl-icon="agenda"], [data-tl-icon="my_extension"], [data-tl-icon="addons"], [data-tl-icon="extras"])::before { content: none !important; }
 .tl-ico[data-tl-icon="manager"]      { background-image: url(../images/tania/icons/configuracion.png); }
 .tl-ico[data-tl-icon="system"]       { background-image: url(../images/tania/icons/sistema.png); }
@@ -157,12 +157,12 @@ body .page-container.sidebar-collapsed .sidebar-menu #main-menu > li > a > span:
 .tl-ico[data-tl-icon="my_extension"] { background-image: url(../images/tania/icons/extensiones.png); }
 .tl-ico[data-tl-icon="addons"]       { background-image: url(../images/tania/icons/addons.png); }
 .tl-ico[data-tl-icon="extras"]       { background-image: url(../images/tania/icons/herramientas.png); }
-/* unknown ids keep their FontAwesome glyph */
+/* los ids desconocidos conservan su glifo de FontAwesome */
 .tl-ico[data-tl-icon]:not([data-tl-icon="manager"]):not([data-tl-icon="system"]):not([data-tl-icon="email_admin"]):not([data-tl-icon="security"]):not([data-tl-icon="pbxconfig"]):not([data-tl-icon="fax"]):not([data-tl-icon="reports"]):not([data-tl-icon="im"]):not([data-tl-icon="agenda"]):not([data-tl-icon="my_extension"]):not([data-tl-icon="addons"]):not([data-tl-icon="extras"]) {
   width: auto; height: auto; color: var(--tl-gold-text);
 }
 
-/* ===================================================================== topbar (glass) */
+/* ===================================================================== barra superior (vidrio) */
 .tl-topbar {
   position: sticky; top: 0; z-index: 30;
   min-height: var(--tl-header-h);
@@ -195,13 +195,13 @@ body .page-container.sidebar-collapsed .sidebar-menu #main-menu > li > a > span:
 .tl-topbar .fa-angle-down { color: var(--tl-text-muted); }
 #notibell.faa-ring, #notibell.animated { color: var(--tl-gold-text) !important; }
 
-/* greca friso under the topbar (brand zone, low opacity) */
+/* friso de greca bajo la barra superior (zona de marca, baja opacidad) */
 .tl-friso {
   height: 10px; border-bottom: 1px solid var(--tl-border-soft);
   background: var(--tl-greca) repeat-x left center / 36px 12px; opacity: .45;
 }
 
-/* dropdowns (profile, info, notifications) */
+/* menús desplegables (perfil, información, notificaciones) */
 body.page-body .dropdown-menu {
   background: var(--tl-surface-overlay); border: 1px solid var(--tl-border);
   border-radius: var(--tl-radius-card); box-shadow: var(--tl-shadow-2); padding: 6px;
@@ -215,10 +215,10 @@ body.page-body .notification-warning i { color: var(--tl-warning); }
 body.page-body .notification-danger i { color: var(--tl-danger); }
 body.page-body .notification-info i { color: var(--tl-info); }
 
-/* ===================================================================== breadcrumb */
+/* ===================================================================== ruta de navegación */
 body .page-container .main-content .breadcrumb,
 body.page-body .breadcrumb.bc-2 {
-  display: flow-root;            /* contain floated help/sticky buttons (they narrowed #neo-contentbox on mobile) */
+  display: flow-root;            /* contiene los botones flotantes de ayuda y nota adhesiva (estrechaban #neo-contentbox en móvil) */
   background: transparent; border: 0; margin: 0; padding: 14px 24px 6px;
   font: 600 13px var(--tl-font-ui);
 }
@@ -235,7 +235,7 @@ body.page-body .breadcrumb #tenant-help a, body.page-body .breadcrumb #tenant-st
 }
 body.page-body .breadcrumb #tenant-help a:hover, body.page-body .breadcrumb #tenant-sticky a:hover { color: var(--tl-gold-text); border-color: var(--tl-gold-text); }
 
-/* ===================================================================== main content (2/5) */
+/* ===================================================================== contenido principal (2/5) */
 body .page-container .main-content { background: var(--tl-canvas); color: var(--tl-text); padding: 0; }
 #neo-contentbox, #neo-contentbox-maincolumn, .neo-module-content { background: transparent !important; color: var(--tl-text); }
 #neo-contentbox { padding: 8px 24px 24px; }
@@ -243,14 +243,14 @@ body .page-container .main-content { background: var(--tl-canvas); color: var(--
   background: var(--tl-surface) !important; border: 1px solid var(--tl-border);
   border-radius: var(--tl-radius-card); padding: 20px; position: relative;
 }
-.neo-module-content::before {                 /* thin gold seal (2/5: line only) */
+.neo-module-content::before {                 /* sello dorado delgado (2/5: solo una línea) */
   content: ""; position: absolute; top: -1px; left: 24px; width: 72px; height: 2px;
   background: var(--tl-orbit-gold); border-radius: 0 0 2px 2px;
 }
 body.page-body .main-content p, body.page-body .main-content td, body.page-body .main-content label,
 body.page-body .main-content span, body.page-body .main-content div { color: inherit; }
 
-/* panels / wells used by modules */
+/* paneles y recuadros que usan los módulos */
 body.page-body .panel, body.page-body .well, body.page-body .tile-stats, body.page-body .panel-body {
   background: var(--tl-surface); color: var(--tl-text); border-color: var(--tl-border);
 }
@@ -259,7 +259,7 @@ body.page-body .panel-heading, body.page-body .panel > .panel-heading {
   background: var(--tl-surface-raised) !important; color: var(--tl-text) !important; border-color: var(--tl-border) !important;
 }
 
-/* forms */
+/* formularios */
 body.page-body .main-content :is(input[type=text], input[type=password], input[type=email], input[type=number],
   input[type=search], input[type=tel], input[type=url], input:not([type]), select, textarea, .form-control) {
   background: var(--tl-sidebar); color: var(--tl-text);
@@ -275,7 +275,7 @@ body.page-body .main-content :is(input, select, textarea)[readonly] { opacity: .
 body.page-body .main-content select option { background: var(--tl-surface); color: var(--tl-text); }
 body.page-body .main-content .required, body.page-body .main-content .neo-required { color: var(--tl-gold-text); }
 
-/* buttons: primary = royal violet, accent (gold) reserved for brand CTAs */
+/* botones: primario = violeta real, el acento (dorado) se reserva para las llamadas a la acción de la marca */
 body.page-body .main-content :is(input[type=submit], input[type=button], input[type=reset], button.button, .btn-default, .btn-primary, .button) {
   background: var(--tl-royal); color: var(--tl-on-primary);
   border: 1px solid transparent; border-radius: var(--tl-radius-field);
@@ -289,7 +289,7 @@ body.page-body .main-content :is(input[type=submit], input[type=button], button.
 body.page-body .main-content .btn-danger { background: transparent; color: var(--tl-danger); border-color: var(--tl-danger); }
 body.page-body .main-content .btn-danger:hover { background: var(--tl-danger-fill); color: #fff; }
 
-/* ===================================================================== tables (1/5: semantics first) */
+/* ===================================================================== tablas (1/5: primero la semántica) */
 body.page-body .main-content table { color: var(--tl-text); border-color: var(--tl-border); }
 body.page-body .main-content table.table, body.page-body .main-content .neo-table,
 body.page-body .main-content table[class*="table"] { background: transparent; }
@@ -309,12 +309,12 @@ body.page-body .main-content .pagination > li > a {
 }
 body.page-body .main-content .pagination > .active > a { background: var(--tl-royal); color: var(--tl-on-royal); border-color: var(--tl-royal); }
 
-/* framework export menu */
+/* menú de exportación del framework */
 #subMenuExport { background: var(--tl-surface-raised) !important; border: 1px solid var(--tl-border); border-radius: var(--tl-radius-field); }
 #subMenuExport a, .letranodec { color: var(--tl-text) !important; }
 .exportBackground { background: var(--tl-royal) !important; }
 
-/* ===================================================================== messages */
+/* ===================================================================== mensajes */
 .div_msg_errors {
   margin: 8px 24px 0; padding: 12px 14px; border-radius: var(--tl-radius-field);
   background: rgba(239, 68, 68, .1) !important; border: 1px solid rgba(239, 68, 68, .5) !important;
@@ -327,7 +327,7 @@ body.page-body .alert-warning { background: rgba(245, 158, 11, .1); border-color
 body.page-body .alert-danger  { background: rgba(239, 68, 68, .1); border-color: var(--tl-danger); color: var(--tl-text); }
 body.page-body .alert-info    { background: rgba(56, 189, 248, .1); border-color: var(--tl-info); color: var(--tl-text); }
 
-/* ===================================================================== overlays: neo popup, sticky note, panels sidebar */
+/* ===================================================================== superposiciones: ventana emergente neo, nota adhesiva, barra lateral de paneles */
 .neo-modal-tlania-popup-box {
   background: var(--tl-surface) !important; color: var(--tl-text);
   border: 1px solid var(--tl-border) !important; border-radius: 16px !important; box-shadow: var(--tl-shadow-2) !important;
@@ -339,7 +339,7 @@ body.page-body .alert-info    { background: rgba(56, 189, 248, .1); border-color
 #chat, #chat .chat-inner { background: var(--tl-sidebar) !important; border-left: 1px solid var(--tl-border); }
 #chat .chat-header { color: var(--tl-text); font-family: var(--tl-font-display); }
 
-/* ===================================================================== jQuery UI (unknown theme names get ui-lightness) */
+/* ===================================================================== jQuery UI (los nombres de tema desconocidos usan ui-lightness) */
 body.page-body .ui-widget { font-family: var(--tl-font-ui); }
 body.page-body .ui-widget-content { background: var(--tl-surface); color: var(--tl-text); border-color: var(--tl-border); }
 body.page-body .ui-widget-header { background: var(--tl-surface-raised); color: var(--tl-text); border-color: var(--tl-border); }
@@ -356,7 +356,7 @@ body.page-body .ui-state-error { background: rgba(239, 68, 68, .14); color: var(
 body.page-body .ui-dialog { border-radius: 16px; box-shadow: var(--tl-shadow-2); }
 body.page-body .ui-widget-overlay { background: #000; opacity: .55; }
 
-/* ===================================================================== footer */
+/* ===================================================================== pie de página */
 body .page-container .main-content footer.main.tl-footer {
   display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
   margin: 0 24px; padding: 18px 0 22px;
@@ -366,18 +366,18 @@ body .page-container .main-content footer.main.tl-footer {
 .tl-footer a { color: var(--tl-link) !important; text-decoration: none; }
 .tl-footer__brand { color: var(--tl-gold-text); letter-spacing: .18em; font-weight: 600; }
 
-/* ===================================================================== light theme adjustments */
+/* ===================================================================== ajustes del tema claro */
 [data-tlania-theme="light"] body.page-body .main-content table tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--tl-primary) 4%, transparent); }
 [data-tlania-theme="light"] .tl-friso { opacity: .3; }
 [data-tlania-theme="light"] body .page-container .sidebar-menu { background: var(--tl-sidebar); }
 
-/* ===================================================================== responsive + motion */
+/* ===================================================================== adaptación a pantallas y movimiento */
 @media (max-width: 767px) {
   .tl-topbar { padding: 0 12px; position: static; }
   #neo-contentbox { padding: 8px 12px 16px; width: auto !important; max-width: 100%; }
   #neo-contentbox-maincolumn { width: auto !important; margin: 0 !important; padding: 0 !important; }
   .neo-module-content { width: auto !important; }
-  /* dashboard applet columns are <td>s of a 2-col table: stack them */
+  /* las columnas de los applets del tablero son <td> de una tabla de 2 columnas: se apilan */
   body.page-body .main-content table:has(td.appletcolumn),
   body.page-body .main-content table:has(td.appletcolumn) > tbody,
   body.page-body .main-content table:has(td.appletcolumn) > tbody > tr,
@@ -397,8 +397,8 @@ body .page-container .main-content footer.main.tl-footer {
   [data-tlania-theme="dark"] { --tl-border: var(--tl-border-hc); --tl-text-muted: var(--tl-text-hc); }
 }
 
-/* ===================================================================== legacy light surfaces (found on the VM, 2026-11-19) */
-/* dashboard applets (applet.css / widgets.css) */
+/* ===================================================================== superficies claras heredadas */
+/* applets del tablero (applet.css / widgets.css) */
 body.page-body .main-content .appletwindow {
   background: var(--tl-surface) !important; border: 1px solid var(--tl-border) !important;
   border-radius: var(--tl-radius-card); overflow: hidden; color: var(--tl-text);
@@ -416,13 +416,13 @@ body.page-body .main-content .neo-applet-processes-row {
 body.page-body .main-content .appletwindow :is(div, span, td, p) { color: inherit; }
 body.page-body .main-content .appletwindow a { color: var(--tl-link); }
 
-/* classic paloSantoForm / grid tables */
+/* tablas clásicas de paloSantoForm y de las rejillas */
 body.page-body .main-content :is(table.tabForm, td.table_data, td.table_data_last_row, tr) {
   background-color: transparent !important; color: var(--tl-text);
 }
 body.page-body .main-content table.tabForm { border-color: var(--tl-border) !important; }
 
-/* DataTables (CDR and others) */
+/* DataTables (CDR y otros) */
 body.page-body .main-content table.dataTable :is(tbody tr, tbody td, tbody td.sorting_1, tbody td.dtr-control) {
   background-color: transparent !important; color: var(--tl-text);
 }
@@ -435,7 +435,7 @@ body.page-body .main-content .dataTables_paginate .paginate_button { color: var(
 body.page-body .main-content .dataTables_paginate .paginate_button.current { background: var(--tl-royal) !important; color: var(--tl-on-royal) !important; border-color: var(--tl-royal) !important; }
 body.page-body .main-content canvas { border-radius: var(--tl-radius-field); }
 
-/* datepicker / any input that a module paints light inline */
+/* selector de fecha y cualquier campo que un módulo pinta claro en línea */
 body.page-body .main-content input.hasDatepicker,
 body.page-body .main-content :is(input[type=text], input[type=password], select, textarea) {
   background-color: var(--tl-sidebar) !important; color: var(--tl-text) !important;
@@ -443,7 +443,7 @@ body.page-body .main-content :is(input[type=text], input[type=password], select,
 body.page-body .ui-datepicker { background: var(--tl-surface-raised); border: 1px solid var(--tl-border); border-radius: 12px; }
 body.page-body .ui-datepicker td a { text-align: center; }
 
-/* FullCalendar (calendar module) */
+/* FullCalendar (módulo de calendario) */
 body.page-body .main-content .fc :is(td, th, .fc-widget-content, .fc-widget-header, .ui-widget-content) {
   background: var(--tl-surface) !important; color: var(--tl-text) !important; border-color: var(--tl-border-soft) !important;
 }
@@ -452,33 +452,33 @@ body.page-body .main-content .fc .fc-today { background: var(--tl-selected) !imp
 body.page-body .main-content .fc :is(.fc-header-title h2, .fc-header-title, .fc-day-number) { color: var(--tl-text) !important; }
 body.page-body .main-content .fc .fc-widget-header { background: var(--tl-surface-raised) !important; color: var(--tl-text-muted) !important; font: 600 12px var(--tl-font-mono); text-transform: uppercase; }
 
-/* preformatted output (Asterisk CLI, logs) */
+/* salida preformateada (CLI de Asterisk, registros) */
 body.page-body .main-content pre {
   background: var(--tl-obsidian) !important; color: var(--tl-text) !important;
   border: 1px solid var(--tl-border); border-radius: var(--tl-radius-field);
   font: 500 12.5px/1.55 var(--tl-font-mono); padding: 12px;
 }
 
-/* profile caret inline with the name */
+/* flecha del perfil alineada con el nombre */
 .tl-topbar .profile-info { display: flex !important; align-items: center; gap: 4px; }
 .tl-topbar .profile-info > .fa-angle-down { order: 2; }
 
-/* third-level menu: lighter, no filled boxes */
+/* menú de tercer nivel: más ligero, sin cajas rellenas */
 body .page-container .sidebar-menu #main-menu li ul > li ul > li > a { background: transparent !important; font-size: 13px; }
 body .page-container .sidebar-menu #main-menu li ul > li ul > li > a:hover { background: var(--tl-surface) !important; }
 
-/* ===================================================================== brand replacement (Tlania logos -> TLANIA), CSS only */
+/* ===================================================================== reemplazo de marca (logotipos de Tlania -> TLANIA), solo con CSS */
 /* el indicador de carga lo fija dashboard/appletgrid.tpl en /themes/tania3/images/tlania_logo_pattern.png (marca Tlania) */
 img.imageSpin { content: url(../images/tania/tania-mark.webp); border-radius: 50%; filter: drop-shadow(0 0 10px color-mix(in srgb, var(--tl-solar) 45%, transparent)); }
-/* About dialog: the tania themes show their emblem instead of the plain wordmark of #tlaniaLogo */
+/* Diálogo Acerca de: los temas tania muestran su emblema en lugar del logotipo de texto de #tlaniaLogo */
 #tlaniaLogo { background: url(../images/tania/tania-logo.webp) center / contain no-repeat; }
 #tlaniaLogo > img { display: none !important; }
 
-/* ===================================================================== audit fixes (tools/theme-audit, 2026-11-19) */
-/* dashboard */
+/* ===================================================================== correcciones de contraste y accesibilidad */
+/* tablero */
 body.page-body .main-content .neo-applet-processes-row-status-msg { color: var(--tl-success) !important; font-weight: 600; }
 body.page-body .main-content .flot-tick-label, body.page-body .main-content .tickLabel { color: var(--tl-text-muted) !important; }
-/* paloSantoGrid filter bar + export button */
+/* barra de filtros de paloSantoGrid y botón de exportación */
 body.page-body .main-content :is(.neo-table-button-filter-left, .neo-table-button-filter-right, #export_button) {
   background: var(--tl-surface-raised) !important; color: var(--tl-text) !important; border: 1px solid var(--tl-border) !important; border-radius: 8px;
 }
@@ -493,11 +493,11 @@ body.page-body .main-content legend, body.page-body .main-content legend.sombrea
   background: var(--tl-surface-raised) !important; color: var(--tl-text) !important; border: 1px solid var(--tl-border); border-radius: 6px; padding: 2px 10px;
 }
 body.page-body .main-content h3 { color: var(--tl-text) !important; }
-/* on/off switches */
+/* interruptores de encendido y apagado */
 body.page-body .main-content .onoff-switch-track { background: var(--tl-sidebar) !important; border-color: var(--tl-border) !important; }
 body.page-body .main-content .onoff-switch-off { color: var(--tl-text-muted) !important; }
 body.page-body .main-content .onoff-switch-on { color: #fff !important; }
-/* file inputs */
+/* campos de archivo */
 body.page-body .main-content :is(input[type=file], .jfilestyle input, input.jfilestyle) {
   background: var(--tl-sidebar) !important; color: var(--tl-text) !important; border: 1px solid var(--tl-border) !important; border-radius: 8px;
 }
@@ -507,10 +507,10 @@ body.page-body .main-content input[type=file]::file-selector-button {
 body.page-body .main-content .jfilestyle label, body.page-body .main-content .jfilestyle label span {
   background: var(--tl-royal) !important; color: var(--tl-on-royal) !important; border-color: var(--tl-royal) !important;
 }
-/* link-style buttons (PDF export) */
+/* botones con apariencia de enlace (exportación a PDF) */
 body.page-body .main-content .btn-link { color: var(--tl-link) !important; }
 body.page-body .main-content .btn-link:hover { color: var(--tl-gold-text) !important; }
-/* Operator Panel (control_panel, Ember app) */
+/* Panel del operador (control_panel, aplicación Ember) */
 body.page-body .main-content :is(.containerAll, .pbxpanel, .pbxelement) {
   background: var(--tl-surface) !important; color: var(--tl-text) !important; border-color: var(--tl-border) !important;
 }
@@ -522,11 +522,11 @@ body.page-body .main-content .paneledittitle { color: var(--tl-gold-text) !impor
 body.page-body .main-content .Registered { background: rgba(34, 197, 94, .14) !important; color: var(--tl-text) !important; border-color: var(--tl-success) !important; }
 body.page-body .main-content .NotRegistered { background: var(--tl-sidebar) !important; color: var(--tl-text-muted) !important; }
 body.page-body .main-content :is(.containerAll, .pbxpanel) span { color: inherit; }
-/* Endpoint Configurator (Ember app) */
+/* Configurador de endpoints (aplicación Ember) */
 body.page-body .main-content .ember-application { background: transparent !important; color: var(--tl-text) !important; }
 body.page-body .main-content td.neo-table-data-row { color: var(--tl-text) !important; }
 
-/* ===================================================================== neo modal popups (Registration, About, change password, versions) */
+/* ===================================================================== ventanas modales neo (Acerca de, cambio de contraseña, versiones) */
 .neo-modal-tlania-popup-content { color: var(--tl-text) !important; }
 .neo-modal-tlania-popup-content :is(p, span, div, td, label, b, strong, font) { color: inherit !important; }
 .neo-modal-tlania-popup-content a { color: var(--tl-link) !important; }
@@ -547,7 +547,7 @@ body.page-body .main-content td.neo-table-data-row { color: var(--tl-text) !impo
 .neo-modal-tlania-popup-content :is(th, td) { border-color: var(--tl-border-soft) !important; background: transparent !important; }
 .neo-modal-tlania-popup-content th { background: var(--tl-surface-raised) !important; }
 .neo-modal-tlania-popup-close { filter: invert(1) brightness(1.4); opacity: .8; }
-/* Registration popup: animated shine text + black PNG input icons */
+/* ventana de registro: texto con brillo animado e iconos PNG negros en los campos */
 .neo-modal-tlania-popup-content .btn-shine {
   background: linear-gradient(to right, var(--tl-shine) 0, var(--tl-shine-hot) 10%, var(--tl-shine) 20%) 0 0 / 200% 100% !important;
   -webkit-background-clip: text !important; background-clip: text !important; -webkit-text-fill-color: transparent !important;
@@ -556,26 +556,26 @@ body.page-body .main-content td.neo-table-data-row { color: var(--tl-text) !impo
   filter: invert(1) sepia(.5) saturate(3) hue-rotate(5deg) brightness(1.1);
 }
 
-/* ===================================================================== legacy inline colors -> palette states (AA on Lavanda profunda) */
-/* Tlania modules hardcode <font color="green">, style="color:red", etc. tuned for white pages. */
+/* ===================================================================== colores en línea heredados -> estados de la paleta (AA sobre Lavanda profunda) */
+/* Los módulos de Tlania fijan <font color="green">, style="color:red", etc., pensados para páginas blancas. */
 body.page-body :is(.main-content, .neo-modal-tlania-popup-content) :is(font[color="green" i], font[color="#008000" i], font[color="#00ff00" i], font[color="lime" i], [style*="color: green" i], [style*="color:green" i], [style*="color: #008000" i], [style*="color:#008000" i]) { color: var(--tl-success) !important; }
 body.page-body :is(.main-content, .neo-modal-tlania-popup-content) :is(font[color="red" i], font[color="#ff0000" i], font[color="#f00" i], font[color="#cc0000" i], [style*="color: red" i], [style*="color:red" i], [style*="color: #ff0000" i], [style*="color:#ff0000" i]) { color: var(--tl-danger) !important; }
 body.page-body :is(.main-content, .neo-modal-tlania-popup-content) :is(font[color="blue" i], font[color="#0000ff" i], [style*="color: blue" i], [style*="color:blue" i]) { color: var(--tl-info) !important; }
 body.page-body :is(.main-content, .neo-modal-tlania-popup-content) :is(font[color="orange" i], font[color="#ff9900" i], [style*="color: orange" i], [style*="color:orange" i]) { color: var(--tl-warning) !important; }
 body.page-body :is(.main-content, .neo-modal-tlania-popup-content) :is(font[color], [style*="color"]) :is(b, strong, span) { color: inherit !important; }
-/* chart axes (flot) */
+/* ejes de las gráficas (flot) */
 body.page-body .main-content :is(.flot-x-axis, .flot-y-axis, .flot-text, .legendLabel) { color: var(--tl-text) !important; }
-/* destructive grid toolbar buttons (framework paints them #ec6459 with white text = 3.2:1) */
+/* botones destructivos de la barra de la rejilla (el framework los pinta #ec6459 con texto blanco = 3.2:1) */
 body.page-body .main-content .neo-table-toolbar-button:is([name*="delete" i], [onclick*="confirm" i]) {
   background: var(--tl-danger-fill) !important; color: #fff !important; border-color: transparent !important;
 }
 body.page-body .main-content .neo-table-toolbar-button:is([name*="delete" i], [onclick*="confirm" i]):hover { filter: brightness(1.1); }
 body.page-body :is(.main-content, .neo-modal-tlania-popup-content) :is(font[color="gray" i], font[color="grey" i], font[color="#808080" i], font[color="#999999" i], [style*="color: gray" i], [style*="color:gray" i]) { color: var(--tl-text-3) !important; }
-/* flot colours secondary-axis ticks like their series (blue): keep the hue, use the palette's light blue */
+/* flot colorea las marcas de los ejes secundarios como su serie (azul): se conserva el tono con el azul claro de la paleta */
 body.page-body .main-content .flot-y2-axis div[style*="color"] { color: var(--tl-info) !important; }
 body.page-body .main-content .flot-y1-axis div[style*="color"] { color: var(--tl-danger) !important; }
 body.page-body .main-content .flot-y3-axis div[style*="color"] { color: var(--tl-success) !important; }
-/* audit tania2 (2026-11-19): text on active jQuery UI states inside modules (".main-content span {color:inherit}" won) */
+/* texto en los estados activos de jQuery UI dentro de los módulos (la regla ".main-content span {color:inherit}" tenía precedencia) */
 body.page-body .main-content .ui-state-active, body.page-body .main-content .ui-state-active a { color: var(--tl-on-royal) !important; }
-/* firewall "Apply Changes" (module paints it lime): pending-apply = warning semantics */
+/* "Apply Changes" del firewall (el módulo lo pinta lima): aplicación pendiente = semántica de advertencia */
 body.page-body .main-content .btn.applyrules { background: var(--tl-warning) !important; color: var(--tl-on-warning) !important; background-image: none !important; }

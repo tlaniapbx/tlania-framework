@@ -19,7 +19,7 @@
  * SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
-/* TLANIA login — expressiveness 5/5 (DESIGN v2 §12.3). Tokens: tania-tokens.css */
+/* Inicio de sesión de TLANIA: expresividad 5/5. Tokens: tania-tokens.css */
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin: 0; min-height: 100%; }
 
@@ -33,7 +33,7 @@ body.tl-login {
   overflow-x: hidden;
 }
 
-/* faint greca field at the bottom edge — brand zone only */
+/* campo tenue de greca en el borde inferior: solo zona de marca */
 body.tl-login::after {
   content: ""; position: fixed; left: 0; right: 0; bottom: 0; height: 16px;
   background: var(--tl-greca) repeat-x left center / 48px 16px;
@@ -51,7 +51,7 @@ body.tl-login::after {
   padding: 32px clamp(16px, 4vw, 56px);
 }
 
-/* ---------- hero: emblem in orbit ---------- */
+/* ---------- portada: emblema en órbita ---------- */
 .tl-login__hero {
   position: relative;
   display: grid;
@@ -93,7 +93,7 @@ body.tl-login::after {
   background: var(--tl-orbit-gold); -webkit-background-clip: text; background-clip: text; color: transparent;
 }
 
-/* ---------- glass card with talud-tablero chamfers ---------- */
+/* ---------- tarjeta de vidrio con biseles talud-tablero ---------- */
 .tl-card-glass {
   position: relative;
   background: var(--tl-glass);
@@ -127,7 +127,7 @@ body.tl-login::after {
 }
 .tl-login__lead { margin: 4px 0 22px; color: var(--tl-text-muted); font-size: 14px; }
 
-/* ---------- form ---------- */
+/* ---------- formulario ---------- */
 .tl-form { display: grid; gap: 16px; }
 .tl-field { display: grid; gap: 6px; }
 .tl-label { font: 600 13px/1.4 var(--tl-font-ui); color: var(--tl-text-muted); }
@@ -186,7 +186,7 @@ body.tl-login::after {
 }
 .tl-theme-toggle:hover { color: var(--tl-gold); border-color: var(--tl-gold); }
 
-/* ---------- extra motion (progressive) ---------- */
+/* ---------- movimiento adicional (progresivo) ---------- */
 @property --tl-glow-x { syntax: "<percentage>"; inherits: false; initial-value: 78%; }
 @view-transition { navigation: auto; }
 body.tl-login {
@@ -213,7 +213,7 @@ body.tl-login {
 .tl-btn--accent:hover { background-position: 100% 0; }
 .tl-input:focus { box-shadow: 0 0 0 3px color-mix(in srgb, var(--tl-glow) 25%, transparent), 0 0 22px color-mix(in srgb, var(--tl-glow-2) 28%, transparent); }
 
-/* ---------- motion ---------- */
+/* ---------- movimiento ---------- */
 @keyframes tl-spin { to { transform: rotate(360deg); } }
 @keyframes tl-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 @keyframes tl-fade { from { opacity: 0; } to { opacity: 1; } }
@@ -221,7 +221,7 @@ body.tl-login {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 
-/* ---------- responsive ---------- */
+/* ---------- adaptable ---------- */
 @media (max-width: 960px) {
   .tl-login__stage { grid-template-columns: 1fr; justify-items: center; padding-top: 24px; }
   .tl-login__hero { min-height: 260px; width: 100%; }

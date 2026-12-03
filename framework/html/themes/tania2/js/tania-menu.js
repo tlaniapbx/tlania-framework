@@ -20,8 +20,8 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 /*
- * TLANIA shared menu model (tania2, tania3): reads the framework menu (#main-menu, rendered by _menu.tpl)
- * and maps Tlania menu ids/names to TLANIA v3 icon slugs. Exposes window.TaniaMenu.
+ * Modelo de menú compartido de TLANIA (tania2, tania3): lee el menú del framework (#main-menu, generado por _menu.tpl)
+ * y asigna los ids y nombres de menú de Tlania a los identificadores de iconos de TLANIA v3. Expone window.TaniaMenu.
  */
 (function () {
   'use strict';
@@ -30,7 +30,7 @@
   var BASE = script ? script.src.replace(/js\/tania-menu\.js.*$/, '') : '';
   var ICONS = BASE + 'images/tania/icons/';
 
-  /* first-level ids (themesetup.php) and keyword rules for submodules -> v3 icon slugs */
+  /* ids de primer nivel (themesetup.php) y reglas por palabra clave para los submódulos -> identificadores de iconos v3 */
   var TOP = {
     manager: 'configuracion', system: 'sistema', email_admin: 'correo-electronico', security: 'seguridad',
     pbxconfig: 'pbx', fax: 'fax', reports: 'reportes', im: 'chat', agenda: 'agenda',
