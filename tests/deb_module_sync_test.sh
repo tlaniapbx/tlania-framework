@@ -19,7 +19,7 @@
 # SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
 # SPDX-License-Identifier: GPL-2.0-or-later
 # shellcheck disable=SC2016,SC2317,SC2034  # check() evalúa más tarde el texto de su condición, en eval (allí se leen las variables)
-# tlania-module-sync: la pasada idempotente que el activador de archivo de dpkg de tlania-framework ejecuta
+# tlania-module-sync: la pasada idempotente que el disparador de archivo de dpkg de tlania-framework ejecuta
 # para cada directorio instalador de módulo. Se ejecuta contra una raíz falsa:
 # TLANIA_SYNC_ROOT antepone un prefijo a cada ruta de la pasada, las herramientas de menús y bases de datos y el ejecutor de instaladores
 # son stubs que registran su argv, y dpkg-query es un stub que lee una tabla de versiones.

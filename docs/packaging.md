@@ -1,7 +1,7 @@
-# Empaquetado Debian de tlania-framework (paquete piloto)
+# Empaquetado Debian de tlania-framework (paquete de referencia)
 
-Nota de patrón para los empaquetadores de los demás componentes. Describe lo que el paquete
-piloto hace y lo que cada componente debe copiar.
+Nota de patrón para los empaquetadores de los demás componentes. Describe lo que este
+paquete hace y lo que cada componente debe copiar.
 
 ## 1. Estructura del paquete
 
@@ -9,7 +9,7 @@ piloto hace y lo que cada componente debe copiar.
 debian/
   changelog                     5.0.0.31 trixie (ver "Distribución" en la sección 7)
   control                       fuente + dos binarios, Architecture: all
-  copyright                     DEP-5 a partir de LICENSE, NOTICE y THIRD_PARTY.md (R10)
+  copyright                     DEP-5 a partir de LICENSE, NOTICE y THIRD_PARTY.md
   rules                         dh $@, sin compilación ni pruebas durante la construcción
   source/format                 3.0 (native)
   tlania-framework.install      origen -> destino de cada archivo
@@ -17,7 +17,7 @@ debian/
   systemd/tlania-module-sync.conf              drop-in de mariadb.service (Wants= la unidad)
   tlania-framework.dirs         directorios vacíos que el paquete posee
   tlania-framework.sysusers     usuario asterisk (dh_installsysusers)
-  tlania-framework.triggers     los dos activadores de archivo
+  tlania-framework.triggers     los dos disparadores de archivo
   tlania-framework.postinst / .prerm / .postrm
   tlania-framework.lintian-overrides, tlania-framework-themes-extra.lintian-overrides
   tlania-framework-themes-extra.install
@@ -53,7 +53,7 @@ debian/
 
 ## 2. Reglas de los scripts del mantenedor
 
-Plantilla: `debian/tlania-framework.{postinst,prerm,postrm}` del piloto.
+Plantilla: `debian/tlania-framework.{postinst,prerm,postrm}`.
 
 - `#!/bin/sh`, `set -e`, `#DEBHELPER#` antes del `exit 0`, un `case "$1"` con todos los casos que
   dpkg puede pasar y `*) echo "<script> called with unknown argument '$1'" >&2; exit 1`.
@@ -106,7 +106,7 @@ Plantilla: `debian/tlania-framework.{postinst,prerm,postrm}` del piloto.
    en modo anexar (tomarlo no cambia el archivo).
 4. **ucf para archivos que edita un ayudante**: `tlania-ssl.conf` ya no es conffile (sección 3b).
 
-## 3. El mecanismo de activadores
+## 3. El mecanismo de disparadores
 
 ### Archivos
 
@@ -231,10 +231,10 @@ dueño en `/usr/share` y el purge no podría borrar el directorio).
 |---|---|
 | Otro paquete instala archivos en `/var/www/html` | `Processing triggers for tlania-framework`: un `postinst triggered` |
 | Módulo desempaquetado (install o upgrade) | una pasada por ejecución de dpkg (`install ok`, `update ok` en la bitácora) |
-| `dpkg -r` del módulo (archivos borrados) | el activador de archivo se dispara: una pasada, `removed ok` |
-| `dpkg --purge` de un módulo ya quitado (sin archivos) | el activador de archivo **no** se dispara; el `dpkg-trigger --no-await` del `postrm purge` sí: una pasada, `purged ok` |
+| `dpkg -r` del módulo (archivos borrados) | el disparador de archivo se dispara: una pasada, `removed ok` |
+| `dpkg --purge` de un módulo ya quitado (sin archivos) | el disparador de archivo **no** se dispara; el `dpkg-trigger --no-await` del `postrm purge` sí: una pasada, `purged ok` |
 | `dpkg --purge` de un módulo instalado (remove + purge en una ejecución) | una sola pasada hace `removed` y `purged` |
-| tlania-framework se desempaqueta a sí mismo | queda `unpacked`, no `triggers-pending`; `configure` absorbe el activador (no hay `Processing triggers` posterior) y su pasada es la única |
+| tlania-framework se desempaqueta a sí mismo | queda `unpacked`, no `triggers-pending`; `configure` absorbe el disparador (no hay `Processing triggers` posterior) y su pasada es la única |
 | Módulo y tlania-framework purgados en la misma ejecución | `dpkg` sale con 0, no hay pasada, el `postrm` del módulo no falla; la base sqlite del módulo queda en `/var/www/db` (es lo esperado: ver «Purga de tlania-framework y registros de módulos») |
 | Reinstalación con la misma versión | ninguna herramienta se ejecuta (0 líneas nuevas en la bitácora) |
 
@@ -268,7 +268,7 @@ Ahora el paquete trae la plantilla `/usr/share/tlania-framework/tlania-ssl.conf`
 habilitar el sitio con `UCF_FORCE_CONFFOLD=1 ucf <plantilla> <destino>` + `ucfr`: un cambio
 local se conserva sin preguntar (la plantilla nueva queda como `.ucf-dist`). Se llama a `ucf` a
 mano (no `dh_ucf`) porque el sitio debe existir antes de `apache2_invoke ensite`, y el
-fragmento de `dh_ucf` va en `#DEBHELPER#`, al final. `Depends: ucf`. Desde 5.0.0.30 (conffile):
+fragmento de `dh_ucf` va en `#DEBHELPER#`, al final. `Depends: ucf`. Al actualizar desde 5.0.0.30 (donde el sitio era un conffile):
 si la copia está sin editar (md5 igual al que registró dpkg) se reemplaza por la plantilla; si
 está editada se conserva. `postrm purge` hace lo que genera `dh_ucf` (borra el sitio y sus
 `.ucf-*`, `ucf --purge`, `ucfr --purge`).
@@ -296,7 +296,7 @@ está editada se conserva. `postrm purge` hace lo que genera `dh_ucf` (borra el 
        fi
        ;;
    ```
-3. `Depends: tlania-framework` (para que el activador exista). Nunca llamar a
+3. `Depends: tlania-framework` (para que el disparador exista). Nunca llamar a
    `tlania-menumerge`, `tlania-menuremove`, `tlania-dbprocess` ni `installer.php` desde los scripts
    del módulo.
 4. Prueba de referencia: `tests/deb_trigger_lifecycle_test.sh` construye un módulo de juguete con
@@ -309,10 +309,10 @@ está editada se conserva. `postrm purge` hace lo que genera `dh_ucf` (borra el 
 - `.github/ci/deps`: `logrotate`, `shellcheck`.
 - `.github/ci/asroot`: `tests/logrotate_test.sh`, `tests/deb_installed_test.sh`,
   `tests/deb_root_safety_test.sh`, `tests/deb_trigger_lifecycle_test.sh`.
-- Pruebas del piloto (nombres `tests/deb_*`):
+- Pruebas del paquete (nombres `tests/deb_*`):
   - `deb_module_sync_test.sh`: la pasada contra una raíz falsa (`TLANIA_SYNC_ROOT`) con
     herramientas simuladas que registran sus argumentos; corre como usuario normal.
-  - `deb_package_test.sh`: campos de control, activadores, contenido, modos, conffiles y scripts
+  - `deb_package_test.sh`: campos de control, disparadores, contenido, modos, conffiles y scripts
     del `.deb` en `$TLANIA_DEB_DIR`; falla (no se salta) si la variable no está definida.
   - `deb_installed_test.sh`: estado tras la instalación (como root).
   - `deb_root_safety_test.sh`: las pruebas de ataque (enlace en
@@ -434,6 +434,6 @@ ayudante mientras está instalado (los conffiles sobreviven a `remove`).
   bases al purgarse (valor por defecto de debconf): `--ignore=/etc/mysql/
   --ignore=/etc/mysql/debian.cnf --ignore-regex='^/var/lib/mysql(/.*)?$'`. Con eso:
   `PASS: Installation and purging test`. La prueba de actualización entre dos `.deb` locales no
-  la hace piuparts (`--no-upgrade-test`): la cubre el seam (5.0.0.30 → 5.0.0.31).
+  la hace piuparts (`--no-upgrade-test`): la cubre la prueba de actualización de 5.0.0.30 a 5.0.0.31 (`tests/deb_root_safety_test.sh`).
 - La red del espejo es lenta (una instalación de la pila web tardó 18 min): reutilizar el
   contenedor para iteraciones posteriores.

@@ -1404,7 +1404,7 @@ class TlaniaImport
             $this->state['flags']['records_written'] = TRUE;
             $this->writeState();
         }
-        // 2. la pasada del activador del framework (tlania-dbprocess update por módulo)
+        // 2. la pasada del disparador del framework (tlania-dbprocess update por módulo)
         if ($this->have('/usr/sbin/tlania-module-sync')) {
             $out = NULL;
             $rc = $this->run(array($this->cmd('/usr/sbin/tlania-module-sync')), $out);
