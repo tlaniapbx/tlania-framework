@@ -20,14 +20,14 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 /*
- * Tlania shell behaviour (own code, part of tlania-framework, same license as the repository).
- * Plain JavaScript plus the jQuery that the framework already loads (only for $.get).
- *   - sidebar menu: marks entries with a submenu ("has-sub"), opens/closes submenus with a CSS
- *     max-height transition, keeps one first-level entry open at a time;
- *   - sidebar collapse icon (.sidebar-collapse-icon) and mobile menu toggle (.sidebar-mobile-menu a);
- *   - window.toggle_sidebar_menu() and window.readNoti(), called by the _menu.tpl templates;
- *   - Bootstrap tooltips/popovers declared with data-toggle in the page markup.
- * Same file in every theme. Styles: css/tlania-shell.css.
+ * Comportamiento del shell de Tlania (código propio, parte de tlania-framework, con la misma licencia que el repositorio).
+ * JavaScript simple más el jQuery que el framework ya carga (solo para $.get).
+ *   - menú lateral: marca las entradas con submenú ("has-sub"), abre y cierra los submenús con una
+ *     transición de max-height en CSS y mantiene abierta una sola entrada de primer nivel a la vez;
+ *   - ícono para contraer el menú lateral (.sidebar-collapse-icon) y botón del menú móvil (.sidebar-mobile-menu a);
+ *   - window.toggle_sidebar_menu() y window.readNoti(), que llaman las plantillas _menu.tpl;
+ *   - tooltips y popovers de Bootstrap declarados con data-toggle en el marcado de la página.
+ * Es el mismo archivo en todos los temas. Estilos: css/tlania-shell.css.
  */
 (function () {
   'use strict';
@@ -90,7 +90,7 @@
     var c = container();
     if (c) { c.classList.toggle('sidebar-collapsed'); }
   }
-  // Kept with its historical name: the _menu.tpl templates call it when the panels sidebar opens.
+  // Conserva su nombre histórico: las plantillas _menu.tpl la llaman cuando se abre el menú lateral de los paneles.
   window.toggle_sidebar_menu = function () { toggleSidebar(); };
 
   window.readNoti = function (id) {
@@ -121,7 +121,7 @@
       });
     });
 
-    // Bootstrap tooltips and popovers declared in the markup
+    // Tooltips y popovers de Bootstrap declarados en el marcado
     var $ = window.jQuery;
     if ($ && $.fn.tooltip) { $('[data-toggle="tooltip"]').tooltip(); }
     if ($ && $.fn.popover) { $('[data-toggle="popover"]').popover(); }
