@@ -19,7 +19,7 @@
 # SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
 # SPDX-License-Identifier: GPL-2.0-or-later
 # shellcheck disable=SC2016,SC2317,SC2034  # check() evalúa más tarde el texto de su condición, en eval (allí se leen las variables)
-# El activador de archivo de dpkg de tlania-framework con paquetes de módulo reales: .deb de módulo
+# El disparador de archivo de dpkg de tlania-framework con paquetes de módulo reales: .deb de módulo
 # desechables (construidos con dpkg-deb con la forma que tiene todo paquete de componente: directorio
 # instalador + module.conf, un postrm purge que archiva la petición de purga; tests/deb_lib.sh) se
 # instalan, actualizan, quitan, reinstalan y purgan con dpkg en un sistema donde

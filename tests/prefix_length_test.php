@@ -22,7 +22,7 @@
  */
 /*
  * Una prueba de prefijo escrita como substr($s, 0, N) == 'literal' solo funciona mientras N sea la longitud de
- * el literal. El cambio de nombre de la fase 6 acortó literales (una letra menos), lo que dejó a
+ * el literal. El cambio de nombre del producto acortó literales (una letra menos), lo que dejó a
  * _tlaniautils comparando 8 caracteres con el prefijo de 7 caracteres 'tlania-': la lista de
  * paquetes del diálogo Acerca de perdió todos los paquetes tlania-*. Toda comparación de ese tipo en el
  * PHP incluido debe usar la longitud del propio literal (o str_starts_with).

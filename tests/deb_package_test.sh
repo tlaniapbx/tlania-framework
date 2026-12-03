@@ -20,7 +20,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 # shellcheck disable=SC2016,SC2317,SC2034  # check() evalúa más tarde el texto de su condición, en eval (allí se leen las variables)
 # Paquetes .deb construidos de tlania-framework: campos de control,
-# activadores, contenido, modos, conffiles y scripts del mantenedor, leídos con dpkg-deb desde los
+# disparadores, contenido, modos, conffiles y scripts del mantenedor, leídos con dpkg-deb desde los
 # propios paquetes (sin analizar el spec).
 # Paquetes: $TLANIA_DEB_DIR, el directorio de los paquetes .deb construidos (exportado por
 # .github/ci/deb13.sh). La prueba falla, nunca omite, cuando no está definido o no contiene ningún paquete.
@@ -79,7 +79,7 @@ check "R3: no relation names issabel, elastix or EL kernel modules" '! grep -qiE
 check "R3: no Provides/Replaces/Breaks/Conflicts at all" '[ -z "$(for f in Provides Replaces Breaks Conflicts; do field "$main" $f; field "$extra" $f; done)" ]'
 check "no EL-only dependency (chkconfig, initscripts, policycoreutils, rpm, mod_ssl, httpd)" '! tr "," "\n" <<< "$dep" | grep -qE "^ *(chkconfig|initscripts|policycoreutils|rpm|mod_ssl|httpd)\b"'
 
-# --- activadores ----------------------------------------------------------------------------
+# --- disparadores ----------------------------------------------------------------------------
 check "triggers: interest-noawait on the module installer directory and the web root, nothing else" \
     '[ "$(grep -v "^#" "$T/ctl/triggers" | grep . | sort)" = "$(printf "interest-noawait /usr/share/tlania/module_installer\ninterest-noawait /var/www/html")" ]'
 

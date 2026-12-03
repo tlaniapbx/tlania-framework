@@ -34,7 +34,7 @@
 #       postinst nunca cambia el modo ni el dueño del destino; los archivos reales quedan en 0640
 #       (lintian recursive-privilege-change: sin find -exec chmod, sin chmod -R)
 #   - search_ami_admin_pwd: un enlace plantado como /etc/asterisk/manager.conf nunca se escribe
-# T15.2b (advertencias de la revisión de 5.0.0.31):
+# Advertencias de la revisión de 5.0.0.31:
 #   R1-001  con default-ssl de Debian también habilitado, tlania-ssl es el host *:443 predeterminado
 #   R3-001  search_ami_admin_pwd: el manager.conf de asterisk recibe el usuario admin (salida 1); uno
 #           de root nunca se escribe y falla con un mensaje claro (salida 2, nada registrado)

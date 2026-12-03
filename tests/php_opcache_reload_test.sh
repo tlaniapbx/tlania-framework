@@ -23,7 +23,7 @@
 # archivo PHP actualizado puede tener una mtime anterior a la de la caché y opcache
 # (validate_timestamps) sigue ejecutando el código antiguo hasta que php-fpm se recarga (encontrado en un
 # servidor real con una construcción de EL: una biblioteca corregida de agenda no se usó tras la actualización). El framework
-# declara un activador de archivo en /var/www/html y, cuando se dispara, recarga una vez por ejecución de dpkg la unidad de php-fpm que nombra
+# declara un disparador de archivo en /var/www/html y, cuando se dispara, recarga una vez por ejecución de dpkg la unidad de php-fpm que nombra
 # la capa de plataforma, sin hacer fallar nunca la ejecución.
 # Se comprueba sobre el paquete construido: el archivo de control triggers y el postinst extraído ejecutado con
 # "triggered /var/www/html" contra una capa de plataforma simulada y un deb-systemd-invoke simulado.

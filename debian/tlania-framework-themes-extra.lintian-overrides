@@ -1,11 +1,10 @@
 # Temas de la aplicación web de Tlania, cuya raíz de documentos es /var/www/html.
 dir-or-file-in-var-www [var/www/*]
-# Bootstrap 3.4.1 with the inherited patch in bootstrap.js (THIRD_PARTY.md, debian/copyright): the
-# theme loads this exact file by relative URL from the web root, where libjs-bootstrap is not
-# served.
+# Bootstrap 3.4.1 con el parche heredado en bootstrap.js (THIRD_PARTY.md, debian/copyright): el
+# tema carga este archivo exacto por URL relativa desde la raíz web, donde no se sirve libjs-bootstrap.
 embedded-javascript-library please use libjs-bootstrap [var/www/html/themes/farsi_rtl/js/bootstrap.js]
-# Bootstrap 3.4.1 Glyphicons of the theme: its CSS loads the font by relative URL below the web
-# root, which Apache serves without following symbolic links into /usr/share/fonts; the embedding
-# flag (OS/2 fsType) is upstream's and browsers load the font through @font-face.
+# Glyphicons de Bootstrap 3.4.1 del tema: su CSS carga la fuente por URL relativa bajo la raíz
+# web, que Apache sirve sin seguir enlaces simbólicos hacia /usr/share/fonts; la marca de
+# incrustación (OS/2 fsType) es la del origen y los navegadores cargan la fuente mediante @font-face.
 duplicate-font-file also in (fonts-glyphicons-halflings fonts-glyphicons-halflings) [var/www/html/themes/farsi_rtl/fonts/glyphicons-halflings-regular.ttf]
 truetype-font-prohibits-installable-embedding (preview/print only) [var/www/html/themes/farsi_rtl/fonts/glyphicons-halflings-regular.ttf]

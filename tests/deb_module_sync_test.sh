@@ -19,7 +19,7 @@
 # SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
 # SPDX-License-Identifier: GPL-2.0-or-later
 # shellcheck disable=SC2016,SC2317,SC2034  # check() evalúa más tarde el texto de su condición, en eval (allí se leen las variables)
-# tlania-module-sync: la pasada idempotente que el activador de archivo de dpkg de tlania-framework ejecuta
+# tlania-module-sync: la pasada idempotente que el disparador de archivo de dpkg de tlania-framework ejecuta
 # para cada directorio instalador de módulo. Se ejecuta contra una raíz falsa:
 # TLANIA_SYNC_ROOT antepone un prefijo a cada ruta de la pasada, las herramientas de menús y bases de datos y el ejecutor de instaladores
 # son stubs que registran su argv, y dpkg-query es un stub que lee una tabla de versiones.
@@ -112,7 +112,7 @@ if [ "$name" = tlania-dbprocess ]; then
     if [ "$1" = install ]; then
         for db in $(sed -n 's/^\[\(.*\)\]$/\1/p' "$2/db.info"); do : > "$FAKEROOT/var/www/db/$db.db"; done
     fi
-    # like the real one, delete only runs delete/<db>/*.sql: no sqlite file is removed here
+    # como el real, delete solo ejecuta delete/<db>/*.sql: aquí no se elimina ningún archivo sqlite
     if [ -n "${STUB_QUEUE:-}" ] && grep -qx "\[$STUB_QUEUE\]" "$2/db.info"; then
         echo "-- queued" > "$FAKEROOT/var/spool/tlania-mysqldbscripts/${STUB_QUEUE}_$1.sql"
         [ -z "${TLANIA_DBPROCESS_REASONS:-}" ] || echo "${STUB_QUEUE_WHY:-mariadb}" > "$TLANIA_DBPROCESS_REASONS"
