@@ -5,11 +5,11 @@ propia licencia; la autoridad es el archivo de licencia o la cabecera que se nom
 versiones y las licencias se leen de los propios archivos; «not stated» significa que el archivo
 incluido no la declara.
 
-Paths are relative to `framework/html/` unless they start with `additionals/`.
+Las rutas son relativas a `framework/html/`, salvo que empiecen por `additionals/`.
 
 ## Bibliotecas PHP
 
-| Componente | Versión | Licencia | Path |
+| Componente | Versión | Licencia | Ruta |
 |---|---|---|---|
 | Smarty | 5.8.5 | LGPL-3.0-or-later (`libs/smarty/LICENSE`) | `libs/smarty/` |
 | TCPDF | 6.11.4 | LGPL-3.0-or-later (`libs/tcpdf/LICENSE.TXT`) | `libs/tcpdf/` |
@@ -21,7 +21,7 @@ Paths are relative to `framework/html/` unless they start with `additionals/`.
 
 ## JavaScript y CSS
 
-| Componente | Versión | Licencia | Path |
+| Componente | Versión | Licencia | Ruta |
 |---|---|---|---|
 | jQuery | 3.7.1 | MIT (`libs/js/jquery/licenses/LICENSE-jquery.txt`) | `libs/js/jquery/jquery-3.7.1.min.js` |
 | jQuery UI y sus 24 temas | 1.14.2 | MIT (`licenses/LICENSE-jquery-ui.txt`) | `libs/js/jquery/jquery-ui-1.14.2.min.js`, `libs/js/jquery/css/` |
