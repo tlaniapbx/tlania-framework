@@ -58,7 +58,7 @@ check "framework databases created by the first pass, owned by asterisk" \
 check "no empty renamed framework database left by the first install" '[ -z "$(find /var/www/db -maxdepth 1 -size 0 -name "*_*")" ]'
 check "no empty framework database (acl/menu/samples/settings) after the first install" \
     '[ -z "$(find /var/www/db -maxdepth 1 -size 0 \( -name "acl*" -o -name "menu*" -o -name "samples*" -o -name "settings*" \))" ]'
-check "secret database acl.db asterisk:asterisk 0640 (T18.6 F6)" '[ "$(own /var/www/db/acl.db)" = "asterisk:asterisk 640" ]'
+check "secret database acl.db asterisk:asterisk 0640" '[ "$(own /var/www/db/acl.db)" = "asterisk:asterisk 640" ]'
 check "no secret database readable by others or writable by the group" \
     '[ -z "$(find /var/www/db -maxdepth 1 -type f \( -name acl.db -o -name email.db -o -name FTP.db \) -perm /0027)" ]'
 check "/var/www/db not world-writable" '[ -z "$(find /var/www/db -perm -o+w)" ]'
@@ -75,7 +75,7 @@ done
 # 5.0.0.30 lo deshabilitaba, dejando su propia marca (prerm remove devuelve el sitio).
 check "Debian default-ssl site untouched: not disabled by maintainer script (except by 5.0.0.30)" \
     '[ ! -e /var/lib/apache2/site/disabled_by_maint/default-ssl ] || [ -e /var/lib/tlania-framework/default-ssl-was-enabled ]'
-check "HTTPS site placed by ucf and registered to tlania-framework (T15.2 F6)" '[ -f /etc/apache2/sites-available/tlania-ssl.conf ] && [ "$(ucfq -w /etc/apache2/sites-available/tlania-ssl.conf | cut -d: -f2)" = tlania-framework ]'
+check "HTTPS site placed by ucf and registered to tlania-framework" '[ -f /etc/apache2/sites-available/tlania-ssl.conf ] && [ "$(ucfq -w /etc/apache2/sites-available/tlania-ssl.conf | cut -d: -f2)" = tlania-framework ]'
 check "the HTTPS site is the shipped template while unedited" 'cmp -s /etc/apache2/sites-available/tlania-ssl.conf /usr/share/tlania-framework/tlania-ssl.conf'
 if [ -f /etc/ssl/tlania/tlania.crt ] && [ -f /etc/ssl/tlania/tlania.key ]; then
     check "tlania-ssl site enabled (TLS pair present)" '[ -e /etc/apache2/sites-enabled/tlania-ssl.conf ]'
@@ -92,8 +92,8 @@ check "Debian index.html removed (/ serves the application)" '[ ! -e /var/www/ht
 # --- la primera pasada ----------------------------------------------------------------------------
 check "record of the framework = installed version" '[ "$(cat /var/lib/tlania/modules/tlania-framework.version)" = "$ver" ]'
 check "state directory 0755 root:root" '[ "$(own /var/lib/tlania/modules)" = "root:root 755" ]'
-check "the pass lock lives in the state directory, not in /run/lock (T15.2 F3)" '[ -f /var/lib/tlania/modules/.lock ] && [ ! -e /run/lock/tlania-module-sync.lock ]'
-check "MariaDB wants tlania-module-sync.service (queued SQL, T15.2 F5)" 'grep -qx "Wants=tlania-module-sync.service" /usr/lib/systemd/system/mariadb.service.d/tlania-module-sync.conf && grep -q "^ConditionPathExistsGlob=/var/lib/tlania/modules/\*.queued" /usr/lib/systemd/system/tlania-module-sync.service'
+check "the pass lock lives in the state directory, not in /run/lock" '[ -f /var/lib/tlania/modules/.lock ] && [ ! -e /run/lock/tlania-module-sync.lock ]'
+check "MariaDB wants tlania-module-sync.service (queued SQL)" 'grep -qx "Wants=tlania-module-sync.service" /usr/lib/systemd/system/mariadb.service.d/tlania-module-sync.conf && grep -q "^ConditionPathExistsGlob=/var/lib/tlania/modules/\*.queued" /usr/lib/systemd/system/tlania-module-sync.service'
 if [ -d /run/systemd/system ]; then
     check "F5: systemd loaded the drop-in after install (MariaDB wants the pass unit)" 'systemctl show mariadb -p Wants | grep -q tlania-module-sync.service'
 fi

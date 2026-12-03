@@ -57,7 +57,7 @@ check "version continues the RPM line (5.0.0-29 -> 5.0.0.30 or later)" 'dpkg --c
 check "Depends tlania-config-helpers (>= 5.0.0.10) (platform layer of the pilot)" 'field "$main" Depends | grep -q "tlania-config-helpers (>= 5.0.0.10)"'
 check "Recommends tlania-system (installed by default; not Depends: tlania-system depends on the framework)" \
     'tr "," "\n" <<< "$(field "$main" Recommends)" | grep -qE "^ *tlania-system\$" && ! tr ",|" "\n\n" <<< "$(field "$main" Depends; field "$main" Suggests)" | grep -qE "^ *tlania-system\b"'
-check "Depends ucf (the HTTPS site is ucf-managed, T15.2 F6)" 'tr "," "\n" <<< "$(field "$main" Depends)" | grep -qE "^ *ucf\$"'
+check "Depends ucf (the HTTPS site is ucf-managed)" 'tr "," "\n" <<< "$(field "$main" Depends)" | grep -qE "^ *ucf\$"'
 # La distribución se llama tlania-13-testing, pero lintian rechaza una distribución desconocida en .changes con un
 # error que ningún override alcanza (bad-distribution-in-changes-file); la suite de aptly se elige al
 # publicar, no por este campo (igual que tlania-asterisk, tlania-config-helpers y tlania-release)
@@ -165,7 +165,7 @@ check "postrm handles remove, purge, upgrade, disappear, abort-*" 'for a in remo
 check "postinst never creates users with useradd/groupadd" '! grep -qE "useradd|groupadd" "$T/ctl/postinst"'
 check "R6: postinst touches no EL file (httpd.conf, php.conf, www.conf, yum)" '! grep -qE "httpd\.conf|php\.conf|www\.conf|yum" "$T/ctl/postinst"'
 check "postinst runs the pass through tlania-module-sync" 'grep -q "tlania-module-sync" "$T/ctl/postinst"'
-check "D40: no maintainer script runs tlania-dbprocess delete" '! grep -q "dbprocess" "$T/ctl/prerm" "$T/ctl/postrm"'
+check "no maintainer script runs tlania-dbprocess delete" '! grep -q "dbprocess" "$T/ctl/prerm" "$T/ctl/postrm"'
 check "postrm purge reloads php-fpm (the tlania pool drop-in is gone, its workers must stop)" \
     'sed -n "/^    purge)/,/;;/p" "$T/ctl/postrm" | grep -q "deb-systemd-invoke try-reload-or-restart php8.4-fpm.service"'
 check "default-ssl is never enabled" '! grep -qE "(a2ensite|ensite) +default-ssl" "$T/ctl/postinst"'
