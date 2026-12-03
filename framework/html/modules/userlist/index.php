@@ -229,7 +229,9 @@ function editUser_userExtension($pACL, $smarty, $module_name, $local_templates_d
 {
     global $arrConf;
 
-    $_REQUEST['id_user'] = $pACL->getIdUser($_SESSION['tlania_user']); // HACK
+    // editUser() validates the id with ctype_digit(), which is false for an integer on PHP 8, so the
+    // id must be stored as a digit string (an unknown user gives '' and is sent back to the list)
+    $_REQUEST['id_user'] = (string)$pACL->getIdUser($_SESSION['tlania_user']); // HACK
     $smarty->assign('editUserExtension', 'yes');
     $c = editUser($pACL, $smarty, $module_name, $local_templates_dir, $plugins);
     if (isset($_REQUEST['rawmode']) && $_REQUEST['rawmode'] == 'yes') {
