@@ -133,7 +133,7 @@ printf '#!/bin/bash\nexec %s --socket="$TLANIA_IMPORT_DB_SOCKET" "$@"\n' "$CLI" 
 stub asterisk ':'
 # nft: $STUB/nft es el ruleset vivo (salida de "nft list ruleset"); "list table" imprime una tabla de él.
 # "-f" rechaza un archivo con expresiones de iptables-nft (xt), como hace el nft real con las reglas
-# que agregan docker e iptables-nft, y de lo contrario lo conserva en $STUB/nft.loaded
+# que agregan docker e iptables-nft (FX-106), y de lo contrario lo conserva en $STUB/nft.loaded
 stub nft 'case "$1" in list) case "$2" in
     ruleset) cat "$STUB/nft" 2> /dev/null ;;
     tables) sed -n "s/^\\(table [^ ]* [^ ]*\\) {\$/\\1/p" "$STUB/nft" 2> /dev/null ;;
@@ -351,7 +351,7 @@ check "another export while an import is recorded is refused" "[ $rc = 1 ] && ec
 
 echo "# rollback"
 fresh; mkdir -p "$R/var/spool/asterisk/outgoing"; printf 'Channel: Local/pre@tc-maint\n' > "$R/var/spool/asterisk/outgoing/pre.call"; pre=$(snapshot_data); predb=$(dbsnap)
-# el ruleset vivo también contiene las reglas de iptables-nft que agrega docker (expresiones xt que nft -f
+# FX-106: el ruleset vivo también contiene las reglas de iptables-nft que agrega docker (expresiones xt que nft -f
 # no puede cargar); el punto de restauración conserva solo la tabla inet tlania, y solo esa tabla se vuelve a cargar
 nftrs() { # marca de la regla de tlania (vacía: sin tabla tlania)
     printf 'table ip nat {\n\tchain DOCKER_OUTPUT {\n\t\tip daddr 127.0.0.11 tcp dport 53 xt target "DNAT"\n\t}\n}\n'
@@ -487,7 +487,7 @@ fixsha() { # ruta-relativa: su sha256 y su tamaño en el manifiesto de la export
     resum
 }
 MARK=$scratch/pwned-by-dump
-# un comando del cliente mysql en un volcado (el escape de shell \!) nunca se ejecuta
+# F1: un comando del cliente mysql en un volcado (el escape de shell \!) nunca se ejecuta
 fresh; dbb=$(dbsnap); rm -f "$MARK"; mkx
 { printf '\\! touch %s\n' "$MARK"; cat "$EXP/mariadb/asteriskcdrdb.sql"; } > "$scratch/bad/mariadb/asteriskcdrdb.sql"; fixsha mariadb/asteriskcdrdb.sql
 run --dry-run "$scratch/bad"; rc1=$rc; out1=$out; run "$scratch/bad"
@@ -497,14 +497,14 @@ fresh; rm -f "$MARK"; mkx
 { grep -v 'enable the sandbox mode' "$EXP/mariadb/asteriskcdrdb.sql"; printf 'SELECT 1; \\! touch %s\n' "$MARK"; } > "$scratch/bad/mariadb/asteriskcdrdb.sql"; fixsha mariadb/asteriskcdrdb.sql
 run "$scratch/bad"
 check "F1: a client command inside a dump line: the client runs with --sandbox, the mariadb step fails and nothing runs" "[ $rc = 1 ] && echo \"\$out\" | grep -qP '^STEP\\tmariadb\\tfailed' && [ ! -e '$MARK' ]"
-# la importación lee solo su propia copia de la exportación, accesible solo para root
+# F2: la importación lee solo su propia copia de la exportación, accesible solo para root
 echo 'TOP-SECRET-line' > "$scratch/secret.txt"
 fresh; mkx; printf "rm -f '%s'; ln -s '%s' '%s'\n" "$scratch/bad/sqlite/settings.db" "$scratch/secret.txt" "$scratch/bad/sqlite/settings.db" > "$STUB/swap.sh"
 run "$scratch/bad"
 check "F2: a member swapped for a symbolic link after the export check: the import uses its own copy (rc=$rc)" "[ $rc = 0 ] && [ ! -e '$STUB/swap.sh' ] && [ -L '$scratch/bad/sqlite/settings.db' ] && ! grep -q TOP-SECRET '$R/var/www/db/settings.db' && [ \"\$(sqlite3 '$R/var/www/db/settings.db' \"select value from settings where key = 'language'\")\" = es ]"
 fresh; dbb=$(dbsnap); mkx; chmod go+w "$scratch/bad/sqlite"; run "$scratch/bad"
 check "F2: an export directory with a subdirectory writable by others is refused" "refused 'writable by group or others: sqlite'"
-# el descifrado se detiene en el tamaño que permite el espacio libre
+# F3: el descifrado se detiene en el tamaño que permite el espacio libre
 if [ -n "$GPG" ]; then
     mkdir -p "$scratch/bomb" "$scratch/gh"; chmod 700 "$scratch/gh"
     head -c 64M /dev/zero | gpg --homedir "$scratch/gh" --batch --quiet --pinentry-mode loopback --passphrase-file "$scratch/pass" -z 9 --symmetric -o "$scratch/bomb/tlania-export-bomb.tar.gpg" 2> /dev/null
@@ -515,16 +515,16 @@ if [ -n "$GPG" ]; then
     unset TLANIA_IMPORT_FREE_BYTES
     check "F3: a decompression bomb (64 MiB) is stopped after 9000000 bytes (0.45 x the free space), refused, nothing left" "[ $rc = 1 ] && echo \"\$out\" | grep -q 'larger than the free space allows (stopped after 9000000 bytes)' && [ -z \"\$(ls -A '$R/var/tmp/tlania-import' 2> /dev/null)\" ]"
 fi
-# el estado previo de Asterisk sobrevive a un kill justo después de detenerlo
+# F4: el estado previo de Asterisk sobrevive a un kill justo después de detenerlo
 fresh; touch "$STUB/killonstop"; run "$EXP"; rc1=$rc; run "$EXP"
 check "F4: killed right after Asterisk is stopped, the resumed import starts it again (rc $rc1 then $rc)" "[ $rc1 != 0 ] && [ $rc = 0 ] && [ -e '$STUB/up-asterisk.service' ] && grep -qP '^asterisk\\tactive$' '$R/var/lib/tlania/import/restore-point/units.tsv'"
-# los caracteres de control de la exportación nunca llegan a la terminal ni al informe
+# F5: los caracteres de control de la exportación nunca llegan a la terminal ni al informe
 fresh; mkx; printf 'eth9 PWNED-TITLE\033]0;x\007\033[2J\n' >> "$scratch/bad/report/network.txt"; fixsha report/network.txt
 php -r '$f = $argv[1]; $m = json_decode(file_get_contents($f), TRUE); $m["warnings"][0]["text"] .= "\033[31m"; file_put_contents($f, json_encode($m, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)."\n");' "$scratch/bad/manifest.json"; resum
 run --dry-run "$scratch/bad"; rc1=$rc; esc1=$(printf '%s' "$out" | grep -c $'\033'); run "$scratch/bad"; esc2=$(printf '%s' "$out" | grep -c $'\033')
 rep=$(ls "$R"/var/lib/tlania/import/report/import-*.txt 2> /dev/null | head -1)
 check "F5: no control character of the report files or the manifest printed, logged or written to the report" "[ $rc1 = 0 ] && [ $esc1 = 0 ] && [ $rc = 0 ] && [ $esc2 = 0 ] && grep -q 'PWNED-TITLE' '$rep' && ! grep -q \$'\\033' '$rep' '$R/var/log/tlania/import.log'"
-# un archivo SQLite que perdió una tabla o filas del manifiesto hace fallar verify
+# M1: un archivo SQLite que perdió una tabla o filas del manifiesto hace fallar verify
 fresh; mkx; : > "$scratch/bad/sqlite/acl.db"; fixsha sqlite/acl.db; run "$scratch/bad"
 check "M1: a 0-byte acl.db (sums fixed) fails verify, exit 1 (rc=$rc)" "[ $rc = 1 ] && echo \"\$out\" | grep -qP '^STEP\\tverify\\tfailed' && echo \"\$out\" | grep -q 'acl_user missing'"
 fresh; mkx; sqlite3 "$scratch/bad/sqlite/acl.db" 'DROP TABLE acl_user'; fixsha sqlite/acl.db; run "$scratch/bad"
