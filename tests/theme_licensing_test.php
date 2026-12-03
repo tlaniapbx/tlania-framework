@@ -21,18 +21,18 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 /*
- * Themes ship only redistributable code and Tlania artwork (T6.6, T6.11):
- * - no file of the Neon admin theme (Envato licence), GSAP (GreenSock no-charge licence),
- *   lottie or the IRANSans font (commercial) remains, and no shipped file mentions them;
- * - every theme has the stock Bootstrap 3.4.1 CSS, the own shell (css/tlania-shell.css,
- *   js/tlania-shell.js) and the Tlania wordmark files under images/tlania/;
- * - farsi_rtl uses Vazirmatn (OFL-1.1) and ships its OFL.txt;
- * - no old product logo file remains (Elastix, PaloSanto, the logos renamed tlania_logo_mini*; file
- *   names with the old product name are already refused by tests/no_issabel_test.sh), and
- *   tania-brand.js (runtime rebranding) is gone;
- * - every stylesheet, script and image a theme template loads from its own theme exists.
- * Usage: php tests/theme_licensing_test.php
- *        JS_HTML=<framework html directory> php tests/theme_licensing_test.php
+ * Los temas incluyen solo código redistribuible y arte de Tlania:
+ * - no queda ningún archivo del tema de administración Neon (licencia de Envato), GSAP (licencia gratuita de GreenSock),
+ *   lottie ni la fuente IRANSans (comercial), y ningún archivo incluido los menciona;
+ * - cada tema tiene el CSS estándar de Bootstrap 3.4.1, su propia estructura (css/tlania-shell.css,
+ *   js/tlania-shell.js) y los archivos del logotipo de Tlania en images/tlania/;
+ * - farsi_rtl usa Vazirmatn (OFL-1.1) e incluye su OFL.txt;
+ * - no queda ningún archivo de logotipo de un producto anterior (Elastix, PaloSanto, los logotipos renombrados tlania_logo_mini*; los
+ *   nombres de archivo con el nombre del producto anterior ya los rechaza tests/no_issabel_test.sh), y
+ *   tania-brand.js (cambio de marca en tiempo de ejecución) ya no existe;
+ * - cada hoja de estilos, script e imagen que una plantilla de tema carga de su propio tema existe.
+ * Uso: php tests/theme_licensing_test.php
+ *      JS_HTML=<directorio html del framework> php tests/theme_licensing_test.php
  */
 error_reporting(E_ALL);
 $failures = 0;
@@ -49,7 +49,7 @@ $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($html, Filesy
 foreach ($it as $f) $files[] = substr($f->getPathname(), strlen($html) + 1);
 sort($files);
 
-/* --------------------------------------------- non-redistributable components */
+/* --------------------------------------------- componentes no redistribuibles */
 $badName = '/(^|\/)(neon-[\w-]+\.(css|js)|joinable\.js|resizeable\.js|gsap\/|[\w-]*gsap[\w-]*\.js|lottie[\w.-]*\.js|animTlania\.json|purple(-login)?\.css|[^\/]*IRANSans[^\/]*|irsns\.\w+)$/i';
 $hits = array_values(array_filter($files, function ($f) use ($badName) { return preg_match($badName, $f) === 1; }));
 check('no Neon, GSAP, lottie or IRANSans file is shipped', count($hits) == 0, implode(', ', array_slice($hits, 0, 10)));
@@ -62,7 +62,7 @@ foreach ($files as $f) {
 }
 check('no shipped file mentions Neon, GSAP, lottie or IRANSans', count($hits) == 0, implode(', ', array_slice($hits, 0, 10)));
 
-/* ---------------------------------------------------- per theme: base and shell */
+/* ---------------------------------------------------- por tema: base y estructura */
 $bootstrapCss = 'd170052c16caec3810f2dee6456539045d8e326f6d8ed7c7f78e59ed34de348a';
 foreach ($themes as $t) {
 	$d = "$html/themes/$t";
@@ -81,7 +81,7 @@ foreach ($themes as $t) {
 		check("themes/$t/images/tlania/$a exists", is_file("$d/images/tlania/$a"));
 	check("themes/$t has no tania-brand.js", !is_file("$d/js/tania-brand.js"));
 
-	// every theme-relative asset its templates load exists
+	// todo recurso relativo al tema que cargan sus plantillas existe
 	$missing = array();
 	foreach (glob("$d/_common/*.tpl") as $tpl) {
 		preg_match_all('/\{\$WEBPATH\}themes\/\{\$THEMENAME\}\/([^"\'?#]+)/', (string)file_get_contents($tpl), $m);
@@ -90,7 +90,7 @@ foreach ($themes as $t) {
 	check("themes/$t templates load only existing theme files", count($missing) == 0, implode(', ', $missing));
 }
 
-/* ------------------------------------------------------------- farsi_rtl font */
+/* ------------------------------------------------------------- fuente de farsi_rtl */
 $vz = "$html/themes/farsi_rtl/fonts/vazirmatn";
 $pins = array(
 	'Vazirmatn-FD-Light.woff2'   => '57316b1703070f49bc052cb698dd0a3c7663ddd21a998135523d6a1c4493367f',
@@ -105,7 +105,7 @@ check('farsi_rtl ships the Vazirmatn OFL.txt',
 $rtl = (string)@file_get_contents("$html/themes/farsi_rtl/css/rtl.css");
 check('farsi_rtl/css/rtl.css uses the Vazirmatn web fonts', preg_match_all('/url\(\'\.\.\/fonts\/vazirmatn\/Vazirmatn-FD-\w+\.woff2\'\)/', $rtl) == 4);
 
-/* --------------------------------------------------------- old product logos */
+/* --------------------------------------------------------- logotipos de productos anteriores */
 $hits = array_values(array_filter($files, function ($f) {
 	return preg_match('/\.(png|gif|jpe?g|bmp|ico|svg|webp)$/i', $f)
 		&& preg_match('/(elastix|elastux|palosanto|tlania_logo_mini)/i', basename($f));

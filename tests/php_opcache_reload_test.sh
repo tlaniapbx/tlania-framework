@@ -18,18 +18,18 @@
 #
 # SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
 # SPDX-License-Identifier: GPL-2.0-or-later
-# shellcheck disable=SC2016  # check() evaluates its condition text later, in eval
-# PHP-FPM opcache reset after web files change (T15.2c). dpkg keeps the archive mtimes, so an
-# updated PHP file can carry an mtime older than the cached one and the opcache
-# (validate_timestamps) keeps running the old code until php-fpm reloads (found on a real
-# server with an EL build: a fixed agenda library was not used after the update). The framework
-# declares a file trigger on /var/www/html and, when it fires, reloads the php-fpm unit named
-# by the platform layer once per dpkg run, never failing the run.
-# Checked on the built package: the triggers control file, and the extracted postinst run with
-# "triggered /var/www/html" against a stub platform layer and a stub deb-systemd-invoke.
-# Packages: $TLANIA_DEB_DIR, the directory of the built .deb packages (exported by
-# .github/ci/deb13.sh). The test fails, never skips, when it is unset or holds no package.
-# Usage: bash tests/php_opcache_reload_test.sh
+# shellcheck disable=SC2016  # check() evalúa más tarde el texto de su condición, en eval
+# Reinicio de opcache de PHP-FPM después de que cambian los archivos web. dpkg conserva las mtimes del archivo, así que un
+# archivo PHP actualizado puede tener una mtime anterior a la de la caché y opcache
+# (validate_timestamps) sigue ejecutando el código antiguo hasta que php-fpm se recarga (encontrado en un
+# servidor real con una construcción de EL: una biblioteca corregida de agenda no se usó tras la actualización). El framework
+# declara un activador de archivo en /var/www/html y, cuando se dispara, recarga una vez por ejecución de dpkg la unidad de php-fpm que nombra
+# la capa de plataforma, sin hacer fallar nunca la ejecución.
+# Se comprueba sobre el paquete construido: el archivo de control triggers y el postinst extraído ejecutado con
+# "triggered /var/www/html" contra una capa de plataforma simulada y un deb-systemd-invoke simulado.
+# Paquetes: $TLANIA_DEB_DIR, el directorio de los paquetes .deb construidos (exportado por
+# .github/ci/deb13.sh). La prueba falla, nunca omite, cuando no está definido o no contiene ningún paquete.
+# Uso: bash tests/php_opcache_reload_test.sh
 set -u
 top=$(cd "$(dirname "$0")/.." && pwd)
 pass=0; fail=0
@@ -50,7 +50,7 @@ dpkg-deb -e "$main" "$T/ctl"
 check "file trigger declared on /var/www/html (interest-noawait: the run never waits on it)" \
     'grep -qx "interest-noawait /var/www/html" "$T/ctl/triggers"'
 
-# the extracted postinst, pointed at a stub platform layer; deb-systemd-invoke logs its calls
+# el postinst extraído, apuntado a una capa de plataforma simulada; deb-systemd-invoke registra sus llamadas
 mkdir -p "$T/bin"
 cat > "$T/platform.sh" <<'EOF'
 platform_unit() { printf 'stub-%s.service\n' "$1"; }

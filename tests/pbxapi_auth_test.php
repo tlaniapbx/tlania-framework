@@ -21,19 +21,19 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 /*
- * pbxapi authentication (POST /pbxapi/authenticate) must issue tokens only for user
- * "admin" with the exact AMI admin password. A JSON body carrying booleans, numbers,
- * arrays or null must never authenticate: PHP's loose == made {"user":true,"password":true}
- * equal to any non-empty strings and returned an admin token.
- * Runs jwtauth::post() of the real model in a child process (it ends with die()).
- * Run: php tests/pbxapi_auth_test.php
+ * La autenticación de pbxapi (POST /pbxapi/authenticate) debe emitir tokens solo para el usuario
+ * "admin" con la contraseña exacta del administrador de AMI. Un cuerpo JSON con booleanos, números,
+ * arreglos o null nunca debe autenticar: el == flexible de PHP hacía que {"user":true,"password":true}
+ * fuera igual a cualquier cadena no vacía y devolvía un token de administrador.
+ * Ejecuta jwtauth::post() del modelo real en un proceso hijo (termina con die()).
+ * Ejecutar: php tests/pbxapi_auth_test.php
  */
 $api = dirname(__DIR__).'/framework/html/pbxapi';
 $fail = 0;
 function check($ok, $label) { global $fail; print ($ok ? 'PASS' : 'FAIL').": $label\n"; if (!$ok) $fail++; }
 
 if (($argv[1] ?? '') === '--child') {
-    // child: fake Fat-Free object, real model; the AMI admin password is "Secret.Pw-1"
+    // hijo: objeto Fat-Free falso, modelo real; la contraseña del administrador de AMI es "Secret.Pw-1"
     spl_autoload_register(function ($c) use ($api) {
         $f = $api.'/models/'.str_replace('\\', '/', $c).'.php';
         if (is_file($f)) require $f;

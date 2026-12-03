@@ -21,12 +21,12 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 /*
- * checkFrameworkDatabases() (framework/html/libs/misc.lib.php, T14.2): when a framework
- * database (acl.db, menu.db, samples.db, settings.db) is missing or empty and a copy left by
- * the package manager exists, the copy is renamed into place. The .rpmsave branch stays (a
- * system restored from an EL backup may carry one); dpkg leaves .dpkg-old and .dpkg-dist.
- * An existing non-empty database is never overwritten. Each case uses a fake $dbdir.
- * Usage: php tests/framework_db_recovery_test.php
+ * checkFrameworkDatabases() (framework/html/libs/misc.lib.php): cuando una base de datos del
+ * framework (acl.db, menu.db, samples.db, settings.db) falta o está vacía y existe una copia que dejó
+ * el gestor de paquetes, la copia se renombra a su lugar. La rama .rpmsave se conserva (un
+ * sistema restaurado desde un respaldo de EL puede traer una); dpkg deja .dpkg-old y .dpkg-dist.
+ * Una base de datos existente y no vacía nunca se sobrescribe. Cada caso usa un $dbdir falso.
+ * Uso: php tests/framework_db_recovery_test.php
  */
 error_reporting(E_ALL);
 $failures = 0;
@@ -61,21 +61,21 @@ function listing($d)
 }
 
 foreach (array('rpmsave', 'dpkg-old', 'dpkg-dist') as $suffix) {
-    // missing database
+    // base de datos ausente
     $d = fresh_dir();
     file_put_contents("$d/acl.db.$suffix", "saved acl");
     file_put_contents("$d/menu.db", "live menu");
     checkFrameworkDatabases($d);
     check(".$suffix: a missing database is recovered", listing($d) === array('acl.db' => 'saved acl', 'menu.db' => 'live menu'),
         json_encode(listing($d)));
-    // empty database
+    // base de datos vacía
     $d = fresh_dir();
     file_put_contents("$d/settings.db", '');
     file_put_contents("$d/settings.db.$suffix", "saved settings");
     checkFrameworkDatabases($d);
     check(".$suffix: an empty database is replaced", listing($d) === array('settings.db' => 'saved settings'),
         json_encode(listing($d)));
-    // existing non-empty database
+    // base de datos existente y no vacía
     $d = fresh_dir();
     file_put_contents("$d/samples.db", "live samples");
     file_put_contents("$d/samples.db.$suffix", "old samples");
@@ -84,7 +84,7 @@ foreach (array('rpmsave', 'dpkg-old', 'dpkg-dist') as $suffix) {
         listing($d) === array('samples.db' => 'live samples', "samples.db.$suffix" => 'old samples'), json_encode(listing($d)));
 }
 
-// several copies: .rpmsave first (old branch), then .dpkg-old (the admin's copy), then .dpkg-dist
+// varias copias: primero .rpmsave (rama antigua), luego .dpkg-old (la copia del administrador), luego .dpkg-dist
 $d = fresh_dir();
 foreach (array('rpmsave', 'dpkg-old', 'dpkg-dist') as $suffix) file_put_contents("$d/menu.db.$suffix", $suffix);
 file_put_contents("$d/acl.db.dpkg-old", 'dpkg-old');
@@ -96,7 +96,7 @@ check('several copies: .rpmsave wins, the others stay', ($l['menu.db'] ?? NULL) 
 check('several copies: .dpkg-old before .dpkg-dist', ($l['acl.db'] ?? NULL) === 'dpkg-old' && isset($l['acl.db.dpkg-dist']),
     json_encode($l));
 
-// nothing to recover: no change, no warning
+// nada que recuperar: sin cambios y sin avisos
 $d = fresh_dir();
 checkFrameworkDatabases($d);
 check('no database and no copy: nothing created', listing($d) === array());
