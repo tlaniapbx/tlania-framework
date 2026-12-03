@@ -19,7 +19,7 @@
 # SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
 # SPDX-License-Identifier: GPL-2.0-or-later
 # shellcheck disable=SC2016  # check() evalúa más tarde el texto de su condición, en eval
-# Reinicio de opcache de PHP-FPM después de que cambian los archivos web. dpkg conserva las mtimes del archivo, así que un
+# Reinicio de opcache de PHP-FPM después de que cambian los archivos web. dpkg conserva las mtimes registradas en el paquete .deb, así que un
 # archivo PHP actualizado puede tener una mtime anterior a la de la caché y opcache
 # (validate_timestamps) sigue ejecutando el código antiguo hasta que php-fpm se recarga (encontrado en un
 # servidor real con una construcción de EL: una biblioteca corregida de agenda no se usó tras la actualización). El framework
