@@ -353,6 +353,8 @@ fresh() { # raíz falsa: un Issabel sobre AlmaLinux 10 construido a partir del f
     "$SQLITE" "$R/var/www/db/samples.db" "create table samples(t int); insert into samples values (1);"
     "$SQLITE" "$R/var/www/db/mystery.db" "create table x(a); insert into x values (1);"
     "$SQLITE" "$R/var/www/db/FTP.db" "create table serverFTP(id int, password text);"
+    # meet.db de un origen con el módulo Meet, retirado de Tlania (EXT-001): no tiene fila de path-map
+    "$SQLITE" "$R/var/www/db/meet.db" "create table emailconfig(id integer primary key, subject text, content text); insert into emailconfig values (1,'Invitation','x');"
     printf 'not a database\n' > "$R/var/www/db/notes.txt"
     cp "$R/var/www/db/menu.db" "$R/var/www/db/settings.db.bak-x"
     "$SQLITE" "$R/var/lib/asterisk/astdb.sqlite3" "create table astdb(key varchar(256), value varchar(256), primary key(key)); insert into astdb values ('/AMPUSER/100/cidname','Test One'),('/DND/100','YES'),('/CF/100','200');"
@@ -391,7 +393,8 @@ warns() { mf "$1" 'implode("\n", array_map(function($w){return $w["code"]."|".va
 check "MyISAM table: inconsistent_snapshot naming it, no lock" "warns '$OUT' | grep -qF \"inconsistent_snapshot|'mariadb-asterisk'|non-transactional tables dumped without a lock: fax_details (MyISAM)\""
 check "latin1 table: non_utf8mb4 naming it" "warns '$OUT' | grep -qF \"non_utf8mb4|'mariadb-asterisk'|tables not in utf8mb4: fax_details (latin1_swedish_ci)\""
 check "unknown_database and unknown_sqlite warnings with item null" "warns '$OUT' | grep -q '^unknown_database|NULL|.*third_party' && warns '$OUT' | grep -q '^unknown_sqlite|NULL|.*mystery.db'"
-check "sqlite: every *.db with a copiar/informar row or none, regenerar left out" "[ \"\$(mf '$OUT' 'implode(\" \", array_map(function(\$d){return \$d[\"name\"].\"=\".var_export(\$d[\"item\"], true);}, \$m[\"sqlite\"]))')\" = \"FTP.db='sqlite-FTP' acl.db='sqlite-acl' menu.db='sqlite-menu' mystery.db=NULL\" ]"
+check "sqlite: every *.db with a copiar/informar row or none, regenerar left out" "[ \"\$(mf '$OUT' 'implode(\" \", array_map(function(\$d){return \$d[\"name\"].\"=\".var_export(\$d[\"item\"], true);}, \$m[\"sqlite\"]))')\" = \"FTP.db='sqlite-FTP' acl.db='sqlite-acl' meet.db=NULL menu.db='sqlite-menu' mystery.db=NULL\" ]"
+check "EXT-001: meet.db of the retired Meet module is reported (unknown_sqlite, item null), never mapped" "warns '$OUT' | grep -q '^unknown_sqlite|NULL|.*meet.db' && ! grep -q 'sqlite-meet' '$tool'"
 check "sqlite: integrity ok and row counts of the copy" "[ \"\$(mf '$OUT' 'json_encode(\$m[\"sqlite\"][1])' | sed 's/\"sha256\":\"[0-9a-f]*\",\"bytes\":[0-9]*,//')\" = '{\"name\":\"acl.db\",\"item\":\"sqlite-acl\",\"file\":\"sqlite\\/acl.db\",\"integrity\":\"ok\",\"tables\":[{\"name\":\"acl_resource\",\"rows\":1},{\"name\":\"acl_user\",\"rows\":2}]}' ]"
 check "sqlite copies hold the same rows; settings.db.bak-x and notes.txt not exported" "[ \"\$(sqlite3 '$OUT/sqlite/menu.db' 'select count(*) from menu')\" = 3 ] && [ ! -e '$OUT/sqlite/settings.db.bak-x' ] && [ ! -e '$OUT/sqlite/notes.txt' ]"
 skipped() { mf "$1" 'implode(" ", array_map(function($s){return $s["item"]."=".$s["reason"];}, $m["skipped"]))'; }

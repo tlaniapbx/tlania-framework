@@ -1,4 +1,17 @@
 <?php
+/*
+ * Tlania PBX
+ * https://github.com/tlaniapbx
+ * Based on Issabel 5
+ *
+ * Modified by Tlania: removed the translation of the retired Tlania Meet menu.
+ * Modifications Copyright (c) 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
+ *
+ * SPDX-FileCopyrightText: Copyright (c) 2019 Issabel Foundation
+ * SPDX-FileCopyrightText: Copyright (c) 2006 Palosanto Solutions S. A.
+ * SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
+ * SPDX-License-Identifier: GPL-2.0-only
+ */
 /* vim: set expandtab tabstop=4 softtabstop=4 shiftwidth=4:
   Codificación: UTF-8
   +----------------------------------------------------------------------+
@@ -247,7 +260,6 @@ $arrLang=array(
 "Asterisk User" => "کاربر مدیریت استریسک",
 "License" => "لایسنس",
 "About SmartFink" => "درباره اسمارت فینک",
-"Tlania Meet" => "ویدئو کنفرانس",
 "End Date" => "تاریخ پایان",
 "Start Date" => "تاریخ شروع",
 "Filter applied: " => "فیلتر شده بر اساس:  ",

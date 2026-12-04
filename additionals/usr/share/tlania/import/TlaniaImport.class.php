@@ -78,7 +78,7 @@ class TlaniaImport
     // (state-inventory.md sección 4; la misma regla que etc_class de tlania-export)
     const ETC_GENERATED = 'res_fax.conf res_fax_digium.conf musiconhold_additional.conf chan_dahdi_groups.conf manager.conf tlaniapbx.conf issabelpbx.conf';
     const ETC_MODULE_CUSTOM = 'cdr_custom.conf cel_custom.conf cdr_sqlite3_custom.conf cel_sqlite3_custom.conf';
-    const NAME_SQLITE = 'settings.db menu.db acl.db meet.db';
+    const NAME_SQLITE = 'settings.db menu.db acl.db';
     // archivos SQLite cuyo número de filas cambia la fusión de menús (tlania-menumerge, tlania-menuremove)
     const MENU_SQLITE = 'menu.db acl.db';
     // tablas de sesión y caché del webmail: Roundcube borra por sí mismo las filas caducadas (su recolección
@@ -924,7 +924,7 @@ class TlaniaImport
         if (count($m['warnings']) == 0) $this->say('  none');
         $this->say('');
         $this->say('name statements (D7/D18): '.($m['source']['names'] === 'issabel'
-            ? 'applied after the MariaDB load and on settings/menu/acl/meet.db; each has a guard'
+            ? 'applied after the MariaDB load and on settings/menu/acl.db; each has a guard'
             : 'the source already uses the Tlania names, every guard is 0'));
         $out = NULL;
         $this->run(array(PHP_BINARY, $this->migrationDir().'/tlania-name-migration', '--list'), $out);
@@ -1511,7 +1511,7 @@ class TlaniaImport
             $this->note(basename($q['name'])." -> $t/$name $how");
             if (in_array($name, explode(' ', self::NAME_SQLITE), TRUE)) $migrate[] = "$t/$name";
         }
-        // filas de settings/menu/acl/meet.db con los nombres antiguos, como el dueño de los archivos
+        // filas de settings/menu/acl.db con los nombres antiguos, como el dueño de los archivos
         if (count($migrate)) {
             $args = array();
             foreach ($migrate as $f) { $args[] = '--sqlite'; $args[] = $f; }

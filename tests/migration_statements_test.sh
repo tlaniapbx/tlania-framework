@@ -55,16 +55,17 @@ tnm() { php "$tool" "$@"; }
 echo "# statement files"
 check "the runner exists and the statement files load (--list)" "[ -f '$tool' ] && tnm --list > '$scratch/list' 2> '$scratch/list.err'"
 ids=$(cut -f1 "$scratch/list" 2> /dev/null | paste -sd' ')
-check "every statement of the migration list is defined (M1-M6, Q1-Q3): $ids" "[ \"\$ids\" = 'M1 M2 M3 M4 M5a M5b M5c M5d M5e M5f M5g M5h M5i M5j M5k M5l M5m M5n M5o M5p M5q M6 Q1a Q1b Q1c Q2a Q2b Q2c Q2d Q2e Q3' ]"
+check "every statement of the migration list is defined (M1-M6, Q1-Q2): $ids" "[ \"\$ids\" = 'M1 M2 M3 M4 M5a M5b M5c M5d M5e M5f M5g M5h M5i M5j M5k M5l M5m M5n M5o M5p M5q M6 Q1a Q1b Q1c Q2a Q2b Q2d' ]"
+check "EXT-001: no statement on meet.db or on the retired Meet menu (no sqlite/30-meet.sql, no Meet text outside comments)" "[ ! -e '$mdir/sqlite/30-meet.sql' ] && ! grep -qiw 'meet' '$scratch/list' && ! cat '$mdir'/sqlite/*.sql '$mdir/statements.tsv' '$mdir/keep.tsv' | grep -v '^\\(--\\|#\\)' | grep -qiw 'meet'"
 check "every statement names its source" "[ -s '$scratch/list' ] && ! awk -F'\t' '\$5 == \"\" { bad = 1 } END { exit !bad }' '$scratch/list'"
-check "a statement file with two statements in one block is refused (exit 2)" "cp -r '$mdir' '$scratch/bad' && printf -- '-- @id X1\nSELECT 1;\nSELECT 2;\n' >> '$scratch/bad/sqlite/30-meet.sql' && php '$scratch/bad/tlania-name-migration' --list > /dev/null 2>&1; [ \$? = 2 ]"
-check "a block without a statements.tsv row is refused (exit 2)" "cp -r '$mdir' '$scratch/bad2' && printf -- '-- @id X2\nSELECT 1;\n' >> '$scratch/bad2/sqlite/30-meet.sql' && php '$scratch/bad2/tlania-name-migration' --list > /dev/null 2>&1; [ \$? = 2 ]"
+check "a statement file with two statements in one block is refused (exit 2)" "cp -r '$mdir' '$scratch/bad' && printf -- '-- @id X1\nSELECT 1;\nSELECT 2;\n' >> '$scratch/bad/sqlite/20-menu.sql' && php '$scratch/bad/tlania-name-migration' --list > /dev/null 2>&1; [ \$? = 2 ]"
+check "a block without a statements.tsv row is refused (exit 2)" "cp -r '$mdir' '$scratch/bad2' && printf -- '-- @id X2\nSELECT 1;\n' >> '$scratch/bad2/sqlite/20-menu.sql' && php '$scratch/bad2/tlania-name-migration' --list > /dev/null 2>&1; [ \$? = 2 ]"
 
 # ---------------------------------------------------------------------------------------------
 echo "# SQLite"
 sq() { php -r '$c = new PDO("sqlite:".$argv[1]); foreach (explode(";\n", $argv[2]) as $s) if (trim($s) !== "") { $r = $c->query($s); if ($r->columnCount() > 0) foreach ($r->fetchAll(PDO::FETCH_NUM) as $row) echo implode("|", array_map(function ($v) { return is_null($v) ? "NULL" : $v; }, $row)), "\n"; }' "$@"; }
-MEET_OLD="Howdy!<br/><br/>You have been invited to a Video Conference, please <a href=''{LINK}''>click here</a> to join or go to https://issabel.video and enter the Room ID {ROOMID}"
-mk_sqlite() { # DIR: settings.db, menu.db, acl.db, meet.db con los nombres antiguos (formas de la VM)
+OLD_MEET='Is''sabel Meet'  # descripción antigua del menú Meet retirado
+mk_sqlite() { # DIR: settings.db, menu.db, acl.db con los nombres antiguos (formas de la VM, con el menú Meet retirado)
     local d=$1; mkdir -p "$d"; rm -f "$d"/*.db
     sq "$d/settings.db" "CREATE TABLE settings (key varchar(32), value varchar(32));
 INSERT INTO settings VALUES ('issabel_version_release', '5.0.0-1'), ('uissabel', 'u-1234'), ('activatedIssabelPBX', '1'), ('language', 'es'), ('theme', 'tenant')"
@@ -74,17 +75,15 @@ INSERT INTO menu VALUES ('_issabelutils', '', '', 'Utilities', 'module', 0), ('h
 CREATE TABLE acl_group_permission (id INTEGER PRIMARY KEY, id_action INTEGER, id_group INTEGER, id_resource INTEGER);
 INSERT INTO acl_resource VALUES (1, 'pbxconfig', 'PBX Configuration'), (2, '_issabelpanel', 'Panels'), (85, 'meet', 'Issabel Meet');
 INSERT INTO acl_group_permission VALUES (1, 1, 1, 1), (2, 1, 1, 2), (3, 1, 1, 85)"
-    sq "$d/meet.db" "CREATE TABLE emailconfig (id integer primary key, subject varchar(255) not null, content text);
-INSERT INTO emailconfig VALUES (1, 'Issabel Meet Invitation', '$MEET_OLD')"
 }
 sha() { sha256sum "$@" | cut -d' ' -f1 | paste -sd' '; }
 S=$scratch/sqlite; mk_sqlite "$S"
-SQL_ARGS=(--sqlite "$S/settings.db" --sqlite "$S/menu.db" --sqlite "$S/acl.db" --sqlite "$S/meet.db")
+SQL_ARGS=(--sqlite "$S/settings.db" --sqlite "$S/menu.db" --sqlite "$S/acl.db")
 inv_sq() { tnm --inventory "${SQL_ARGS[@]}"; }
 inv_sq > "$scratch/sq.inv0"
 before=$(sha "$S"/*.db)
 out=$(tnm --dry-run "${SQL_ARGS[@]}"); rc=$?
-check "sqlite --dry-run exits 0 and lists WOULD for Q1a Q1b Q1c Q2a Q2b Q2c Q2d Q2e Q3" "[ $rc = 0 ] && [ \"\$(echo \"\$out\" | awk '/^WOULD/ {print \$2}' | paste -sd' ')\" = 'Q1a Q1b Q1c Q2a Q2b Q2c Q2d Q2e Q3' ]"
+check "sqlite --dry-run exits 0 and lists WOULD for Q1a Q1b Q1c Q2a Q2b Q2d" "[ $rc = 0 ] && [ \"\$(echo \"\$out\" | awk '/^WOULD/ {print \$2}' | paste -sd' ')\" = 'Q1a Q1b Q1c Q2a Q2b Q2d' ]"
 check "sqlite --dry-run changes no file" "[ \"\$(sha '$S'/*.db)\" = '$before' ]"
 out=$(tnm "${SQL_ARGS[@]}"); rc=$?
 echo "$out" > "$scratch/sq.run1"
@@ -94,24 +93,23 @@ check "Q1b settings key uissabel -> utlania, value kept" "[ \"\$(sq '$S/settings
 check "Q1c settings key activatedIssabelPBX -> activatedTlaniaPBX, value kept" "[ \"\$(sq '$S/settings.db' \"SELECT value FROM settings WHERE key = 'activatedTlaniaPBX'\")\" = 1 ]"
 check "Q2a menu id _issabelutils -> _tlaniautils" "[ \"\$(sq '$S/menu.db' \"SELECT Name FROM menu WHERE id = '_tlaniautils'\")\" = Utilities ]"
 check "Q2b menu IdParent _issabelutils -> _tlaniautils" "[ \"\$(sq '$S/menu.db' \"SELECT IdParent FROM menu WHERE id = 'helper'\")\" = _tlaniautils ]"
-check "Q2c menu Name 'Issabel Meet' -> 'Tlania Meet'; a different administrator text is kept" "[ \"\$(sq '$S/menu.db' \"SELECT Name FROM menu WHERE id = 'meet'\")\" = 'Tlania Meet' ] && [ \"\$(sq '$S/menu.db' \"SELECT Name FROM menu WHERE id = 'mine'\")\" = 'Issabel Meet notes of the admin' ]"
+check "EXT-001: the retired Meet menu row is not renamed (tlania-menuremove drops it); the administrator text is kept" "[ \"\$(sq '$S/menu.db' \"SELECT Name FROM menu WHERE id = 'meet'\")\" = \"\$OLD_MEET\" ] && [ \"\$(sq '$S/menu.db' \"SELECT Name FROM menu WHERE id = 'mine'\")\" = 'Issabel Meet notes of the admin' ]"
 check "Q2d acl_resource name _issabelpanel -> _tlaniapanel, same id" "[ \"\$(sq '$S/acl.db' \"SELECT id FROM acl_resource WHERE name = '_tlaniapanel'\")\" = 2 ]"
-check "Q2e acl_resource description 'Issabel Meet' -> 'Tlania Meet'" "[ \"\$(sq '$S/acl.db' \"SELECT description FROM acl_resource WHERE id = 85\")\" = 'Tlania Meet' ]"
-check "Q3 meet subject -> 'Tlania Meet Invitation'; the shipped content is kept" "[ \"\$(sq '$S/meet.db' 'SELECT subject FROM emailconfig')\" = 'Tlania Meet Invitation' ] && sq '$S/meet.db' 'SELECT content FROM emailconfig' | grep -q 'https://issabel.video and enter'"
-check "every APPLY line reports equal row counts and an equal checksum of the untouched columns" "[ \"\$(grep -c '^APPLY' '$scratch/sq.run1')\" = 9 ] && ! grep '^APPLY' '$scratch/sq.run1' | grep -qv 'rows \([0-9]*\) = \1, untouched columns .* equal'"
+check "EXT-001: the acl_resource of the retired Meet menu is not renamed" "[ \"\$(sq '$S/acl.db' \"SELECT description FROM acl_resource WHERE id = 85\")\" = \"\$OLD_MEET\" ]"
+check "every APPLY line reports equal row counts and an equal checksum of the untouched columns" "[ \"\$(grep -c '^APPLY' '$scratch/sq.run1')\" = 6 ] && ! grep '^APPLY' '$scratch/sq.run1' | grep -qv 'rows \([0-9]*\) = \1, untouched columns .* equal'"
 inv_sq > "$scratch/sq.inv1"
 check "row counts of every SQLite table unchanged" "[ \"\$(awk '{print \$3, \$5}' '$scratch/sq.inv0')\" = \"\$(awk '{print \$3, \$5}' '$scratch/sq.inv1')\" ]"
 check "permissions (acl_group_permission) untouched: same checksum" "[ \"\$(grep acl_group_permission '$scratch/sq.inv0')\" = \"\$(grep acl_group_permission '$scratch/sq.inv1')\" ]"
 check "PRAGMA integrity_check ok on every file" "(for f in '$S'/*.db; do [ \"\$(sq \"\$f\" 'PRAGMA integrity_check')\" = ok ] || exit 1; done)"
 after=$(sha "$S"/*.db)
 out=$(tnm "${SQL_ARGS[@]}"); rc=$?
-check "second sqlite run: exit 0, 0 statements applied, files byte-identical" "[ $rc = 0 ] && [ \"\$(echo \"\$out\" | grep -c '^SUMMARY sqlite .*: applied 0,')\" = 4 ] && [ \"\$(sha '$S'/*.db)\" = '$after' ]"
+check "second sqlite run: exit 0, 0 statements applied, files byte-identical" "[ $rc = 0 ] && [ \"\$(echo \"\$out\" | grep -c '^SUMMARY sqlite .*: applied 0,')\" = 3 ] && [ \"\$(sha '$S'/*.db)\" = '$after' ]"
 out=$(tnm --scan "${SQL_ARGS[@]}"); rc=$?
-check "scan after the statements: the Meet content KEPT by keep.tsv, settings/acl/meet 0 unclassified" "echo \"\$out\" | grep -q '^KEPT sqlite meet.db.emailconfig.content: 1 of 1' && [ \"\$(echo \"\$out\" | grep -c '^SCAN sqlite \\(settings\\|acl\\|meet\\).db: 0 unclassified$')\" = 3 ]"
-check "scan: the administrator's menu text is the only unclassified match (exit 3)" "[ $rc = 3 ] && [ \"\$(echo \"\$out\" | grep '^UNCLASSIFIED')\" = 'UNCLASSIFIED value sqlite menu.db.menu.Name: 1' ]"
+check "scan after the statements: settings 0 unclassified; the retired Meet rows are left for tlania-menuremove (acl 1)" "[ \"\$(echo \"\$out\" | grep -c '^SCAN sqlite settings.db: 0 unclassified$')\" = 1 ] && [ \"\$(echo \"\$out\" | grep '^UNCLASSIFIED value sqlite acl.db')\" = 'UNCLASSIFIED value sqlite acl.db.acl_resource.description: 1' ]"
+check "scan: the menu Names left are the retired Meet row and the administrator's text (exit 3)" "[ $rc = 3 ] && [ \"\$(echo \"\$out\" | grep '^UNCLASSIFIED value sqlite menu')\" = 'UNCLASSIFIED value sqlite menu.db.menu.Name: 2' ]"
 sq "$S/menu.db" "INSERT INTO menu VALUES ('custom', 'extras', '', 'Issabel legacy link', 'module', 3)"
 out=$(tnm --scan --sqlite "$S/menu.db"); rc=$?
-check "scan counts a further unclassified value (exit 3)" "[ $rc = 3 ] && echo \"\$out\" | grep -q '^UNCLASSIFIED value sqlite menu.db.menu.Name: 2$'"
+check "scan counts a further unclassified value (exit 3)" "[ $rc = 3 ] && echo \"\$out\" | grep -q '^UNCLASSIFIED value sqlite menu.db.menu.Name: 3$'"
 
 # conflicto: existen ambas claves -> se rechaza, y la sentencia anterior del mismo archivo se revierte
 C=$scratch/sqconf; mk_sqlite "$C"
@@ -125,8 +123,8 @@ check "sqlite conflict: the whole file transaction is rolled back (Q1a undone, f
 I=$scratch/sqint; mk_sqlite "$I"
 TLANIA_MIGRATION_STOP_AFTER=Q2a tnm --sqlite "$I/menu.db" > "$scratch/sqint.out"
 check "interrupted sqlite file transaction leaves menu.db unchanged" "[ \"\$(sq '$I/menu.db' \"SELECT count(*) FROM menu WHERE id = '_issabelutils'\")\" = 1 ]"
-tnm --sqlite "$I/settings.db" --sqlite "$I/menu.db" --sqlite "$I/acl.db" --sqlite "$I/meet.db" > /dev/null
-check "the resumed run reaches the same content as an uninterrupted run" "[ \"\$(tnm --inventory --sqlite '$I/settings.db' --sqlite '$I/menu.db' --sqlite '$I/acl.db' --sqlite '$I/meet.db')\" = \"\$(cat '$scratch/sq.inv1')\" ]"
+tnm --sqlite "$I/settings.db" --sqlite "$I/menu.db" --sqlite "$I/acl.db" > /dev/null
+check "the resumed run reaches the same content as an uninterrupted run" "[ \"\$(tnm --inventory --sqlite '$I/settings.db' --sqlite '$I/menu.db' --sqlite '$I/acl.db')\" = \"\$(cat '$scratch/sq.inv1')\" ]"
 
 # un origen que ya usa los nombres de Tlania
 T=$scratch/sqtl; mkdir -p "$T"
