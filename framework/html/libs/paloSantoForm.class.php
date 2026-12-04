@@ -563,7 +563,8 @@ class paloForm
         }
 
         $json = new Services_JSON();
-        $params = $json->encode(array_merge($defaultValues, $formValues));
+        $params = $json->encode(array_merge($defaultValues, $this->_datepickerTextOptions(), $formValues));
+        $monthSelectPatch = $this->_datepickerMonthSelectPatch();
         if ($datewidget == 'datetimepicker' && isset($arrVars['INPUT_EXTRA_PARAM']['TIMELIB']) &&
             $arrVars['INPUT_EXTRA_PARAM']['TIMELIB'] == 'bootstrap-datetimepicker') {
             $strInput = <<<DATETIME_PICKER_FIELD
@@ -573,6 +574,7 @@ class paloForm
 </div>
 <script type="text/javascript">
 $(function() {
+    {$monthSelectPatch}
     $("input[name={$varName}]").{$datewidget}({$params});
 });
 </script>
@@ -583,12 +585,75 @@ DATETIME_PICKER_FIELD;
     style="width: 10em; color: #840; background-color: #fafafa; border: 1px solid #999999; text-align: center" />
 <script type="text/javascript">
 $(function() {
+    {$monthSelectPatch}
     $("input[name={$varName}]").{$datewidget}({$params});
 });
 </script>
 DATETIME_PICKER_FIELD;
         }
         return $strInput;
+    }
+
+    /**
+     * Textos del calendario de jQuery UI en el idioma activo (REP-005).
+     *
+     * No se define monthNamesShort: jQuery UI la usa para escribir y leer el
+     * valor del campo («dd M yy»), que los módulos interpretan con la
+     * abreviatura del mes en inglés («04 Dec 2026»). La lista desplegable de
+     * meses toma en su lugar monthNamesSelect (ver _datepickerMonthSelectPatch).
+     */
+    protected function _datepickerTextOptions()
+    {
+        $months = array(_tr('January'), _tr('February'), _tr('March'), _tr('April'),
+            _tr('May'), _tr('June'), _tr('July'), _tr('August'), _tr('September'),
+            _tr('October'), _tr('November'), _tr('December'));
+        $days = array(_tr('Sunday'), _tr('Monday'), _tr('Tuesday'), _tr('Wednesday'),
+            _tr('Thursday'), _tr('Friday'), _tr('Saturday'));
+        $cut = function ($s, $n) {
+            return preg_match('/^.{1,'.$n.'}/u', $s, $m) ? $m[0] : $s;
+        };
+        $short = function ($list, $n) use ($cut) {
+            $r = array();
+            foreach ($list as $s) $r[] = $cut($s, $n);
+            return $r;
+        };
+        return array(
+            'monthNames'        =>  $months,
+            'monthNamesSelect'  =>  $short($months, 3),
+            'dayNames'          =>  $days,
+            'dayNamesShort'     =>  $short($days, 3),
+            'dayNamesMin'       =>  $short($days, 2),
+            'closeText'         =>  _tr('Close'),
+            'prevText'          =>  _tr('Previous'),
+            'nextText'          =>  _tr('Next'),
+            'currentText'       =>  _tr('Today'),
+            'weekHeader'        =>  _tr('Wk'),
+            'selectMonthLabel'  =>  _tr('Select month'),
+            'selectYearLabel'   =>  _tr('Select year'),
+            'timeText'          =>  _tr('Time'),
+            'hourText'          =>  _tr('Hour'),
+            'minuteText'        =>  _tr('Minute'),
+        );
+    }
+
+    /**
+     * Script que hace que la lista desplegable de meses del calendario use
+     * monthNamesSelect en lugar de monthNamesShort, de modo que muestre los
+     * meses en el idioma activo sin cambiar el valor que envía el campo.
+     * Se aplica una sola vez por página.
+     */
+    protected function _datepickerMonthSelectPatch()
+    {
+        return <<<'MONTH_SELECT_PATCH'
+if ($.datepicker && !$.datepicker._tlaniaMonthSelect) {
+        var tlaniaMonthHeader = $.datepicker._generateMonthYearHeader;
+        $.datepicker._generateMonthYearHeader = function(inst, drawMonth, drawYear, minDate, maxDate, secondary, monthNames, monthNamesShort) {
+            var names = this._get(inst, 'monthNamesSelect');
+            return tlaniaMonthHeader.call(this, inst, drawMonth, drawYear, minDate, maxDate, secondary, monthNames, names || monthNamesShort);
+        };
+        $.datepicker._tlaniaMonthSelect = true;
+    }
+MONTH_SELECT_PATCH;
     }
 
     function setViewMode()
