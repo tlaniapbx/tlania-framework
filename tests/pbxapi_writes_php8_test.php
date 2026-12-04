@@ -95,7 +95,7 @@ if (($argv[1] ?? '') === '--child') {
             $GLOBALS['LOG']['saved'][$this->table] = $this->fields;
         }
         function update() { $GLOBALS['LOG']['updated'][$this->table] = $this->fields; }
-        function erase($f = null) { $GLOBALS['LOG']['erased'][] = $this->table; }
+        function erase($f = null) { $GLOBALS['LOG']['erased'][] = $this->table; $GLOBALS['LOG']['db'][] = array('q' => 'ERASE '.$this->table, 'a' => array()); }
         function __get($k) { return $this->fields[$k] ?? null; }
         function __isset($k) { return isset($this->fields[$k]); }
         function offsetExists($k): bool { return isset($this->fields[$k]); }
@@ -220,6 +220,15 @@ check($peer !== null && $peer[0] === 'tr-peer-3', 'POST /trunks: peer stored for
 $pat = query_args($log, '/^INSERT INTO trunk_dialpatterns/');
 check($pat !== null && $pat[0] == 3, 'POST /trunks: dial pattern stored for trunk 3');
 check(!empty($log['applied']), 'POST /trunks: changes applied');
+// Un trunkid reutilizado no hereda filas sip/iax viejas (revisión R4-001)
+$qs = array_map(function ($e) { return $e['q'].' '.json_encode($e['a']); }, $log['db'] ?? array());
+foreach (array('sip', 'iax') as $tb) {
+    foreach (array('tr-user-3', 'tr-peer-3', 'tr-reg-3') as $tid) {
+        $iDel = null;
+        foreach ($qs as $i => $q) { if (strpos($q, "DELETE FROM $tb WHERE id") === 0 && strpos($q, $tid) !== false) { $iDel = $i; break; } }
+        check($iDel !== null, "POST /trunks: stale $tb rows of $tid removed before the new trunk is stored");
+    }
+}
 // MariaDB en modo estricto: sip.flags no tiene valor por defecto (laboratorio alpha.4, «Field 'flags'»)
 $sipRows = array_values(array_filter($log['db'] ?? array(), function ($e) { return preg_match('/^INSERT INTO sip /', $e['q']); }));
 check(count($sipRows) > 0 && count(array_filter($sipRows, function ($e) { return preg_match('/\(id,keyword,data,flags\)/', $e['q']) && count($e['a']) == 4; })) == count($sipRows),
@@ -234,8 +243,9 @@ list($out, $log) = run(array('controller' => 'trunks', 'method' => 'delete', 'id
 check(no_error($log), 'DELETE /trunks/5: no PHP warning ('.($log['error'] ?? 'no log').')');
 check(query_args($log, '/^DELETE FROM sip WHERE id/') !== null && !empty($log['applied']), 'DELETE /trunks/5: sip rows removed and changes applied');
 $order = array_map(function ($e) { return $e['q']; }, $log['db'] ?? array());
-$iTech = array_search(true, array_map(function ($q) { return (bool)preg_match('/^SELECT tech FROM trunks/', $q); }, $order), true);
-check($iTech !== false && $iTech < count($order) && in_array('trunks', $log['erased'] ?? array()), 'DELETE /trunks/5: trunk erased');
+$iTech = array_search('SELECT tech FROM trunks WHERE trunkid=?', $order, true);
+$iErase = array_search('ERASE trunks', $order, true);
+check($iTech !== false && $iErase !== false && $iTech < $iErase, 'DELETE /trunks/5: technology read before the trunk is erased');
 
 // POST /trunks en una tabla vacía: trunkid 1
 list($out, $log) = run(array('controller' => 'trunks', 'method' => 'post',

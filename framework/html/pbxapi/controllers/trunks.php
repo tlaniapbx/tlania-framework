@@ -160,6 +160,14 @@ class trunks extends rest {
         // (MariaDB en modo estricto rechaza el INSERT): se asigna antes de insertar, como hace la GUI
         $this->defaults['trunkid'] = $this->next_trunkid();
 
+        // el id puede ser el de una troncal borrada: se quitan sus filas sip/iax que hayan quedado, para
+        // que la troncal nueva no herede un registro o usuario del proveedor anterior
+        foreach(array('sip','iax') as $tech) {
+            foreach(array('tr-user-','tr-peer-','tr-reg-') as $prefix) {
+                $db->exec("DELETE FROM ".$tech." WHERE id = ?",array($prefix.$this->defaults['trunkid']));
+            }
+        }
+
         $trunkid = parent::post($f3,1);
 
         if(isset($input['patterns']) && is_array($input['patterns'])) {
