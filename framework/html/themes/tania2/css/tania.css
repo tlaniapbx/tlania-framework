@@ -343,12 +343,14 @@ body.page-body .alert-info    { background: rgba(56, 189, 248, .1); border-color
 body.page-body .ui-widget { font-family: var(--tl-font-ui); }
 body.page-body .ui-widget-content { background: var(--tl-surface); color: var(--tl-text); border-color: var(--tl-border); }
 body.page-body .ui-widget-header { background: var(--tl-surface-raised); color: var(--tl-text); border-color: var(--tl-border); }
-body.page-body .ui-state-default, body.page-body .ui-widget-content .ui-state-default {
+/* jQuery UI 1.12+ ya no pone .ui-state-default en los botones (.ui-button): sin nombrarlos quedaban con el gris
+   y el azul de ui-lightness, poco legibles en los dos temas (QA-023) */
+body.page-body .ui-state-default, body.page-body .ui-widget-content .ui-state-default, body.page-body .ui-button {
   background: var(--tl-sidebar); color: var(--tl-text); border-color: var(--tl-border);
 }
 body.page-body .ui-state-hover, body.page-body .ui-widget-content .ui-state-hover,
-body.page-body .ui-state-focus { background: var(--tl-surface-raised); color: var(--tl-gold-text); border-color: var(--tl-gold-text); }
-body.page-body .ui-state-active, body.page-body .ui-widget-content .ui-state-active {
+body.page-body .ui-state-focus, body.page-body .ui-button:hover, body.page-body .ui-button:focus { background: var(--tl-surface-raised); color: var(--tl-gold-text); border-color: var(--tl-gold-text); }
+body.page-body .ui-state-active, body.page-body .ui-widget-content .ui-state-active, body.page-body .ui-button:active {
   background: var(--tl-royal); color: var(--tl-on-royal); border-color: var(--tl-royal);
 }
 body.page-body .ui-state-highlight { background: color-mix(in srgb, var(--tl-solar) 14%, transparent); color: var(--tl-text); border-color: var(--tl-gold-text); }
@@ -497,6 +499,12 @@ body.page-body .main-content h3 { color: var(--tl-text) !important; }
 body.page-body .main-content .onoff-switch-track { background: var(--tl-sidebar) !important; border-color: var(--tl-border) !important; }
 body.page-body .main-content .onoff-switch-off { color: var(--tl-text-muted) !important; }
 body.page-body .main-content .onoff-switch-on { color: #fff !important; }
+/* tema claro: la pista es blanca o marfil y la etiqueta blanca no se leía (QA-018) */
+html[data-tlania-theme="light"] body.page-body .main-content .onoff-switch-on { color: var(--tl-text) !important; }
+/* tema claro: encabezados ordenables de Resumen por extensión; table.css los pinta blancos y trigo para la
+   cabecera oscura y sobre la cabecera clara no se leían (QA-003) */
+html[data-tlania-theme="light"] body.page-body .main-content table th a.link_summary_off { color: var(--tl-text); }
+html[data-tlania-theme="light"] body.page-body .main-content table th a.link_summary_on { color: var(--tl-gold-text); }
 /* campos de archivo */
 body.page-body .main-content :is(input[type=file], .jfilestyle input, input.jfilestyle) {
   background: var(--tl-sidebar) !important; color: var(--tl-text) !important; border: 1px solid var(--tl-border) !important; border-radius: 8px;
