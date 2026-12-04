@@ -617,15 +617,18 @@ DATETIME_PICKER_FIELD;
             foreach ($list as $s) $r[] = $cut($s, $n);
             return $r;
         };
-        return array(
+        // Botones con texto propio en jQuery UI («Done», «Prev», «Next»): solo se
+        // definen si el idioma activo los traduce; así el calendario en inglés no cambia.
+        $buttons = array();
+        foreach (array('closeText' => 'Close', 'prevText' => 'Previous', 'nextText' => 'Next') as $opt => $key) {
+            if (_tr($key) !== $key) $buttons[$opt] = _tr($key);
+        }
+        return $buttons + array(
             'monthNames'        =>  $months,
             'monthNamesSelect'  =>  $short($months, 3),
             'dayNames'          =>  $days,
             'dayNamesShort'     =>  $short($days, 3),
             'dayNamesMin'       =>  $short($days, 2),
-            'closeText'         =>  _tr('Close'),
-            'prevText'          =>  _tr('Previous'),
-            'nextText'          =>  _tr('Next'),
             'currentText'       =>  _tr('Today'),
             'weekHeader'        =>  _tr('Wk'),
             'selectMonthLabel'  =>  _tr('Select month'),

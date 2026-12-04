@@ -104,6 +104,14 @@ check('es: buttons and week header are Spanish', is_array($o) && isset($o['curre
 $o = options(render_with('en', 'date_start', '04 Dec 2026', array()));
 check('en: monthNames stay English', is_array($o) && isset($o['monthNames'][0]) && $o['monthNames'][0] === 'January');
 check('en: the month list shows Dec', is_array($o) && isset($o['monthNamesSelect'][11]) && $o['monthNamesSelect'][11] === 'Dec');
+// Sin traducción propia se conservan los botones de jQuery UI («Done», «Prev», «Next»).
+foreach (array('closeText', 'prevText', 'nextText') as $k) {
+    check("en: $k keeps the jQuery UI default", is_array($o) && !array_key_exists($k, $o),
+        is_array($o) && isset($o[$k]) ? $o[$k] : '');
+}
+$o = options(render_with('es', 'date_start', '04 Dec 2026', array()));
+check('es: close, previous and next buttons are Spanish', is_array($o) && isset($o['closeText'], $o['prevText'], $o['nextText'])
+    && $o['closeText'] === 'Cerrar' && $o['prevText'] === 'Anterior' && $o['nextText'] === 'Siguiente');
 
 // 5. La lista de meses usa monthNamesSelect sin tocar monthNamesShort.
 $o = options(render_with('es', 'date_start', '04 Dec 2026', array()));
