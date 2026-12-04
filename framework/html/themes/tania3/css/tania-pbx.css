@@ -127,7 +127,8 @@ html[data-tlania-theme] #modulelist h5 { background: transparent !important; bor
 html[data-tlania-theme] .table { background: transparent !important; color: var(--tl-text) !important; }
 html[data-tlania-theme] .table :is(th, thead td) { color: var(--tl-text-muted) !important; border-color: var(--tl-border) !important; font: 600 12px var(--tl-font-mono); text-transform: uppercase; letter-spacing: .05em; }
 html[data-tlania-theme] .table td { border-color: var(--tl-border-soft) !important; }
-html[data-tlania-theme] .table.is-striped tbody tr:not(.is-selected):nth-child(even) { background: var(--tl-stripe) !important; }
+/* .alt_table: the PBX base stylesheet paints its even rows #eee6ff; they take the theme stripe too */
+html[data-tlania-theme] :is(.table.is-striped tbody, .alt_table) tr:not(.is-selected):nth-child(even) { background: var(--tl-stripe) !important; }
 html[data-tlania-theme] .table.is-hoverable tbody tr:not(.is-selected):hover { background: var(--tl-hover) !important; }
 html[data-tlania-theme] .table tr.is-selected { background: var(--tl-royal) !important; }
 
@@ -233,7 +234,7 @@ html[data-tlania-theme] #footer { background: var(--tl-canvas) !important; color
 html[data-tlania-theme] #footer a { color: var(--tl-link) !important; }
 
 /* ------------------------------------------------ ajustes del tema claro */
-html[data-tlania-theme="light"] .table.is-striped tbody tr:not(.is-selected):nth-child(even) { background: color-mix(in srgb, var(--tl-primary) 5%, transparent) !important; }
+html[data-tlania-theme="light"] :is(.table.is-striped tbody, .alt_table) tr:not(.is-selected):nth-child(even) { background: color-mix(in srgb, var(--tl-primary) 5%, transparent) !important; }
 
 /* ------------------------------------------------ movimiento (solo al pasar el cursor; los formularios se mantienen en calma) */
 @media (prefers-reduced-motion: reduce) {
