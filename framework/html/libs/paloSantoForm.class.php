@@ -492,7 +492,14 @@ class paloForm
     protected function _form_widget_DATE($bIngresoActivo, $varName, $varValue,
             $arrVars, $varName_escaped, $varValue_escaped, $attrstring)
     {
-        if (!$bIngresoActivo) return $varValue_escaped;
+        // REP-005: meses del idioma activo para mostrar la fecha («01 dic 2026»);
+        // NULL si el idioma no los traduce (inglés) y el campo queda como antes.
+        $shownMonths = $this->_dateFieldShownMonths();
+        if (!$bIngresoActivo) {
+            return is_null($shownMonths) || is_array($varValue)
+                ? $varValue_escaped
+                : htmlentities(self::_dateFieldTranslate($varValue, self::$_dateFieldPostedMonths, $shownMonths), ENT_COMPAT, 'UTF-8');
+        }
 
         require_once 'libs/JSON.php';
 
@@ -563,10 +570,37 @@ class paloForm
         }
 
         $json = new Services_JSON();
+        $bootstrapPicker = ($datewidget == 'datetimepicker' && isset($arrVars['INPUT_EXTRA_PARAM']['TIMELIB']) &&
+            $arrVars['INPUT_EXTRA_PARAM']['TIMELIB'] == 'bootstrap-datetimepicker');
+        $dateFormat = isset($formValues['dateFormat']) ? $formValues['dateFormat'] : $defaultValues['dateFormat'];
+        if (!$bootstrapPicker && !is_null($shownMonths) && strpos($dateFormat, 'M') !== FALSE && !is_array($varValue)) {
+            /* REP-005: el campo visible muestra el mes en el idioma activo y no
+               tiene nombre; el campo oculto con el nombre original envía el
+               valor de siempre («01 Dec 2026»), que los módulos leen en inglés. */
+            $formValues['monthNamesShort'] = $shownMonths;
+            $params = $json->encode(array_merge($defaultValues, $this->_datepickerTextOptions(), $formValues));
+            $monthSelectPatch = $this->_datepickerMonthSelectPatch();
+            $dateFieldHelper = $this->_dateFieldHelperScript();
+            $postedJson = $json->encode(self::$_dateFieldPostedMonths);
+            $shownJson = $json->encode($shownMonths);
+            $shownValue_escaped = htmlentities(
+                self::_dateFieldTranslate($varValue, self::$_dateFieldPostedMonths, $shownMonths),
+                ENT_COMPAT, 'UTF-8');
+            return <<<DATE_DISPLAY_FIELD
+<input type="hidden" name="{$varName_escaped}" value="{$varValue_escaped}" data-tlania-date="1" /><input type="text" value="{$shownValue_escaped}"
+    style="width: 10em; color: #840; background-color: #fafafa; border: 1px solid #999999; text-align: center" />
+<script type="text/javascript">
+$(function() {
+    {$monthSelectPatch}
+    {$dateFieldHelper}
+    window.tlaniaDateField($("input[name={$varName}][data-tlania-date]"), {$postedJson}, {$shownJson}).{$datewidget}({$params});
+});
+</script>
+DATE_DISPLAY_FIELD;
+        }
         $params = $json->encode(array_merge($defaultValues, $this->_datepickerTextOptions(), $formValues));
         $monthSelectPatch = $this->_datepickerMonthSelectPatch();
-        if ($datewidget == 'datetimepicker' && isset($arrVars['INPUT_EXTRA_PARAM']['TIMELIB']) &&
-            $arrVars['INPUT_EXTRA_PARAM']['TIMELIB'] == 'bootstrap-datetimepicker') {
+        if ($bootstrapPicker) {
             $strInput = <<<DATETIME_PICKER_FIELD
 <div class="input-append date form_datetime" nowrap>
     <input size="16" type="text" name="{$varName_escaped}" value="{$varValue_escaped}" class="datepicker-input" readonly>
@@ -604,23 +638,12 @@ DATETIME_PICKER_FIELD;
      */
     protected function _datepickerTextOptions()
     {
-        // «May» es a la vez el nombre completo y la abreviatura del mes en inglés, y
-        // algunos módulos (cdrreport, monitoring) traducen la abreviatura como «may»
-        // en su catálogo, que se mezcla encima del general. Por eso el nombre completo
-        // se busca primero con una clave propia que ningún módulo usa.
-        $mayKey = 'May (month name)';
-        $may = (_tr($mayKey) !== $mayKey) ? _tr($mayKey) : _tr('May');
-        $months = array(_tr('January'), _tr('February'), _tr('March'), _tr('April'),
-            $may, _tr('June'), _tr('July'), _tr('August'), _tr('September'),
-            _tr('October'), _tr('November'), _tr('December'));
+        $months = $this->_datepickerMonthNames();
         $days = array(_tr('Sunday'), _tr('Monday'), _tr('Tuesday'), _tr('Wednesday'),
             _tr('Thursday'), _tr('Friday'), _tr('Saturday'));
-        $cut = function ($s, $n) {
-            return preg_match('/^.{1,'.$n.'}/u', $s, $m) ? $m[0] : $s;
-        };
-        $short = function ($list, $n) use ($cut) {
+        $short = function ($list, $n) {
             $r = array();
-            foreach ($list as $s) $r[] = $cut($s, $n);
+            foreach ($list as $s) $r[] = self::_cutText($s, $n);
             return $r;
         };
         // Botones con texto propio en jQuery UI («Done», «Prev», «Next»): solo se
@@ -643,6 +666,130 @@ DATETIME_PICKER_FIELD;
             'hourText'          =>  _tr('Hour'),
             'minuteText'        =>  _tr('Minute'),
         );
+    }
+
+    /** Primeros $n caracteres (UTF-8) de $s. */
+    private static function _cutText($s, $n)
+    {
+        return preg_match('/^.{1,'.$n.'}/u', $s, $m) ? $m[0] : $s;
+    }
+
+    /** Nombres completos de los meses en el idioma activo. */
+    protected function _datepickerMonthNames()
+    {
+        // «May» es a la vez el nombre completo y la abreviatura del mes en inglés, y
+        // algunos módulos (cdrreport, monitoring) traducen la abreviatura como «may»
+        // en su catálogo, que se mezcla encima del general. Por eso el nombre completo
+        // se busca primero con una clave propia que ningún módulo usa.
+        $mayKey = 'May (month name)';
+        $may = (_tr($mayKey) !== $mayKey) ? _tr($mayKey) : _tr('May');
+        $months = array(_tr('January'), _tr('February'), _tr('March'), _tr('April'),
+            $may, _tr('June'), _tr('July'), _tr('August'), _tr('September'),
+            _tr('October'), _tr('November'), _tr('December'));
+        return $months;
+    }
+
+    /** Abreviaturas en inglés con las que el campo envía el mes («Dec»). */
+    private static $_dateFieldPostedMonths = array('Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+        'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec');
+
+    /**
+     * Abreviaturas que el campo de fecha muestra en el idioma activo: las tres
+     * primeras letras del nombre del mes, en minúsculas («ene» … «dic»).
+     * Devuelve NULL, y el campo se comporta como antes, si coinciden con las
+     * inglesas (interfaz en inglés) o si no se pueden traducir de vuelta sin
+     * ambigüedad (repetidas, vacías, con separadores o iguales a la abreviatura
+     * inglesa de otro mes).
+     */
+    protected function _dateFieldShownMonths()
+    {
+        $posted = array_map('strtolower', self::$_dateFieldPostedMonths);
+        $shown = array();
+        foreach ($this->_datepickerMonthNames() as $i => $name) {
+            $abbr = mb_strtolower(self::_cutText($name, 3), 'UTF-8');
+            if ($abbr === '' || preg_match('/[\s\-\/.,:]/u', $abbr) || in_array($abbr, $shown, TRUE)) return NULL;
+            $j = array_search($abbr, $posted, TRUE);
+            if ($j !== FALSE && $j !== $i) return NULL;
+            $shown[] = $abbr;
+        }
+        return ($shown === $posted) ? NULL : $shown;
+    }
+
+    /**
+     * Cambia en $value cada abreviatura de mes de $from por la de $to, sin
+     * distinguir mayúsculas. Es la misma regla que tlaniaDateField.translate.
+     */
+    private static function _dateFieldTranslate($value, $from, $to)
+    {
+        $from = array_map(function ($s) { return mb_strtolower($s, 'UTF-8'); }, $from);
+        $parts = preg_split('/([\s\-\/.,:]+)/u', (string)$value, -1, PREG_SPLIT_DELIM_CAPTURE);
+        if ($parts === FALSE) return (string)$value;
+        foreach ($parts as $k => $part) {
+            $i = array_search(mb_strtolower($part, 'UTF-8'), $from, TRUE);
+            if ($i !== FALSE) $parts[$k] = $to[$i];
+        }
+        return implode('', $parts);
+    }
+
+    /**
+     * Script del campo de fecha con el mes en el idioma activo (REP-005).
+     * tlaniaDateField() une cada campo oculto (nombre original, mes en inglés)
+     * con el campo visible que le sigue (mes en el idioma activo) y devuelve
+     * los visibles para colgarles el calendario:
+     * - al cambiar el visible o enviar el formulario, copia el valor al oculto
+     *   con el mes en inglés y dispara «change» en el oculto, para los módulos
+     *   que lo escuchan (p. ej. vacations);
+     * - si un módulo cambia el oculto con .val(), o desde una ventana emergente
+     *   (se revisa al volver el foco a la ventana), el visible se actualiza.
+     * Se define una sola vez por página.
+     */
+    protected function _dateFieldHelperScript()
+    {
+        return <<<'DATE_FIELD_HELPER'
+if (!window.tlaniaDateField) {
+        window.tlaniaDateField = function ($hidden, posted, shown) {
+            return $hidden.map(function () {
+                var hidden = this, visible = $(hidden).next()[0];
+                $(hidden).data('tlaniaDateField', { visible: visible, posted: posted, shown: shown });
+                var sync = function () {
+                    var value = window.tlaniaDateField.translate(visible.value, shown, posted);
+                    if (hidden.value !== value) {
+                        hidden.value = value;
+                        $(hidden).trigger('change');
+                    }
+                };
+                $(visible).on('change', sync);
+                $(visible).closest('form').on('submit', sync);
+                return visible;
+            });
+        };
+        window.tlaniaDateField.translate = function (value, from, to) {
+            var parts = String(value).split(/([\s\-\/.,:]+)/);
+            for (var i = 0; i < parts.length; i++) {
+                var low = parts[i].toLowerCase();
+                for (var j = 0; j < from.length; j++) {
+                    if (from[j].toLowerCase() === low) { parts[i] = to[j]; break; }
+                }
+            }
+            return parts.join('');
+        };
+        var tlaniaHiddenHook = {}, tlaniaPreviousHook = $.valHooks.hidden;
+        if (tlaniaPreviousHook) for (var k in tlaniaPreviousHook) tlaniaHiddenHook[k] = tlaniaPreviousHook[k];
+        tlaniaHiddenHook.set = function (el, value) {
+            var d = $(el).data('tlaniaDateField');
+            if (d) d.visible.value = window.tlaniaDateField.translate(value, d.posted, d.shown);
+            return (tlaniaPreviousHook && tlaniaPreviousHook.set) ? tlaniaPreviousHook.set(el, value) : undefined;
+        };
+        $.valHooks.hidden = tlaniaHiddenHook;
+        $(window).on('focus', function () {
+            $('input[data-tlania-date]').each(function () {
+                var d = $(this).data('tlaniaDateField');
+                if (d && window.tlaniaDateField.translate(d.visible.value, d.shown, d.posted) !== this.value)
+                    d.visible.value = window.tlaniaDateField.translate(this.value, d.posted, d.shown);
+            });
+        });
+    }
+DATE_FIELD_HELPER;
     }
 
     /**
