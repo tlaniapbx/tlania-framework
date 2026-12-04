@@ -1,10 +1,19 @@
+/*
+ * Tlania PBX
+ * https://github.com/tlaniapbx
+ * Based on Issabel 5
+ *
+ * Modified by Tlania: expand/collapse buttons use the jQuery UI 1.14 button API; checkboxes stay native
+ * Modifications Copyright (c) 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
+ *
+ * SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
+ */
 $(document).ready(function() {
     // Acción para el botón de expandir y colapsar
+    // jQuery UI 1.14 solo lee las opciones antiguas "icons"/"text" con $.uiBackCompat: se usa "icon"/"showLabel"
     $('button.resource-branch-manip').button({
-        icons: {
-            primary: 'ui-icon-minusthick'
-        },
-        text: false
+        icon: 'ui-icon-minusthick',
+        showLabel: false
     }).on('click', function(event) {
         event.preventDefault();
         var tr_button = $(this).parents('tr').first();
@@ -15,34 +24,8 @@ $(document).ready(function() {
         }
     });
 
-    $('input[type=checkbox][name="resource_access[]"], input[type=checkbox][name="privileges[]"]').each(function(index, element) {
-        // Decorar los checkbox según cómo estén seteados
-        $(this).button({
-            icons: {
-                primary: $(this).is(':checked') ? 'ui-icon-check' : 'ui-icon-blank'
-            },
-            text: false
-        });
-    });
-    $('input[type=checkbox][name="privileges[]"]').on('click', function(event) {
-        // Actualizar el icono según el nuevo estado
-        $(this).button({
-            icons: {
-                primary: $(this).is(':checked') ? 'ui-icon-check' : 'ui-icon-blank'
-            },
-            text: false
-        });
-    });
-
+    // Las casillas de acceso y de privilegios se dejan nativas, con el estilo de las demás casillas del tema
     $('input[type=checkbox][name="resource_access[]"]').on('click', function(event) {
-        // Actualizar el icono según el nuevo estado
-        $(this).button({
-            icons: {
-                primary: $(this).is(':checked') ? 'ui-icon-check' : 'ui-icon-blank'
-            },
-            text: false
-        });
-
         // Actualizar la cuenta de módulos activos
         var curmodule_id = $(this).parent('td').parent('tr').find('input[name=id]').val();
         var parentmodule_id;
@@ -64,7 +47,7 @@ function expandChildren(tr_button)
     $('input[name=idparent][value='+resource_id+']').parent('td').parent('tr').each(function () {
         $(this).show();
     });
-    tr_button.find('button > span')
+    tr_button.find('button > span.ui-icon')
         .removeClass('ui-icon-plusthick')
         .addClass('ui-icon-minusthick');
 }
@@ -77,7 +60,7 @@ function collapseChildren(tr_button)
         $(this).hide();
     });
 
-    tr_button.find('button > span')
+    tr_button.find('button > span.ui-icon')
         .removeClass('ui-icon-minusthick')
         .addClass('ui-icon-plusthick');
 }

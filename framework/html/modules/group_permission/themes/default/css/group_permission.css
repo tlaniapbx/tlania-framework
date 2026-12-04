@@ -1,0 +1,44 @@
+/*
+ * Tlania PBX
+ * Open Source IP Telephony and Unified Communications
+ * https://github.com/tlaniapbx
+ * Based on Issabel 5
+ *
+ * Copyright (C) 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
+ *
+ * This program is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation; either version 2 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
+ * SPDX-License-Identifier: GPL-2.0-or-later
+ */
+/*
+ * Permisos de grupo (menu=group_permission): botón de expandir y colapsar de las filas de grupo.
+ * jQuery UI lo pinta como .ui-button con el fondo blanco de ui-lightness (el tema solo recolorea .ui-state-default)
+ * y su icono usa un sprite oscuro, ilegible sobre el fondo del tema. Aquí se le da el tamaño de una casilla, los
+ * colores del tema (oscuro y claro, por los tokens --tl-*) y un signo +/− dibujado con texto (falla SIS-010).
+ */
+body.page-body .main-content button.resource-branch-manip {
+  width: 16px; height: 16px; min-width: 0; padding: 0; margin: 0;
+  display: inline-flex; align-items: center; justify-content: center; vertical-align: middle;
+  background: var(--tl-sidebar); border: 1px solid var(--tl-border); border-radius: 3px;
+  color: var(--tl-text); box-shadow: none; text-indent: 0; overflow: hidden; cursor: pointer;
+}
+body.page-body .main-content button.resource-branch-manip:hover {
+  background: var(--tl-surface-raised); border-color: var(--tl-gold-text);
+}
+body.page-body .main-content button.resource-branch-manip .ui-icon {
+  position: static; margin: 0; width: auto; height: auto; text-indent: 0; overflow: visible;
+  background-image: none; color: var(--tl-text);
+  font: 700 13px/1 var(--tl-font-ui, sans-serif);
+}
+body.page-body .main-content button.resource-branch-manip:hover .ui-icon { color: var(--tl-gold-text); }
+body.page-body .main-content button.resource-branch-manip .ui-icon-plusthick::before { content: "+"; }
+body.page-body .main-content button.resource-branch-manip .ui-icon-minusthick::before { content: "\2212"; }
