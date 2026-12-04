@@ -419,6 +419,7 @@ $arrLang=array(
 'March'=>'Marzo',
 'April'=>'Abril',
 'May'=>'Mayo',
+'May (month name)'=>'Mayo',
 'June'=>'Junio',
 'July'=>'Julio',
 'August'=>'Agosto',

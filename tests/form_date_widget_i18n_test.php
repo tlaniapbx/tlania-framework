@@ -57,11 +57,13 @@ function options($html)
     return json_decode($m[1], TRUE);
 }
 
-function render_with($lang, $name, $value, $extra)
+function render_with($lang, $name, $value, $extra, $moduleLang = array())
 {
     global $arrLang;
     $arrLang = array();
     if ($lang !== NULL) include "lang/$lang.lang";
+    // Como en la central: el catálogo del módulo se mezcla encima del general.
+    $arrLang = array_merge($arrLang, $moduleLang);
     $smarty = NULL;
     $f = new DateWidgetProbe($smarty, array());
     return $f->render($name, $value, $extra);
@@ -118,6 +120,26 @@ $o = options(render_with('es', 'date_start', '04 Dec 2026', array()));
 $html = render_with('es', 'date_start', '04 Dec 2026', array());
 check('the page script makes the month list read monthNamesSelect',
     strpos($html, '_generateMonthYearHeader') !== false && strpos($html, 'monthNamesSelect') !== false);
+
+// 6. «Mayo» con mayúscula aunque un módulo traduzca la abreviatura «May» como «may»
+// (cdrreport y monitoring lo hacen para la fecha del filtro; la clave coincide con el nombre completo).
+$abbr = array('Jan' => 'ene', 'Feb' => 'feb', 'Mar' => 'mar', 'Apr' => 'abr', 'May' => 'may', 'Jun' => 'jun',
+    'Jul' => 'jul', 'Aug' => 'ago', 'Sep' => 'sep', 'Oct' => 'oct', 'Nov' => 'nov', 'Dec' => 'dic');
+$o = options(render_with('es', 'date_start', '04 May 2026', array(), $abbr));
+$full = array('Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre',
+    'Octubre', 'Noviembre', 'Diciembre');
+check('es with a module month-abbreviation catalog: monthNames are the capitalised full names',
+    is_array($o) && isset($o['monthNames']) && $o['monthNames'] === $full,
+    is_array($o) && isset($o['monthNames'][4]) ? $o['monthNames'][4] : 'missing');
+check('es with a module month-abbreviation catalog: the month list shows Ene…Dic with May capitalised',
+    is_array($o) && isset($o['monthNamesSelect']) && $o['monthNamesSelect'] === array('Ene', 'Feb', 'Mar', 'Abr',
+        'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'),
+    is_array($o) && isset($o['monthNamesSelect'][4]) ? $o['monthNamesSelect'][4] : 'missing');
+$o = options(render_with('es', 'date_start', '04 May 2026', array()));
+check('es: May is Mayo', is_array($o) && isset($o['monthNames'][4]) && $o['monthNames'][4] === 'Mayo');
+$o = options(render_with('en', 'date_start', '04 May 2026', array()));
+check('en: May stays May', is_array($o) && isset($o['monthNames'][4], $o['monthNamesSelect'][4])
+    && $o['monthNames'][4] === 'May' && $o['monthNamesSelect'][4] === 'May');
 
 echo $failures === 0 ? "RESULT: all passed\n" : "RESULT: $failures failed\n";
 exit($failures === 0 ? 0 : 1);

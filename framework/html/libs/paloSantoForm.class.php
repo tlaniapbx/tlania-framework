@@ -604,8 +604,14 @@ DATETIME_PICKER_FIELD;
      */
     protected function _datepickerTextOptions()
     {
+        // «May» es a la vez el nombre completo y la abreviatura del mes en inglés, y
+        // algunos módulos (cdrreport, monitoring) traducen la abreviatura como «may»
+        // en su catálogo, que se mezcla encima del general. Por eso el nombre completo
+        // se busca primero con una clave propia que ningún módulo usa.
+        $mayKey = 'May (month name)';
+        $may = (_tr($mayKey) !== $mayKey) ? _tr($mayKey) : _tr('May');
         $months = array(_tr('January'), _tr('February'), _tr('March'), _tr('April'),
-            _tr('May'), _tr('June'), _tr('July'), _tr('August'), _tr('September'),
+            $may, _tr('June'), _tr('July'), _tr('August'), _tr('September'),
             _tr('October'), _tr('November'), _tr('December'));
         $days = array(_tr('Sunday'), _tr('Monday'), _tr('Tuesday'), _tr('Wednesday'),
             _tr('Thursday'), _tr('Friday'), _tr('Saturday'));
