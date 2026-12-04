@@ -60,5 +60,26 @@ check('the popup body has the page-body class used by tania.css',
     (bool)preg_match('/<body[^>]*class="[^"]*\bpage-body\b/', $popup));
 check('the popup still prints the form content', substr_count($popup, '{$CONTENT}') === 2);
 
+
+// En modo oscuro las tablas salían blancas, los títulos de sección casi no se leían y «Guardar» se encimaba
+// al título: las reglas de tania.css que pasan tabForm, legend y los botones a los tokens --tl-* se dirigen a
+// .main-content, el contenedor de la página principal, y la ventana no lo tenía.
+$menu = file_get_contents("$html/themes/tania3/_common/_menu.tpl");
+$css = file_get_contents("$html/themes/tania3/css/tania.css");
+check('the main page wraps modules in main-content > neo-contentbox',
+    strpos($menu, '<div class="main-content">') !== FALSE && strpos($menu, '<div id="neo-contentbox">') !== FALSE);
+check('tania.css themes tabForm tables and legends inside main-content',
+    strpos($css, 'body.page-body .main-content table.tabForm') !== FALSE
+    && strpos($css, 'body.page-body .main-content legend') !== FALSE);
+$tail = substr($popup, strrpos($popup, '{else}'));
+$open = strpos($tail, '<div class="main-content">');
+$box = strpos($tail, '<div id="neo-contentbox">');
+$title = strpos($tail, 'class="moduleTitle"');
+$content = strpos($tail, '{$CONTENT}');
+check('the popup wraps the title and the form in main-content > neo-contentbox',
+    $open !== FALSE && $box !== FALSE && $title !== FALSE && $content !== FALSE
+    && $open < $box && $box < $title && $title < $content);
+check('the tania3 branch of the popup closes every div it opens', substr_count($tail, '<div') === substr_count($tail, '</div>'));
+
 echo $failures === 0 ? "RESULT: all passed\n" : "RESULT: $failures failed\n";
 exit($failures === 0 ? 0 : 1);

@@ -3,7 +3,8 @@
   https://github.com/tlaniapbx
   Based on Issabel 5
 
-  Modified by Tlania: load the theme stylesheets and the saved light/dark mode in the popup.
+  Modified by Tlania: load the theme stylesheets and the saved light/dark mode in the popup,
+  and wrap the form in the theme content container.
   Modifications Copyright (c) 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
 
   SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
@@ -73,10 +74,20 @@
         </tr>
     </tbody></table>
 {/if}
+    {* Mismo contenedor que la página principal (main-content > neo-contentbox): ahí aplican las reglas del tema
+       con los tokens --tl-* para tablas, leyendas y botones en modo claro y oscuro (MIE-002) *}
+    <div class="main-content">
+    <div id="neo-contentbox">
+    <div id="neo-contentbox-maincolumn">
+    <div class="neo-module-content">
     <div class="moduleTitle">
       &nbsp;&nbsp;<img src="{$icon}" border="0" align="absmiddle">&nbsp;&nbsp;{$title}
     </div>
     {$CONTENT}
+    </div>
+    </div>
+    </div>
+    </div>
 {/if}
     </body>
 </html>
