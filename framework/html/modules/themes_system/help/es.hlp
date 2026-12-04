@@ -8,7 +8,7 @@
 <h1>{$node_name}</h1>
 
 <p>La opción «Temas» del menú «Sistema» → «Preferencias» permite elegir la apariencia visual de la interfaz web de Tlania.</p>
-<p>En la pantalla «Cambiar Tema», elija el tema en la lista «Temas» y haga clic en «Guardar».</p>
+<p>Elija el tema en la lista «Temas» (1) y haga clic en «Guardar» (2). Tlania incluye los temas <b>tania3</b>, <b>tania2</b> y <b>tania</b>, y el paquete de temas adicionales agrega <b>farsi_rtl</b>.</p>
 <br />
 <div class="hlp_figures"><img src="../modules/{$node_id}/images/es_hlp_themes.png" border="0" />
 <p>Figura 1</p></div>

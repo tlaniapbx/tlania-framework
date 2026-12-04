@@ -8,10 +8,10 @@
 
 <p>La opción «Grupos» del menú «Sistema» → «Usuarios» permite crear, consultar, modificar y eliminar los grupos de usuarios de la interfaz web de Tlania. Cada usuario pertenece a un grupo, y el grupo decide a qué menús tiene acceso.</p>
 
-<p>Una instalación nueva de Tlania incluye dos grupos:</p>
+<p>La pantalla muestra el botón «Crear Nuevo Grupo» (1) y la lista de grupos con su nombre y su descripción (2). Entre los grupos que trae Tlania están:</p>
   <ul>
-      <li><b>Administrador</b> (Acceso Total): tiene acceso a todos los menús. No se puede eliminar.</li>
-      <li><b>Extensión</b> (Usuario de Extensión): pensado para los usuarios que solo consultan la información de su propia extensión.</li>
+      <li><b>Administrador</b>: tiene acceso a todos los menús. No se puede eliminar.</li>
+      <li><b>Extensión</b>: pensado para los usuarios que solo consultan la información de su propia extensión.</li>
   </ul>
 
 <div class="hlp_figures"><img src="../modules/{$node_id}/images/es_hlp_grouplist.png" border="0" />
@@ -19,7 +19,7 @@
 <br />
 
 <h2>Crear un grupo</h2>
-<p>Haga clic en el botón «Crear Nuevo Grupo», escriba el nombre del grupo en el campo «Grupo» y una descripción en el campo «Descripción», y haga clic en «Guardar».</p>
+<p>Haga clic en el botón «Crear Nuevo Grupo», escriba el nombre del grupo en el campo «Grupo» (1) y una descripción en el campo «Descripción» (2), y haga clic en «Guardar» (3). Los dos campos son obligatorios.</p>
 <div class="hlp_figures"><img src="../modules/{$node_id}/images/es_hlp_grouplist_new.png" border="0" />
 <p>Figura 2</p></div>
 <br />

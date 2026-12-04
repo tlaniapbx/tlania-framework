@@ -361,3 +361,19 @@ path = [
 precedence = "closest"
 SPDX-FileCopyrightText = "2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>"
 SPDX-License-Identifier = "GPL-2.0-or-later"
+
+# --- Screenshots of the Spanish web help, taken from the Tlania manual (tlania-docs)
+[[annotations]]
+path = [
+  "framework/html/images/help/email/es_hlp_email_webmail.png",
+  "framework/html/images/help/email/es_hlp_email_webmail_2.png",
+  "framework/html/modules/group_permission/images/es_hlp_user_management_group.png",
+  "framework/html/modules/grouplist/images/es_hlp_grouplist.png",
+  "framework/html/modules/grouplist/images/es_hlp_grouplist_new.png",
+  "framework/html/modules/language/images/es_hlp_preferences_language.png",
+  "framework/html/modules/themes_system/images/es_hlp_themes.png",
+  "framework/html/modules/userlist/images/es_hlp_userlist.png",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>"
+SPDX-License-Identifier = "GPL-2.0-or-later"

@@ -10,9 +10,9 @@
 <p>La opción «Permisos de Grupo» del menú «Sistema» → «Usuarios» permite decidir a qué menús de la interfaz web tiene acceso cada grupo de usuarios.</p>
 
 <ol>
-  <li>Elija el grupo en la lista «Grupo» y haga clic en «Mostrar». Aparece la lista de recursos (menús) con una casilla para cada uno.</li>
-  <li>Marque los recursos a los que el grupo debe tener acceso y desmarque los que no.</li>
-  <li>Haga clic en «Guardar selección como accesible» para aplicar los cambios.</li>
+  <li>Haga clic en «Mostrar Filtro» (1) y elija el grupo. Debajo se indica el grupo que se está viendo, por ejemplo «Filtro aplicado: Grupo = Administrador».</li>
+  <li>En la lista de recursos (2), cada fila es un menú o una pantalla, con cuántas opciones tiene disponibles y cuántas habilitadas. Marque los recursos a los que el grupo debe tener acceso y desmarque los que no.</li>
+  <li>Haga clic en «Guardar selección como accesible», arriba de la lista, para aplicar los cambios.</li>
 </ol>
 
 <p>Algunos recursos tienen privilegios personalizados (por ejemplo, ver, crear, actualizar o eliminar información de otros usuarios). Para cambiarlos, haga clic en el enlace «[Privilegios personalizados]» del recurso, pase los privilegios entre las listas «Disponibles» y «Habilitados» y guarde.</p>

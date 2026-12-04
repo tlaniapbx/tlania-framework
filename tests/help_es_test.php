@@ -138,5 +138,34 @@ foreach (array('a2b', 'ari', 'crm', 'en_a2b_admin', 'es_a2b_admin', 'en_a2b_agen
                'es_a2b_customer', 'en_fop', 'es_fop', 'en_openfire', 'es_openfire') as $f)
     check(!file_exists("$HTML/help/content/$f.hlp"), "help/content/$f.hlp (menu not in Tlania) is removed");
 
+/* Imágenes de la ayuda en español: existen y son capturas de Tlania (tomadas del manual),
+   no las capturas heredadas. REUSE.toml anota cada una con el titular de Tlania. */
+$reuse = file_get_contents(dirname(__DIR__).'/REUSE.toml');
+$tlaniaHolder = 'SPDX-FileCopyrightText = "2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>"';
+$tlaniaImages = array();
+foreach (preg_split('/^\[\[annotations\]\]$/m', $reuse) as $block) {
+    if (strpos($block, $tlaniaHolder."\n") === FALSE) continue;
+    preg_match_all('/"(framework\/html\/[^"*]+\.png)"/', $block, $mm);
+    foreach ($mm[1] as $p) $tlaniaImages[$p] = TRUE;
+}
+$nImages = 0;
+foreach ($spanishFiles as $f) {
+    $rel = substr($f, strlen($HTML) + 1);
+    $base = (strpos($rel, 'help/content/') === 0) ? '' : dirname(dirname($rel));
+    preg_match_all('/<img\s[^>]*src="([^"]+)"/', file_get_contents($f), $mm);
+    foreach ($mm[1] as $src) {
+        $nImages++;
+        // Las rutas son relativas a help/ (el visor está en /help/frameRight.php).
+        $path = 'framework/html/'.str_replace(array('../', '{$node_id}'), array('', basename($base)), $src);
+        check(is_file(dirname(__DIR__)."/$path"), "$rel: image $path exists");
+        check(isset($tlaniaImages[$path]), "$rel: image $path is a Tlania screenshot (REUSE.toml)");
+        $size = @getimagesize(dirname(__DIR__)."/$path");
+        check($size && $size[0] <= 900, "$rel: image $path is at most 900 px wide");
+    }
+}
+check($nImages >= 8, "Spanish help shows the Tlania screenshots ($nImages images)");
+check(preg_match('/<img\s[^>]*es_hlp_userlist\.png/', file_get_contents("$HTML/modules/userlist/help/es.hlp")) === 1,
+    'userlist: es.hlp shows the user list screenshot');
+
 print $failures ? "FAILED: $failures\n" : "ALL PASS\n";
 exit($failures ? 1 : 0);
