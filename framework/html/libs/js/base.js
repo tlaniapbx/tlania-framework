@@ -209,7 +209,7 @@ $(document).ready(function(){
             var statusResponse = response.statusResponse;
             var error = response.error;
 
-            ShowModalPopUP(arrData['title'], 380, 160, arrData['html']);
+            ShowModalPopUP(arrData['title'], 380, 240, arrData['html']);
 
             // La plantilla tiene una referencia a script que llama a changePasswordTlania
        });
