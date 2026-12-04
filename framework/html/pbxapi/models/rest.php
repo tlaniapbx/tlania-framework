@@ -6,7 +6,7 @@
  * Based on Issabel 5
  *
  * Modifications Copyright (C) 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
- * Modified for Tlania: first modification 2026-11-14, last modification 2026-11-21.
+ * Modified for Tlania: first modification 2026-11-14, last modification 2026-12-04.
  *
  * SPDX-FileCopyrightText: Copyright (c) 2018 Issabel Foundation
  * SPDX-FileCopyrightText: The Initial Developer of the Original Code is Issabel LLC
@@ -358,7 +358,7 @@ class rest {
             $query.= "(SELECT NULL FROM ".$this->table." mi WHERE cast(mi.$extenfield AS unsigned) = CAST(mo.$extenfield AS unsigned)+ 1) ";
             $query.= "ORDER BY CAST($extenfield AS unsigned) LIMIT 1";
             $rows  = $this->db->exec($query);
-            $EXTEN = $rows[0]['extension'];
+            $EXTEN = isset($rows[0]['extension'])?$rows[0]['extension']:'';
             if($EXTEN=='') { $EXTEN=$this->initial_exten_n; }
             $input['extension'] = $EXTEN;
         }

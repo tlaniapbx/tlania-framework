@@ -6,7 +6,7 @@
  * Based on Issabel 5
  *
  * Modifications Copyright (C) 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
- * Modified for Tlania: first modification 2026-11-19, last modification 2026-11-19.
+ * Modified for Tlania: first modification 2026-11-19, last modification 2026-12-04.
  *
  * SPDX-FileCopyrightText: Copyright (c) 2018 Issabel Foundation
  * SPDX-FileCopyrightText: The Initial Developer of the Original Code is Issabel LLC
@@ -75,6 +75,11 @@ class inboundroutes extends rest {
         'fax_detect.detection'     => 'fax_detect.detection_type',
         'fax_detect.detectionwait' => 'fax_detect.detection_time',
         'fax_detect.destination'   => 'fax_detect.destination'
+    );
+
+    // sin callerid_number la ruta aplica a cualquier CID; cidnum forma parte de la clave primaria
+    protected $defaults = array(
+        'callerid_number' => ''
     );
 
     protected $validations = array(
@@ -227,7 +232,10 @@ class inboundroutes extends rest {
 
         $db = $f3->get('DB');
 
-        $route_id = parent::post($f3,1);
+        parent::post($f3,1);
+
+        // el id de una ruta es extension^cidnum, igual que en GET y PUT
+        $route_id = $this->data['extension'].'^'.$this->data['cidnum'];
 
         $input = $this->parseInputData($f3);
         $input = $this->transformValues($f3,$input);
@@ -354,7 +362,7 @@ class inboundroutes extends rest {
 
         if($this->has_cidlookup==0) { return; }
         if(!in_array($data,$this->valid_cid_lookups)) {
-            $errors[]=array('status'=>'422','source'=>$field,'detail'=>'Invalid CID source ID');
+            $errors[]=array('status'=>'422','source'=>'callerid_lookup','detail'=>'Invalid CID source ID');
             $this->dieWithErrors($errors);
         }
         return $data;

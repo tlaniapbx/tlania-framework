@@ -6,7 +6,7 @@
  * Based on Issabel 5
  *
  * Modifications Copyright (C) 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
- * Modified for Tlania: first modification 2026-11-14, last modification 2026-11-19.
+ * Modified for Tlania: first modification 2026-11-14, last modification 2026-12-04.
  *
  * SPDX-FileCopyrightText: Copyright (c) 2018 Issabel Foundation
  * SPDX-FileCopyrightText: The Initial Developer of the Original Code is Issabel LLC
@@ -156,21 +156,13 @@ class trunks extends rest {
 
         $this->check_required_fields($f3,$input);
 
+        // la tabla trunks carece de clave primaria auto incremental y trunkid no tiene valor por defecto
+        // (MariaDB en modo estricto rechaza el INSERT): se asigna antes de insertar, como hace la GUI
+        $this->defaults['trunkid'] = $this->next_trunkid();
+
         $trunkid = parent::post($f3,1);
 
-        if($trunkid==0) {
-            // la tabla original de fpbx está mal diseñada y carece de clave primaria auto incremental; hay que
-            // cambiar el campo trunkid tras la inserción por defecto al siguiente número disponible
-            // la solución real será actualizar el esquema de la tabla trunks para que use autoincrement 
-            $rows = $this->db->exec("SELECT MAX(trunkid) cnt FROM trunks");
-            $trunkid = $rows[0]['cnt'];
-            $trunkid++;
-
-            $query = "UPDATE trunks SET trunkid=? WHERE trunkid=0";
-            $db->exec($query,array($trunkid));
-        }
-
-        if(isset($input['patterns'])) {
+        if(isset($input['patterns']) && is_array($input['patterns'])) {
             if(count($input['patterns'])>0) {
                 $this->insert_patterns($f3,$input,$trunkid);
             }
@@ -210,7 +202,7 @@ class trunks extends rest {
 
         $trunkid = $f3->get('PARAMS.id');
 
-        if(isset($input['patterns'])) {
+        if(isset($input['patterns']) && is_array($input['patterns'])) {
             if(count($input['patterns'])>0) {
                 $this->insert_patterns($f3,$input,$trunkid);
             }
@@ -295,7 +287,7 @@ class trunks extends rest {
 
         if(!isset($input['technology'])) {
              $rows = $this->db->exec("SELECT tech FROM trunks WHERE trunkid=?",array($trunkid));
-             $input['technology']=$rows[0]['tech'];
+             $input['technology']=isset($rows[0]['tech'])?$rows[0]['tech']:'';
         }
 
         if($input['technology']<>'sip' && $input['technology']<>'iax') { return; }
@@ -332,6 +324,24 @@ class trunks extends rest {
             }
         }
      
+    }
+
+    // siguiente trunkid libre: el primer hueco a partir de 1, igual que core_trunks_add() de la GUI
+    private function next_trunkid() {
+        $rows = $this->db->exec("SELECT trunkid FROM trunks ORDER BY trunkid");
+        $used = array();
+        foreach($rows as $row) {
+            if(intval($row['trunkid'])>0) { $used[] = intval($row['trunkid']); }
+        }
+        sort($used);
+        $trunkid = 1;
+        foreach($used as $id) {
+            if($id != $trunkid) {
+                break;
+            }
+            $trunkid++;
+        }
+        return $trunkid;
     }
 
     private function insert_patterns($f3,$input,$trunkid) {
@@ -383,8 +393,12 @@ class trunks extends rest {
             $errors[]=array('status'=>'422','source'=>'channel_name','detail'=>'Required field missing');
         }
 
+        if(isset($input['patterns']) && !is_array($input['patterns'])) {
+            $errors[]=array('status'=>'422','source'=>'patterns','detail'=>'Must be a list of patterns');
+        }
+
         // rechazar patrones que no sean numéricos
-        if(isset($input['patterns'])) {
+        if(isset($input['patterns']) && is_array($input['patterns'])) {
             if(count($input['patterns'])>0) {
                 $fields = array('prepend_digits');
                 foreach($input['patterns'] as $idx=>$element) {
