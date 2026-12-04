@@ -226,7 +226,9 @@ foreach (array('sip', 'iax') as $tb) {
     foreach (array('tr-user-3', 'tr-peer-3', 'tr-reg-3') as $tid) {
         $iDel = null;
         foreach ($qs as $i => $q) { if (strpos($q, "DELETE FROM $tb WHERE id") === 0 && strpos($q, $tid) !== false) { $iDel = $i; break; } }
-        check($iDel !== null, "POST /trunks: stale $tb rows of $tid removed before the new trunk is stored");
+        $iIns = null;
+        foreach ($qs as $i => $q) { if (strpos($q, "INSERT INTO $tb ") === 0 && strpos($q, $tid) !== false) { $iIns = $i; break; } }
+        check($iDel !== null && ($iIns === null || $iDel < $iIns), "POST /trunks: stale $tb rows of $tid removed before the new trunk is stored");
     }
 }
 // MariaDB en modo estricto: sip.flags no tiene valor por defecto (laboratorio alpha.4, «Field 'flags'»)
@@ -243,7 +245,7 @@ list($out, $log) = run(array('controller' => 'trunks', 'method' => 'delete', 'id
 check(no_error($log), 'DELETE /trunks/5: no PHP warning ('.($log['error'] ?? 'no log').')');
 check(query_args($log, '/^DELETE FROM sip WHERE id/') !== null && !empty($log['applied']), 'DELETE /trunks/5: sip rows removed and changes applied');
 $order = array_map(function ($e) { return $e['q']; }, $log['db'] ?? array());
-$iTech = array_search('SELECT tech FROM trunks WHERE trunkid=?', $order, true);
+$iTech = key(preg_grep('/^SELECT tech FROM trunks/', $order)) ?? false;
 $iErase = array_search('ERASE trunks', $order, true);
 check($iTech !== false && $iErase !== false && $iTech < $iErase, 'DELETE /trunks/5: technology read before the trunk is erased');
 
