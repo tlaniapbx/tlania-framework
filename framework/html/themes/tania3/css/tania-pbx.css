@@ -130,6 +130,8 @@ html[data-tlania-theme] .table td { border-color: var(--tl-border-soft) !importa
 html[data-tlania-theme] .table.is-striped tbody tr:not(.is-selected):nth-child(even) { background: var(--tl-stripe) !important; }
 html[data-tlania-theme] .table.is-hoverable tbody tr:not(.is-selected):hover { background: var(--tl-hover) !important; }
 html[data-tlania-theme] .table tr.is-selected { background: var(--tl-royal) !important; }
+/* .alt_table (PBX base stylesheet) paints even rows #eee6ff; give them the theme stripe instead */
+html[data-tlania-theme] .alt_table tr:nth-child(even) { background: var(--tl-stripe) !important; }
 
 /* ------------------------------------------------ botones */
 html[data-tlania-theme] .button {
@@ -234,6 +236,7 @@ html[data-tlania-theme] #footer a { color: var(--tl-link) !important; }
 
 /* ------------------------------------------------ ajustes del tema claro */
 html[data-tlania-theme="light"] .table.is-striped tbody tr:not(.is-selected):nth-child(even) { background: color-mix(in srgb, var(--tl-primary) 5%, transparent) !important; }
+html[data-tlania-theme="light"] .alt_table tr:nth-child(even) { background: color-mix(in srgb, var(--tl-primary) 5%, transparent) !important; }
 
 /* ------------------------------------------------ movimiento (solo al pasar el cursor; los formularios se mantienen en calma) */
 @media (prefers-reduced-motion: reduce) {
