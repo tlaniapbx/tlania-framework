@@ -50,7 +50,7 @@ Modes (default: apply):
 Targets:
   --mariadb DB[,DB...]   MariaDB schemas (statements exist for: asterisk)
   --sqlite FILE          a SQLite file; its statements are chosen by file name (settings.db,
-                         menu.db, acl.db, meet.db); repeatable
+                         menu.db, acl.db); repeatable
 
 Connection (MariaDB):
   --socket PATH          Unix socket (default: the client default)

@@ -22,7 +22,3 @@
 
 -- @id Q2d
 UPDATE "acl_resource" SET "name" = CASE "name" WHEN '_issabelutils' THEN '_tlaniautils' ELSE '_tlaniapanel' END WHERE "name" IN ('_issabelutils', '_issabelpanel');
-
--- la descripción copiada del menú Meet incluido
--- @id Q2e
-UPDATE "acl_resource" SET "description" = 'Tlania Meet' WHERE "description" = 'Issabel Meet';

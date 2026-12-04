@@ -62,7 +62,6 @@ sqlite-calendar|/var/www/db/calendar.db|/var/www/db/calendar.db|/var/www/db/cale
 sqlite-control_panel_design|/var/www/db/control_panel_design.db|/var/www/db/control_panel_design.db|/var/www/db/control_panel_design.db|/var/www/db/control_panel_design.db|copiar
 sqlite-email|/var/www/db/email.db|/var/www/db/email.db|/var/www/db/email.db|/var/www/db/email.db|copiar
 sqlite-iptables|/var/www/db/iptables.db|/var/www/db/iptables.db|/var/www/db/iptables.db|/var/www/db/iptables.db|copiar
-sqlite-meet|/var/www/db/meet.db|/var/www/db/meet.db|/var/www/db/meet.db|/var/www/db/meet.db|copiar
 sqlite-menu|/var/www/db/menu.db|/var/www/db/menu.db|/var/www/db/menu.db|/var/www/db/menu.db|copiar
 sqlite-network|/var/www/db/network.db|/var/www/db/network.db|/var/www/db/network.db|/var/www/db/network.db|copiar
 sqlite-rate|/var/www/db/rate.db|/var/www/db/rate.db|/var/www/db/rate.db|/var/www/db/rate.db|copiar

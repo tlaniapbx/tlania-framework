@@ -18,8 +18,9 @@ Este directorio contiene la única copia de las sentencias que renombran los nom
 | M5a-M5q | `asterisk.tlaniapbx_settings` | palabras clave con el nombre antiguo (se conserva el valor del administrador); valores y `defaultval` que son exactamente el valor por defecto antiguo (`initial_settings.csv` de IssabelPBX y del Issabel modernizado), sustituidos por el de Tlania; el valor de opción `issabelpbxlog` de `PHP_ERROR_HANDLER_OUTPUT` |
 | M6 | `asterisk.notifications` | módulo `issabelpbx` → `tlaniapbx` |
 | Q1a-Q1c | `settings.db` | claves `issabel_version_release`, `uissabel`, `activatedIssabelPBX` (el valor se conserva) |
-| Q2a-Q2e | `menu.db`, `acl.db` | ids `_issabelutils`/`_issabelpanel` (también como `IdParent` y como nombre de recurso de ACL) y la descripción distribuida `Issabel Meet` |
-| Q3 | `meet.db` | asunto distribuido de la invitación de Meet |
+| Q2a, Q2b, Q2d | `menu.db`, `acl.db` | ids `_issabelutils`/`_issabelpanel` (también como `IdParent` y como nombre de recurso de ACL) |
+
+Meet se retiró de Tlania (EXT-001): no hay sentencias para `meet.db` ni para la entrada Extras → Meet de un origen antiguo. `tlania-import` (fusión de menús) y la restauración del `backupengine` quitan esa entrada con `tlania-menuremove`, y `meet.db` no se exporta.
 
 Cada fila de `statements.tsv` lleva su origen (fila de `rename/map.tsv`, inventario del código o hallazgo en los respaldos de la VM de referencia), una **guarda** (`SELECT COUNT(*)` mayor que 0 cuando hay trabajo), una **consulta de conflicto** (mayor que 0 cuando existen a la vez el nombre antiguo y el nuevo) y una **consulta de verificación** (0 después de la sentencia), y la lista de columnas que la sentencia escribe.
 
@@ -50,7 +51,7 @@ Códigos de salida: 0 correcto; 1 una sentencia falló o encontró un conflicto;
 ### `tlania-import`
 
 1. Después de cargar los volcados de MariaDB y **antes** del paso de esquema y de `install_amp`: `tlania-name-migration --mariadb asterisk --socket /run/mysqld/mysqld.sock`. Con `--dry-run` para el informe de `tlania-import --dry-run`.
-2. Sobre las copias preparadas de `settings.db`, `menu.db`, `acl.db` y `meet.db`, antes de `tlania-menumerge`: `tlania-name-migration --sqlite <copia>...`, como el usuario propietario de los archivos.
+2. Sobre las copias preparadas de `settings.db`, `menu.db` y `acl.db`, antes de `tlania-menumerge`: `tlania-name-migration --sqlite <copia>...`, como el usuario propietario de los archivos.
 3. Verificación final: `tlania-name-migration --scan --mariadb asterisk,asteriskcdrdb,endpointconfig,meetme,roundcubedb --sqlite ...`; las líneas `UNCLASSIFIED` van al informe (la verificación de la importación exige 0).
 
 Las sentencias se pueden ejecutar siempre: con un origen que ya usa los nombres de Tlania no hacen nada.
@@ -61,4 +62,4 @@ La restauración de un respaldo ejecuta las sentencias de MariaDB al empezar `po
 
 ## Lo que se conserva (`keep.tsv`)
 
-Medido sobre los respaldos de la VM de referencia después de las sentencias: las etiquetas y textos de ayuda de `tlaniapbx_settings` (metadatos que `install_amp` reescribe desde `initial_settings.csv` en el paso de esquema), la caché del repositorio de módulos (`module_xml.data`), el historial de llamadas (`asteriskcdrdb`), el registro del configurador de teléfonos (`endpointconfig.configlog.lastlog`), los datos de usuario del webmail (`roundcubedb`) y el texto distribuido de la invitación de Meet (dirección del servicio externo `issabel.video`). Cualquier otra coincidencia aparece como `UNCLASSIFIED` (por ejemplo, un texto escrito por el administrador) para que se revise.
+Medido sobre los respaldos de la VM de referencia después de las sentencias: las etiquetas y textos de ayuda de `tlaniapbx_settings` (metadatos que `install_amp` reescribe desde `initial_settings.csv` en el paso de esquema), la caché del repositorio de módulos (`module_xml.data`), el historial de llamadas (`asteriskcdrdb`), el registro del configurador de teléfonos (`endpointconfig.configlog.lastlog`) y los datos de usuario del webmail (`roundcubedb`). Cualquier otra coincidencia aparece como `UNCLASSIFIED` (por ejemplo, un texto escrito por el administrador) para que se revise.
