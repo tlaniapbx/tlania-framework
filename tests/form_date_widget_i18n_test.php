@@ -77,7 +77,11 @@ foreach (array('es', 'en') as $lang) {
     if (!is_array($o)) continue;
     check("$lang: dateFormat stays 'dd M yy'", isset($o['dateFormat']) && $o['dateFormat'] === 'dd M yy',
         isset($o['dateFormat']) ? $o['dateFormat'] : 'missing');
-    check("$lang: monthNamesShort (used to write the value) is not overridden", !array_key_exists('monthNamesShort', $o));
+    // REP-005 (2026-12-04): en español el campo visible usa «ene»…«dic»; el valor enviado
+    // va en un campo oculto con el mes en inglés (tests/form_date_display_es_test.php).
+    if ($lang === 'en') {
+        check("$lang: monthNamesShort (used to write the value) is not overridden", !array_key_exists('monthNamesShort', $o));
+    }
     check("$lang: the input keeps its name and its English value",
         strpos($html, 'name="date_start" value="04 Dec 2026"') !== false);
 }
