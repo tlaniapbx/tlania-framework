@@ -7,6 +7,7 @@
  * Modifications Copyright (c) 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
  *
  * SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
+ * SPDX-License-Identifier: GPL-2.0-only
  */
 $(document).ready(function() {
     // Acción para el botón de expandir y colapsar
