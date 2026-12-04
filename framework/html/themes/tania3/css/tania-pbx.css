@@ -143,7 +143,7 @@ html[data-tlania-theme] .button {
 }
 html[data-tlania-theme] .button:hover { border-color: var(--tl-gold-text); color: var(--tl-gold-text); }
 html[data-tlania-theme] .button:active { transform: translateY(1px); }
-html[data-tlania-theme] :is(.button.is-light, .button.is-link.is-light, .button.is-info.is-light) { background: var(--tl-surface-raised) !important; color: var(--tl-lilac-light) !important; border-color: var(--tl-border) !important; }
+html[data-tlania-theme] :is(.button.is-light, .button.is-link.is-light, .button.is-info.is-light) { background: var(--tl-surface-raised) !important; color: var(--tl-link) !important; border-color: var(--tl-border) !important; }
 html[data-tlania-theme] :is(.button.is-link, .button.is-primary, .button.is-info):not(.is-light),
 html[data-tlania-theme] #rnavadd, html[data-tlania-theme] #mainformsubmit {
   background: var(--tl-royal) !important; color: var(--tl-on-royal) !important; border-color: transparent !important;
