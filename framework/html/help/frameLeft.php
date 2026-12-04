@@ -42,6 +42,7 @@ include_once("../libs/paloSantoACL.class.php");
 include_once("../libs/misc.lib.php");
 include_once("../configs/default.conf.php");
 include_once("../libs/paloSantoMenu.class.php");
+include_once("help.lib.php");
 
 load_default_timezone();
 
@@ -49,6 +50,9 @@ session_name("tlaniaSession");
 session_start();
 
 global $arrConf;
+
+// Catálogo del idioma de la interfaz: el índice muestra los nombres de menú traducidos
+load_language("../");
 
 $pDB = new paloDB($arrConf['tlania_dsn']['acl']);
 
@@ -92,27 +96,7 @@ if(!empty($_SESSION['tlania_user'])) {
 }
 
 
-foreach($arrMenuFiltered as $id => $menu) {
-    $arrTmp = array();
-    $arrTmp['id_nodo']   = $id;
-
-    if($menu['HasChild']){
-        if(empty($menu['IdParent']))
-            $arrTmp['id_parent'] = "root";
-        else
-            $arrTmp['id_parent'] = $menu['IdParent'];
-        $arrTmp['tipo']      = "C";
-    } else {
-        $arrTmp['tipo']      = "A";
-        $arrTmp['id_parent'] = $menu['IdParent'];
-    }
-    $arrTmp['orden']     = 1;
-    $arrTmp['nombre']    = $menu['Name'];
-    $arrTmp['url']       = $id . "." . $menu['IdParent'] . "hlp.htm";
-    $arrTmp['keywords']  = "";
-
-    $arrNodos[] = $arrTmp;
-}
+$arrNodos = help_tree_nodes($arrMenuFiltered);
 
 $oPt = new paloTree($arrNodos);
 

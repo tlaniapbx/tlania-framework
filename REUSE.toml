@@ -306,6 +306,28 @@ precedence = "closest"
 SPDX-FileCopyrightText = ["Issabel Foundation and contributors", "2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>"]
 SPDX-License-Identifier = "GPL-2.0-or-later"
 
+# --- Spanish web help rewritten by Tlania from the upstream help files (Smarty/HTML fragments without
+# a notice; a comment would be rendered or alter the page): same upstream grant (decision S21) plus the
+# Tlania copyright of the new text.
+[[annotations]]
+path = [
+  "framework/html/help/content/es_webmail.hlp",
+  "framework/html/modules/group_permission/help/es.hlp",
+  "framework/html/modules/grouplist/help/es.hlp",
+  "framework/html/modules/language/help/es.hlp",
+  "framework/html/modules/themes_system/help/es.hlp",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = ["Issabel Foundation and contributors", "2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>"]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+# --- Spanish web help written by Tlania (no upstream file)
+[[annotations]]
+path = ["framework/html/modules/userlist/help/es.hlp"]
+precedence = "closest"
+SPDX-FileCopyrightText = "2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>"
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
 # --- Test fixtures: synthetic data kept free of comment headers because the tests compare
 # their exact lines and file lists (an inserted header shifts line numbers and a ".license"
 # sidecar changes the exported listings). The license is the one their former headers and
