@@ -1,4 +1,16 @@
 <?php
+/*
+ * Tlania PBX
+ * https://github.com/tlaniapbx
+ * Based on Issabel 5
+ *
+ * Modified by Tlania: Spanish translations for Tlania pages and the date picker calendar.
+ * Modifications Copyright (c) 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
+ *
+ * SPDX-FileCopyrightText: Copyright (c) 2006 Palosanto Solutions S. A.
+ * SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
+ * SPDX-License-Identifier: GPL-2.0-only
+ */
 /* vim: set expandtab tabstop=4 softtabstop=4 shiftwidth=4:
   Codificación: UTF-8
   +----------------------------------------------------------------------+
@@ -400,6 +412,34 @@ $arrLang=array(
 'Queue'=>'Cola',
 'Recording'=>'Grabación',
 'Deleted'=>'Eliminado',
-'seconds'=>'segundos'
+'seconds'=>'segundos',
+/* Calendario del selector de fechas (paloSantoForm, REP-005) */
+'January'=>'Enero',
+'February'=>'Febrero',
+'March'=>'Marzo',
+'April'=>'Abril',
+'May'=>'Mayo',
+'May (month name)'=>'Mayo',
+'June'=>'Junio',
+'July'=>'Julio',
+'August'=>'Agosto',
+'September'=>'Septiembre',
+'October'=>'Octubre',
+'November'=>'Noviembre',
+'December'=>'Diciembre',
+'Sunday'=>'Domingo',
+'Monday'=>'Lunes',
+'Tuesday'=>'Martes',
+'Wednesday'=>'Miércoles',
+'Thursday'=>'Jueves',
+'Friday'=>'Viernes',
+'Saturday'=>'Sábado',
+'Today'=>'Hoy',
+'Wk'=>'Sem',
+'Select month'=>'Seleccionar mes',
+'Select year'=>'Seleccionar año',
+'Time'=>'Hora',
+'Hour'=>'Horas',
+'Minute'=>'Minutos'
 );
 ?>
