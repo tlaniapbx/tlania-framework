@@ -6,7 +6,7 @@
  * Based on Issabel 5
  *
  * Modifications Copyright (C) 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
- * Modified for Tlania: first modification 2026-11-14, last modification 2026-11-19.
+ * Modified for Tlania: first modification 2026-11-14, last modification 2026-12-04.
  *
  * SPDX-FileCopyrightText: Copyright (c) 2018 Issabel Foundation
  * SPDX-FileCopyrightText: The Initial Developer of the Original Code is Issabel LLC
@@ -156,21 +156,21 @@ class trunks extends rest {
 
         $this->check_required_fields($f3,$input);
 
-        $trunkid = parent::post($f3,1);
+        // la tabla trunks carece de clave primaria auto incremental y trunkid no tiene valor por defecto
+        // (MariaDB en modo estricto rechaza el INSERT): se asigna antes de insertar, como hace la GUI
+        $this->defaults['trunkid'] = $this->next_trunkid();
 
-        if($trunkid==0) {
-            // la tabla original de fpbx está mal diseñada y carece de clave primaria auto incremental; hay que
-            // cambiar el campo trunkid tras la inserción por defecto al siguiente número disponible
-            // la solución real será actualizar el esquema de la tabla trunks para que use autoincrement 
-            $rows = $this->db->exec("SELECT MAX(trunkid) cnt FROM trunks");
-            $trunkid = $rows[0]['cnt'];
-            $trunkid++;
-
-            $query = "UPDATE trunks SET trunkid=? WHERE trunkid=0";
-            $db->exec($query,array($trunkid));
+        // el id puede ser el de una troncal borrada: se quitan sus filas sip/iax que hayan quedado, para
+        // que la troncal nueva no herede un registro o usuario del proveedor anterior
+        foreach(array('sip','iax') as $tech) {
+            foreach(array('tr-user-','tr-peer-','tr-reg-') as $prefix) {
+                $db->exec("DELETE FROM ".$tech." WHERE id = ?",array($prefix.$this->defaults['trunkid']));
+            }
         }
 
-        if(isset($input['patterns'])) {
+        $trunkid = parent::post($f3,1);
+
+        if(isset($input['patterns']) && is_array($input['patterns'])) {
             if(count($input['patterns'])>0) {
                 $this->insert_patterns($f3,$input,$trunkid);
             }
@@ -210,7 +210,7 @@ class trunks extends rest {
 
         $trunkid = $f3->get('PARAMS.id');
 
-        if(isset($input['patterns'])) {
+        if(isset($input['patterns']) && is_array($input['patterns'])) {
             if(count($input['patterns'])>0) {
                 $this->insert_patterns($f3,$input,$trunkid);
             }
@@ -239,11 +239,18 @@ class trunks extends rest {
         $db = $f3->get('DB');
         $ami = $f3->get('AMI');
 
-        parent::delete($f3,1);
-
         $allids = $f3->get('PARAMS.id');
 
         $arrids  = preg_split("/,/",$allids);
+
+        // la tecnología se lee antes de borrar la troncal: después ya no existe y sus filas sip/iax quedaban
+        $techs = array();
+        foreach($arrids as $trunkid) {
+            $rows = $this->db->exec("SELECT tech FROM trunks WHERE trunkid=?",array($trunkid));
+            $techs[$trunkid] = isset($rows[0]['tech']) ? $rows[0]['tech'] : '';
+        }
+
+        parent::delete($f3,1);
         $cuantos = count($arrids);
 
         $repl    = str_repeat('?,',$cuantos);
@@ -262,16 +269,16 @@ class trunks extends rest {
 
         foreach($arrids as $trunkid) {
 
-            $rows = $this->db->exec("SELECT tech FROM trunks WHERE trunkid=?",array($trunkid));
-            if($rows[0]['tech']=='sip' || $rows[0]['tech']=='iax') {
-                $db->exec("DELETE FROM ".$rows[0]['tech']." WHERE id = ?",array("tr-user-$trunkid"));
-                $db->exec("DELETE FROM ".$rows[0]['tech']." WHERE id = ?",array("tr-peer-$trunkid"));
-                $db->exec("DELETE FROM ".$rows[0]['tech']." WHERE id = ?",array("tr-reg-$trunkid"));
+            $tech = $techs[$trunkid];
+            if($tech=='sip' || $tech=='iax') {
+                $db->exec("DELETE FROM ".$tech." WHERE id = ?",array("tr-user-$trunkid"));
+                $db->exec("DELETE FROM ".$tech." WHERE id = ?",array("tr-peer-$trunkid"));
+                $db->exec("DELETE FROM ".$tech." WHERE id = ?",array("tr-reg-$trunkid"));
             }
             $ami->DatabaseDel("TRUNK/$trunkid", 'dialopts');
         }
 
-        $this->applyChanges($input);
+        $this->applyChanges(array());
 
     }
 
@@ -295,7 +302,7 @@ class trunks extends rest {
 
         if(!isset($input['technology'])) {
              $rows = $this->db->exec("SELECT tech FROM trunks WHERE trunkid=?",array($trunkid));
-             $input['technology']=$rows[0]['tech'];
+             $input['technology']=isset($rows[0]['tech'])?$rows[0]['tech']:'';
         }
 
         if($input['technology']<>'sip' && $input['technology']<>'iax') { return; }
@@ -304,11 +311,13 @@ class trunks extends rest {
             $tid = "tr-user-".intval($trunkid);
             $pid = $input['channel_name'];
             $db->exec("DELETE FROM ".$input['technology']." WHERE id=?",array($tid)); 
-            $db->exec("INSERT INTO ".$input['technology']." (id,keyword,data) VALUES (?,?,?)",array($tid,'account',$pid));
+            // flags no tiene valor por defecto (MariaDB en modo estricto): orden de la línea, como la GUI
+            $seq = 1;
+            $db->exec("INSERT INTO ".$input['technology']." (id,keyword,data,flags) VALUES (?,?,?,?)",array($tid,'account',$pid,$seq));
             foreach($input['user'] as $key=>$val) {
                 if($key=='account') continue;
-                $query = "INSERT INTO ".$input['technology']." (id,keyword,data) VALUES (?,?,?)";
-                $db->exec($query,array($tid,$key,$val));
+                $query = "INSERT INTO ".$input['technology']." (id,keyword,data,flags) VALUES (?,?,?,?)";
+                $db->exec($query,array($tid,$key,$val,++$seq));
             }
         } 
 
@@ -316,11 +325,13 @@ class trunks extends rest {
             $tid = "tr-peer-".intval($trunkid);
             $pid = $input['channel_name'];
             $db->exec("DELETE FROM ".$input['technology']." WHERE id=?",array($tid));
-            $db->exec("INSERT INTO ".$input['technology']." (id,keyword,data) VALUES (?,?,?)",array($tid,'account',$pid));
+            // flags no tiene valor por defecto (MariaDB en modo estricto): orden de la línea, como la GUI
+            $seq = 1;
+            $db->exec("INSERT INTO ".$input['technology']." (id,keyword,data,flags) VALUES (?,?,?,?)",array($tid,'account',$pid,$seq));
             foreach($input['peer'] as $key=>$val) {
                 if($key=='account') continue;
-                $query = "INSERT INTO ".$input['technology']." (id,keyword,data) VALUES (?,?,?)";
-                $db->exec($query,array($tid,$key,$val));
+                $query = "INSERT INTO ".$input['technology']." (id,keyword,data,flags) VALUES (?,?,?,?)";
+                $db->exec($query,array($tid,$key,$val,++$seq));
             }
         }
 
@@ -328,10 +339,28 @@ class trunks extends rest {
             $tid = "tr-reg-".intval($trunkid);
             $db->exec("DELETE FROM ".$input['technology']." WHERE id=?",array($tid));
             if($input['register']<>'') {
-                $db->exec("INSERT INTO ".$input['technology']." (id,keyword,data) VALUES (?,?,?)",array($tid,'register',$input['register']));
+                $db->exec("INSERT INTO ".$input['technology']." (id,keyword,data,flags) VALUES (?,?,?,?)",array($tid,'register',$input['register'],0));
             }
         }
      
+    }
+
+    // siguiente trunkid libre: el primer hueco a partir de 1, igual que core_trunks_add() de la GUI
+    private function next_trunkid() {
+        $rows = $this->db->exec("SELECT trunkid FROM trunks ORDER BY trunkid");
+        $used = array();
+        foreach($rows as $row) {
+            if(intval($row['trunkid'])>0) { $used[] = intval($row['trunkid']); }
+        }
+        sort($used);
+        $trunkid = 1;
+        foreach($used as $id) {
+            if($id != $trunkid) {
+                break;
+            }
+            $trunkid++;
+        }
+        return $trunkid;
     }
 
     private function insert_patterns($f3,$input,$trunkid) {
@@ -383,8 +412,12 @@ class trunks extends rest {
             $errors[]=array('status'=>'422','source'=>'channel_name','detail'=>'Required field missing');
         }
 
+        if(isset($input['patterns']) && !is_array($input['patterns'])) {
+            $errors[]=array('status'=>'422','source'=>'patterns','detail'=>'Must be a list of patterns');
+        }
+
         // rechazar patrones que no sean numéricos
-        if(isset($input['patterns'])) {
+        if(isset($input['patterns']) && is_array($input['patterns'])) {
             if(count($input['patterns'])>0) {
                 $fields = array('prepend_digits');
                 foreach($input['patterns'] as $idx=>$element) {

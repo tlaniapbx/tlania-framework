@@ -6,7 +6,7 @@
  * Based on Issabel 5
  *
  * Modifications Copyright (C) 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
- * Modified for Tlania: first modification 2026-11-19, last modification 2026-11-21.
+ * Modified for Tlania: first modification 2026-11-19, last modification 2026-12-04.
  *
  * SPDX-FileCopyrightText: Copyright (c) 2019 Issabel Foundation
  * SPDX-FileCopyrightText: The Initial Developer of the Original Code is Issabel LLC
@@ -477,7 +477,8 @@ class extensions extends rest {
         // voicemail.pin
         // etc
 
-        $enabled   = $post['voicemail.enabled'];
+        // voicemail.enabled es opcional: sin él, el buzón se ajusta solo con los demás campos voicemail.*
+        $enabled   = isset($post['voicemail.enabled'])?$post['voicemail.enabled']:'';
         $extension = $post['extension'];
 
         if($enabled=='novm' && $extension<>'') {
@@ -486,7 +487,7 @@ class extensions extends rest {
 
             $query          = "SELECT name FROM users WHERE extension=:id";
             $rews           = $db->exec($query,array(':id'=>$extension));
-            $name           = $rews[0]['name']; 
+            $name           = isset($rews[0]['name'])?$rews[0]['name']:$extension;
 
             $final = array();
             $field_map_reverse = array_flip($this->field_map);
@@ -500,13 +501,14 @@ class extensions extends rest {
                 }
             }
             $unflatdata = $this->unflatten($final);
-            if(is_array($unflatdata['voicemail'])) { 
-                 $finaldata = $unflatdata['voicemail']; 
+            $vmdata     = isset($unflatdata['voicemail'])?$unflatdata['voicemail']:'';
+            if(is_array($vmdata)) { 
+                 $finaldata = $vmdata; 
                  $finaldata['mailbox']=$extension;
                  $finaldata['name']=$name;
                  $this->vmconf['default'][$extension]=$finaldata;
             } else { 
-                 if($unflatdata['voicemail']=='novm') { unset($this->vmconf['default'][$extension]); }; 
+                 if($vmdata=='novm') { unset($this->vmconf['default'][$extension]); }; 
             }
         }
         $this->saveVoicemail($this->vmconf);
@@ -676,6 +678,7 @@ class extensions extends rest {
             $db->exec("DELETE FROM findmefollow WHERE grpnum=?",array($EXTEN));
         } else {
             $ov=array();
+            $ov['strategy']='ringall';
             $ov['grptime']=20;
             $ov['grplist']=$EXTEN;
             $ov['pre_ring']=0;
@@ -736,6 +739,7 @@ class extensions extends rest {
         $DIAL    = isset($input['dial'])?$input['dial']:strtoupper($TECH)."/$EXTEN";
         $CONTEXT = isset($input['context'])?$input['context']:'from-internal';
         $SECRET  = isset($input['secret'])?$input['secret']:$this->generateRandomString(32);
+        $EMERGENCY = isset($input['callerid_override.emergency'])?$input['callerid_override.emergency']:'';
 
         $defaults = array();
 
@@ -866,10 +870,10 @@ class extensions extends rest {
         if($TECH<>'virtual') {
             if($method=='INSERT') {
                 $db->exec('INSERT INTO devices (id,tech,dial,devicetype,user,description,emergency_cid) VALUES (?,?,?,?,?,?,?)',
-                    array(1=>$EXTEN, 2=>$TECH, 3=>$DIAL, 4=>'fixed', 5=>$EXTEN, 6=>$NAME, 7=>$input['callerid_override.emergency']));
+                    array(1=>$EXTEN, 2=>$TECH, 3=>$DIAL, 4=>'fixed', 5=>$EXTEN, 6=>$NAME, 7=>$EMERGENCY));
             } else {
                 $db->exec('UPDATE devices SET tech=?,dial=?,devicetype=?,user=?,description=?,emergency_cid=? WHERE id=?',
-                    array(1=>$TECH, 2=>$DIAL, 3=>'fixed', 4=>$EXTEN, 5=>$NAME, 6=>$input['callerid_override.emergency'], 7=>$EXTEN ));
+                    array(1=>$TECH, 2=>$DIAL, 3=>'fixed', 4=>$EXTEN, 5=>$NAME, 6=>$EMERGENCY, 7=>$EXTEN ));
             }
         }
 
@@ -1065,14 +1069,21 @@ class extensions extends rest {
 
             $query          = "SELECT tech,dial,emergency_cid FROM devices WHERE id=:id";
             $rews           = $db->exec($query,array(':id'=>$input['extension']));
-            $input['tech']  = $rews[0]['tech']; // no se puede modificar tech en una actualización
-            $input['dial']  = $rews[0]['dial'];
+            // sin fila en devices la extensión es virtual (o quedó sin dispositivo): no se crea uno
+            $device         = isset($rews[0])?$rews[0]:array('tech'=>'virtual','dial'=>'','emergency_cid'=>'');
+            $input['tech']  = $device['tech']; // no se puede modificar tech en una actualización
+            $input['dial']  = $device['dial'];
             if($input['tech']=='custom') {
-                $input['dial']=($posted_dial<>'')?$posted_dial:$rews[0]['dial'];
+                $input['dial']=($posted_dial<>'')?$posted_dial:$device['dial'];
             }
 
             // aplanar
             $input = $this->flatten($input);
+
+            // conservar el CID de emergencia guardado si no se envió
+            if(!isset($input['callerid_override.emergency'])) {
+                $input['callerid_override.emergency'] = (string)$device['emergency_cid'];
+            }
 
             //validar
             $input = $this->transformValues($f3,$input);
@@ -1147,7 +1158,8 @@ class extensions extends rest {
             $query.= "(SELECT NULL FROM users mi  WHERE  cast(mi.extension AS unsigned) = CAST(mo.extension AS unsigned)+ 1) ";
             $query.= "ORDER BY CAST(extension AS unsigned) LIMIT 1";
             $rows  = $db->exec($query);
-            $EXTEN = $rows[0]['extension'];
+            $EXTEN = isset($rows[0]['extension'])?$rows[0]['extension']:'';
+            if($EXTEN=='') { $EXTEN=$this->initial_exten_n; }
             $input['extension'] = $EXTEN;
         }
 
@@ -1244,7 +1256,7 @@ class extensions extends rest {
 
             $query = "SELECT tech FROM devices WHERE id=:id";
             $rews  = $db->exec($query,array(':id'=>$oneid));
-            $tech  = $rews[0]['tech'];
+            $tech  = isset($rews[0]['tech'])?$rews[0]['tech']:'';
             if($tech=="pjsip") { $tech="sip"; }
 
             if ($this->data->dry()) {
@@ -1303,7 +1315,7 @@ class extensions extends rest {
             $this->saveVoicemail($this->vmconf);
         }
 
-        $this->applyChanges($input);
+        $this->applyChanges(array());
     }
 
     public function search($f3,$from_child) {
