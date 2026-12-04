@@ -459,9 +459,10 @@ body.page-body .main-content .fc .fc-today { background: var(--tl-selected) !imp
 body.page-body .main-content .fc :is(.fc-header-title h2, .fc-header-title, .fc-day-number) { color: var(--tl-text) !important; }
 body.page-body .main-content .fc .fc-widget-header { background: var(--tl-surface-raised) !important; color: var(--tl-text-muted) !important; font: 600 12px var(--tl-font-mono); text-transform: uppercase; }
 
-/* salida preformateada (CLI de Asterisk, registros) */
+/* salida preformateada (CLI de Asterisk, registros): --tl-sidebar es obsidiana en el tema oscuro y marfil en el
+   claro; --tl-obsidian es oscuro en ambos temas y dejaba el texto oscuro sobre fondo oscuro en el tema claro */
 body.page-body .main-content pre {
-  background: var(--tl-obsidian) !important; color: var(--tl-text) !important;
+  background: var(--tl-sidebar) !important; color: var(--tl-text) !important;
   border: 1px solid var(--tl-border); border-radius: var(--tl-radius-field);
   font: 500 12.5px/1.55 var(--tl-font-mono); padding: 12px;
 }
