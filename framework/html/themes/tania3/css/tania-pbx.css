@@ -78,6 +78,10 @@ html[data-tlania-theme] :is(.input, .textarea, input, textarea, select):focus {
 html[data-tlania-theme] :is(.input, .textarea, input, textarea, select)[disabled],
 html[data-tlania-theme] :is(.input, .textarea, input, textarea)[readonly] { opacity: .65; background-color: var(--tl-canvas) !important; }
 html[data-tlania-theme] ::placeholder { color: var(--tl-text-3) !important; opacity: 1; }
+/* Bulma file picker: .file-cta keeps Bulma's light background under the cream theme text */
+html[data-tlania-theme] .file-cta { background-color: var(--tl-surface-raised) !important; color: var(--tl-text) !important; border-color: var(--tl-border) !important; }
+html[data-tlania-theme] .file:hover .file-cta { background-color: var(--tl-hover) !important; }
+html[data-tlania-theme] .file-name { border-color: var(--tl-border) !important; color: var(--tl-text) !important; }
 html[data-tlania-theme] .select:not(.is-multiple):not(.is-loading)::after { border-color: var(--tl-gold-text) !important; }
 html[data-tlania-theme] select option { background: var(--tl-surface); color: var(--tl-text); }
 html[data-tlania-theme] label { background: transparent !important; color: var(--tl-text) !important; }
