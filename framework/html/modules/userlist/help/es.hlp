@@ -1,0 +1,28 @@
+<html>
+<header>
+  <link rel="stylesheet" href="../themes/{$THEMENAME}/styles.css">
+  <link rel="stylesheet" href="../themes/{$THEMENAME}/help.css">
+</header>
+<body>
+
+<h1>{$node_name}</h1>
+
+<p>La opción «Usuarios» del menú «Sistema» → «Usuarios» muestra la «Lista de Usuarios» que pueden entrar a la interfaz web de Tlania y permite crearlos, modificarlos y eliminarlos.</p>
+<p>La pantalla muestra los botones «Crear Nuevo Usuario» (1) y «Eliminar Usuario» (2), y la lista con el usuario, el nombre, el grupo y la extensión de cada uno (3).</p>
+<br />
+<div class="hlp_figures"><img src="../modules/{$node_id}/images/es_hlp_userlist.png" border="0" />
+<p>Figura 1</p></div>
+<br />
+
+<h2>Crear un usuario</h2>
+<ol>
+  <li>Haga clic en el botón «Crear Nuevo Usuario».</li>
+  <li>Llene los «Campos Principales»: «Usuario» (el nombre con el que se inicia sesión), «Nombre», «Contraseña», «Confirmar Contraseña» y «Grupo». El grupo decide a qué menús tendrá acceso el usuario (vea «Grupos» y «Permisos de Grupo»).</li>
+  <li>Según los paquetes instalados, el formulario puede mostrar más campos, como la extensión telefónica del usuario o los datos de su cuenta de correo.</li>
+  <li>Haga clic en «Guardar».</li>
+</ol>
+
+<h2>Modificar o eliminar un usuario</h2>
+<p>Haga clic en el nombre del usuario en la lista para ver sus datos y use «Editar» para cambiarlos. Para borrar un usuario, selecciónelo en la lista y haga clic en «Eliminar Usuario»; se le pedirá confirmación. El usuario <b>admin</b>, administrador predeterminado de Tlania, no se puede eliminar, y tampoco el usuario con el que usted inició la sesión.</p>
+</body>
+</html>

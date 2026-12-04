@@ -36,11 +36,15 @@
   $Id: frameRight.php,v 1.1.1.1 2007/07/06 21:31:56 gcarrillo Exp $ */
 include_once("../libs/misc.lib.php");
 include_once "../configs/default.conf.php";
+include_once "help.lib.php";
 
 load_default_timezone();
 
 session_name("tlaniaSession");
 session_start();
+
+// Catálogo del idioma de la interfaz (nombre del menú hijo que se muestra por omisión)
+load_language("../");
 
 // Cargar smarty
 $smarty = getSmarty($arrConf['mainTheme'], $arrConf['basePath']);
@@ -65,13 +69,13 @@ if(!empty($_GET['id_nodo'])){
         $sRuta = rutaArchivoAyuda($idMenuMostrar);
     }
     if (is_null($sRuta)) {
-    	echo '<html><body>The help file for selected menu does not exist.</body></html>';
+    	echo '<html><body>'.htmlspecialchars(_tr('The help file for selected menu does not exist.'), ENT_COMPAT, 'UTF-8').'</body></html>';
     } else {
        $smarty->assign("node_id", $idMenuMostrar);
        $smarty->display($sRuta);
     }
 } else {
-    echo "The selected menu is not valid.";
+    echo htmlspecialchars(_tr('The selected menu is not valid.'), ENT_COMPAT, 'UTF-8');
 }
 
 function menuHijoPorOmision($idMenu)
@@ -83,7 +87,7 @@ function menuHijoPorOmision($idMenu)
     {
         foreach($arrMenu as $k => $menu) {
             if($menu['IdParent']==$idMenu) {
-                echo "<h1>".$menu['Name']."</h1>";
+                echo "<h1>".htmlentities(_tr($menu['Name']), ENT_COMPAT, 'UTF-8')."</h1>";
 				return $k;
                 break;
             }
@@ -101,21 +105,7 @@ function obtenerMenuPadre($idMenu)
 function rutaArchivoAyuda($idMenu)
 {
     $serverDir = dirname($_SERVER['SCRIPT_FILENAME']).'/..';
-
-    $lang = get_language("$serverDir/");
-    $listaRutas = array();
-
-    $listaRutas[] = "$serverDir/modules/$idMenu/help/$lang.hlp";
-    if ($lang != 'en') $listaRutas[] = "$serverDir/modules/$idMenu/help/en.hlp";
-    $listaRutas[] = "$serverDir/modules/$idMenu/help/$idMenu.hlp";
-    $listaRutas[] = "$serverDir/help/content/{$lang}_{$idMenu}.hlp";
-    if ($lang != 'en') $listaRutas[] = "$serverDir/help/content/en_{$idMenu}.hlp";
-    $listaRutas[] = "$serverDir/help/content/$idMenu.hlp";
-
-    foreach ($listaRutas as $sRuta) {
-        if (file_exists($sRuta)) return $sRuta;
-    }
-    return NULL;
+    return help_file_path($serverDir, get_language("$serverDir/"), $idMenu);
 }
 
 ?>

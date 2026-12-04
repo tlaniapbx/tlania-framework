@@ -165,7 +165,10 @@ $arrLang=array(
 /* Start About Tlania */
 "About Tlania"=>"Acerca de Tlania",
 "About Tlania2"=>"About us",
-"HELP"=>"Help",
+"HELP"=>"Ayuda",
+"Help Window" => "Ventana de ayuda",
+"The help file for selected menu does not exist." => "No hay ayuda para el menú seleccionado.",
+"The selected menu is not valid." => "El menú seleccionado no es válido.",
 "About Tlania Content"=>"Tlania es una Solución de Comunicaciones Unificadas confiable y fácil de utilizar. Este software de código abierto basado en web se ha convertido en la solución predilecta para las implementaciones de Comunicaciones sobre IP en todo el mundo.",
 "About Tlania Closed"=>"Cerrar",
 /* End About Tlania */

@@ -306,6 +306,28 @@ precedence = "closest"
 SPDX-FileCopyrightText = ["Issabel Foundation and contributors", "2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>"]
 SPDX-License-Identifier = "GPL-2.0-or-later"
 
+# --- Spanish web help rewritten by Tlania from the upstream help files (Smarty/HTML fragments without
+# a notice; a comment would be rendered or alter the page): same upstream grant (decision S21) plus the
+# Tlania copyright of the new text.
+[[annotations]]
+path = [
+  "framework/html/help/content/es_webmail.hlp",
+  "framework/html/modules/group_permission/help/es.hlp",
+  "framework/html/modules/grouplist/help/es.hlp",
+  "framework/html/modules/language/help/es.hlp",
+  "framework/html/modules/themes_system/help/es.hlp",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = ["Issabel Foundation and contributors", "2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>"]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+# --- Spanish web help written by Tlania (no upstream file)
+[[annotations]]
+path = ["framework/html/modules/userlist/help/es.hlp"]
+precedence = "closest"
+SPDX-FileCopyrightText = "2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>"
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
 # --- Test fixtures: synthetic data kept free of comment headers because the tests compare
 # their exact lines and file lists (an inserted header shifts line numbers and a ".license"
 # sidecar changes the exported listings). The license is the one their former headers and
@@ -335,6 +357,22 @@ path = [
   "tests/fixtures/import/jail/issabel.conf",
   "tests/fixtures/import/source-extra.sql",
   "tests/fixtures/import/target.sql",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>"
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+# --- Screenshots of the Spanish web help, taken from the Tlania manual (tlania-docs)
+[[annotations]]
+path = [
+  "framework/html/images/help/email/es_hlp_email_webmail.png",
+  "framework/html/images/help/email/es_hlp_email_webmail_2.png",
+  "framework/html/modules/group_permission/images/es_hlp_user_management_group.png",
+  "framework/html/modules/grouplist/images/es_hlp_grouplist.png",
+  "framework/html/modules/grouplist/images/es_hlp_grouplist_new.png",
+  "framework/html/modules/language/images/es_hlp_preferences_language.png",
+  "framework/html/modules/themes_system/images/es_hlp_themes.png",
+  "framework/html/modules/userlist/images/es_hlp_userlist.png",
 ]
 precedence = "closest"
 SPDX-FileCopyrightText = "2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>"

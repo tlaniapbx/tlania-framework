@@ -47,7 +47,8 @@ session_start();
 $smarty = getSmarty($arrConf['mainTheme'], $arrConf['basePath']);
 
 $smarty->assign("THEMENAME", $arrConf['mainTheme']);
-$smarty->assign("titulo", "Help Window");
+load_language("../");
+$smarty->assign("titulo", _tr('Help Window'));
 $smarty->assign("id_nodo", urlencode($_GET['id_nodo']));
 $smarty->assign("name_nodo", urlencode($_GET['name_nodo']));
 $smarty->display("_common/help.tpl");
