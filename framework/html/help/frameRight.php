@@ -69,13 +69,13 @@ if(!empty($_GET['id_nodo'])){
         $sRuta = rutaArchivoAyuda($idMenuMostrar);
     }
     if (is_null($sRuta)) {
-    	echo '<html><body>The help file for selected menu does not exist.</body></html>';
+    	echo '<html><body>'.htmlspecialchars(_tr('The help file for selected menu does not exist.'), ENT_COMPAT, 'UTF-8').'</body></html>';
     } else {
        $smarty->assign("node_id", $idMenuMostrar);
        $smarty->display($sRuta);
     }
 } else {
-    echo "The selected menu is not valid.";
+    echo htmlspecialchars(_tr('The selected menu is not valid.'), ENT_COMPAT, 'UTF-8');
 }
 
 function menuHijoPorOmision($idMenu)

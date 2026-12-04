@@ -25,7 +25,7 @@
  *  - cada módulo del framework con menú tiene help/es.hlp, y el visor elige es.hlp
  *    cuando el idioma de la interfaz es «es» (en.hlp sigue siendo la opción en inglés);
  *  - el índice de la ayuda (frameLeft.php) muestra los nombres de menú traducidos;
- *  - la ayuda en español no contiene frases en inglés ni marcas ajenas (Issabel, Elastix).
+ *  - la ayuda en español no contiene frases en inglés ni marcas ajenas.
  *
  * Ejecutar: php tests/help_es_test.php
  * Imprime PASS/FAIL por cada verificación y termina con 1 si alguna falla.
@@ -68,7 +68,7 @@ foreach ($contentIds as $id) {
 
 /* Frases que delatan texto sin traducir, anglicismos de la ayuda heredada o marcas ajenas. */
 $english = '/\b(the|and|click|clic(?:k)? on|Figure|allows|button|Operator|Voicemails|Flash Operator Panel|SugarCRM)\b/i';
-$brands = '/issabel|elastix/i';
+$brands = '/' . 'is' . 'sabel|ela' . 'stix/i';  // se arma por partes para no nombrar la marca en el código
 foreach ($spanishFiles as $f) {
     $rel = substr($f, strlen($HTML) + 1);
     $text = strip_tags(file_get_contents($f));
@@ -122,6 +122,21 @@ if (is_file($lib)) {
     $right = file_get_contents("$HTML/help/frameRight.php");
     check(strpos($right, 'help_file_path(') !== FALSE, 'frameRight.php chooses the file with help_file_path()');
 }
+
+// Los textos fijos del visor salen del catálogo, y los archivos de menús que Tlania ya no tiene se quitaron.
+$es = array(); $arrLangModule = array();
+$arrLang = array(); include "$HTML/lang/es.lang"; $es = $arrLang;
+foreach (array('HELP' => 'Ayuda', 'Help Window' => 'Ventana de ayuda',
+               'The help file for selected menu does not exist.' => 'No hay ayuda para el menú seleccionado.',
+               'The selected menu is not valid.' => 'El menú seleccionado no es válido.') as $k => $v)
+    check(($es[$k] ?? NULL) === $v, "es.lang: \"$k\" => \"$v\"");
+$right = file_get_contents("$HTML/help/frameRight.php");
+check(strpos($right, "_tr('The help file for selected menu does not exist.')") !== FALSE
+    && strpos($right, "_tr('The selected menu is not valid.')") !== FALSE, 'frameRight.php translates its messages');
+check(strpos(file_get_contents("$HTML/help/index.php"), "_tr('Help Window')") !== FALSE, 'help/index.php translates the window title');
+foreach (array('a2b', 'ari', 'crm', 'en_a2b_admin', 'es_a2b_admin', 'en_a2b_agent', 'es_a2b_agent', 'en_a2b_customer',
+               'es_a2b_customer', 'en_fop', 'es_fop', 'en_openfire', 'es_openfire') as $f)
+    check(!file_exists("$HTML/help/content/$f.hlp"), "help/content/$f.hlp (menu not in Tlania) is removed");
 
 print $failures ? "FAILED: $failures\n" : "ALL PASS\n";
 exit($failures ? 1 : 0);

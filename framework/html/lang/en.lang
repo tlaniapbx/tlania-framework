@@ -150,6 +150,9 @@ $arrLang=array(
 "About Tlania"=>"About Tlania",
 "About Tlania2"=>"About us",
 "HELP"=>"Help",
+"Help Window" => "Help Window",
+"The help file for selected menu does not exist." => "The help file for selected menu does not exist.",
+"The selected menu is not valid." => "The selected menu is not valid.",
 "About Tlania Content"=>"Tlania is a reliable and easy-to-use Unified Communications Solution. This web-based open source software has become the solution of choice for implementations of communications over IP around the globe.",
 "About Tlania Closed"=>"Close",
 /* End About Tlania */
