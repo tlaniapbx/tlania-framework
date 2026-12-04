@@ -220,6 +220,22 @@ check($peer !== null && $peer[0] === 'tr-peer-3', 'POST /trunks: peer stored for
 $pat = query_args($log, '/^INSERT INTO trunk_dialpatterns/');
 check($pat !== null && $pat[0] == 3, 'POST /trunks: dial pattern stored for trunk 3');
 check(!empty($log['applied']), 'POST /trunks: changes applied');
+// MariaDB en modo estricto: sip.flags no tiene valor por defecto (laboratorio alpha.4, «Field 'flags'»)
+$sipRows = array_values(array_filter($log['db'] ?? array(), function ($e) { return preg_match('/^INSERT INTO sip /', $e['q']); }));
+check(count($sipRows) > 0 && count(array_filter($sipRows, function ($e) { return preg_match('/\(id,keyword,data,flags\)/', $e['q']) && count($e['a']) == 4; })) == count($sipRows),
+    'POST /trunks: every sip row is inserted with its flags');
+check(count($sipRows) > 0 && array_map(function ($e) { return (int)$e['a'][3]; }, $sipRows) === range(1, count($sipRows)),
+    'POST /trunks: flags numbered 1, 2, 3... like the GUI');
+
+// DELETE /trunks: sin «Undefined variable $input» y borra también las filas sip de la troncal
+list($out, $log) = run(array('controller' => 'trunks', 'method' => 'delete', 'id' => '5',
+    'rows' => array('trunks' => array('trunkid' => '5', 'tech' => 'sip')),
+    'answers' => array(array('/^SELECT tech FROM trunks/', array(array('tech' => 'sip'))))));
+check(no_error($log), 'DELETE /trunks/5: no PHP warning ('.($log['error'] ?? 'no log').')');
+check(query_args($log, '/^DELETE FROM sip WHERE id/') !== null && !empty($log['applied']), 'DELETE /trunks/5: sip rows removed and changes applied');
+$order = array_map(function ($e) { return $e['q']; }, $log['db'] ?? array());
+$iTech = array_search(true, array_map(function ($q) { return (bool)preg_match('/^SELECT tech FROM trunks/', $q); }, $order), true);
+check($iTech !== false && $iTech < count($order) && in_array('trunks', $log['erased'] ?? array()), 'DELETE /trunks/5: trunk erased');
 
 // POST /trunks en una tabla vacía: trunkid 1
 list($out, $log) = run(array('controller' => 'trunks', 'method' => 'post',
@@ -235,6 +251,8 @@ list($out, $log) = run(array('controller' => 'inboundroutes', 'method' => 'post'
     'body' => '{"name":"Ruta lab","destination":"from-did-direct,200,1","language":"es"}'));
 check(no_error($log), 'POST /inboundroutes on empty table: no PHP warning ('.($log['error'] ?? 'no log').')');
 check(isset($log['saved']['incoming']) && !empty($log['applied']), 'POST /inboundroutes: route saved and changes applied');
+// MariaDB en modo estricto: incoming.mohclass no tiene valor por defecto (laboratorio alpha.4)
+check(($log['saved']['incoming']['mohclass'] ?? '') === 'default', 'POST /inboundroutes: mohclass defaults to "default" like the GUI');
 
 // POST /inboundroutes con DID e idioma: el id de la ruta es extension^cidnum
 list($out, $log) = run(array('controller' => 'inboundroutes', 'method' => 'post',

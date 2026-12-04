@@ -547,8 +547,9 @@ class rest {
 
         }
 
+        // DELETE no tiene cuerpo: $input no existía y PHP 8 lo convertía en un error 500
         if(!is_array($from_child)) {
-           $this->applyChanges($input);
+           $this->applyChanges(array());
         }
     }
 

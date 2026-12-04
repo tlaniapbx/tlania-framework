@@ -231,11 +231,18 @@ class trunks extends rest {
         $db = $f3->get('DB');
         $ami = $f3->get('AMI');
 
-        parent::delete($f3,1);
-
         $allids = $f3->get('PARAMS.id');
 
         $arrids  = preg_split("/,/",$allids);
+
+        // la tecnología se lee antes de borrar la troncal: después ya no existe y sus filas sip/iax quedaban
+        $techs = array();
+        foreach($arrids as $trunkid) {
+            $rows = $this->db->exec("SELECT tech FROM trunks WHERE trunkid=?",array($trunkid));
+            $techs[$trunkid] = isset($rows[0]['tech']) ? $rows[0]['tech'] : '';
+        }
+
+        parent::delete($f3,1);
         $cuantos = count($arrids);
 
         $repl    = str_repeat('?,',$cuantos);
@@ -254,16 +261,16 @@ class trunks extends rest {
 
         foreach($arrids as $trunkid) {
 
-            $rows = $this->db->exec("SELECT tech FROM trunks WHERE trunkid=?",array($trunkid));
-            if($rows[0]['tech']=='sip' || $rows[0]['tech']=='iax') {
-                $db->exec("DELETE FROM ".$rows[0]['tech']." WHERE id = ?",array("tr-user-$trunkid"));
-                $db->exec("DELETE FROM ".$rows[0]['tech']." WHERE id = ?",array("tr-peer-$trunkid"));
-                $db->exec("DELETE FROM ".$rows[0]['tech']." WHERE id = ?",array("tr-reg-$trunkid"));
+            $tech = $techs[$trunkid];
+            if($tech=='sip' || $tech=='iax') {
+                $db->exec("DELETE FROM ".$tech." WHERE id = ?",array("tr-user-$trunkid"));
+                $db->exec("DELETE FROM ".$tech." WHERE id = ?",array("tr-peer-$trunkid"));
+                $db->exec("DELETE FROM ".$tech." WHERE id = ?",array("tr-reg-$trunkid"));
             }
             $ami->DatabaseDel("TRUNK/$trunkid", 'dialopts');
         }
 
-        $this->applyChanges($input);
+        $this->applyChanges(array());
 
     }
 
@@ -296,11 +303,13 @@ class trunks extends rest {
             $tid = "tr-user-".intval($trunkid);
             $pid = $input['channel_name'];
             $db->exec("DELETE FROM ".$input['technology']." WHERE id=?",array($tid)); 
-            $db->exec("INSERT INTO ".$input['technology']." (id,keyword,data) VALUES (?,?,?)",array($tid,'account',$pid));
+            // flags no tiene valor por defecto (MariaDB en modo estricto): orden de la línea, como la GUI
+            $seq = 1;
+            $db->exec("INSERT INTO ".$input['technology']." (id,keyword,data,flags) VALUES (?,?,?,?)",array($tid,'account',$pid,$seq));
             foreach($input['user'] as $key=>$val) {
                 if($key=='account') continue;
-                $query = "INSERT INTO ".$input['technology']." (id,keyword,data) VALUES (?,?,?)";
-                $db->exec($query,array($tid,$key,$val));
+                $query = "INSERT INTO ".$input['technology']." (id,keyword,data,flags) VALUES (?,?,?,?)";
+                $db->exec($query,array($tid,$key,$val,++$seq));
             }
         } 
 
@@ -308,11 +317,13 @@ class trunks extends rest {
             $tid = "tr-peer-".intval($trunkid);
             $pid = $input['channel_name'];
             $db->exec("DELETE FROM ".$input['technology']." WHERE id=?",array($tid));
-            $db->exec("INSERT INTO ".$input['technology']." (id,keyword,data) VALUES (?,?,?)",array($tid,'account',$pid));
+            // flags no tiene valor por defecto (MariaDB en modo estricto): orden de la línea, como la GUI
+            $seq = 1;
+            $db->exec("INSERT INTO ".$input['technology']." (id,keyword,data,flags) VALUES (?,?,?,?)",array($tid,'account',$pid,$seq));
             foreach($input['peer'] as $key=>$val) {
                 if($key=='account') continue;
-                $query = "INSERT INTO ".$input['technology']." (id,keyword,data) VALUES (?,?,?)";
-                $db->exec($query,array($tid,$key,$val));
+                $query = "INSERT INTO ".$input['technology']." (id,keyword,data,flags) VALUES (?,?,?,?)";
+                $db->exec($query,array($tid,$key,$val,++$seq));
             }
         }
 
@@ -320,7 +331,7 @@ class trunks extends rest {
             $tid = "tr-reg-".intval($trunkid);
             $db->exec("DELETE FROM ".$input['technology']." WHERE id=?",array($tid));
             if($input['register']<>'') {
-                $db->exec("INSERT INTO ".$input['technology']." (id,keyword,data) VALUES (?,?,?)",array($tid,'register',$input['register']));
+                $db->exec("INSERT INTO ".$input['technology']." (id,keyword,data,flags) VALUES (?,?,?,?)",array($tid,'register',$input['register'],0));
             }
         }
      

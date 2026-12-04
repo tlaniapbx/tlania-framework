@@ -78,8 +78,10 @@ class inboundroutes extends rest {
     );
 
     // sin callerid_number la ruta aplica a cualquier CID; cidnum forma parte de la clave primaria
+    // mohclass no tiene valor por defecto en la tabla (MariaDB en modo estricto): la clase de la GUI
     protected $defaults = array(
-        'callerid_number' => ''
+        'callerid_number'     => '',
+        'music_on_hold_class' => 'default'
     );
 
     protected $validations = array(
