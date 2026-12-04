@@ -14,16 +14,23 @@ fail() { echo "FAIL: $1"; fails=$((fails + 1)); }
 
 [ -r "$CSS" ] || { echo "FAIL: $CSS not readable"; exit 1; }
 
-grep -E '^html\[data-tlania-theme\] \.alt_table tr:nth-child\(even\) \{[^}]*background: var\(--tl-stripe\) !important' "$CSS" | grep -q . \
+SEL=':is\(\.table\.is-striped tbody, \.alt_table\) tr:not\(\.is-selected\):nth-child\(even\)'
+grep -qE "^html\[data-tlania-theme\] $SEL \{ background: var\(--tl-stripe\) !important; \}" "$CSS" \
     && pass "tania-pbx.css: even .alt_table rows use the theme stripe on the dark theme" \
     || fail "tania-pbx.css: even .alt_table rows use the theme stripe on the dark theme"
-grep -E '^html\[data-tlania-theme="light"\] \.alt_table tr:nth-child\(even\) \{' "$CSS" | grep -q . \
-    && pass "tania-pbx.css: even .alt_table rows follow the light theme stripe" \
-    || fail "tania-pbx.css: even .alt_table rows follow the light theme stripe"
-# the Bulma striped tables keep their rule
-grep -qE '^html\[data-tlania-theme\] \.table\.is-striped tbody tr:not\(\.is-selected\):nth-child\(even\)' "$CSS" \
-    && pass "tania-pbx.css: the striped Bulma tables keep their rule" \
-    || fail "tania-pbx.css: the striped Bulma tables keep their rule"
+grep -qE "^html\[data-tlania-theme=\"light\"\] $SEL \{ background: color-mix\(in srgb, var\(--tl-primary\) 5%, transparent\) !important; \}" "$CSS" \
+    && pass "tania-pbx.css: even .alt_table rows use the light theme stripe" \
+    || fail "tania-pbx.css: even .alt_table rows use the light theme stripe"
+# the light rule must come after the generic one: both have the same specificity
+dark=$(grep -nE "^html\[data-tlania-theme\] $SEL" "$CSS" | cut -d: -f1)
+light=$(grep -nE "^html\[data-tlania-theme=\"light\"\] $SEL" "$CSS" | cut -d: -f1)
+[ -n "$dark" ] && [ -n "$light" ] && [ "$light" -gt "$dark" ] \
+    && pass "tania-pbx.css: the light stripe rule comes after the dark one" \
+    || fail "tania-pbx.css: the light stripe rule comes after the dark one"
+# selected rows keep their highlight
+grep -qE '^html\[data-tlania-theme\] \.table tr\.is-selected \{ background: var\(--tl-royal\) !important; \}' "$CSS" \
+    && pass "tania-pbx.css: selected rows keep the royal highlight" \
+    || fail "tania-pbx.css: selected rows keep the royal highlight"
 
 [ "$fails" = 0 ] && echo "all checks passed" || echo "$fails check(s) failed"
 [ "$fails" = 0 ]
