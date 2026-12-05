@@ -197,8 +197,13 @@ SPDX-FileCopyrightText = "NOASSERTION"
 SPDX-License-Identifier = "MIT"
 
 # --- Open fonts (themes/*/fonts/tania/LICENSE.md; vazirmatn/OFL.txt)
+# UL-058: REUSE globs have no {a,b} alternation, so one glob per theme.
 [[annotations]]
-path = ["framework/html/themes/{tania,tania2,tania3}/fonts/tania/*.woff2"]
+path = [
+  "framework/html/themes/tania/fonts/tania/*.woff2",
+  "framework/html/themes/tania2/fonts/tania/*.woff2",
+  "framework/html/themes/tania3/fonts/tania/*.woff2",
+]
 precedence = "closest"
 SPDX-FileCopyrightText = "The Inter Project Authors; The Space Grotesk Project Authors; IBM Corp."
 SPDX-License-Identifier = "OFL-1.1"
@@ -377,3 +382,230 @@ path = [
 precedence = "closest"
 SPDX-FileCopyrightText = "2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>"
 SPDX-License-Identifier = "GPL-2.0-or-later"
+
+# --- UL-058: Elastix/Issabel files whose own header says "subject to the General Public License (GPL)
+# Version 2" with no "or later" clause: GPL-2.0-only (LICENSE-POLICY table, S19). Holders copied verbatim
+# from each header. The license audit already decides the PHP files as GPL-2.0-only (files.csv, category A).
+[[annotations]]
+path = [
+  "framework/html/lang/bg.lang",
+  "framework/html/lang/br.lang",
+  "framework/html/lang/ca.lang",
+  "framework/html/lang/cn.lang",
+  "framework/html/lang/da.lang",
+  "framework/html/lang/de.lang",
+  "framework/html/lang/el.lang",
+  "framework/html/lang/en.lang",
+  "framework/html/lang/fr.lang",
+  "framework/html/lang/hr.lang",
+  "framework/html/lang/hu.lang",
+  "framework/html/lang/it.lang",
+  "framework/html/lang/ja.lang",
+  "framework/html/lang/ko.lang",
+  "framework/html/lang/pl.lang",
+  "framework/html/lang/pt-br.lang",
+  "framework/html/lang/ro.lang",
+  "framework/html/lang/ru.lang",
+  "framework/html/lang/sl.lang",
+  "framework/html/lang/sr.lang",
+  "framework/html/lang/sv.lang",
+  "framework/html/lang/tr.lang",
+  "framework/html/modules/_tlaniapanel/lang/en.lang",
+  "framework/html/modules/_tlaniapanel/lang/es.lang",
+  "framework/html/modules/_tlaniautils/lang/en.lang",
+  "framework/html/modules/_tlaniautils/lang/es.lang",
+  "framework/html/modules/group_permission/configs/default.conf.php",
+  "framework/html/modules/group_permission/lang/bg.lang",
+  "framework/html/modules/group_permission/lang/br.lang",
+  "framework/html/modules/group_permission/lang/ca.lang",
+  "framework/html/modules/group_permission/lang/cn.lang",
+  "framework/html/modules/group_permission/lang/da.lang",
+  "framework/html/modules/group_permission/lang/de.lang",
+  "framework/html/modules/group_permission/lang/el.lang",
+  "framework/html/modules/group_permission/lang/en.lang",
+  "framework/html/modules/group_permission/lang/es.lang",
+  "framework/html/modules/group_permission/lang/hr.lang",
+  "framework/html/modules/group_permission/lang/hu.lang",
+  "framework/html/modules/group_permission/lang/it.lang",
+  "framework/html/modules/group_permission/lang/ja.lang",
+  "framework/html/modules/group_permission/lang/ko.lang",
+  "framework/html/modules/group_permission/lang/pl.lang",
+  "framework/html/modules/group_permission/lang/pt-br.lang",
+  "framework/html/modules/group_permission/lang/ro.lang",
+  "framework/html/modules/group_permission/lang/ru.lang",
+  "framework/html/modules/group_permission/lang/sl.lang",
+  "framework/html/modules/group_permission/lang/sr.lang",
+  "framework/html/modules/group_permission/lang/sv.lang",
+  "framework/html/modules/grouplist/configs/default.conf.php",
+  "framework/html/modules/grouplist/lang/bg.lang",
+  "framework/html/modules/grouplist/lang/br.lang",
+  "framework/html/modules/grouplist/lang/ca.lang",
+  "framework/html/modules/grouplist/lang/cn.lang",
+  "framework/html/modules/grouplist/lang/da.lang",
+  "framework/html/modules/grouplist/lang/de.lang",
+  "framework/html/modules/grouplist/lang/el.lang",
+  "framework/html/modules/grouplist/lang/en.lang",
+  "framework/html/modules/grouplist/lang/es.lang",
+  "framework/html/modules/grouplist/lang/hr.lang",
+  "framework/html/modules/grouplist/lang/hu.lang",
+  "framework/html/modules/grouplist/lang/it.lang",
+  "framework/html/modules/grouplist/lang/ja.lang",
+  "framework/html/modules/grouplist/lang/ko.lang",
+  "framework/html/modules/grouplist/lang/pl.lang",
+  "framework/html/modules/grouplist/lang/pt-br.lang",
+  "framework/html/modules/grouplist/lang/ro.lang",
+  "framework/html/modules/grouplist/lang/ru.lang",
+  "framework/html/modules/grouplist/lang/sl.lang",
+  "framework/html/modules/grouplist/lang/sr.lang",
+  "framework/html/modules/grouplist/lang/sv.lang",
+  "framework/html/modules/language/configs/default.conf.php",
+  "framework/html/modules/language/lang/bg.lang",
+  "framework/html/modules/language/lang/br.lang",
+  "framework/html/modules/language/lang/ca.lang",
+  "framework/html/modules/language/lang/cn.lang",
+  "framework/html/modules/language/lang/da.lang",
+  "framework/html/modules/language/lang/de.lang",
+  "framework/html/modules/language/lang/el.lang",
+  "framework/html/modules/language/lang/en.lang",
+  "framework/html/modules/language/lang/es.lang",
+  "framework/html/modules/language/lang/hr.lang",
+  "framework/html/modules/language/lang/hu.lang",
+  "framework/html/modules/language/lang/it.lang",
+  "framework/html/modules/language/lang/ja.lang",
+  "framework/html/modules/language/lang/ko.lang",
+  "framework/html/modules/language/lang/pl.lang",
+  "framework/html/modules/language/lang/pt-br.lang",
+  "framework/html/modules/language/lang/ro.lang",
+  "framework/html/modules/language/lang/ru.lang",
+  "framework/html/modules/language/lang/sl.lang",
+  "framework/html/modules/language/lang/sr.lang",
+  "framework/html/modules/language/lang/sv.lang",
+  "framework/html/modules/language/lang/tr.lang",
+  "framework/html/modules/themes_system/configs/default.conf.php",
+  "framework/html/modules/themes_system/lang/bg.lang",
+  "framework/html/modules/themes_system/lang/br.lang",
+  "framework/html/modules/themes_system/lang/ca.lang",
+  "framework/html/modules/themes_system/lang/cn.lang",
+  "framework/html/modules/themes_system/lang/da.lang",
+  "framework/html/modules/themes_system/lang/de.lang",
+  "framework/html/modules/themes_system/lang/el.lang",
+  "framework/html/modules/themes_system/lang/en.lang",
+  "framework/html/modules/themes_system/lang/es.lang",
+  "framework/html/modules/themes_system/lang/hr.lang",
+  "framework/html/modules/themes_system/lang/hu.lang",
+  "framework/html/modules/themes_system/lang/it.lang",
+  "framework/html/modules/themes_system/lang/ja.lang",
+  "framework/html/modules/themes_system/lang/ko.lang",
+  "framework/html/modules/themes_system/lang/pl.lang",
+  "framework/html/modules/themes_system/lang/pt-br.lang",
+  "framework/html/modules/themes_system/lang/ro.lang",
+  "framework/html/modules/themes_system/lang/ru.lang",
+  "framework/html/modules/themes_system/lang/sl.lang",
+  "framework/html/modules/themes_system/lang/sr.lang",
+  "framework/html/modules/themes_system/lang/sv.lang",
+  "framework/html/modules/userlist/configs/default.conf.php",
+  "framework/html/modules/userlist/lang/br.lang",
+  "framework/html/modules/userlist/lang/ca.lang",
+  "framework/html/modules/userlist/lang/cn.lang",
+  "framework/html/modules/userlist/lang/da.lang",
+  "framework/html/modules/userlist/lang/de.lang",
+  "framework/html/modules/userlist/lang/el.lang",
+  "framework/html/modules/userlist/lang/en.lang",
+  "framework/html/modules/userlist/lang/es.lang",
+  "framework/html/modules/userlist/lang/fr.lang",
+  "framework/html/modules/userlist/lang/hr.lang",
+  "framework/html/modules/userlist/lang/hu.lang",
+  "framework/html/modules/userlist/lang/it.lang",
+  "framework/html/modules/userlist/lang/ja.lang",
+  "framework/html/modules/userlist/lang/ko.lang",
+  "framework/html/modules/userlist/lang/pl.lang",
+  "framework/html/modules/userlist/lang/pt-br.lang",
+  "framework/html/modules/userlist/lang/ro.lang",
+  "framework/html/modules/userlist/lang/ru.lang",
+  "framework/html/modules/userlist/lang/sl.lang",
+  "framework/html/modules/userlist/lang/sr.lang",
+  "framework/html/modules/userlist/lang/sv.lang",
+  "framework/html/modules/userlist/libs/paloSantoUserPluginBase.class.php",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "2006 Palosanto Solutions S. A."
+SPDX-License-Identifier = "GPL-2.0-only"
+
+[[annotations]]
+path = [
+  "framework/html/lang/uk.lang",
+  "framework/html/libs/paloSantoNotification.class.php",
+  "framework/html/modules/_tlaniapanel/lang/uk.lang",
+  "framework/html/modules/_tlaniautils/lang/uk.lang",
+  "framework/html/modules/group_permission/lang/uk.lang",
+  "framework/html/modules/grouplist/lang/uk.lang",
+  "framework/html/modules/language/lang/uk.lang",
+  "framework/html/modules/themes_system/lang/uk.lang",
+  "framework/html/modules/userlist/lang/uk.lang",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = ["2017 Issabel Foundation", "2006 Palosanto Solutions S. A."]
+SPDX-License-Identifier = "GPL-2.0-only"
+
+[[annotations]]
+path = [
+  "framework/html/libs/paloSantoValidar.class.php",
+  "framework/html/modules/_tlaniautils/lang/fa.lang",
+  "framework/html/modules/group_permission/lang/fa.lang",
+  "framework/html/modules/grouplist/lang/fa.lang",
+  "framework/html/modules/language/lang/fa.lang",
+  "framework/html/modules/themes_system/lang/fa.lang",
+  "framework/html/modules/userlist/lang/fa.lang",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = ["2019 Issabel Foundation", "2006 Palosanto Solutions S. A."]
+SPDX-License-Identifier = "GPL-2.0-only"
+
+[[annotations]]
+path = [
+  "framework/html/modules/group_permission/lang/fr.lang",
+  "framework/html/modules/grouplist/lang/fr.lang",
+  "framework/html/modules/language/lang/fr.lang",
+  "framework/html/modules/themes_system/lang/fr.lang",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "2008 Palosanto Solutions S. A."
+SPDX-License-Identifier = "GPL-2.0-only"
+
+[[annotations]]
+path = [
+  "framework/html/libs/paloSantoAjax.class.php",
+  "framework/html/libs/paloSantoJSON.class.php",
+  "framework/html/libs/paloSantoTree.class.php",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = ["2021 Issabel Foundation", "2006 Palosanto Solutions S. A."]
+SPDX-License-Identifier = "GPL-2.0-only"
+
+[[annotations]]
+path = [
+  "framework/html/libs/REST_Resource.class.php",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = ["2006 Palosanto Solutions S. A.", "1997-2003 Palosanto Solutions S. A."]
+SPDX-License-Identifier = "GPL-2.0-only"
+
+[[annotations]]
+path = [
+  "framework/html/modules/_tlaniapanel/lang/br.lang",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "2017 Issabel Foundation"
+SPDX-License-Identifier = "GPL-2.0-only"
+
+# --- UL-058: pbxapi controllers and readme.php: own Issabel header "either version 3 of the License, or
+# (at your option) any later version", "Copyright (c) 2018 Issabel Foundation" (S19). The license audit
+# already decides them as GPL-3.0-or-later (files.csv, category A).
+[[annotations]]
+path = [
+  "framework/html/pbxapi/controllers/*.php",
+  "framework/html/pbxapi/readme.php",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "2018 Issabel Foundation"
+SPDX-License-Identifier = "GPL-3.0-or-later"
