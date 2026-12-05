@@ -164,7 +164,7 @@ $arrLang=array(
 
 /* Start About Tlania */
 "About Tlania"=>"Acerca de Tlania",
-"About Tlania2"=>"About us",
+"About Tlania2"=>"Acerca de nosotros",
 "HELP"=>"Ayuda",
 "Help Window" => "Ventana de ayuda",
 "The help file for selected menu does not exist." => "No hay ayuda para el menú seleccionado.",
@@ -443,6 +443,12 @@ $arrLang=array(
 'Select year'=>'Seleccionar año',
 'Time'=>'Hora',
 'Hour'=>'Horas',
-'Minute'=>'Minutos'
+'Minute'=>'Minutos',
+"File install.php doesn't exist in module file" => "El archivo install.php no existe en el archivo del módulo",
+"View" => "Ver",
+"Status" => "Estado",
+"Type" => "Tipo",
+"Filter" => "Filtro",
+"Impossible to change your Tlania password. User does not exist or password is wrong" => "No es posible cambiar su contraseña de Tlania. El usuario no existe o la contraseña es incorrecta",
 );
 ?>
