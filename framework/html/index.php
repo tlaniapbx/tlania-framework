@@ -108,37 +108,8 @@ $lang = get_language();
 
 if (!isset($_COOKIE['lang'])) { setcookie("lang", $lang); }
 
-$it = new RecursiveDirectoryIterator("modules/");
-foreach(new RecursiveIteratorIterator($it) as $file) {
-    if(preg_match("/langmenu\/$lang\.lang/ui",$file)) {
-        include_once "$file";
-        global $arrLangMenu;
-        global $arrLang;
-        $arrLang = array_merge($arrLang,$arrLangMenu);
-    } 
-}
-
-if(file_exists("langmenus/$lang.lang")){
-    include_once "langmenus/$lang.lang";
-    global $arrLangMenu;
-    global $arrLang;
-    $arrLang = array_merge($arrLang,$arrLangMenu);
-}
-
-if(file_exists("admin/modules")) {
-// cargar traducciones de modulos tlaniaPBX para menu
-$it = new RecursiveDirectoryIterator("admin/modules/");
-foreach(new RecursiveIteratorIterator($it) as $file) {
-    if(preg_match("/titlelang\.php$/ui",$file)) {
-        include_once $file;
-        if(isset($modTitle[$lang])) {
-            foreach($modTitle[$lang] as $title=>$translatedtitle) {
-                $arrLang[$title]=$translatedtitle;
-            }
-        }
-    }
-}
-}
+// Traducciones de los nombres de menú que instalan los módulos
+load_language_menu($lang);
 
 $pdbACL = new paloDB($arrConf['tlania_dsn']['acl']);
 $pACL = new paloACL($pdbACL);
