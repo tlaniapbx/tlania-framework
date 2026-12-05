@@ -225,7 +225,7 @@ html[data-tlania-theme] :is(.moduleinfopane, .modulebuttons, .repo_boxes) { back
 /* ------------------------------------------------ sweetalert2 y avisos emergentes */
 html[data-tlania-theme] .swal2-popup { background: var(--tl-surface) !important; color: var(--tl-text) !important; border: 1px solid var(--tl-border); border-radius: 16px !important; }
 html[data-tlania-theme] :is(.swal2-title, .swal2-html-container) { color: var(--tl-text) !important; }
-html[data-tlania-theme] .swal2-confirm { background: var(--tl-royal) !important; }
+html[data-tlania-theme] .swal2-confirm { background: var(--tl-royal) !important; color: var(--tl-on-royal) !important; }
 html[data-tlania-theme] .colored-toast { box-shadow: var(--tl-shadow-2) !important; }
 
 /* ------------------------------------------------ pie de página */
@@ -277,7 +277,7 @@ html[data-tlania-theme] .message.is-info .message-header { background: var(--tl-
 html[data-tlania-theme] a.voicemail-disabled { background: var(--tl-sidebar) !important; color: var(--tl-text-muted) !important; border: 1px dashed var(--tl-border) !important; }
 
 /* ------------------------------------------------ audit fixes: CodeMirror (TTS) + dark <strong> */
-html[data-tlania-theme] .CodeMirror { background: var(--tl-obsidian) !important; color: var(--tl-text) !important; border: 1px solid var(--tl-border); border-radius: 8px; }
+html[data-tlania-theme] .CodeMirror { background: var(--tl-surface) !important; color: var(--tl-text) !important; border: 1px solid var(--tl-border); border-radius: 8px; }
 html[data-tlania-theme] .CodeMirror-gutters { background: var(--tl-sidebar) !important; border-color: var(--tl-border) !important; }
 html[data-tlania-theme] .CodeMirror-linenumber { color: var(--tl-text-muted) !important; }
 html[data-tlania-theme] .CodeMirror-activeline-background { background: var(--tl-hover) !important; }
@@ -286,3 +286,26 @@ html[data-tlania-theme] .CodeMirror :is(.cm-string, .cm-property) { color: var(-
 html[data-tlania-theme] .CodeMirror :is(.cm-keyword, .cm-atom) { color: var(--tl-lilac-light) !important; }
 html[data-tlania-theme] .CodeMirror .cm-number { color: var(--tl-info) !important; }
 html[data-tlania-theme] :is(strong, b) { color: inherit !important; }
+
+/* ------------------------------------------------ marco angosto (teléfono, <= 768 px; QA REGRESIÓN-4)
+   .rnav es fija a la derecha (mainstyle.css) y pbxlib.js la abre con right:0 en línea: a 390 px tapaba el formulario.
+   Aquí entra al flujo de la página con el ancho del marco y su conmutador se oculta. El contenido se ajusta al marco:
+   anchos mínimos y fijos de TlaniaPBX (#header 800 px, .valueinput, tablas de registros, tablero) se liberan, y una
+   tabla que aun así no cabe se desplaza dentro de sí misma. En escritorio nada de esto aplica. */
+@media (max-width: 768px) {
+  html[data-tlania-theme] .rnav {
+    position: static !important; right: auto !important; width: auto !important; max-width: none !important; max-height: 40vh !important;
+    margin: 0 0 1rem !important; overflow-y: auto; border-right: 1px solid var(--tl-border); border-radius: 12px !important;
+  }
+  html[data-tlania-theme] .rnav ul { max-width: none; max-height: none; }
+  html[data-tlania-theme] #collapsemenuicon { display: none !important; }
+  html[data-tlania-theme] :is(.content, #header, form, .box, #dashboard, #sysinfo-right, .infobox, div.multicolumn, .tabs, #tab-content) {
+    min-width: 0 !important; max-width: 100% !important; box-sizing: border-box;
+  }
+  html[data-tlania-theme] #dashboard { flex-wrap: wrap; }
+  html[data-tlania-theme] #sysinfo-right { padding-left: 0; }
+  html[data-tlania-theme] :is(input:not([type=checkbox]):not([type=radio]), select, textarea, .valueinput) { max-width: 100% !important; box-sizing: border-box; }
+  html[data-tlania-theme] table { display: block; max-width: 100%; overflow-x: auto; }
+  html[data-tlania-theme] :is(label, td, th, h1, h2, h3, h4, h5, .tag) { overflow-wrap: anywhere; }
+  html[data-tlania-theme] :is(#controls, .tag) { flex-wrap: wrap; white-space: normal; }
+}
