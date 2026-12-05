@@ -14,7 +14,7 @@ Las rutas son relativas a `framework/html/`, salvo que empiecen por `additionals
 | Smarty | 5.8.5 | LGPL-3.0-or-later (`libs/smarty/LICENSE`) | `libs/smarty/` |
 | TCPDF | 6.11.4 | LGPL-3.0-or-later (`libs/tcpdf/LICENSE.TXT`) | `libs/tcpdf/` |
 | Perfil ICC sRGB (TCPDF) | icc-profiles-free 2.0.1 | Zlib (`debian/copyright` del paquete Debian icc-profiles-free, del que lo toma TCPDF) | `libs/tcpdf/include/sRGB.icc` |
-| DejaVu fonts (TCPDF) | 2.34 | licencia Bitstream Vera; los cambios de DejaVu son de dominio público (`LICENSE` en el directorio) | `libs/tcpdf/fonts/dejavu-fonts-ttf-2.34/` |
+| DejaVu fonts (TCPDF) | 2.34 | licencia Bitstream Vera; los cambios de DejaVu son de dominio público (`LICENSE` en el directorio); se registra como `LicenseRef-DejaVu-Fonts` (decisión D-F de UL-058), también para `fonts/dejavusans.z` y `dejavusans.ctg.z` | `libs/tcpdf/fonts/dejavu-fonts-ttf-2.34/` |
 | Fat-Free Framework (F3) | 3.9.3 | GPL-3.0-or-later (`pbxapi/lib/COPYING`, cabecera de `base.php`) | `pbxapi/lib/` |
 | Firebase PHP-JWT | not stated | BSD-3-Clause (cabecera) | `pbxapi/models/Firebase/JWT/` |
 | Parsedown | 1.8.0 | NOASSERTION en el archivo incluido: la cabecera solo remite a un archivo `LICENSE` que no se incluye; se entiende que el original es MIT (sin verificar sin conexión) | `pbxapi/Parsedown.php` |
@@ -33,7 +33,7 @@ Las rutas son relativas a `framework/html/`, salvo que empiecen por `additionals
 | eyecon ColorPicker (Stefan Petre) | not stated | MIT o GPL (`libs/js/jquery/VERSION`) | `libs/js/jquery/jquery-upl-colorpicker.js`, `libs/js/jquery/widgetcss/cpicker/` |
 | Chart.js (incluye @kurkle/color 0.3.2, Jukka Kurkela, MIT, incrustado en el bundle minificado) | 4.6.1 | MIT (`libs/js/chart.js/LICENSE.md`; cabecera del bundle) | `libs/js/chart.js/` |
 | jquery-upl-edwidgets.js | not stated | NOASSERTION: el archivo no indica origen ni licencia; revisión de procedencia pendiente | `libs/js/jquery/jquery-upl-edwidgets.js` |
-| DHTML Calendar (Mihai Bazon) | 1.0 | LGPL, versión no indicada (`libs/js/jscalendar/README`: «GNU Lesser General Public License» sin versión); `debian/copyright` la lee como 2.1 o posterior, lo que los archivos no confirman | `libs/js/jscalendar/` |
+| DHTML Calendar (Mihai Bazon) | 1.0 | LGPL sin versión en los archivos (`libs/js/jscalendar/README`: «GNU Lesser General Public License»); se registra `LGPL-2.0-or-later` por la decisión D-E del propietario de UL-058 (2026-12-04), porque la LGPL permite elegir cualquier versión cuando el programa no indica una | `libs/js/jscalendar/` |
 | Font Awesome | 4.4.0 | Fuente: OFL-1.1, CSS: MIT (cabecera) | `libs/font-icons/font-awesome/` |
 | Fuente de iconos Entypo (Daniel Bruce) | not stated (exportación de Fontello de 2013) | iconos CC-BY-SA-3.0, fuente OFL-1.1 (`README.md` de github.com/danielbruce/entypo; atribución: «Entypo pictograms by Daniel Bruce — www.entypo.com»); los CSS, MIT (plantillas de Fontello) | `libs/font-icons/entypo/` |
 | Bootstrap | 3.4.1 (parche de Issabel en `bootstrap.js`; `css/bootstrap.css` sin modificar respecto de la distribución oficial) | MIT (`themes/*/js/licenses/LICENSE-bootstrap.txt`) | `themes/{tania,tania2,tania3,farsi_rtl}/js/bootstrap*.js`, `themes/*/css/bootstrap.css` |
@@ -68,7 +68,7 @@ Las rutas son relativas a `framework/html/`, salvo que empiecen por `additionals
 - **Imágenes heredadas:** las imágenes de los temas de Issabel/Elastix, los PNG de banderas de países y las imágenes de
   `framework/html/images/` no tienen licencia por archivo (NOASSERTION; algunos
   nombres de archivo coinciden con el conjunto famfamfam Silk, CC-BY-2.5, lo que no está confirmado).
-- **Concesiones con versión de GPL no especificada (señaladas para revisión legal):** eyecon ColorPicker («MIT or GPL» en `libs/js/jquery/VERSION`, sin versión de la GPL), jQuery BlockUI (doble licencia MIT o GPL v2; la opción MIT es la que se usa) y DHTML Calendar (LGPL, versión no indicada). No se relicenció nada.
+- **Concesiones con versión de GPL no especificada (señaladas para revisión legal):** eyecon ColorPicker («MIT or GPL» en `libs/js/jquery/VERSION`, sin versión de la GPL), jQuery BlockUI (doble licencia MIT o GPL v2; la opción MIT es la que se usa) y DHTML Calendar (LGPL, versión no indicada; registrada como `LGPL-2.0-or-later` por la decisión D-E). No se relicenció nada.
 - **En este repositorio no se incluye ningún componente PHP-3.0 ni Apache-2.0** (verificado): el archivo PEAR `libs/JSON.php` es BSD, y los archivos PEAR PHP-3.0 están en `tlaniaPBX`. Las licencias nombradas arriba que no tienen archivo en `LICENSES/` (CC-BY-4.0, Bitstream Vera) no las usa ninguna etiqueta ni entrada de `REUSE.toml`, por lo que no tienen texto allí; añadir textos sin usar haría fallar `reuse lint`.
 - Los archivos parchados conservan su cabecera original; el sha256 de cada archivo original está en el
   archivo `VERSION` que lo acompaña (`libs/js/jquery/VERSION`, `themes/*/js/VERSION`,
