@@ -230,7 +230,7 @@ html[data-tlania-theme] :is(.moduleinfopane, .modulebuttons, .repo_boxes) { back
 /* ------------------------------------------------ sweetalert2 y avisos emergentes */
 html[data-tlania-theme] .swal2-popup { background: var(--tl-surface) !important; color: var(--tl-text) !important; border: 1px solid var(--tl-border); border-radius: 16px !important; }
 html[data-tlania-theme] :is(.swal2-title, .swal2-html-container) { color: var(--tl-text) !important; }
-html[data-tlania-theme] .swal2-confirm { background: var(--tl-royal) !important; }
+html[data-tlania-theme] .swal2-confirm { background: var(--tl-royal) !important; color: var(--tl-on-royal) !important; }
 html[data-tlania-theme] .colored-toast { box-shadow: var(--tl-shadow-2) !important; }
 
 /* ------------------------------------------------ pie de página */
@@ -282,7 +282,7 @@ html[data-tlania-theme] .message.is-info .message-header { background: var(--tl-
 html[data-tlania-theme] a.voicemail-disabled { background: var(--tl-sidebar) !important; color: var(--tl-text-muted) !important; border: 1px dashed var(--tl-border) !important; }
 
 /* ------------------------------------------------ audit fixes: CodeMirror (TTS) + dark <strong> */
-html[data-tlania-theme] .CodeMirror { background: var(--tl-obsidian) !important; color: var(--tl-text) !important; border: 1px solid var(--tl-border); border-radius: 8px; }
+html[data-tlania-theme] .CodeMirror { background: var(--tl-surface) !important; color: var(--tl-text) !important; border: 1px solid var(--tl-border); border-radius: 8px; }
 html[data-tlania-theme] .CodeMirror-gutters { background: var(--tl-sidebar) !important; border-color: var(--tl-border) !important; }
 html[data-tlania-theme] .CodeMirror-linenumber { color: var(--tl-text-muted) !important; }
 html[data-tlania-theme] .CodeMirror-activeline-background { background: var(--tl-hover) !important; }

@@ -193,5 +193,21 @@ foreach (array('tania', 'tania2', 'tania3') as $theme) {
     check($gen === 'var(--tl-glass) !important' && $pos === NULL, "$theme: outside the media query .rnav keeps only its look (desktop layout unchanged)");
 }
 
+// NUEVA-6 / NUEVA-9 (QA2): el botón de confirmación (DAHDi «Habilitar») y el editor CodeMirror (ttsadmin) se leen en ambos modos
+foreach (array('tania', 'tania2', 'tania3') as $theme) {
+    $rules = css_rules("$root/$theme/css/tania-pbx.css");
+    foreach (modes($theme) as $mode => $vars) {
+        $sel = function ($want) { return function ($s) use ($want) { return $s === $want; }; };
+        $fg = resolve(decl($rules, $sel('html[data-tlania-theme] .swal2-confirm'), 'color'), $vars);
+        $bg = resolve(decl($rules, $sel('html[data-tlania-theme] .swal2-confirm'), 'background'), $vars);
+        $ok = $fg !== '' && $bg !== '' && contrast($fg, $bg) >= 4.5;
+        check($ok, "$theme/$mode: .swal2-confirm text vs background >= 4.5:1 (" . ($ok ? round(contrast($fg, $bg), 1) : "$fg on $bg") . ")");
+        $fg = resolve(decl($rules, $sel('html[data-tlania-theme] .CodeMirror'), 'color'), $vars);
+        $bg = resolve(decl($rules, $sel('html[data-tlania-theme] .CodeMirror'), 'background'), $vars);
+        $ok = $fg !== '' && $bg !== '' && contrast($fg, $bg) >= 4.5;
+        check($ok, "$theme/$mode: .CodeMirror text vs background >= 4.5:1 (" . ($ok ? round(contrast($fg, $bg), 1) : "$fg on $bg") . ")");
+    }
+}
+
 echo $fails ? "\n$fails check(s) failed\n" : "\nall checks passed\n";
 exit($fails ? 1 : 0);
