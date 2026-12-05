@@ -4,11 +4,12 @@
 (
 [ -x /usr/lib/tlania-framework/motd.sh ] && /usr/lib/tlania-framework/motd.sh
 user=$(whoami)
+# free con LC_ALL=C: en español imprime «Inter:» en lugar de «Swap:» y el uso de swap salía vacío (T3-14).
 load=`cat /proc/loadavg | awk '{print $1" (1min) "$2" (5min) "$3" (15min)"}'`
-memory_usage=`free -m | awk '/Mem:/ { printf("%3.0f%%", ($3/$2)*100)}'`
-memory=`free -m | awk '/Mem:/ { print $2 }'`
-mem_used=`free -m| grep ^Mem | awk '{print $3}'`
-swap_usage=`free -m | awk '/Swap/ { printf("%3.1f%%", "exit !$2;$3/$2*100") }'`
+memory_usage=`LC_ALL=C free -m | awk '/Mem:/ { printf("%3.0f%%", ($3/$2)*100)}'`
+memory=`LC_ALL=C free -m | awk '/Mem:/ { print $2 }'`
+mem_used=`LC_ALL=C free -m| grep ^Mem | awk '{print $3}'`
+swap_usage=`LC_ALL=C free -m | awk '/^Swap:/ { printf("%3.1f%%", $2 ? $3/$2*100 : 0) }'`
 users=` w -s | grep -v WHAT | grep -v "load average" | wc -l`
 time=`uptime | grep -ohe 'up .*' | sed 's/,/\ hours/g' | awk '{ printf $2" "$3 }'`
 processes_total=`ps aux | wc -l`
