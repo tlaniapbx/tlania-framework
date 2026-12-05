@@ -17,7 +17,7 @@ Las rutas son relativas a `framework/html/`, salvo que empiecen por `additionals
 | DejaVu fonts (TCPDF) | 2.34 | licencia Bitstream Vera; los cambios de DejaVu son de dominio público (`LICENSE` en el directorio); se registra como `LicenseRef-DejaVu-Fonts` (decisión D-F de UL-058), también para `fonts/dejavusans.z` y `dejavusans.ctg.z` | `libs/tcpdf/fonts/dejavu-fonts-ttf-2.34/` |
 | Fat-Free Framework (F3) | 3.9.3 | GPL-3.0-or-later (`pbxapi/lib/COPYING`, cabecera de `base.php`) | `pbxapi/lib/` |
 | Firebase PHP-JWT | not stated | BSD-3-Clause (cabecera) | `pbxapi/models/Firebase/JWT/` |
-| Parsedown | 1.8.0 | NOASSERTION en el archivo incluido: la cabecera solo remite a un archivo `LICENSE` que no se incluye; se entiende que el original es MIT (sin verificar sin conexión) | `pbxapi/Parsedown.php` |
+| Parsedown | 1.8.0 | MIT: la cabecera remite al `LICENSE` del paquete, que en la etiqueta 1.8.0 de github.com/erusev/parsedown es MIT («Copyright (c) 2013-2018 Emanuil Rusev»); el archivo incluido es idéntico byte a byte al de esa etiqueta | `pbxapi/Parsedown.php` |
 | Services_JSON (PEAR) | not stated | BSD-2-Clause (el texto de la cabecera tiene dos condiciones; la cabecera dice solo «BSD») | `libs/JSON.php` |
 
 ## JavaScript y CSS
@@ -45,6 +45,14 @@ Las rutas son relativas a `framework/html/`, salvo que empiecen por `additionals
 | Siluetas de iconos de Font Awesome Free (65 iconos derivados por tema) | Font Awesome Free 6 (formas comparadas con la 6.7.2) | CC-BY-4.0 (Fonticons, Inc., con las modificaciones de Tlania; atribución en `themes/{tania2,tania3}/images/tania/icons/ATTRIBUTION.md`; decisión D-G del propietario) | `themes/{tania2,tania3}/images/tania/icons/` (los iconos del tema `tania` no reproducen formas de Font Awesome Free: licencia no determinada) |
 | Vazirmatn (versión con dígitos farsi) | 33.003 | OFL-1.1 (`themes/farsi_rtl/fonts/vazirmatn/OFL.txt`) | `themes/farsi_rtl/fonts/vazirmatn/` |
 
+## Imágenes
+
+| Componente | Versión | Licencia | Ruta |
+|---|---|---|---|
+| Silk Icon Set (Mark James, famfamfam.com) | 1.3 | CC-BY-2.5 (`readme.txt` de `famfamfam_silk_icons_v013.zip`); los 17 PNG son idénticos byte a byte a los del paquete. Atribución: «Silk icon set 1.3 by Mark James, http://www.famfamfam.com/lab/icons/silk/» | `images/{application_link,clock_link,core_add,core_delete,email_edit,link,queue_link,sound_delete,telephone_delete,telephone_edit,telephone_key,time_edit,time_link,user_add,user_delete,user_edit,user_go}.png` |
+| Imágenes de facebox (Chris Wanstrath, Kyle Neath) | 1.3 | MIT (`LICENSE` y cabecera de `facebox.js` de github.com/defunkt/facebox); idénticas byte a byte a las del origen | `images/{b,bl,br,tl,tr}.png`, `images/{closelabel,loading}.gif`, `themes/*/images/closelabel.gif` |
+| Banderas de idioma del módulo languageicons de Drupal | 7.x-1.1 (61 de 62 archivos idénticos byte a byte; `br`, `cn` y `en2` son `pt-br`, `zh-hans` y `en` renombrados) | GPL-2.0-or-later (`LICENSE.txt` de la publicación y política de licencias de drupal.org: «GPL version 2 or later»). `en.png` (16x16) no tiene contraparte y sigue sin licencia | `themes/*/images/flags/` |
+
 ## Notas
 
 - **Eliminados antes de la primera versión pública:** el tema de administración Neon (licencia
@@ -66,9 +74,9 @@ Las rutas son relativas a `framework/html/`, salvo que empiecen por `additionals
   (contradicción abierta, MED-10). Las imágenes de la mascota `tania*`, `favicon.ico` y las
   cenefas de greca se declaran como obra propia del titular, pero su autor, herramienta y fecha no
   están documentados y no se indica ninguna licencia por recurso (NOASSERTION).
-- **Imágenes heredadas:** las imágenes de los temas de Issabel/Elastix, los PNG de banderas de países y las imágenes de
-  `framework/html/images/` no tienen licencia por archivo (NOASSERTION; algunos
-  nombres de archivo coinciden con el conjunto famfamfam Silk, CC-BY-2.5, lo que no está confirmado).
+- **Imágenes heredadas:** las imágenes de los temas de Issabel/Elastix y de `framework/html/images/` no tienen
+  licencia por archivo; las que son de terceros (Silk, facebox y las banderas de languageicons) están en la tabla
+  «Imágenes», con la comparación byte a byte con su origen (UL-058, `AUDIT-REPORT.md` 13.8 de tlania-distro).
 - **Concesiones con versión de GPL no especificada (señaladas para revisión legal):** eyecon ColorPicker («MIT or GPL» en `libs/js/jquery/VERSION`, sin versión de la GPL), jQuery BlockUI (doble licencia MIT o GPL v2; la opción MIT es la que se usa) y DHTML Calendar (LGPL, versión no indicada; registrada como `LGPL-2.0-or-later` por la decisión D-E). No se relicenció nada.
 - **En este repositorio no se incluye ningún componente PHP-3.0 ni Apache-2.0** (verificado): el archivo PEAR `libs/JSON.php` es BSD, y los archivos PEAR PHP-3.0 están en `tlaniaPBX`. Las licencias nombradas arriba que no tienen archivo en `LICENSES/` (CC-BY-4.0, Bitstream Vera) no las usa ninguna etiqueta ni entrada de `REUSE.toml`, por lo que no tienen texto allí; añadir textos sin usar haría fallar `reuse lint`.
 - Los archivos parchados conservan su cabecera original; el sha256 de cada archivo original está en el

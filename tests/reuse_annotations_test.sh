@@ -140,37 +140,43 @@ UPSTREAM = "Is" + "sabel Foundation and contributors"  # el nombre se arma para 
 TLANIA = "Evert Daniel Romero Garrido <tlaniapbx@gmail.com>"
 # archivos que siguen sin licencia decidible y el motivo
 REMAINING = {
-    "framework/html/images/application_link.png": "tercero: icono idéntico (píxel a píxel) al Silk Icon Set de Mark James (CC-BY-2.5, MED-08)",
-    "framework/html/images/b.png": "tercero: imagen idéntica a la de facebox (github.com/defunkt/facebox, 60a34d7, MIT, Chris Wanstrath)",
-    "framework/html/images/bl.png": "tercero: imagen idéntica a la de facebox (github.com/defunkt/facebox, 60a34d7, MIT, Chris Wanstrath)",
-    "framework/html/images/br.png": "tercero: imagen idéntica a la de facebox (github.com/defunkt/facebox, 60a34d7, MIT, Chris Wanstrath)",
-    "framework/html/images/clock_link.png": "tercero: icono idéntico (píxel a píxel) al Silk Icon Set de Mark James (CC-BY-2.5, MED-08)",
-    "framework/html/images/closelabel.gif": "tercero: imagen idéntica a la de facebox (github.com/defunkt/facebox, 60a34d7, MIT, Chris Wanstrath)",
-    "framework/html/images/core_add.png": "tercero: icono idéntico (píxel a píxel) al Silk Icon Set de Mark James (CC-BY-2.5, MED-08)",
-    "framework/html/images/core_delete.png": "tercero: icono idéntico (píxel a píxel) al Silk Icon Set de Mark James (CC-BY-2.5, MED-08)",
-    "framework/html/images/email_edit.png": "tercero: icono idéntico (píxel a píxel) al Silk Icon Set de Mark James (CC-BY-2.5, MED-08)",
-    "framework/html/images/link.png": "tercero: icono idéntico (píxel a píxel) al Silk Icon Set de Mark James (CC-BY-2.5, MED-08)",
-    "framework/html/images/loading.gif": "tercero: imagen idéntica a la de facebox (github.com/defunkt/facebox, 60a34d7, MIT, Chris Wanstrath)",
-    "framework/html/images/queue_link.png": "tercero: icono idéntico (píxel a píxel) al Silk Icon Set de Mark James (CC-BY-2.5, MED-08)",
-    "framework/html/images/sound_delete.png": "tercero: icono idéntico (píxel a píxel) al Silk Icon Set de Mark James (CC-BY-2.5, MED-08)",
-    "framework/html/images/telephone_delete.png": "tercero: icono idéntico (píxel a píxel) al Silk Icon Set de Mark James (CC-BY-2.5, MED-08)",
-    "framework/html/images/telephone_edit.png": "tercero: icono idéntico (píxel a píxel) al Silk Icon Set de Mark James (CC-BY-2.5, MED-08)",
-    "framework/html/images/telephone_key.png": "tercero: icono idéntico (píxel a píxel) al Silk Icon Set de Mark James (CC-BY-2.5, MED-08)",
-    "framework/html/images/time_edit.png": "tercero: icono idéntico (píxel a píxel) al Silk Icon Set de Mark James (CC-BY-2.5, MED-08)",
-    "framework/html/images/time_link.png": "tercero: icono idéntico (píxel a píxel) al Silk Icon Set de Mark James (CC-BY-2.5, MED-08)",
-    "framework/html/images/tl.png": "tercero: imagen idéntica a la de facebox (github.com/defunkt/facebox, 60a34d7, MIT, Chris Wanstrath)",
-    "framework/html/images/tr.png": "tercero: imagen idéntica a la de facebox (github.com/defunkt/facebox, 60a34d7, MIT, Chris Wanstrath)",
-    "framework/html/images/user_add.png": "tercero: icono idéntico (píxel a píxel) al Silk Icon Set de Mark James (CC-BY-2.5, MED-08)",
-    "framework/html/images/user_delete.png": "tercero: icono idéntico (píxel a píxel) al Silk Icon Set de Mark James (CC-BY-2.5, MED-08)",
-    "framework/html/images/user_edit.png": "tercero: icono idéntico (píxel a píxel) al Silk Icon Set de Mark James (CC-BY-2.5, MED-08)",
-    "framework/html/images/user_go.png": "tercero: icono idéntico (píxel a píxel) al Silk Icon Set de Mark James (CC-BY-2.5, MED-08)",
-    "framework/html/pbxapi/Parsedown.php": "tercero: Parsedown (Emanuil Rusev)",
-    "framework/html/themes/farsi_rtl/images/closelabel.gif": "tercero: imagen idéntica a la de facebox (github.com/defunkt/facebox, 60a34d7, MIT, Chris Wanstrath)",
-    "framework/html/themes/*/images/flags/*": "tercero: banderas de países de un conjunto de iconos de terceros",
+    "framework/html/themes/*/images/flags/en.png": "tercero: bandera de 16x16 sin contraparte en languageicons de Drupal (las otras 61 sí son idénticas); origen sin identificar",
     "framework/html/themes/tania/images/tania/icons/*.png": "ilustraciones 3D cuyas formas no coinciden con ningún icono de Font Awesome Free 5.15.4 ni 6.7.2 (fuera de D-G; AUDIT-REPORT 13.9 de tlania-distro)",
-    "framework/html/themes/tania/images/closelabel.gif": "tercero: imagen idéntica a la de facebox (github.com/defunkt/facebox, 60a34d7, MIT, Chris Wanstrath)",
-    "framework/html/themes/tania2/images/closelabel.gif": "tercero: imagen idéntica a la de facebox (github.com/defunkt/facebox, 60a34d7, MIT, Chris Wanstrath)",
-    "framework/html/themes/tania3/images/closelabel.gif": "tercero: imagen idéntica a la de facebox (github.com/defunkt/facebox, 60a34d7, MIT, Chris Wanstrath)",
+}
+
+# UL-058, terceros incluidos (2026-12-04): archivos idénticos a una publicación del origen, o con su propio aviso
+# más el texto de licencia del origen; cada patrón debe resolver a la licencia del origen.
+VENDORED = {
+    "framework/html/images/application_link.png": "CC-BY-2.5",
+    "framework/html/images/clock_link.png": "CC-BY-2.5",
+    "framework/html/images/core_add.png": "CC-BY-2.5",
+    "framework/html/images/core_delete.png": "CC-BY-2.5",
+    "framework/html/images/email_edit.png": "CC-BY-2.5",
+    "framework/html/images/link.png": "CC-BY-2.5",
+    "framework/html/images/queue_link.png": "CC-BY-2.5",
+    "framework/html/images/sound_delete.png": "CC-BY-2.5",
+    "framework/html/images/telephone_delete.png": "CC-BY-2.5",
+    "framework/html/images/telephone_edit.png": "CC-BY-2.5",
+    "framework/html/images/telephone_key.png": "CC-BY-2.5",
+    "framework/html/images/time_edit.png": "CC-BY-2.5",
+    "framework/html/images/time_link.png": "CC-BY-2.5",
+    "framework/html/images/user_add.png": "CC-BY-2.5",
+    "framework/html/images/user_delete.png": "CC-BY-2.5",
+    "framework/html/images/user_edit.png": "CC-BY-2.5",
+    "framework/html/images/user_go.png": "CC-BY-2.5",
+    "framework/html/images/b.png": "MIT",
+    "framework/html/images/bl.png": "MIT",
+    "framework/html/images/br.png": "MIT",
+    "framework/html/images/closelabel.gif": "MIT",
+    "framework/html/images/loading.gif": "MIT",
+    "framework/html/images/tl.png": "MIT",
+    "framework/html/images/tr.png": "MIT",
+    "framework/html/themes/farsi_rtl/images/closelabel.gif": "MIT",
+    "framework/html/themes/tania/images/closelabel.gif": "MIT",
+    "framework/html/themes/tania2/images/closelabel.gif": "MIT",
+    "framework/html/themes/tania3/images/closelabel.gif": "MIT",
+    "framework/html/pbxapi/Parsedown.php": "MIT",
+    "framework/html/themes/*/images/flags/*.png": "GPL-2.0-or-later",
 }
 
 files = subprocess.run(["git", "ls-files", "-z"], capture_output=True, check=True).stdout.decode().split("\0")
@@ -259,6 +265,16 @@ if REPO_LICENSE:
     bad = [f for f in deb if resolved(f)[0] != REPO_LICENSE or not any(TLANIA in c for c in resolved(f)[1])]
     check(f"D-B: {len(deb)} Debian packaging files resolve to {REPO_LICENSE} held by Tlania", deb and not bad,
           [f"{f}: {resolved(f)}" for f in bad])
+
+vend, missing = [], []
+for k, lic in VENDORED.items():
+    rx = glob_re(k)
+    hit = [f for f in untagged if rx.match(f) and not any(glob_re(r).match(f) for r in REMAINING)]
+    if not hit: missing.append(k)
+    vend += [(f, lic) for f in hit]
+bad = [f"{f}: {resolved(f)[0]} (expected {lic})" for f, lic in vend if resolved(f)[0] != lic]
+check(f"vendored: {len(vend)} third-party files resolve to their upstream license", not bad and not missing,
+      bad + [f"no file matches {k}" for k in missing])
 
 ids = set()
 for rxs, l, c in rules:

@@ -1568,3 +1568,78 @@ path = "framework/html/themes/*/images/tlania_logo_pattern.png"
 precedence = "closest"
 SPDX-FileCopyrightText = "2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>"
 SPDX-License-Identifier = "CC-BY-SA-4.0"
+
+# --- UL-058, terceros incluidos (2026-12-04). Cada grupo se comparó byte a byte con una publicación del origen;
+# registro: tlania-distro docs/legal/AUDIT-REPORT.md, sección 13.8. Estas anotaciones van al final para prevalecer
+# sobre el marcador LicenseRef-Tlania-Unresolved de las anteriores.
+
+# Silk Icon Set 1.3 de Mark James: los 17 PNG son idénticos byte a byte a icons/*.png de
+# famfamfam_silk_icons_v013.zip (copia de web.archive.org de famfamfam.com, sha256 a79becb9…0c4f9a59; core_add,
+# core_delete, queue_link, time_edit y time_link son add, delete, application_link, clock_edit y clock_link
+# renombrados). readme.txt del paquete: «Creative Commons Attribution 2.5 License».
+[[annotations]]
+path = [
+  "framework/html/images/application_link.png",
+  "framework/html/images/clock_link.png",
+  "framework/html/images/core_add.png",
+  "framework/html/images/core_delete.png",
+  "framework/html/images/email_edit.png",
+  "framework/html/images/link.png",
+  "framework/html/images/queue_link.png",
+  "framework/html/images/sound_delete.png",
+  "framework/html/images/telephone_delete.png",
+  "framework/html/images/telephone_edit.png",
+  "framework/html/images/telephone_key.png",
+  "framework/html/images/time_edit.png",
+  "framework/html/images/time_link.png",
+  "framework/html/images/user_add.png",
+  "framework/html/images/user_delete.png",
+  "framework/html/images/user_edit.png",
+  "framework/html/images/user_go.png",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "Mark James (famfamfam.com, Silk Icon Set 1.3)"
+SPDX-License-Identifier = "CC-BY-2.5"
+
+# facebox 1.3 (Chris Wanstrath y Kyle Neath): los 11 archivos son idénticos byte a byte a b.png, bl.png, br.png,
+# closelabel.gif, tl.png, tr.png y src/loading.gif del historial de github.com/defunkt/facebox; su LICENSE y la
+# cabecera de facebox.js («Licensed under the MIT») dan la licencia MIT.
+[[annotations]]
+path = [
+  "framework/html/images/b.png",
+  "framework/html/images/bl.png",
+  "framework/html/images/br.png",
+  "framework/html/images/closelabel.gif",
+  "framework/html/images/loading.gif",
+  "framework/html/images/tl.png",
+  "framework/html/images/tr.png",
+  "framework/html/themes/*/images/closelabel.gif",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "2007-2010 Chris Wanstrath, Kyle Neath"
+SPDX-License-Identifier = "MIT"
+
+# Parsedown 1.8.0: idéntico byte a byte a Parsedown.php de la etiqueta 1.8.0 de github.com/erusev/parsedown; su
+# cabecera remite al LICENSE del paquete, que en esa etiqueta es MIT («Copyright (c) 2013-2018 Emanuil Rusev»).
+[[annotations]]
+path = ["framework/html/pbxapi/Parsedown.php"]
+precedence = "closest"
+SPDX-FileCopyrightText = "2013-2018 Emanuil Rusev, erusev.com"
+SPDX-License-Identifier = "MIT"
+
+# Banderas de idioma del módulo languageicons de Drupal (git.drupalcode.org/project/languageicons): 61 de los 62
+# PNG de cada tema son idénticos byte a byte a flags/*.png de su historial (60 en la etiqueta 7.x-1.1; br, cn y
+# en2 son pt-br, zh-hans y en renombrados). La publicación 6.x-2.1 incluye LICENSE.txt (GPL v2) y la política de
+# drupal.org (drupal.org/about/licensing) distribuye todo archivo de sus repositorios Git como «GPL version 2 or
+# later». en.png (16x16) no tiene contraparte y conserva el marcador.
+[[annotations]]
+path = ["framework/html/themes/*/images/flags/*.png"]
+precedence = "closest"
+SPDX-FileCopyrightText = "languageicons contributors (drupal.org/project/languageicons)"
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = ["framework/html/themes/*/images/flags/en.png"]
+precedence = "closest"
+SPDX-FileCopyrightText = "NOASSERTION"
+SPDX-License-Identifier = "LicenseRef-Tlania-Unresolved"
