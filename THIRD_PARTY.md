@@ -51,7 +51,7 @@ Las rutas son relativas a `framework/html/`, salvo que empiecen por `additionals
 |---|---|---|---|
 | Silk Icon Set (Mark James, famfamfam.com) | 1.3 | CC-BY-2.5 (`readme.txt` de `famfamfam_silk_icons_v013.zip`); los 17 PNG son idénticos byte a byte a los del paquete. Atribución: «Silk icon set 1.3 by Mark James, http://www.famfamfam.com/lab/icons/silk/» | `images/{application_link,clock_link,core_add,core_delete,email_edit,link,queue_link,sound_delete,telephone_delete,telephone_edit,telephone_key,time_edit,time_link,user_add,user_delete,user_edit,user_go}.png` |
 | Imágenes de facebox (Chris Wanstrath, Kyle Neath) | 1.3 | MIT (`LICENSE` y cabecera de `facebox.js` de github.com/defunkt/facebox); idénticas byte a byte a las del origen | `images/{b,bl,br,tl,tr}.png`, `images/{closelabel,loading}.gif`, `themes/*/images/closelabel.gif` |
-| Banderas de idioma del módulo languageicons de Drupal | 7.x-1.1 (61 de 62 archivos idénticos byte a byte; `br`, `cn` y `en2` son `pt-br`, `zh-hans` y `en` renombrados) | GPL-2.0-or-later (`LICENSE.txt` de la publicación y política de licencias de drupal.org: «GPL version 2 or later»). `en.png` (16x16) no tiene contraparte y sigue sin licencia | `themes/*/images/flags/` |
+| Banderas de idioma del módulo languageicons de Drupal | 7.x-1.1 (los 62 archivos idénticos byte a byte; `br`, `cn` y `en2` son `pt-br`, `zh-hans` y `en` renombrados; `en.png` es también `en`, que reemplazó a una bandera de 16x16 sin contraparte, decisión E-8) | GPL-2.0-or-later (`LICENSE.txt` de la publicación y política de licencias de drupal.org: «GPL version 2 or later») | `themes/*/images/flags/` |
 
 ## Notas
 

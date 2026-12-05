@@ -99,8 +99,8 @@ Copyright: languageicons contributors (https://www.drupal.org/project/languageic
 License: GPL-2.0-or-later
 Comment: Banderas de idioma del módulo languageicons de Drupal (7.x-1.1), idénticas byte a byte; la
  publicación incluye LICENSE.txt (GPL v2) y drupal.org distribuye sus repositorios como «GPL version 2 or
- later». Excepción: themes/*/images/flags/en.png no tiene contraparte en el origen y su licencia no está
- determinada.
+ later». themes/*/images/flags/en.png es flags/en.png de languageicons (igual que en2.png), que reemplazó a una
+ bandera sin contraparte en el origen.
 
 Files: framework/html/libs/JSON.php
 Copyright: 2005 Michal Migurski

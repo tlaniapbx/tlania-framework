@@ -140,7 +140,6 @@ UPSTREAM = "Is" + "sabel Foundation and contributors"  # el nombre se arma para 
 TLANIA = "Evert Daniel Romero Garrido <tlaniapbx@gmail.com>"
 # archivos que siguen sin licencia decidible y el motivo
 REMAINING = {
-    "framework/html/themes/*/images/flags/en.png": "tercero: bandera de 16x16 sin contraparte en languageicons de Drupal (las otras 61 sí son idénticas); origen sin identificar",
     "framework/html/themes/tania/images/tania/icons/*.png": "ilustraciones 3D cuyas formas no coinciden con ningún icono de Font Awesome Free 5.15.4 ni 6.7.2 (fuera de D-G; AUDIT-REPORT 13.9 de tlania-distro)",
 }
 
@@ -177,6 +176,13 @@ VENDORED = {
     "framework/html/themes/tania3/images/closelabel.gif": "MIT",
     "framework/html/pbxapi/Parsedown.php": "MIT",
     "framework/html/themes/*/images/flags/*.png": "GPL-2.0-or-later",
+}
+
+# E-8 (2026-12-04, «Reemplazar o reescribir (Recomendado)»): flags/en.png de cada tema se reemplazó por flags/en.png
+# de languageicons (la misma imagen que en2.png, etiquetas 6.x-1.0 a 8.x-1.0-beta3); debe seguir idéntica byte a byte.
+UPSTREAM_SHA256 = {
+    "framework/html/themes/" + t + "/images/flags/en.png": "57ea54a19a47dc49bf624211f8827a5686bab98dc994fe9762cfad1ed332ffea"
+    for t in ("farsi_rtl", "tania", "tania2", "tania3")
 }
 
 files = subprocess.run(["git", "ls-files", "-z"], capture_output=True, check=True).stdout.decode().split("\0")
@@ -275,6 +281,10 @@ for k, lic in VENDORED.items():
 bad = [f"{f}: {resolved(f)[0]} (expected {lic})" for f, lic in vend if resolved(f)[0] != lic]
 check(f"vendored: {len(vend)} third-party files resolve to their upstream license", not bad and not missing,
       bad + [f"no file matches {k}" for k in missing])
+
+import hashlib
+bad = [f for f, h in UPSTREAM_SHA256.items() if hashlib.sha256(open(f, "rb").read()).hexdigest() != h]
+check(f"E-8: {len(UPSTREAM_SHA256)} replaced file(s) are byte-identical to the upstream release", not bad, bad)
 
 ids = set()
 for rxs, l, c in rules:

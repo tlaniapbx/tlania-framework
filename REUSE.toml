@@ -1631,7 +1631,7 @@ SPDX-License-Identifier = "MIT"
 # PNG de cada tema son idénticos byte a byte a flags/*.png de su historial (60 en la etiqueta 7.x-1.1; br, cn y
 # en2 son pt-br, zh-hans y en renombrados). La publicación 6.x-2.1 incluye LICENSE.txt (GPL v2) y la política de
 # drupal.org (drupal.org/about/licensing) distribuye todo archivo de sus repositorios Git como «GPL version 2 or
-# later». en.png (16x16) no tiene contraparte y conserva el marcador.
+# later». en.png se reemplazó por la bandera de languageicons (E-8; anotación al final).
 [[annotations]]
 path = ["framework/html/themes/*/images/flags/*.png"]
 precedence = "closest"
@@ -1643,3 +1643,14 @@ path = ["framework/html/themes/*/images/flags/en.png"]
 precedence = "closest"
 SPDX-FileCopyrightText = "NOASSERTION"
 SPDX-License-Identifier = "LicenseRef-Tlania-Unresolved"
+
+# --- UL-058, decisión E-8 del propietario (2026-12-04, «Reemplazar o reescribir (Recomendado)»); registro:
+# tlania-distro docs/legal/LICENSE-POLICY.md, sección 6, y AUDIT-REPORT.md, sección 13.11.
+# flags/en.png de cada tema (una bandera de 16x16 sin contraparte en el origen) se reemplazó, con el mismo nombre, por
+# flags/en.png de languageicons (git.drupalcode.org/project/languageicons, etiquetas 6.x-1.0 a 8.x-1.0-beta3, incluida
+# 7.x-1.1), la misma imagen que en2.png; tests/reuse_annotations_test.sh comprueba su sha256.
+[[annotations]]
+path = ["framework/html/themes/*/images/flags/en.png"]
+precedence = "closest"
+SPDX-FileCopyrightText = "languageicons contributors (drupal.org/project/languageicons)"
+SPDX-License-Identifier = "GPL-2.0-or-later"
