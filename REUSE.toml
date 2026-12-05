@@ -29,18 +29,30 @@ SPDX-License-Identifier = "LGPL-3.0-or-later"
 
 # VERSION y fonts/dejavusans.php son archivos de la etiqueta 6.11.4 (idénticos) y quedan bajo la
 # licencia de TCPDF: su README.md dice «PHP metadata files under fonts are covered by the TCPDF
-# license (GNU LGPL v3)». Siguen sin resolver la nota de Tlania (README.tlania) y los datos de la
-# fuente DejaVu (dejavusans.z, dejavusans.ctg.z): la licencia de DejaVu (Bitstream Vera, glifos Arev
-# y cambios de dominio público) no tiene un identificador SPDX exacto.
+# license (GNU LGPL v3)». Sigue sin resolver la nota de Tlania (README.tlania).
 [[annotations]]
 path = [
   "framework/html/libs/tcpdf/README.tlania",
-  "framework/html/libs/tcpdf/fonts/dejavusans.z",
-  "framework/html/libs/tcpdf/fonts/dejavusans.ctg.z",
 ]
 precedence = "closest"
 SPDX-FileCopyrightText = "NOASSERTION"
 SPDX-License-Identifier = "LicenseRef-Tlania-Unresolved"
+
+# Datos de la fuente DejaVu Sans de TCPDF (dejavusans.z, dejavusans.ctg.z), idénticos a los de la etiqueta 6.11.4:
+# el README.md de TCPDF los pone bajo «Bitstream/DejaVu terms». La licencia de DejaVu (Bitstream Vera, glifos Arev
+# y cambios de dominio público) no tiene un identificador SPDX exacto. Decisión del propietario D-F de UL-058
+# (2026-12-04, «LicenseRef-DejaVu-Fonts (Recomendado)»): LICENSES/LicenseRef-DejaVu-Fonts.txt es el LICENSE de
+# dejavu-fonts-ttf-2.34 (https://downloads.sourceforge.net/project/dejavu/dejavu/2.34/dejavu-fonts-ttf-2.34.tar.bz2,
+# sha256 d0a72c3a…702eb5d), idéntico a fonts/dejavu-fonts-ttf-2.34/LICENSE. Registro: tlania-distro
+# docs/legal/LICENSE-POLICY.md, sección 6.
+[[annotations]]
+path = [
+  "framework/html/libs/tcpdf/fonts/dejavusans.z",
+  "framework/html/libs/tcpdf/fonts/dejavusans.ctg.z",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = ["2003 Bitstream, Inc.", "2006 Tavmjong Bah"]
+SPDX-License-Identifier = "LicenseRef-DejaVu-Fonts"
 
 # Perfil ICC de TCPDF: su README.md lo toma del paquete Debian icc-profiles-free; el archivo es
 # idéntico al de icc-profiles-free 2.0.1+dfsg-1.1, cuyo debian/copyright lo asigna a Zlib.
@@ -147,13 +159,15 @@ precedence = "closest"
 SPDX-FileCopyrightText = "Chart.js Contributors; 2023 Jukka Kurkela (@kurkle/color)"
 SPDX-License-Identifier = "MIT"
 
-# --- DHTML Calendar (jscalendar): header says "GNU Lesser General Public License"
-# without a version, so the SPDX id cannot be asserted; holder is stated.
+# --- DHTML Calendar (jscalendar) 1.0: el README y calendar.js dicen «GNU Lesser General Public License» sin
+# versión (calendar.js:1 «Copyright Mihai Bazon, 2002-2005»). Decisión del propietario D-E de UL-058 (2026-12-04,
+# «LGPL-2.0-or-later (Recomendado)»): la LGPL permite elegir cualquier versión publicada cuando el programa no
+# indica una. Registro: tlania-distro docs/legal/LICENSE-POLICY.md, sección 6.
 [[annotations]]
 path = ["framework/html/libs/js/jscalendar/**"]
 precedence = "closest"
-SPDX-FileCopyrightText = "Mihai Bazon (Dynarch.com)"
-SPDX-License-Identifier = "LicenseRef-Tlania-Unresolved"
+SPDX-FileCopyrightText = "2002-2005 Mihai Bazon"
+SPDX-License-Identifier = "LGPL-2.0-or-later"
 
 # --- Entypo (Daniel Bruce), exportado con Fontello en 2013. README.md del autor
 # (github.com/danielbruce/entypo f94e077): iconos CC BY-SA 3.0 y fuente SIL OFL (1.1).
