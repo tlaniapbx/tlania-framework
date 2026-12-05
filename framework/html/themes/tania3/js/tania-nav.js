@@ -74,7 +74,7 @@
     /* ------------------------------------------------------------ navegación superior */
     var nav = el('header', 'tl-nav', { 'data-state': 'top' });
     var inner = el('div', 'tl-nav__inner');
-    var brand = el('a', 'tl-nav__brand', { href: 'index.php', 'aria-label': 'TLANIA - Inicio' });
+    var brand = el('a', 'tl-nav__brand', { href: 'index.php?menu=dashboard', 'aria-label': 'TLANIA - Inicio' });
     brand.appendChild(el('img', 'tl-nav__mark', { src: M.base + 'images/tania/tania-mark.webp', alt: '', width: '34', height: '34' }));
     brand.appendChild(el('img', 'tl-nav__word', { src: M.base + 'images/tania/tania-wordmark.webp', alt: 'TLANIA', width: '120', height: '30' }));
     var panel = el('div', 'tl-nav__panel', { id: 'tl-nav-panel' });

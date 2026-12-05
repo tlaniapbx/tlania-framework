@@ -100,7 +100,7 @@ function removeNeoDisplayOnMouseOver(ref){
     <header class="logo-env">
         <!-- logotipo -->
         <div class="logo">
-            <a href="index.php" class="tl-brand" aria-label="TLANIA - Inicio">
+            <a href="index.php?menu=dashboard" class="tl-brand" aria-label="TLANIA - Inicio">
                 <img class="tl-brand__mark" src="{$WEBPATH}themes/{$THEMENAME}/images/tania/tania-mark.webp" width="40" height="40" alt="" />
                 <span class="tl-brand__text">
                     <img class="tl-brand__wordmark" src="{$WEBPATH}themes/{$THEMENAME}/images/tania/tania-wordmark.webp" width="150" height="40" alt="TLANIA" />

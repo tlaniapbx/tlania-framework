@@ -100,7 +100,7 @@ function removeNeoDisplayOnMouseOver(ref){
     <header class="logo-env">
         <!-- logotipo -->
         <div class="logo">
-            <a href="index.php">
+            <a href="index.php?menu=dashboard">
                 <img src="{$WEBPATH}themes/{$THEMENAME}/images/tlania/tlania-wordmark-light.svg" width="160" height="40" alt="Tlania" />
             </a>
         </div>
