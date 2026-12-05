@@ -25,6 +25,16 @@ Files: framework/html/libs/tcpdf/*
 Copyright: 2002-2025 Nicola Asuni - Tecnick.com LTD
 License: LGPL-3.0-or-later
 
+Files: framework/html/libs/tcpdf/include/sRGB.icc
+Copyright: Kai-Uwe Behrmann <www.behrmann.name>
+           Marti Maria <www.littlecms.com>
+           Photogamut <www.photogamut.org>
+           Graeme Gill <www.argyllcms.com>
+           ColorSolutions <www.basICColor.com>
+License: Zlib
+Comment: El README.md de TCPDF 6.11.4 indica que el perfil viene del paquete Debian
+ icc-profiles-free; el archivo es idéntico al de icc-profiles-free 2.0.1+dfsg-1.1.
+
 Files: framework/html/libs/tcpdf/fonts/dejavu-fonts-ttf-2.34/*
 Copyright: 2003 Bitstream, Inc.
            DejaVu changes are in the public domain
@@ -98,10 +108,16 @@ License: OFL-1.1 and Expat
 Comment: La fuente tiene licencia OFL-1.1 y el CSS tiene licencia MIT (según el encabezado).
 
 Files: framework/html/libs/font-icons/entypo/*
-Copyright: Daniel Bruce
+Copyright: 2012 Daniel Bruce
 License: CC-BY-SA-3.0 and OFL-1.1
-Comment: Pictogramas CC BY-SA 3.0, fuente OFL-1.1. Atribución: "Entypo pictograms by
- Daniel Bruce - www.entypo.com".
+Comment: Pictogramas CC BY-SA 3.0, fuente OFL-1.1 (README.md de github.com/danielbruce/entypo).
+ Atribución: "Entypo pictograms by Daniel Bruce - www.entypo.com".
+
+Files: framework/html/libs/font-icons/entypo/css/*
+Copyright: 2011 Vitaly Puzrin (Fontello)
+License: Expat
+Comment: CSS generado con las plantillas de Fontello (support/font-templates/css de
+ github.com/fontello/fontello, licencia MIT).
 
 Files: framework/html/themes/*/images/tania/icons/*
 Copyright: Fonticons, Inc. (Font Awesome Free icon silhouettes)
@@ -795,3 +811,22 @@ License: CC-BY-4.0
  Creative Commons is not a party to its public licenses. Notwithstanding, Creative Commons may elect to apply one of its public licenses to material it publishes and in those instances will be considered the “Licensor.” Except for the limited purpose of indicating that material is shared under a Creative Commons public license or as otherwise permitted by the Creative Commons policies published at creativecommons.org/policies, Creative Commons does not authorize the use of the trademark “Creative Commons” or any other trademark or logo of Creative Commons without its prior written consent including, without limitation, in connection with any unauthorized modifications to any of its public licenses or any other arrangements, understandings, or agreements concerning use of licensed material. For the avoidance of doubt, this paragraph does not form part of the public licenses.
  .
  Creative Commons may be contacted at creativecommons.org.
+
+License: Zlib
+ This software is provided 'as-is', without any express or implied
+ warranty. In no event will the authors be held liable for any damages
+ arising from the use of this software.
+ .
+ Permission is granted to anyone to use this software for any purpose,
+ including commercial applications, and to alter it and redistribute it
+ freely, subject to the following restrictions:
+ .
+ 1. The origin of this software must not be misrepresented; you must not
+    claim that you wrote the original software. If you use this software
+    in a product, an acknowledgment in the product documentation would be
+    appreciated but is not required.
+ .
+ 2. Altered source versions must be plainly marked as such, and must not be
+    misrepresented as being the original software.
+ .
+ 3. This notice may not be removed or altered from any source distribution.

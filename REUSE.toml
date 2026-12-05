@@ -27,19 +27,28 @@ precedence = "closest"
 SPDX-FileCopyrightText = "2002-2025 Nicola Asuni - Tecnick.com LTD"
 SPDX-License-Identifier = "LGPL-3.0-or-later"
 
-# TCPDF parts that are not TCPDF code: Tlania notes, ICC profile, DejaVu-derived
-# font data (the DejaVu LICENSE maps to Bitstream Vera plus public-domain
-# changes, no exact SPDX id) stay unresolved.
+# VERSION y fonts/dejavusans.php son archivos de la etiqueta 6.11.4 (idénticos) y quedan bajo la
+# licencia de TCPDF: su README.md dice «PHP metadata files under fonts are covered by the TCPDF
+# license (GNU LGPL v3)». Siguen sin resolver la nota de Tlania (README.tlania) y los datos de la
+# fuente DejaVu (dejavusans.z, dejavusans.ctg.z): la licencia de DejaVu (Bitstream Vera, glifos Arev
+# y cambios de dominio público) no tiene un identificador SPDX exacto.
 [[annotations]]
 path = [
   "framework/html/libs/tcpdf/README.tlania",
-  "framework/html/libs/tcpdf/VERSION",
-  "framework/html/libs/tcpdf/include/sRGB.icc",
-  "framework/html/libs/tcpdf/fonts/dejavusans.*",
+  "framework/html/libs/tcpdf/fonts/dejavusans.z",
+  "framework/html/libs/tcpdf/fonts/dejavusans.ctg.z",
 ]
 precedence = "closest"
 SPDX-FileCopyrightText = "NOASSERTION"
 SPDX-License-Identifier = "LicenseRef-Tlania-Unresolved"
+
+# Perfil ICC de TCPDF: su README.md lo toma del paquete Debian icc-profiles-free; el archivo es
+# idéntico al de icc-profiles-free 2.0.1+dfsg-1.1, cuyo debian/copyright lo asigna a Zlib.
+[[annotations]]
+path = ["framework/html/libs/tcpdf/include/sRGB.icc"]
+precedence = "closest"
+SPDX-FileCopyrightText = "Kai-Uwe Behrmann; Marti Maria; Photogamut; Graeme Gill; ColorSolutions"
+SPDX-License-Identifier = "Zlib"
 
 # --- Fat-Free Framework 3.9.3 (pbxapi/lib/COPYING; headers: "version 3 ... or later")
 [[annotations]]
@@ -146,12 +155,21 @@ precedence = "closest"
 SPDX-FileCopyrightText = "Mihai Bazon (Dynarch.com)"
 SPDX-License-Identifier = "LicenseRef-Tlania-Unresolved"
 
-# --- Entypo: the bundled files carry no license (upstream terms not verified offline)
+# --- Entypo (Daniel Bruce), exportado con Fontello en 2013. README.md del autor
+# (github.com/danielbruce/entypo f94e077): iconos CC BY-SA 3.0 y fuente SIL OFL (1.1).
 [[annotations]]
-path = ["framework/html/libs/font-icons/entypo/**"]
+path = ["framework/html/libs/font-icons/entypo/font/**"]
 precedence = "closest"
-SPDX-FileCopyrightText = "Daniel Bruce"
-SPDX-License-Identifier = "LicenseRef-Tlania-Unresolved"
+SPDX-FileCopyrightText = "2012 Daniel Bruce"
+SPDX-License-Identifier = "OFL-1.1 AND CC-BY-SA-3.0"
+
+# Los CSS salen de las plantillas de Fontello (support/font-templates/css de github.com/fontello/fontello,
+# MIT; animation.css es idéntico a la plantilla).
+[[annotations]]
+path = ["framework/html/libs/font-icons/entypo/css/**"]
+precedence = "closest"
+SPDX-FileCopyrightText = "2011 Vitaly Puzrin (Fontello)"
+SPDX-License-Identifier = "MIT"
 
 # --- Font Awesome 4.4.0: css header "Font: SIL OFL 1.1, CSS: MIT"
 [[annotations]]
