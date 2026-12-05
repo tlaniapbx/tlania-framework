@@ -1,4 +1,16 @@
 <?php
+/*
+ * Tlania PBX
+ * https://github.com/tlaniapbx
+ * Based on Issabel 5
+ *
+ * Modified by Tlania: Spanish translations of the utilities module; "OK" is translated as "Aceptar".
+ * Modifications Copyright (c) 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
+ *
+ * SPDX-FileCopyrightText: Copyright (c) 2006 Palosanto Solutions S. A.
+ * SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
+ * SPDX-License-Identifier: GPL-2.0-only
+ */
 /* vim: set expandtab tabstop=4 softtabstop=4 shiftwidth=4:
   Codificación: UTF-8
   +----------------------------------------------------------------------+
@@ -36,7 +48,7 @@ $arrLangModule = array(
 'Extension not set or not found' => 'Extensión no establecida o no encontrada',
 'Unsupported technology' => 'Tecnología no compatible',
 'Impossible to change your Tlania password. User does not exist or password is wrong' => 'No es posible cambiar su contraseña de Tlania. El usuario no existe o la contraseña es incorrecta',
-'OK' => 'OK',
+'OK' => 'Aceptar',
 'ERROR DE DB: ' => 'ERROR DE BD: ',
 );
 ?>
