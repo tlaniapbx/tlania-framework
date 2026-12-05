@@ -587,3 +587,11 @@ body.page-body .main-content .flot-y3-axis div[style*="color"] { color: var(--tl
 body.page-body .main-content .ui-state-active, body.page-body .main-content .ui-state-active a { color: var(--tl-on-royal) !important; }
 /* "Apply Changes" del firewall (el módulo lo pinta lima): aplicación pendiente = semántica de advertencia */
 body.page-body .main-content .btn.applyrules { background: var(--tl-warning) !important; color: var(--tl-on-warning) !important; background-image: none !important; }
+
+/* Los diálogos de jQuery UI (Agenda «Nuevo Evento», ...) viven en <body>, fuera de .main-content: las etiquetas de las
+   filas del módulo (<tr class="letra12">) conservaban el #666666 de styles.css sobre la superficie del diálogo (2.6:1 en
+   el tema oscuro, QA REGRESIÓN-3) y los campos de texto quedaban blancos. Mismos tokens que los campos de la página. */
+body.page-body .ui-dialog .letra12 { color: var(--tl-text); }
+body.page-body .ui-dialog :is(input[type=text], input[type=password], input[type=email], input:not([type]), select, textarea) {
+  background: var(--tl-sidebar); color: var(--tl-text); border: 1px solid var(--tl-border); border-radius: var(--tl-radius-field);
+}

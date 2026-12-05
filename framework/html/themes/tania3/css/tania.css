@@ -604,6 +604,8 @@ body.page-body .main-content .btn.applyrules { background: var(--tl-warning) !im
 .modal-content { background: var(--tl-surface) !important; color: var(--tl-text) !important; border: 1px solid var(--tl-border) !important; }
 .modal-content :is(.modal-header, .modal-footer) { background: var(--tl-surface-raised) !important; border-color: var(--tl-border) !important; }
 .modal-content :is(label, td, th, p, span, h1, h2, h3, h4, h5, h6) { color: inherit; }
+/* las filas del módulo (<tr class="letra12">) llevan #666666 de styles.css: 2.6:1 sobre la superficie del diálogo (QA REGRESIÓN-3) */
+.modal-content .letra12 { color: var(--tl-text); }
 .modal-content legend, .modal-content legend strong { color: var(--tl-text) !important; border-color: var(--tl-border) !important; }
 .modal-content .close { color: var(--tl-text) !important; opacity: .8; text-shadow: none; }
 .modal-content :is(input[type=text], input[type=password], input[type=email], input:not([type]), select, textarea) {
@@ -616,3 +618,11 @@ body.page-body .main-content .btn.applyrules { background: var(--tl-warning) !im
 }
 .modal-content :is(input[type=submit], input[type=button], button.button, .btn-default, .btn-primary, .button):hover { background: var(--tl-primary-hover); }
 .modal-content .btn-danger { background: transparent; color: var(--tl-danger); border-color: var(--tl-danger); }
+
+/* Los diálogos de jQuery UI (Agenda «Nuevo Evento», ...) viven en <body>, fuera de .main-content: las etiquetas de las
+   filas del módulo (<tr class="letra12">) conservaban el #666666 de styles.css sobre la superficie del diálogo (2.6:1 en
+   el tema oscuro, QA REGRESIÓN-3) y los campos de texto quedaban blancos. Mismos tokens que los campos de la página. */
+body.page-body .ui-dialog .letra12 { color: var(--tl-text); }
+body.page-body .ui-dialog :is(input[type=text], input[type=password], input[type=email], input:not([type]), select, textarea) {
+  background: var(--tl-sidebar); color: var(--tl-text); border: 1px solid var(--tl-border); border-radius: var(--tl-radius-field);
+}

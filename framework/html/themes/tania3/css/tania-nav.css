@@ -166,6 +166,8 @@ a:hover > .tl-arrow, .tl-pill:hover .tl-arrow { transform: translateX(4px); }
 .tl-hero__kicker { margin: 0 0 18px; font: 400 clamp(20px, 2.2vw, 32px)/1.2 var(--tl-font-display); color: var(--tl-text-2); }
 .tl-hero__title { margin: 0; font: 500 clamp(44px, 6.4vw, 96px)/1.02 var(--tl-font-display); letter-spacing: -.03em; color: var(--tl-text); }
 .tl-hero__title em { font-style: normal; color: var(--tl-turquoise); display: block; }
+/* tema claro: el turquesa #12b8b0 medía 2.2:1 sobre el crema del fondo (QA NUEVA-8); --tl-primary es el turquesa oscuro */
+[data-tlania-theme="light"] .tl-hero__title em { color: var(--tl-primary); }
 .tl-hero__side { display: flex; align-items: center; gap: 28px; align-self: center; }
 .tl-hero__divider { width: 2px; height: 180px; background: linear-gradient(var(--tl-turquoise), var(--tl-ochre), var(--tl-hematite)); border-radius: 2px; }
 .tl-hero__art { width: 100%; max-width: 520px; height: auto; justify-self: end; filter: drop-shadow(0 30px 60px rgba(0, 0, 0, .5)); }
