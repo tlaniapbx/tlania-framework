@@ -53,6 +53,8 @@ global $arrConf;
 
 // Catálogo del idioma de la interfaz: el índice muestra los nombres de menú traducidos
 load_language("../");
+// Traducciones de menú de los módulos, las mismas que usa el menú principal (index.php)
+load_language_menu(get_language("../"), "../");
 
 $pDB = new paloDB($arrConf['tlania_dsn']['acl']);
 

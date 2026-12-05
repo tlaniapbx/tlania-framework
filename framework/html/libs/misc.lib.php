@@ -389,6 +389,50 @@ function load_language_module($module_id, $ruta_base='')
     $arrLang = $temp;
 }
 
+/**
+ * Agrega a $arrLang las traducciones de los nombres de menú que instalan los módulos:
+ * modules/<módulo>/langmenu/<idioma>.lang, langmenus/<idioma>.lang y
+ * admin/modules/<módulo>/titlelang.php. La usan el menú principal (index.php) y el
+ * índice de la ayuda (help/frameLeft.php) para mostrar los mismos nombres.
+ *
+ * @param string $lang      idioma de la interfaz (get_language())
+ * @param string $ruta_base ruta de la raíz web relativa al script ('' o '../')
+ */
+function load_language_menu($lang, $ruta_base='')
+{
+    // Los catálogos de menú asignan $arrLangMenu, a veces sin declararla global
+    global $arrLang, $arrLangMenu;
+    if (!isset($arrLang)) $arrLang = array();
+
+    $it = new RecursiveDirectoryIterator($ruta_base."modules/");
+    foreach(new RecursiveIteratorIterator($it) as $file) {
+        if(preg_match("/langmenu\/$lang\.lang/ui",$file)) {
+            include_once "$file";
+            $arrLang = array_merge($arrLang,$arrLangMenu);
+        }
+    }
+
+    if(file_exists($ruta_base."langmenus/$lang.lang")){
+        include_once $ruta_base."langmenus/$lang.lang";
+        $arrLang = array_merge($arrLang,$arrLangMenu);
+    }
+
+    if(file_exists($ruta_base."admin/modules")) {
+        // cargar traducciones de modulos tlaniaPBX para menu
+        $it = new RecursiveDirectoryIterator($ruta_base."admin/modules/");
+        foreach(new RecursiveIteratorIterator($it) as $file) {
+            if(preg_match("/titlelang\.php$/ui",$file)) {
+                include_once $file;
+                if(isset($modTitle[$lang])) {
+                    foreach($modTitle[$lang] as $title=>$translatedtitle) {
+                        $arrLang[$title]=$translatedtitle;
+                    }
+                }
+            }
+        }
+    }
+}
+
 function _tr($s)
 {
     global $arrLang;
