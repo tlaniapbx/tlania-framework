@@ -136,6 +136,7 @@
   --tl-gold-text: #8a5a00;
   --tl-success: #15803d;
   --tl-warning: #a15c00;
+  --tl-on-warning: #ffffff;        /* texto sobre --tl-warning claro, 5.2:1 */
   --tl-danger: #c62828;
   --tl-info: #0369a1;
   --tl-danger-fill: #c62828;
