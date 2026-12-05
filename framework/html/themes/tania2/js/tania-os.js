@@ -81,7 +81,7 @@
     var current = menu.filter(function (m) { return m.active; })[0];
     if (bar) {
       var brand = el('div', 'tl-menubar__brand');
-      var home = el('a', '', { href: 'index.php', 'aria-label': 'TLANIA - Inicio' });
+      var home = el('a', '', { href: 'index.php?menu=dashboard', 'aria-label': 'TLANIA - Inicio' });
       home.appendChild(el('img', 'tl-menubar__mark', { src: BASE + 'images/tania/tania-mark.webp', alt: '', width: '24', height: '24' }));
       home.appendChild(el('img', 'tl-menubar__word', { src: BASE + 'images/tania/tania-wordmark.webp', alt: 'TLANIA', width: '88', height: '22' }));
       brand.appendChild(home);
@@ -109,7 +109,7 @@
     /* dock */
     var dock = el('nav', 'tl-dock', { 'aria-label': 'Módulos' });
     var folder = el('div', 'tl-folder', { role: 'dialog', 'aria-modal': 'false', hidden: '' });
-    var homeBtn = dockItem({ id: 'home', name: 'Inicio', href: 'index.php', icon: 'inicio', children: [] });
+    var homeBtn = dockItem({ id: 'home', name: 'Inicio', href: 'index.php?menu=dashboard', icon: 'inicio', children: [] });
     dock.appendChild(homeBtn);
     dock.appendChild(el('span', 'tl-dock__sep', { 'aria-hidden': 'true' }));
     menu.forEach(function (m) { dock.appendChild(dockItem(m)); });

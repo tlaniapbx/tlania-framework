@@ -50,6 +50,20 @@ foreach ($themes as $tpl) {
     }
 }
 
+// El logotipo visible de tania3 y tania2 lo construye el JavaScript del tema, no _menu.tpl (lote 10).
+$jsHomes = array(
+    'tania3/js/tania-nav.js' => array("el('a', 'tl-nav__brand', { href: "),
+    'tania2/js/tania-os.js' => array("var home = el('a', '', { href: ", "dockItem({ id: 'home', name: 'Inicio', href: "),
+);
+foreach ($jsHomes as $rel => $prefixes) {
+    $src = (string)@file_get_contents("$root/framework/html/themes/$rel");
+    foreach ($prefixes as $prefix) {
+        $at = strpos($src, $prefix);
+        $href = ($at === false) ? null : substr($src, $at + strlen($prefix), strlen("'index.php?menu=dashboard'"));
+        check("$rel: home link «{$prefix}…» goes to the dashboard menu", $href === "'index.php?menu=dashboard'", var_export($href, true));
+    }
+}
+
 // Resolución del menú del enlace en el árbol de menús (sin Smarty ni módulos).
 require_once "$root/framework/html/libs/paloSantoNavigation.class.php";
 function menuItem($id, $parent) { return array('id' => $id, 'IdParent' => $parent, 'Name' => $id, 'Type' => 'module', 'Link' => ''); }
