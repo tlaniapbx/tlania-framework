@@ -42,7 +42,7 @@ Las rutas son relativas a `framework/html/`, salvo que empiecen por `additionals
 | jQuery LoadingOverlay | 2.1.7 | MIT (cabecera) | `themes/{tania,tania2,tania3}/js/loadingoverlay.js` |
 | font-awesome-animation | 0.0.10 | MIT (cabecera) | `themes/*/css/font-awesome-animation.min.css` |
 | Inter, Space Grotesk, IBM Plex Mono | not stated | OFL-1.1 (`themes/*/fonts/tania/LICENSE.md`; el texto de la OFL y los nombres de fuente reservados no se incluyen) | `themes/{tania,tania2,tania3}/fonts/tania/` |
-| Siluetas de iconos de Font Awesome Free (65 iconos derivados) | not stated | CC-BY-4.0 (Fonticons, Inc.; `themes/{tania2,tania3}/images/tania/icons/ATTRIBUTION.md`; el tema `tania` no tiene ese archivo) | `themes/{tania,tania2,tania3}/images/tania/icons/` |
+| Siluetas de iconos de Font Awesome Free (65 iconos derivados por tema) | Font Awesome Free 6 (formas comparadas con la 6.7.2) | CC-BY-4.0 (Fonticons, Inc., con las modificaciones de Tlania; atribución en `themes/{tania2,tania3}/images/tania/icons/ATTRIBUTION.md`; decisión D-G del propietario) | `themes/{tania2,tania3}/images/tania/icons/` (los iconos del tema `tania` no reproducen formas de Font Awesome Free: licencia no determinada) |
 | Vazirmatn (versión con dígitos farsi) | 33.003 | OFL-1.1 (`themes/farsi_rtl/fonts/vazirmatn/OFL.txt`) | `themes/farsi_rtl/fonts/vazirmatn/` |
 
 ## Notas
@@ -60,9 +60,10 @@ Las rutas son relativas a `framework/html/`, salvo que empiecen por `additionals
   `REUSE.toml` asigna a los archivos de `font/` `OFL-1.1 AND CC-BY-SA-3.0`, y a los CSS, que salen de
   las plantillas de Fontello (`css/animation.css` es idéntico a la suya), `MIT`.
 - **Arte de Tlania:** las cuatro marcas SVG y `themes/*/images/tlania_logo_pattern.png` provienen del
-  paquete `tlania-branding` de `tlania-release`; cada SVG dice «Part of tlania-branding,
-  GPL-3.0-or-later», mientras que `NOTICE` dice que el arte está bajo la licencia de este repositorio
-  (contradicción abierta). Las imágenes de la mascota `tania*`, `favicon.ico` y las
+  paquete `tlania-branding` de `tlania-release`. `tlania_logo_pattern.png` es CC-BY-SA-4.0 (decisión D-H
+  del propietario, igual que el arte de marca de D-D). Cada SVG conserva su propia etiqueta
+  «GPL-3.0-or-later», mientras que `NOTICE` dice que el arte está bajo la licencia de este repositorio
+  (contradicción abierta, MED-10). Las imágenes de la mascota `tania*`, `favicon.ico` y las
   cenefas de greca se declaran como obra propia del titular, pero su autor, herramienta y fecha no
   están documentados y no se indica ninguna licencia por recurso (NOASSERTION).
 - **Imágenes heredadas:** las imágenes de los temas de Issabel/Elastix, los PNG de banderas de países y las imágenes de

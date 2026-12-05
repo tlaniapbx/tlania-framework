@@ -243,7 +243,6 @@ path = [
   "framework/html/themes/*/images/tania/favicon.ico",
   "framework/html/themes/*/images/tania/apple-touch-icon.png",
   "framework/html/themes/*/images/tania/grecas/**",
-  "framework/html/themes/*/images/tlania_logo_pattern.png",
   "docs/images/**",
 ]
 precedence = "closest"
@@ -1541,6 +1540,31 @@ path = [
   "docs/images/cenefa-greca-escalonada-01.webp",
   "docs/images/tlania-logo.webp",
 ]
+precedence = "closest"
+SPDX-FileCopyrightText = "2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>"
+SPDX-License-Identifier = "CC-BY-SA-4.0"
+
+# --- UL-058, decisión del propietario D-G (2026-12-04): iconos derivados de Font Awesome Free (Fonticons, Inc.),
+# recoloreados y colocados por Tlania dentro de emblemas propios (icons/ATTRIBUTION.md). Solo los temas tania2 y
+# tania3: la silueta de cada uno de sus 65 iconos coincide con un icono sólido de Font Awesome Free 6.7.2
+# (comparación de formas, tlania-distro docs/legal/AUDIT-REPORT.md, sección 13.9). Los 65 iconos del tema tania no
+# coinciden con ninguno y conservan el marcador. Registro: tlania-distro docs/legal/LICENSE-POLICY.md, sección 6.
+[[annotations]]
+path = [
+  "framework/html/themes/tania2/images/tania/icons/*.png",
+  "framework/html/themes/tania3/images/tania/icons/*.png",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = [
+  "Fonticons, Inc.",
+  "2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>",
+]
+SPDX-License-Identifier = "CC-BY-4.0"
+
+# --- UL-058, decisión del propietario D-H (2026-12-04): cenefa con la marca de Tlania (MED-10), alineada con D-D.
+# Registro: tlania-distro docs/legal/LICENSE-POLICY.md, sección 6.
+[[annotations]]
+path = "framework/html/themes/*/images/tlania_logo_pattern.png"
 precedence = "closest"
 SPDX-FileCopyrightText = "2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>"
 SPDX-License-Identifier = "CC-BY-SA-4.0"

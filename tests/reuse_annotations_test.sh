@@ -122,7 +122,9 @@ rc=$?
 #      («... Foundation and contributors») es GPL-2.0-or-later;
 #   4. D-B: los archivos del empaquetado Debian llevan la licencia del repositorio y el titular de Tlania (solo donde
 #      D-B se aplicó a debian/);
-#   5. cada identificador de REUSE.toml tiene su texto en LICENSES/.
+#   5. cada identificador de REUSE.toml tiene su texto en LICENSES/;
+#   6. D-G (iconos derivados de Font Awesome Free -> CC-BY-4.0) y D-H (tlania_logo_pattern.png -> CC-BY-SA-4.0),
+#      también en debian/copyright.
 python3 -I - <<'PY'
 import os, re, subprocess, sys
 try:
@@ -165,14 +167,10 @@ REMAINING = {
     "framework/html/pbxapi/Parsedown.php": "tercero: Parsedown (Emanuil Rusev)",
     "framework/html/themes/farsi_rtl/images/closelabel.gif": "tercero: imagen idéntica a la de facebox (github.com/defunkt/facebox, 60a34d7, MIT, Chris Wanstrath)",
     "framework/html/themes/*/images/flags/*": "tercero: banderas de países de un conjunto de iconos de terceros",
-    "framework/html/themes/*/images/tania/icons/*.png": "derivado de Font Awesome Free (CC-BY-4.0, Fonticons, Inc.) según icons/ATTRIBUTION.md; requiere decisión aparte",
-    "framework/html/themes/farsi_rtl/images/tlania_logo_pattern.png": "marca de Tlania con dos licencias declaradas (MED-10: GPL-3.0-or-later en tlania-release); falta alinear",
+    "framework/html/themes/tania/images/tania/icons/*.png": "ilustraciones 3D cuyas formas no coinciden con ningún icono de Font Awesome Free 5.15.4 ni 6.7.2 (fuera de D-G; AUDIT-REPORT 13.9 de tlania-distro)",
     "framework/html/themes/tania/images/closelabel.gif": "tercero: imagen idéntica a la de facebox (github.com/defunkt/facebox, 60a34d7, MIT, Chris Wanstrath)",
-    "framework/html/themes/tania/images/tlania_logo_pattern.png": "marca de Tlania con dos licencias declaradas (MED-10: GPL-3.0-or-later en tlania-release); falta alinear",
     "framework/html/themes/tania2/images/closelabel.gif": "tercero: imagen idéntica a la de facebox (github.com/defunkt/facebox, 60a34d7, MIT, Chris Wanstrath)",
-    "framework/html/themes/tania2/images/tlania_logo_pattern.png": "marca de Tlania con dos licencias declaradas (MED-10: GPL-3.0-or-later en tlania-release); falta alinear",
     "framework/html/themes/tania3/images/closelabel.gif": "tercero: imagen idéntica a la de facebox (github.com/defunkt/facebox, 60a34d7, MIT, Chris Wanstrath)",
-    "framework/html/themes/tania3/images/tlania_logo_pattern.png": "marca de Tlania con dos licencias declaradas (MED-10: GPL-3.0-or-later en tlania-release); falta alinear",
 }
 
 files = subprocess.run(["git", "ls-files", "-z"], capture_output=True, check=True).stdout.decode().split("\0")
@@ -228,6 +226,29 @@ art = [f for f in untagged if re.fullmatch(r"docs/images/[^/]+\.webp", f)]
 bad = [f for f in art if resolved(f)[0] != "CC-BY-SA-4.0" or not any(TLANIA in c for c in resolved(f)[1])]
 check(f"D-D: {len(art)} brand art files in docs/images resolve to CC-BY-SA-4.0 held by Tlania", not bad,
       [f"{f}: {resolved(f)}" for f in bad])
+
+# D-G: iconos de los temas tania2 y tania3 derivados de Font Awesome Free (formas comparadas con Font Awesome Free
+# 6.7.2 y 5.15.4); D-H: cenefa tlania_logo_pattern.png de la marca de Tlania (MED-10), alineada con D-D.
+fa = [f for f in untagged if re.fullmatch(r"framework/html/themes/tania[23]/images/tania/icons/[^/]+\.png", f)]
+bad = [f for f in fa if resolved(f)[0] != "CC-BY-4.0" or not any("Fonticons, Inc." in c for c in resolved(f)[1])
+       or not any(TLANIA in c for c in resolved(f)[1])]
+check(f"D-G: {len(fa)} Font Awesome-derived icons resolve to CC-BY-4.0 held by Fonticons, Inc. and Tlania",
+      len(fa) == 130 and not bad, [f"{f}: {resolved(f)}" for f in bad])
+logo = [f for f in untagged if re.fullmatch(r"framework/html/themes/[^/]+/images/tlania_logo_pattern\.png", f)]
+bad = [f for f in logo if resolved(f)[0] != "CC-BY-SA-4.0" or not any(TLANIA in c for c in resolved(f)[1])]
+check(f"D-H: {len(logo)} tlania_logo_pattern.png files resolve to CC-BY-SA-4.0 held by Tlania",
+      len(logo) == 4 and not bad, [f"{f}: {resolved(f)}" for f in bad])
+dc = open("debian/copyright", encoding="utf-8").read()
+def stanza(glob):
+    m = re.search(r"^Files: " + re.escape(glob) + r"\n(?:[ A-Z].*\n)*?License: (\S+)", dc, re.M)
+    return m.group(1) if m else None
+check("D-G: debian/copyright gives the tania2 and tania3 icons CC-BY-4.0 and no longer claims the tania icons",
+      stanza("framework/html/themes/tania2/images/tania/icons/*") == "CC-BY-4.0"
+      and "framework/html/themes/*/images/tania/icons/*" not in dc)
+check("D-H: debian/copyright gives tlania_logo_pattern.png CC-BY-SA-4.0",
+      stanza("framework/html/themes/*/images/tlania_logo_pattern.png") == "CC-BY-SA-4.0")
+for lic in ("CC-BY-4.0", "CC-BY-SA-4.0"):
+    check(f"debian/copyright has the {lic} text paragraph", re.search(r"^License: " + re.escape(lic) + r"\n ", dc, re.M) is not None)
 
 if UPSTREAM_GRANT:
     bad = [str(l) for rxs, l, c in rules if any(UPSTREAM in x for x in c) and l != "GPL-2.0-or-later"]
