@@ -76,6 +76,26 @@ def group(name, fs, lic):
 group("inherited (GPL) Version 2 headers", v2, "GPL-2.0-only")
 group("pbxapi inherited version 3 or later headers", v3, "GPL-3.0-or-later")
 group("themes/*/fonts/tania WOFF2", fonts, "OFL-1.1")
+# Segunda ronda: componentes incluidos cuya licencia fija el origen (AUDIT-REPORT 13.3 de tlania-distro).
+ENTYPO = "framework/html/libs/font-icons/entypo/"
+TCPDF = "framework/html/libs/tcpdf/"
+entypo_css = [f for f in files if f.startswith(ENTYPO + "css/")]
+entypo_font = [f for f in files if f.startswith(ENTYPO + "font/")]
+group("Entypo CSS generated from the Fontello templates", entypo_css, "MIT")
+group("Entypo font files", entypo_font, "OFL-1.1 AND CC-BY-SA-3.0")
+check("Entypo bundle has 6 CSS and 4 font files", (len(entypo_css), len(entypo_font)) == (6, 4))
+group("TCPDF VERSION and font metadata", [TCPDF + "VERSION", TCPDF + "fonts/dejavusans.php"], "LGPL-3.0-or-later")
+group("TCPDF ICC profile from icc-profiles-free", [TCPDF + "include/sRGB.icc"], "Zlib")
+group("still without evidence (DejaVu font data, Tlania note, jscalendar)",
+      [TCPDF + "fonts/dejavusans.z", TCPDF + "fonts/dejavusans.ctg.z", TCPDF + "README.tlania",
+       "framework/html/libs/js/jscalendar/calendar.js"], "LicenseRef-Tlania-Unresolved")
+check("TCPDF code keeps LGPL-3.0-or-later", resolved(TCPDF + "tcpdf.php") == "LGPL-3.0-or-later")
+used = set()
+for _, l in rules:
+    used.update(t for t in re.split(r"\s+|[()]", l or "") if t and t not in ("AND", "OR", "WITH"))
+missing = sorted(i for i in used if not os.path.isfile(f"LICENSES/{i}.txt"))
+check("every license id used in REUSE.toml has its text in LICENSES/", not missing)
+for i in missing: print(f"  missing LICENSES/{i}.txt")
 check(".gitignore keeps the LicenseRef-Tlania-Unresolved placeholder",
       resolved(".gitignore") == "LicenseRef-Tlania-Unresolved")
 
