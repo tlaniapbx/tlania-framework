@@ -1824,6 +1824,12 @@ class TlaniaImport
         $src = "$stage/$base";
         $fmt = self::sasldbFormat($src);
         if (is_null($fmt)) $this->fail('the exported sasldb is neither GNU dbm nor Berkeley DB');
+        // dbm.ndbm sobre Berkeley DB siempre abre NOMBRE.db: el sasldb2 de EL7/EL8 no lleva esa extensión
+        // (/etc/sasldb2), así que la copia de trabajo se renombra antes de dársela al ayudante
+        if ($fmt === 'bdb' && substr($src, -3) !== '.db') {
+            if (!@rename($src, "$src.db")) $this->fail('cannot rename the staged sasldb for the Berkeley DB reader');
+            $src .= '.db';
+        }
         // registros usuario\0reino\0contraseña, leídos por un ayudante hacia una tubería (nunca un archivo, nunca argv)
         $out = NULL;
         $code = NULL;

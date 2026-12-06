@@ -72,6 +72,7 @@ if [ ! -x "$tool" ]; then
     echo "FAIL: $tool does not exist"; exit 1
 fi
 PYGDBM=0; command -v python3 > /dev/null && python3 -I -c 'import dbm.gnu' 2> /dev/null && PYGDBM=1
+PYBDB=0; command -v python3 > /dev/null && python3 -I -c 'import dbm.ndbm, sys; sys.exit(dbm.ndbm.library != "Berkeley DB")' 2> /dev/null && PYBDB=1
 GPG=$(command -v gpg || true)
 
 scratch=$(mktemp -d)
@@ -177,7 +178,15 @@ make_export() { # directorio-salida [opciones adicionales de tlania-export...]
         CREATE TABLE filter (id integer primary key, traffic varchar(15), eth_in varchar(15), eth_out varchar(15), ip_source varchar(50), ip_destiny varchar(50), protocol varchar(10), sport varchar(20), dport varchar(20), icmp_type varchar(50), number_ip varchar(25), target varchar(15), rule_order integer, activated integer, state varchar(50));
         INSERT INTO filter VALUES (1, 'INPUT', 'ANY', '', '0.0.0.0/0', '0.0.0.0/0', 'TCP', 'ANY', '5', '', '', 'ACCEPT', 1, 1, ''), (2, 'INPUT', 'ANY', '', '0.0.0.0/0', '0.0.0.0/0', 'ALL', '', '', '', '', 'REJECT', 2, 1, '');"
     sqlite3 "$S/var/lib/asterisk/astdb.sqlite3" "CREATE TABLE astdb (key varchar(256), value varchar(256), PRIMARY KEY (key)); INSERT INTO astdb VALUES ('/AMPUSER/100/cidname', 'Test One'), ('/DND/100', 'YES'), ('/CF/100', '200'), ('/registrar/contact/100;@0a1b', '{\"expiration_time\":\"1795400000\"}');"
-    if [ "$PYGDBM" = 1 ]; then
+    if [ "${SASLDB_BDB:-0}" = 1 ]; then
+        # sasldb2 de EL7/EL8: Berkeley DB (hash) sin la extensión .db que dbm.ndbm agrega al abrir (F-029)
+        rm -f "$S/etc/sasl2/sasldb2"
+        MAILPW=$MAILPW python3 -I -c 'import dbm.ndbm, os, sys
+d = dbm.ndbm.open(sys.argv[1], "c")
+d[b"alice@example.test\0example.test\0userPassword"] = os.environ["MAILPW"].encode()
+d.close()' "$S/etc/sasl2/sasldb2"
+        mv "$S/etc/sasl2/sasldb2.db" "$S/etc/sasl2/sasldb2"
+    elif [ "$PYGDBM" = 1 ]; then
         rm -f "$S/etc/sasl2/sasldb2"
         MAILPW=$MAILPW python3 -I -c 'import dbm.gnu, os, sys
 d = dbm.gnu.open(sys.argv[1], "c")
@@ -437,6 +446,16 @@ echo "# F-028: the SQLite files of the source are in place before the schema ste
 fresh; sqlite3 "$R/var/www/db/acl.db" "ALTER TABLE acl_user ADD COLUMN password_hash varchar(255)"; touch "$STUB/acl-delta"; run "$EXP"
 check "F-028: the import of a source without the column finishes (rc=$rc: $(echo "$out" | grep -m1 -P '^STEP\t\S+\tfailed' | tr '\t' ' '))" "[ $rc = 0 ] && [ \"\$(stepstatus)\" = '$alldone' ]"
 check "F-028: the source acl.db is imported and has the column added by the module delta" "[ \"\$(sqlite3 '$R/var/www/db/acl.db' 'select group_concat(id) from acl_user')\" = '1,2' ] && sqlite3 '$R/var/www/db/acl.db' 'select password_hash from acl_user' > /dev/null 2>&1"
+
+echo "# F-029: a Berkeley DB sasldb without the .db suffix (EL7/EL8) is read"
+if [ "$PYBDB" = 1 ]; then
+    SASLDB_BDB=1 make_export "$scratch/bdbexp"
+    fresh; run "$scratch/bdbexp"
+    check "F-029: the import of a Berkeley DB sasldb2 finishes (rc=$rc: $(echo "$out" | grep -m1 -P '^STEP\t\S+\tfailed' | tr '\t' ' '))" "[ $rc = 0 ] && [ \"\$(stepstatus)\" = '$alldone' ]"
+    check "F-029: its account recreated with saslpasswd2" "[ \"\$(cut -d' ' -f1 '$STUB/sasl.log')\" = alice@example.test ] && [ \"\$(cut -d' ' -f2 '$STUB/sasl.log')\" = \"\$(printf %s '$MAILPW' | sha256sum | cut -c1-16)\" ]"
+else
+    echo "SKIP: python3 dbm.ndbm over Berkeley DB not available (Berkeley DB sasldb case)"
+fi
 
 echo "# verify: only session/cache tables may lose rows"
 fresh; touch "$STUB/rc-users"; run "$EXP"
