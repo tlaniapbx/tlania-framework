@@ -34,7 +34,8 @@
  * Doble factor: si admin tiene acl_user.twofactorsecret, la contraseña web solo emite tokens con el campo "code"
  * correcto, comprobado como en index.php (TwoFactorAuth::getCode del módulo sec_2fa, comparación exacta). Sin el
  * módulo, sin licencia, sin código o con un código errado: 403 y la línea «Failed two factore code» en audit.log.
- * La contraseña de AMI (amiadminpwd) no cambia.
+ * La contraseña de AMI (amiadminpwd) no pide código, salvo que sea también la contraseña web de admin: entonces el
+ * doble factor se exige igual (si no, la contraseña de AMI saltaría el doble factor).
  * Ejecuta jwtauth::post() del modelo real en un proceso hijo (termina con die()).
  * Ejecutar: php tests/pbxapi_auth_test.php
  */
@@ -51,7 +52,15 @@ if (($argv[1] ?? '') === '--child') {
     if (!function_exists('parse_conf')) { function parse_conf($f) { return array(); } }
     class FakeF3 {
         public $v = array();
-        function __construct($body) { $this->v = array('BODY' => $body, 'JWT_KEY' => str_repeat('k', 32), 'JWT_EXPIRES' => 60); }
+        function __construct($body) {
+            $this->v = array('BODY' => $body, 'JWT_KEY' => str_repeat('k', 32), 'JWT_EXPIRES' => 60);
+            // "form:a=b&c=d": variables POST de un formulario en lugar de un cuerpo JSON
+            if (strpos($body, 'form:') === 0) {
+                parse_str(substr($body, 5), $form);
+                $this->v['BODY'] = '';
+                foreach ($form as $k => $x) $this->v["POST.$k"] = $x;
+            }
+        }
         function get($k) { return $this->v[$k] ?? null; }
         function set($k, $x) { $this->v[$k] = $x; }
     }
@@ -199,6 +208,42 @@ check(!$authorized(attempt('{"user":"admin","password":"Imported.Web-2","code":"
 check($authorized(attempt('{"user":"admin","password":"Imported.Web-2"}', $aclDb, 'TEST_2FA_MODULE=missing')),
     '2FA: no secret: the web password gets a token as before, without the module');
 check($authorized(attempt('{"user":"admin","password":"Secret.Pw-1"}', $tfaDb)), '2FA: the AMI password (amiadminpwd) is unchanged');
+// la contraseña web de admin igual a amiadminpwd (estado inicial típico) no salta el doble factor
+$sameDb = "$scratch/same.db";
+copy($tfaDb, $sameDb);
+$pdo = new PDO("sqlite:$sameDb");
+$pdo->prepare("UPDATE acl_user SET password_hash = ? WHERE name = 'admin'")->execute(array(paloACL::hashPassword('Secret.Pw-1')));
+$pdo = NULL;
+$o = attempt('{"user":"admin","password":"Secret.Pw-1"}', $sameDb);
+$l = auditLines();
+check(!$authorized($o) && $o === '' && count($l) === 1 && strpos($l[0], 'Failed two factore code for admin') !== FALSE,
+    '2FA: web password equal to amiadminpwd, secret set, no code: 403 and an audit line');
+check($authorized(attempt('{"user":"admin","password":"Secret.Pw-1","code":"246810"}', $sameDb)),
+    '2FA: web password equal to amiadminpwd with the right code gets a token');
+foreach (array('[]', '""', '" 246810"', '"0246810"', '"246810 "', 'true', 'null', '{"a":1}') as $c) {
+    check(!$authorized(attempt('{"user":"admin","password":"Imported.Web-2","code":'.$c.'}', $tfaDb)), "2FA: code $c: no token");
+}
+check($authorized(attempt('form:user=admin&password=Imported.Web-2&code=246810', $tfaDb)), '2FA: code as a form (POST) field works like JSON');
+check(!$authorized(attempt('form:user=admin&password=Imported.Web-2&code=111111', $tfaDb)), '2FA: a wrong form (POST) code: no token');
+// secreto NULL o de espacios: como index.php, que pide el código si el secreto es <> '' (NULL no, "  " sí)
+foreach (array('NULL' => TRUE, "'  '" => FALSE) as $v => $tokenWithoutCode) {
+    $db = "$scratch/sec".md5($v).'.db';
+    copy($tfaDb, $db);
+    $pdo = new PDO("sqlite:$db"); $pdo->exec("UPDATE acl_user SET twofactorsecret = $v WHERE name = 'admin'"); $pdo = NULL;
+    check($authorized(attempt('{"user":"admin","password":"Imported.Web-2"}', $db)) === $tokenWithoutCode,
+        "2FA: secret $v: ".($tokenWithoutCode ? 'no code needed, as on the web login' : 'a code is required, as on the web login'));
+}
+// sin la columna twofactorsecret y acl.db de solo lectura: getTwoFactorSecret() no puede agregarla y da FALSE
+$roDb = "$scratch/ro.db";
+$pdo = new PDO("sqlite:$roDb");
+$pdo->exec("CREATE TABLE acl_user (id INTEGER PRIMARY KEY, name varchar(50), description varchar(180), md5_password varchar(50), extension varchar(20), password_hash TEXT DEFAULT '')");
+$pdo->prepare("INSERT INTO acl_user VALUES (1, 'admin', 'admin', '', '', ?)")->execute(array(paloACL::hashPassword('Imported.Web-2')));
+$pdo = NULL;
+chmod($roDb, 0444);
+if (posix_getuid() !== 0) {
+    $o = attempt('{"user":"admin","password":"Imported.Web-2","code":"246810"}', $roDb);
+    check(!$authorized($o) && $o === '', '2FA: the secret cannot be read (read-only acl.db without the column): 403, fail closed');
+}
 foreach (array('{"user":true,"password":true}', '{"user":"admin","password":true}', '{"user":true,"password":"Secret.Pw-1"}',
                '{"user":"admin","password":0}', '{"user":"admin","password":["x"]}', '{"user":"admin","password":null}',
                '{"user":"admin"}', '{}', 'not json') as $b) {

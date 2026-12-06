@@ -95,7 +95,7 @@ usa la contraseña web, agregue también el campo `code` con el código vigente 
 >curl -k -X POST --data 'user=admin&password=yourpassword&code=123456' https://localhost/pbxapi/authenticate
 
 Sin el código, con un código incorrecto o si el módulo sec_2fa no está disponible, la respuesta es `403 Forbidden`.
-La contraseña de AMI no pide código. Cada intento fallido queda en `/var/log/tlania/audit.log` con la misma línea que
+La contraseña de AMI no pide código, salvo que sea también la contraseña web de `admin`: entonces el código se exige igual. Cada intento fallido queda en `/var/log/tlania/audit.log` con la misma línea que
 un inicio de sesión web fallido, de modo que Fail2Ban también bloquea los intentos repetidos por la API.
 
 *Respuesta*

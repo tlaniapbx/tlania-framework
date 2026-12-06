@@ -262,15 +262,14 @@ class jwtauth {
             && is_string($this->pwd) && $this->pwd !== ''
             && $user === 'admin' && hash_equals($this->pwd, $password);
         // F-032: también la contraseña web de admin, comprobada como en el inicio de sesión web (paloACL); después de
-        // tlania-import es la importada y ya no coincide con amiadminpwd. Solo admin, como antes
-        // con su doble factor si lo tiene (campo "code"); la contraseña de AMI es un secreto del sistema y no lo pide
+        // tlania-import es la importada y ya no coincide con amiadminpwd. Solo admin, como antes. Si la contraseña es la
+        // web, se exige su doble factor (campo "code") aunque también sea amiadminpwd (estado inicial típico): si no, la
+        // contraseña de AMI saltaría el doble factor. La contraseña de AMI que no es la web no pide código.
         $tfaFailed = FALSE;
-        if (!$authorized && $user === 'admin' && is_string($password) && $password !== '') {
-            $authorized = $this->webPasswordOk($user, $password);
-            if ($authorized) {
-                $code = isset($input['code']) ? $input['code'] : $f3->get('POST.code');
-                if (!$this->twoFactorOk($user, $code)) { $authorized = FALSE; $tfaFailed = TRUE; }
-            }
+        if ($user === 'admin' && is_string($password) && $password !== '' && $this->webPasswordOk($user, $password)) {
+            $code = isset($input['code']) ? $input['code'] : $f3->get('POST.code');
+            $authorized = $this->twoFactorOk($user, $code);
+            $tfaFailed = !$authorized;
         }
 
         //  $result = $this->db->exec('SELECT * FROM acl_user WHERE name = :name AND md5_password = :md5password',array(':name'=>$user,':md5password'=>$md5password));
