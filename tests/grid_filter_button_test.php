@@ -36,7 +36,8 @@ function check($name, $ok, $detail = '')
     if (!$ok) $failures++;
 }
 
-$themes = array('tania3', 'tania2', 'tania', 'farsi_rtl');
+// themes of this repository (tlania and tlania3 come in the tlania-theme package)
+$themes = array('farsi_rtl');
 foreach ($themes as $theme) {
     $file = dirname(__DIR__)."/framework/html/themes/$theme/_common/_list.tpl";
     $src = file_get_contents($file);
@@ -58,16 +59,6 @@ foreach ($themes as $theme) {
         strpos($src, 'id="export_button"') !== false
         && !preg_match('/\$\([^)]*#export_button[^)]*\)\s*\.on\(\s*[\'"]click[\'"][^;]*neo-table-header-filterrow/s', $src));
 }
-
-// The filter row was a floating white box of the light theme (table.css, position absolute, background #fff):
-// on the dark Tlania theme its light labels sat on white and the box covered the table. tania.css must
-// draw it in the flow of the page with the theme tokens.
-$css = file_get_contents(dirname(__DIR__).'/framework/html/themes/tania3/css/tania.css');
-$hasRule = (bool)preg_match('/#neo-table-header-filterrow\s*\{[^}]*position:\s*static[^}]*\}/s', $css);
-check('tania3: the filter row is drawn in the page flow (position: static)', $hasRule);
-check('tania3: the filter row uses the theme surface and text tokens',
-    (bool)preg_match('/#neo-table-header-filterrow\s*\{[^}]*var\(--tl-surface-overlay\)[^}]*var\(--tl-text\)[^}]*\}/s', $css));
-check('tania3: the filter row is opaque', (bool)preg_match('/#neo-table-header-filterrow\s*\{[^}]*opacity:\s*1\b[^}]*\}/s', $css));
 
 echo $failures === 0 ? "RESULT: all passed\n" : "RESULT: $failures failed\n";
 exit($failures === 0 ? 0 : 1);

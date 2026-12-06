@@ -23,7 +23,8 @@
  * Logotipo de la cabecera (T3-41): la guía de capacitación dice que el logotipo «vuelve al
  * escritorio desde cualquier pantalla». El enlace era «index.php» sin menú, e index.php toma
  * entonces el último menú de la sesión ($_SESSION['menu']): desde Usuarios regresaba a Usuarios.
- * El logotipo de cada tema debe apuntar al menú del escritorio («dashboard», hijo de «sysdash»).
+ * El logotipo de cada tema de este repositorio (farsi_rtl; tlania y tlania3 vienen en tlania-theme) debe
+ * apuntar al menú del escritorio («dashboard», hijo de «sysdash»).
  * También se comprueba con paloSantoNavigationBase que ese menú lleva al escritorio y que, si el
  * usuario no tiene el escritorio en su menú, cae en el primer menú permitido (lo mismo que al entrar).
  * Uso: php tests/logo_home_dashboard_test.php
@@ -39,7 +40,7 @@ function check($name, $ok, $detail = '')
 
 $root = dirname(__DIR__);
 $themes = glob("$root/framework/html/themes/*/_common/_menu.tpl");
-check('themes with a header menu template found', count($themes) >= 4, count($themes) . ' found');
+check('themes with a header menu template found', count($themes) >= 1, count($themes) . ' found');
 foreach ($themes as $tpl) {
     $theme = basename(dirname(dirname($tpl)));
     $src = file_get_contents($tpl);
@@ -47,20 +48,6 @@ foreach ($themes as $tpl) {
     check("$theme: header logo link found", $ok === 1);
     if ($ok) {
         check("$theme: header logo links to the dashboard menu", $m[1] === 'index.php?menu=dashboard', "href=\"{$m[1]}\"");
-    }
-}
-
-// El logotipo visible de tania3 y tania2 lo construye el JavaScript del tema, no _menu.tpl (lote 10).
-$jsHomes = array(
-    'tania3/js/tania-nav.js' => array("el('a', 'tl-nav__brand', { href: "),
-    'tania2/js/tania-os.js' => array("var home = el('a', '', { href: ", "dockItem({ id: 'home', name: 'Inicio', href: "),
-);
-foreach ($jsHomes as $rel => $prefixes) {
-    $src = (string)@file_get_contents("$root/framework/html/themes/$rel");
-    foreach ($prefixes as $prefix) {
-        $at = strpos($src, $prefix);
-        $href = ($at === false) ? null : substr($src, $at + strlen($prefix), strlen("'index.php?menu=dashboard'"));
-        check("$rel: home link «{$prefix}…» goes to the dashboard menu", $href === "'index.php?menu=dashboard'", var_export($href, true));
     }
 }
 
