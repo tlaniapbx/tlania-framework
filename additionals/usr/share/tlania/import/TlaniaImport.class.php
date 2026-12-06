@@ -1443,6 +1443,40 @@ class TlaniaImport
             if ($n < $want || $n == 0) $this->fail("asterisk.tlaniapbx_settings has $n rows, the imported table had $want (D45)");
             $this->note("asterisk.tlaniapbx_settings: $n rows (imported $want), no second settings table");
         }
+        $this->alignCollations();
+    }
+
+    /* Las tablas que crean los módulos durante la importación (no están en el volcado) toman la
+     * intercalación de MariaDB 11.8 para su juego de caracteres (utf8mb4 -> utf8mb4_uca1400_ai_ci, por
+     * character_set_collations), no la de la base importada (utf8mb4_general_ci en Issabel 4/5). Un JOIN
+     * entre una de esas tablas y una importada falla con «Illegal mix of collations» (retrieve_conf,
+     * superfecta_to_incoming con incoming). Se pasan a la intercalación por omisión de su base. Las
+     * tablas importadas no se tocan. */
+    private function alignCollations()
+    {
+        $pdo = $this->dbSetup();
+        foreach ($this->planOf('mariadb') as $e) {
+            $db = $e['db']['name'];
+            if (!$this->loaded($db)) continue;
+            $imported = array();
+            foreach ($e['db']['tables'] as $tb) $imported[strtolower($tb['name'])] = TRUE;
+            $st = $pdo->prepare('SELECT default_character_set_name, default_collation_name FROM information_schema.schemata WHERE schema_name = ?');
+            $st->execute(array($db));
+            $def = $st->fetch(PDO::FETCH_NUM);
+            if (!$def) continue;
+            list($cs, $coll) = $def;
+            // por prefijo: en MariaDB >= 10.10 collation_character_set_applicability.COLLATION_NAME es
+            // «uca1400_ai_ci» y el nombre completo de la tabla está en FULL_COLLATION_NAME
+            $st = $pdo->prepare('SELECT table_name, table_collation FROM information_schema.tables'
+                ." WHERE table_schema = ? AND table_type = 'BASE TABLE' AND table_collation LIKE ? AND table_collation <> ?");
+            $st->execute(array($db, strtr($cs, array('_' => '\\_', '%' => '\\%')).'\\_%', $coll));
+            foreach ($st->fetchAll(PDO::FETCH_NUM) as $row) {
+                if (isset($imported[strtolower($row[0])])) continue;
+                $pdo->exec('ALTER TABLE '.be_mysql_ident($db).'.'.be_mysql_ident($row[0])
+                    .' CONVERT TO CHARACTER SET '.$cs.' COLLATE '.$coll);
+                $this->note("$db.{$row[0]}: created during the import with {$row[1]}, converted to $coll (the collation of $db)");
+            }
+        }
     }
 
     /* ---- sqlite ---- */

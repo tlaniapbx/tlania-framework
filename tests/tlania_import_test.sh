@@ -127,9 +127,12 @@ stub tlania-module-sync 'if [ -f "$STUB/acl-delta" ]; then sqlite3 "$TLANIA_IMPO
 stub prosodygroup ':'
 # install_amp también representa al webmail en ejecución: la recolección de basura de Roundcube borra las
 # sesiones caducadas después de la carga; $STUB/rc-users hace que también pierda una fila de usuario
-stub install_amp 'printf "CREATE TABLE IF NOT EXISTS asterisk.tlaniapbx_settings (keyword VARCHAR(50) NOT NULL PRIMARY KEY, value VARCHAR(255));\n" | "$STUB_CLI" --defaults-file="$STUB_CNF"; printf "DELETE FROM roundcubedb.session WHERE changed < \x272026-06-01\x27;\n" | "$STUB_CLI" --defaults-file="$STUB_CNF" 2> /dev/null; [ -f "$STUB/rc-users" ] && printf "DELETE FROM roundcubedb.users;\n" | "$STUB_CLI" --defaults-file="$STUB_CNF"; [ -n "${IPBX_INSTALL_DBPASS:-}" ] && echo "install_amp got a password" >> "$STUB/argv.log"; exit 0'
+# $STUB/module-table: install_amp crea, como Superfecta, una tabla con DEFAULT CHARSET=utf8mb4 sin COLLATE
+# (intercalación por omisión del juego de caracteres, no la de la base importada) y retrieve_conf la une
+# con una tabla importada; con intercalaciones distintas falla con «Illegal mix of collations» (F-030)
+stub install_amp 'printf "CREATE TABLE IF NOT EXISTS asterisk.tlaniapbx_settings (keyword VARCHAR(50) NOT NULL PRIMARY KEY, value VARCHAR(255));\n" | "$STUB_CLI" --defaults-file="$STUB_CNF"; printf "DELETE FROM roundcubedb.session WHERE changed < \x272026-06-01\x27;\n" | "$STUB_CLI" --defaults-file="$STUB_CNF" 2> /dev/null; [ -f "$STUB/rc-users" ] && printf "DELETE FROM roundcubedb.users;\n" | "$STUB_CLI" --defaults-file="$STUB_CNF"; [ -f "$STUB/module-table" ] && printf "CREATE TABLE asterisk.superfecta_to_incoming (extension VARCHAR(20) NOT NULL PRIMARY KEY, superfecta_id INT) DEFAULT CHARSET=utf8mb4;\n" | "$STUB_CLI" --defaults-file="$STUB_CNF"; [ -n "${IPBX_INSTALL_DBPASS:-}" ] && echo "install_amp got a password" >> "$STUB/argv.log"; exit 0'
 # retrieve_conf termina con needreload() (need_reload = true), como el real
-stub retrieve_conf 'printf "UPDATE asterisk.admin SET value = \x27true\x27 WHERE variable = \x27need_reload\x27;\n" | "$STUB_CLI" --defaults-file="$STUB_CNF"'
+stub retrieve_conf '[ -f "$STUB/module-table" ] && { printf "SELECT COUNT(*) FROM asterisk.superfecta_to_incoming s JOIN asterisk.users u ON s.extension = u.extension;\n" | "$STUB_CLI" --defaults-file="$STUB_CNF" > /dev/null || exit 1; }; printf "UPDATE asterisk.admin SET value = \x27true\x27 WHERE variable = \x27need_reload\x27;\n" | "$STUB_CLI" --defaults-file="$STUB_CNF"'
 # backupengine ejecuta "mysql -h localhost DB" para la carga no confiable; la configuración del cliente de Debian
 # nombra el socket del sistema, así que el socket del servidor privado se agrega en la línea de comandos
 printf '#!/bin/bash\nexec %s --socket="$TLANIA_IMPORT_DB_SOCKET" "$@"\n' "$CLI" > "$bin/mysql"; chmod +x "$bin/mysql"
@@ -456,6 +459,13 @@ if [ "$PYBDB" = 1 ]; then
 else
     echo "SKIP: python3 dbm.ndbm over Berkeley DB not available (Berkeley DB sasldb case)"
 fi
+
+echo "# F-030: a table created by a module during the import takes the collation of its database"
+fresh; touch "$STUB/module-table"; run "$EXP"
+dbcoll=$(q "SELECT default_collation_name FROM information_schema.schemata WHERE schema_name = 'asterisk'")
+check "F-030: the import finishes and retrieve_conf joins the new table with an imported one (rc=$rc: $(echo "$out" | grep -m1 -P '^STEP\t\S+\tfailed' | tr '\t' ' '))" "[ $rc = 0 ] && [ \"\$(stepstatus)\" = '$alldone' ]"
+check "F-030: the new table converted to the collation of asterisk ($dbcoll) and reported" "[ \"\$(q \"SELECT table_collation FROM information_schema.tables WHERE table_schema = 'asterisk' AND table_name = 'superfecta_to_incoming'\")\" = '$dbcoll' ] && grep -q 'asterisk.superfecta_to_incoming: created during the import with utf8mb4_.*, converted to $dbcoll' '$R/var/log/tlania/import.log'"
+check "F-030: the imported tables keep their collation (users utf8mb4_unicode_ci, MyISAM fax_details latin1_swedish_ci)" "[ \"\$(q \"SELECT GROUP_CONCAT(table_collation ORDER BY table_name) FROM information_schema.tables WHERE table_schema = 'asterisk' AND table_name IN ('fax_details', 'users')\")\" = 'latin1_swedish_ci,utf8mb4_unicode_ci' ]"
 
 echo "# verify: only session/cache tables may lose rows"
 fresh; touch "$STUB/rc-users"; run "$EXP"
