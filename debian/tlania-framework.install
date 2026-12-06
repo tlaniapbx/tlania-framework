@@ -7,6 +7,7 @@ additionals/etc/apache2/conf-available/tlania.conf etc/apache2/conf-available
 additionals/etc/apache2/conf-available/tlania-htaccess.conf etc/apache2/conf-available
 additionals/etc/apache2/sites-available/tlania-ssl.conf usr/share/tlania-framework
 additionals/etc/php/8.4/mods-available/tlania.ini etc/php/8.4/mods-available
+additionals/etc/mysql/mariadb.conf.d/90-tlania.cnf etc/mysql/mariadb.conf.d
 additionals/etc/php/8.4/fpm/pool.d/tlania.conf etc/php/8.4/fpm/pool.d
 additionals/etc/php/8.4/fpm/pool.d/zz-tlania-www-off.conf etc/php/8.4/fpm/pool.d
 additionals/usr/bin/compareVersion usr/bin

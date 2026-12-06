@@ -91,6 +91,7 @@ for p in /etc/apache2/conf-available/tlania.conf /etc/apache2/conf-available/tla
          /usr/share/tlania-framework/tlania-ssl.conf \
          /usr/lib/systemd/system/tlania-module-sync.service \
          /usr/lib/systemd/system/mariadb.service.d/tlania-module-sync.conf \
+         /etc/mysql/mariadb.conf.d/90-tlania.cnf \
          /etc/php/8.4/mods-available/tlania.ini /etc/php/8.4/fpm/pool.d/tlania.conf \
          /etc/php/8.4/fpm/pool.d/zz-tlania-www-off.conf /etc/cron.d/tlania /etc/sudoers.d/tlania \
          /etc/logrotate.d/tlaniaAudit /etc/logrotate.d/tlaniaEmailStats /etc/profile.d/login-info.sh \
@@ -144,7 +145,7 @@ check "sysusers entry identical to tlania-asterisk (dynamic uid, home, bash)" \
 # --- conffiles (administrados por dpkg) -------------------------------------------------------
 check "the HTTPS site is not shipped in /etc (ucf places it from the template)" '! has /etc/apache2/sites-available/tlania-ssl.conf && ! grep -q tlania-ssl "$T/ctl/conffiles"'
 for p in /etc/apache2/conf-available/tlania.conf /etc/apache2/conf-available/tlania-htaccess.conf \
-         /etc/php/8.4/mods-available/tlania.ini \
+         /etc/php/8.4/mods-available/tlania.ini /etc/mysql/mariadb.conf.d/90-tlania.cnf \
          /etc/php/8.4/fpm/pool.d/tlania.conf /etc/php/8.4/fpm/pool.d/zz-tlania-www-off.conf \
          /etc/cron.d/tlania /etc/sudoers.d/tlania /etc/logrotate.d/tlaniaAudit \
          /etc/logrotate.d/tlaniaEmailStats /etc/profile.d/login-info.sh; do
