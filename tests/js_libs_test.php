@@ -29,7 +29,7 @@
  *   jQuery core < jQuery UI < plugins; jQuery Migrate ya no se distribuye
  *   (el rastreo con navegador en docker lo inyecta para reportar llamadas obsoletas).
  * - Todo tema de jQuery UI que la GUI puede seleccionar incluye el CSS y las imágenes 1.14.2.
- * - Los temas tania3 y farsi_rtl incluyen el JS de Bootstrap 3.4.1 y jQuery
+ * - El tema farsi_rtl incluye el JS de Bootstrap 3.4.1 y jQuery
  *   Validation 1.22.1; el módulo de registro ya no lleva su propio
  *   blockUI 2.33.
  * - El JavaScript propio del framework (libs, temas, módulos y plantillas)
@@ -90,7 +90,7 @@ foreach (array('LICENSE-jquery.txt', 'LICENSE-jquery-ui.txt',
 /* ------------------------------------------------------------ orden de carga */
 require_once "$html/libs/paloSantoNavigation.class.php";
 class FakeSmartyJs { public $vars = array(); function assign($k, $v = NULL) { $this->vars[$k] = $v; } }
-$arrConf = array('basePath' => $html, 'mainTheme' => 'tania3');
+$arrConf = array('basePath' => $html, 'mainTheme' => 'tlania');
 $GLOBALS['arrConf'] = $arrConf;
 $rc = new ReflectionClass('paloSantoNavigation');
 $nav = $rc->newInstanceWithoutConstructor();
@@ -110,7 +110,7 @@ $ui = $pos('/^jquery-ui-\d/');
 check('HEADER_LIBS_JQUERY loads jQuery core and UI', $core >= 0 && $ui >= 0, implode(' ', $scripts));
 check('load order is core < ui < plugins', $core == 0 && $ui == 1 && count($scripts) > 2, implode(' ', $scripts));
 check('jQuery Migrate is not loaded (no deprecated API left in the GUI)', $pos('/^jquery-migrate-/') < 0, implode(' ', $scripts));
-check('tania3 theme loads the ui-lightness jQuery UI CSS', strpos($head, "libs/js/jquery/css/ui-lightness/jquery-ui.min.css") !== FALSE);
+check('tlania theme loads the ui-lightness jQuery UI CSS', strpos($head, "libs/js/jquery/css/ui-lightness/jquery-ui.min.css") !== FALSE);
 check('VERSION records the timepicker-addon 1.6.3 CSS', is_string($ver) && strpos($ver, 'sha256 widgetcss/jquery-ui-timepicker-addon.css: ') !== FALSE);
 
 /* ------------------------------------------------------ temas de jQuery UI */
@@ -130,7 +130,8 @@ foreach ($themes as $t) {
 check('all 24 jQuery UI theme sets are 1.14.2 with their images', count($badThemes) == 0, implode(', ', $badThemes));
 
 /* ------------------------------------------------- Bootstrap / validate */
-foreach (array('tania', 'tania2', 'tania3', 'farsi_rtl') as $t) {
+// temas de este repositorio (tlania y tlania3 vienen en el paquete tlania-theme)
+foreach (array('farsi_rtl') as $t) {
 	foreach (array('bootstrap.js', 'bootstrap.min.js') as $f) {
 		check("themes/$t/js/$f is Bootstrap 3.4.1",
 			preg_match('/Bootstrap v3\.4\.1 /', (string)@file_get_contents("$html/themes/$t/js/$f")) === 1);
@@ -148,8 +149,7 @@ foreach (array('tania', 'tania2', 'tania3', 'farsi_rtl') as $t) {
 		preg_match('/Bootstrap v3\.4\.1 /', (string)@file_get_contents("$html/themes/$t/css/bootstrap.css")) === 1);
 	foreach (array('index.tpl', 'login.tpl') as $tpl) {
 		$src = (string)@file_get_contents("$html/themes/$t/_common/$tpl");
-		// una plantilla que no carga Bootstrap (la página de login de tania es
-		// independiente) no tiene un botón de jQuery UI que proteger
+		// una plantilla que no carga Bootstrap no tiene un botón de jQuery UI que proteger
 		$loadsBootstrap = strpos($src, 'bootstrap.js') !== FALSE;
 		check("themes/$t/_common/$tpl keeps the jQuery UI button after Bootstrap",
 			!$loadsBootstrap || preg_match('/bootstrap\.js"><\/script>\s*<script[^>]*>[^<]*\$\.fn\.button\.noConflict\(\)/', $src) === 1);

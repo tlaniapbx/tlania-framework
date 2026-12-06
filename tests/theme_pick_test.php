@@ -26,6 +26,7 @@
  * sin esos archivos (Debian) $output no estaba definido y PHP avisaba en cada página (sin
  * detección del sistema operativo en los sitios de llamada). Cada caso se ejecuta en un proceso hijo con configuraciones simuladas y un
  * paloDB simulado (sin base de datos de ajustes), con los avisos convertidos en fallos.
+ * Sin tema guardado válido el orden es tlania, tlania3 y después los demás temas válidos.
  * Uso: php tests/theme_pick_test.php
  */
 $failures = 0;
@@ -81,12 +82,19 @@ function pick($base)
 
 $cases = array(
     // temas presentes, tema de ajustes, esperado
-    array(array('tania', 'tania2', 'tania3', 'farsi_rtl'), NULL, 'tania3'),
-    array(array('tania', 'tania2', 'farsi_rtl'), NULL, 'tania2'),
-    array(array('tania', 'farsi_rtl'), NULL, 'tania'),
+    // sin tema guardado: primero tlania (claro, predeterminado), después tlania3 (contraste en negro)
+    array(array('tlania', 'tlania3', 'farsi_rtl'), NULL, 'tlania'),
+    array(array('tlania3', 'farsi_rtl'), NULL, 'tlania3'),
     array(array('farsi_rtl'), NULL, 'farsi_rtl'),
-    array(array('tania', 'tania3', 'farsi_rtl'), 'farsi_rtl', 'farsi_rtl'),
-    array(array('tania', 'tania3'), 'nosuchtheme', 'tania3'),
+    // un directorio que dejó un tema retirado (tania, tania2, tania3) ya no tiene preferencia
+    array(array('tania3', 'tlania'), NULL, 'tlania'),
+    array(array('tania', 'tania2', 'tania3', 'tlania3'), NULL, 'tlania3'),
+    // el tema guardado se respeta cuando es válido
+    array(array('tlania', 'tlania3', 'farsi_rtl'), 'tlania3', 'tlania3'),
+    array(array('tlania', 'tlania3', 'farsi_rtl'), 'farsi_rtl', 'farsi_rtl'),
+    // un tema guardado que ya no existe pasa a tlania y se guarda la nueva elección
+    array(array('tlania', 'tlania3'), 'tania3', 'tlania'),
+    array(array('tlania', 'tlania3'), 'nosuchtheme', 'tlania'),
 );
 foreach ($cases as $c) {
     list($themes, $setting, $want) = $c;

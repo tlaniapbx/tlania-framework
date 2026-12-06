@@ -22,10 +22,11 @@
  */
 /*
  * MIE-002: Mi extensión > Ajustes abre index.php?menu=userlist&action=edit_userExtension&rawmode=yes en una
- * ventana aparte. Su plantilla (modules/userlist/themes/default/edit_userExtension.tpl) solo cargaba styles.css
- * y help.css, así que la ventana salía sin el tema de Tlania (fondo blanco, controles antiguos). La plantilla debe
- * cargar las mismas hojas de estilo del tema que la página principal (themes/tania3/_common/index.tpl), en el
- * mismo orden, aplicar el modo claro u oscuro guardado y usar la clase page-body a la que se dirige tania.css.
+ * ventana aparte. Su plantilla (modules/userlist/themes/default/edit_userExtension.tpl) debe cargar las mismas
+ * hojas de estilo que la página principal de los temas tlania y tlania3 (paquete tlania-theme,
+ * themes/<tema>/_common/index.tpl), en el mismo orden, entrar en modo oscuro (data-tl-mode="dark") solo con
+ * tlania3 y envolver el formulario en main-content > neo-contentbox > neo-module-content, donde
+ * tlania-legacy.css da estilo a tabForm, leyendas y botones.
  * Uso: php tests/userlist_userextension_theme_test.php   (termina con 1 ante cualquier FAIL)
  */
 $failures = 0;
@@ -37,49 +38,35 @@ function check($name, $ok, $detail = '')
 }
 
 $html = dirname(__DIR__).'/framework/html';
-$main = file_get_contents("$html/themes/tania3/_common/index.tpl");
 $popup = file_get_contents("$html/modules/userlist/themes/default/edit_userExtension.tpl");
-check('both templates are readable', $main !== false && $popup !== false);
+check('the popup template is readable', $popup !== false);
 
-preg_match_all('#href="\{\$WEBPATH\}themes/\{\$THEMENAME\}/([^"]+\.css)"#', $main, $m);
-$sheets = $m[1];
-check('the main page loads the theme stylesheets', in_array('css/tania.css', $sheets) && in_array('css/tania-tokens.css', $sheets));
-
-$last = -1; $missing = array(); $order = TRUE;
-foreach ($sheets as $s) {
-    $pos = strpos($popup, 'themes/{$THEMENAME}/'.$s.'"');
-    if ($pos === FALSE) { $missing[] = $s; continue; }
-    if ($pos < $last) $order = FALSE;
-    $last = $pos;
-}
-check('the popup loads every theme stylesheet of the main page', !$missing, implode(', ', $missing));
-check('the popup loads them in the same order', $order);
-check('the popup applies the saved light/dark mode',
-    strpos($popup, 'data-tlania-theme=') !== FALSE && strpos($popup, "localStorage.getItem('tlania-theme')") !== FALSE);
-check('the popup body has the page-body class used by tania.css',
+// hojas de estilo del tema en themes/tlania/_common/index.tpl (tlania-theme), en su orden
+$sheets = array('css/bootstrap.css', 'css/tlania-fonts.css', 'css/tlania-shell.css', 'css/font-awesome-animation.min.css',
+    'css/tlania-tokens.css', 'css/tlania-layout.css', 'css/tlania-components.css', 'css/tlania-legacy.css',
+    'css/tlania-modules.css', 'css/tlania-dark.css');
+preg_match_all('#href="\{\$path\}themes/\{\$THEMENAME\}/([^"]+)"#', $popup, $m);
+check('the popup loads exactly the theme stylesheets of the main page, in the same order',
+    $m[1] === $sheets, implode(', ', $m[1]));
+check('the popup links no stylesheet of the retired tania themes', strpos($popup, 'tania') === FALSE);
+check('the popup turns on the dark mode only for tlania3',
+    strpos($popup, '<html{if $THEMENAME eq \'tlania3\'} data-tl-mode="dark"{/if}>') !== FALSE);
+check('the popup no longer reads the light/dark choice of the retired themes',
+    strpos($popup, 'data-tlania-theme') === FALSE && strpos($popup, "localStorage.getItem('tlania-theme')") === FALSE);
+check('the popup body has the page-body class of the main page',
     (bool)preg_match('/<body[^>]*class="[^"]*\bpage-body\b/', $popup));
 check('the popup still prints the form content', substr_count($popup, '{$CONTENT}') === 2);
 
-
-// En modo oscuro las tablas salían blancas, los títulos de sección casi no se leían y «Guardar» se encimaba
-// al título: las reglas de tania.css que pasan tabForm, legend y los botones a los tokens --tl-* se dirigen a
-// .main-content, el contenedor de la página principal, y la ventana no lo tenía.
-$menu = file_get_contents("$html/themes/tania3/_common/_menu.tpl");
-$css = file_get_contents("$html/themes/tania3/css/tania.css");
-check('the main page wraps modules in main-content > neo-contentbox',
-    strpos($menu, '<div class="main-content">') !== FALSE && strpos($menu, '<div id="neo-contentbox">') !== FALSE);
-check('tania.css themes tabForm tables and legends inside main-content',
-    strpos($css, 'body.page-body .main-content table.tabForm') !== FALSE
-    && strpos($css, 'body.page-body .main-content legend') !== FALSE);
 $tail = substr($popup, strrpos($popup, '{else}'));
 $open = strpos($tail, '<div class="main-content">');
 $box = strpos($tail, '<div id="neo-contentbox">');
+$mod = strpos($tail, '<div class="neo-module-content">');
 $title = strpos($tail, 'class="moduleTitle"');
 $content = strpos($tail, '{$CONTENT}');
-check('the popup wraps the title and the form in main-content > neo-contentbox',
-    $open !== FALSE && $box !== FALSE && $title !== FALSE && $content !== FALSE
-    && $open < $box && $box < $title && $title < $content);
-check('the tania3 branch of the popup closes every div it opens', substr_count($tail, '<div') === substr_count($tail, '</div>'));
+check('the popup wraps the title and the form in main-content > neo-contentbox > neo-module-content',
+    $open !== FALSE && $box !== FALSE && $mod !== FALSE && $title !== FALSE && $content !== FALSE
+    && $open < $box && $box < $mod && $mod < $title && $title < $content);
+check('the theme branch of the popup closes every div it opens', substr_count($tail, '<div') === substr_count($tail, '</div>'));
 
 echo $failures === 0 ? "RESULT: all passed\n" : "RESULT: $failures failed\n";
 exit($failures === 0 ? 0 : 1);

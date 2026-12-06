@@ -29,7 +29,7 @@
  * - farsi_rtl usa Vazirmatn (OFL-1.1) e incluye su OFL.txt;
  * - no queda ningún archivo de logotipo de un producto anterior (Elastix, PaloSanto, los logotipos renombrados tlania_logo_mini*; los
  *   nombres de archivo con el nombre del producto anterior ya los rechaza tests/no_issabel_test.sh), y
- *   tania-brand.js (cambio de marca en tiempo de ejecución) ya no existe;
+ *   el script de cambio de marca en tiempo de ejecución (tania-brand.js) ya no existe;
  * - cada hoja de estilos, script e imagen que una plantilla de tema carga de su propio tema existe.
  * Uso: php tests/theme_licensing_test.php
  *      JS_HTML=<directorio html del framework> php tests/theme_licensing_test.php
@@ -42,7 +42,8 @@ function check($name, $ok, $detail = '') {
 	if (!$ok) { $failures++; }
 }
 $html = getenv('JS_HTML') ? rtrim(getenv('JS_HTML'), '/') : dirname(__DIR__).'/framework/html';
-$themes = array('tania', 'tania2', 'tania3', 'farsi_rtl');
+// temas de este repositorio (tlania y tlania3 vienen en el paquete tlania-theme, con sus propias pruebas)
+$themes = array('farsi_rtl');
 
 $files = array();
 $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($html, FilesystemIterator::SKIP_DOTS));
