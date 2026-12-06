@@ -6,7 +6,7 @@
  * Based on Issabel 5
  *
  * Modifications Copyright (C) 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
- * Modified for Tlania: first modification 2026-11-14, last modification 2026-11-21.
+ * Modified for Tlania: first modification 2026-11-14, last modification 2026-12-06.
  *
  * SPDX-FileCopyrightText: Copyright (c) 2018 Issabel Foundation
  * SPDX-FileCopyrightText: The Initial Developer of the Original Code is Issabel LLC
@@ -48,6 +48,9 @@ class jwtauth {
     //protected $db;
 
     protected $pwd;
+
+    // acl.db de la GUI, el mismo DSN que tlania_dsn['acl'] de configs/default.conf.php
+    protected $aclDsn = 'sqlite3:////var/www/db/acl.db';
 
     function __construct($f3) {
 
@@ -161,6 +164,85 @@ class jwtauth {
         die();
     }
 
+    // clase del doble factor del módulo sec_2fa, la misma que incluye index.php
+    protected $tfaClassFile = '';
+
+    // audit.log de la GUI: el filtro tlania-gui de Fail2Ban banea con las líneas de inicio de sesión fallido
+    protected $auditLog = '/var/log/tlania/audit.log';
+
+    // paloACL sobre acl.db, o NULL si acl.db no existe o no abre; nunca crea acl.db
+    private function acl() {
+        try {
+            if (strpos($this->aclDsn, 'sqlite3:///') !== 0 || !is_file(substr($this->aclDsn, strlen('sqlite3:///')))) return NULL;
+            $libs = dirname(__DIR__, 2).'/libs';
+            require_once $libs.'/paloSantoDB.class.php';
+            require_once $libs.'/paloSantoACL.class.php';
+            $db = new paloDB($this->aclDsn);
+            if ($db->connStatus) return NULL;
+            return new paloACL($db);
+        } catch (Throwable $e) {
+            return NULL;
+        }
+    }
+
+    // TRUE si la contraseña web del usuario es correcta (paloACL::checkPassword, el mismo PBKDF2 del inicio de sesión
+    // web); cualquier error es FALSE, sin mensaje que lleve la contraseña o el hash
+    private function webPasswordOk($user, $password) {
+        try {
+            $acl = $this->acl();
+            return $acl !== NULL && $acl->checkPassword($user, $password) === TRUE;
+        } catch (Throwable $e) {
+            return FALSE;
+        }
+    }
+
+    // Doble factor de la contraseña web, como en index.php: si el usuario tiene acl_user.twofactorsecret, $code debe
+    // ser exactamente TwoFactorAuth::getCode() del módulo sec_2fa (comparación en tiempo constante). Sin secreto, TRUE.
+    // Falla cerrado: un error al leer el secreto, el módulo ausente o sin licencia, o un código ausente o errado dan FALSE
+    private function twoFactorOk($user, $code) {
+        try {
+            $acl = $this->acl();
+            if ($acl === NULL) return FALSE;
+            $sec = $acl->getTwoFactorSecret($user);
+            if ($sec === '' || $sec === NULL) return TRUE;
+            if (!is_string($sec)) return FALSE;
+            $file = $this->tfaClassFile !== '' ? $this->tfaClassFile : dirname(__DIR__, 2).'/modules/sec_2fa/libs/TwoFactorAuth.class.php';
+            if (!class_exists('TwoFactorAuth', FALSE)) {
+                if (!is_file($file)) return FALSE;
+                require_once $file;
+                if (!class_exists('TwoFactorAuth', FALSE)) return FALSE;
+            }
+            $tfa = new TwoFactorAuth(defined('PRODUCT_NAME') ? PRODUCT_NAME : 'Tlania');
+            if (!$tfa->is_licensed()) return FALSE;
+            $expected = (string)$tfa->getCode($sec);
+            return is_string($code) && $expected !== '' && hash_equals($expected, $code);
+        } catch (Throwable $e) {
+            return FALSE;
+        }
+    }
+
+    // Registra un intento fallido con la misma línea que el inicio de sesión web fallido (index.php y writeLOG de
+    // misc.lib.php), para que Fail2Ban (tlania-gui) también cuente los intentos por la API. El usuario va recortado y
+    // codificado como URL, igual que en index.php; la dirección es solo REMOTE_ADDR. Nunca lleva la contraseña.
+    // No se llama a writeLOG porque escribe un aviso en la respuesta si no puede abrir el archivo.
+    private function logFailure($user, $bTwoFactor = FALSE) {
+        try {
+            $name = is_string($user) ? urlencode(substr($user, 0, 20)) : '';
+            if ($name === '') $name = '-';
+            $acl = is_string($user) && $user !== '' ? $this->acl() : NULL;
+            $known = $acl !== NULL && $acl->getIdUser($user);
+            $reason = $bTwoFactor ? "Failed two factore code for $name" : ($known ? "Failed password for $name" : "Invalid user $name");
+            $ip = isset($_SERVER['REMOTE_ADDR']) ? (string)$_SERVER['REMOTE_ADDR'] : '';
+            $line = date("[M d H:i:s]")." LOGIN $name: Authentication Failure to Web Interface login. $reason from $ip.\n";
+            $fp = @fopen($this->auditLog, 'a');
+            if ($fp) {
+                fwrite($fp, $line);
+                fclose($fp);
+            }
+        } catch (Throwable $e) {
+        }
+    }
+
     function post($f3) {
         //
         // autenticar al usuario y devolver un par de tokens de acceso y de refresco
@@ -179,6 +261,16 @@ class jwtauth {
         $authorized = is_string($user) && is_string($password) && $password !== ''
             && is_string($this->pwd) && $this->pwd !== ''
             && $user === 'admin' && hash_equals($this->pwd, $password);
+        // F-032: también la contraseña web de admin, comprobada como en el inicio de sesión web (paloACL); después de
+        // tlania-import es la importada y ya no coincide con amiadminpwd. Solo admin, como antes. Si la contraseña es la
+        // web, se exige su doble factor (campo "code") aunque también sea amiadminpwd (estado inicial típico): si no, la
+        // contraseña de AMI saltaría el doble factor. La contraseña de AMI que no es la web no pide código.
+        $tfaFailed = FALSE;
+        if ($user === 'admin' && is_string($password) && $password !== '' && $this->webPasswordOk($user, $password)) {
+            $code = isset($input['code']) ? $input['code'] : $f3->get('POST.code');
+            $authorized = $this->twoFactorOk($user, $code);
+            $tfaFailed = !$authorized;
+        }
 
         //  $result = $this->db->exec('SELECT * FROM acl_user WHERE name = :name AND md5_password = :md5password',array(':name'=>$user,':md5password'=>$md5password));
         //  if($this->db->count() > 0) {
@@ -212,6 +304,7 @@ class jwtauth {
             die();
 
         } else {
+            $this->logFailure($user, $tfaFailed);
             header($_SERVER['SERVER_PROTOCOL'] . ' 403 Forbidden', true, 403);
             die();
         }

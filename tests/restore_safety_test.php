@@ -192,6 +192,14 @@ $cleanDump = "-- MariaDB dump\nCREATE TABLE `t` (`infile` text);\nINSERT INTO `t
 
 // nombre => array(entradas de tar, mutación del manifiesto o directorio, o NULL, hallazgo esperado del validador)
 $ok = array(array('default', 'd'), array('default/100', 'd'), array('default/100/msg0000.txt', 'f', "synthetic\n"));
+// packages[] de la exportación: pares (nombre, versión) en el orden dado
+function with_packages(array $pairs)
+{
+    return function (&$m, $d) use ($pairs) {
+        foreach ($pairs as $p) $m['packages'][] = array('name' => $p[0], 'version' => $p[1]);
+    };
+}
+
 $cases = array(
     'absolute member' => array(array_merge($ok, array(array('/etc/cron.d/evil', 'f', "x\n"))), NULL, 'unsafe member name "\/etc\/cron.d\/evil"'),
     'member climbing with ..' => array(array_merge($ok, array(array('../../../etc/evil', 'f', "x\n"))), NULL, 'unsafe member name "..\/..\/..\/etc\/evil"'),
@@ -224,6 +232,10 @@ $cases = array(
         @mkdir("$d/sqlite", 0700); file_put_contents("$d/sqlite/x.db", '');
         for ($i = 0; $i < 2; $i++) $m['sqlite'][] = array('name' => 'x.db', 'item' => NULL, 'file' => 'sqlite/x.db', 'sha256' => hash_file('sha256', "$d/sqlite/x.db"),
             'bytes' => 0, 'integrity' => 'ok', 'tables' => array(array('name' => 't', 'rows' => 0))); }, 'sqlite has a duplicate name: "x.db"'),
+    // packages (F-027): el mismo nombre con la misma versión se rechaza; la lista sigue ordenada por nombre
+    'duplicate package name and version' => array($ok, with_packages(array(array('kernel', '4.18.0-553.el8_10'), array('kernel', '4.18.0-553.el8_10'))),
+        'packages has a duplicate name and version: "kernel 4.18.0-553.el8_10"'),
+    'packages not sorted by name' => array($ok, with_packages(array(array('kernel', '4.18.0-553.el8_10'), array('asterisk', '18.19.0'))), 'packages not sorted by name'),
 );
 
 // control: la misma exportación sin defecto valida
@@ -238,6 +250,14 @@ $d = "$SCRATCH/control-infile-data";
 make_export($d, $ok, with_dump('data', $cleanDump));
 $v = tlania_export_validate($d, $MAP, 'be_tar_list');
 check(count($v['errors']) == 0, 'a dump with INFILE only in a string, a quoted name and a comment validates'.(count($v['errors']) ? ': '.implode('; ', $v['errors']) : ''));
+// F-027: en EL hay varios kernel instalados a la vez; el mismo nombre con otra versión valida
+$d = "$SCRATCH/control-installonly";
+make_export($d, $ok, with_packages(array(array('asterisk', '18.19.0'), array('kernel', '4.18.0-513.el8_9'), array('kernel', '4.18.0-553.el8_10'),
+    array('kernel-core', '4.18.0-513.el8_9'), array('kernel-core', '4.18.0-553.el8_10'))));
+$v = tlania_export_validate($d, $MAP, 'be_tar_list');
+check(count($v['errors']) == 0, 'F-027: two kernel packages with different versions validate'.(count($v['errors']) ? ': '.implode('; ', $v['errors']) : ''));
+list($rc, $out) = import_run(array('--dry-run', $d));
+check(strpos($out, 'not valid') === FALSE, 'F-027: an export with two kernel versions passes the export check of tlania-import');
 
 $before = tree($ROOT);
 $i = 0;
