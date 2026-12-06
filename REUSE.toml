@@ -3,15 +3,8 @@ version = 1
 # Evidence: COPYRIGHT.md, THIRD_PARTY.md, docs/legal/PROVENANCE.md and
 # tlania-distro/reports/license-audit/*.csv. File-level SPDX headers always win
 # (precedence = "closest"); this file only covers files without an SPDX tag.
-# Later annotations override earlier ones for the same file, so the default
-# comes first and the evidence-backed groups follow, most specific last.
-
-# --- Default: no license determined (no license is granted by this placeholder)
-[[annotations]]
-path = "**"
-precedence = "closest"
-SPDX-FileCopyrightText = "NOASSERTION"
-SPDX-License-Identifier = "LicenseRef-Tlania-Unresolved"
+# Later annotations override earlier ones for the same file, so the evidence-backed
+# groups go from general to most specific.
 
 # --- Smarty 5.8.5 (libs/smarty/LICENSE, src/Smarty.php header)
 [[annotations]]
@@ -67,13 +60,6 @@ path = ["framework/html/pbxapi/models/Firebase/**"]
 precedence = "closest"
 SPDX-FileCopyrightText = "Neuman Vong; Anant Narayanan"
 SPDX-License-Identifier = "BSD-3-Clause"
-
-# --- Parsedown 1.8.0: the header refers to a LICENSE file that is not bundled
-[[annotations]]
-path = ["framework/html/pbxapi/Parsedown.php"]
-precedence = "closest"
-SPDX-FileCopyrightText = "Emanuil Rusev"
-SPDX-License-Identifier = "LicenseRef-Tlania-Unresolved"
 
 # --- Services_JSON (PEAR): header "BSD", two-condition text = BSD-2-Clause
 [[annotations]]
@@ -217,13 +203,6 @@ path = ["framework/html/themes/*/images/tlania/*.svg"]
 precedence = "closest"
 SPDX-FileCopyrightText = "Evert Daniel Romero Garrido"
 SPDX-License-Identifier = "GPL-3.0-or-later"
-
-# --- Tlania mascot art: declared owner, no per-asset license (audit MED-01)
-[[annotations]]
-path = ["docs/images/**"]
-precedence = "closest"
-SPDX-FileCopyrightText = "Evert Daniel Romero Garrido"
-SPDX-License-Identifier = "LicenseRef-Tlania-Unresolved"
 
 # --- Files inherited from IssabelFoundation/framework without a notice of their own (decision S21).
 # The cron file, a byte-identical or moved copy (see tlania-distro reports/license-audit/originality-verdicts.csv). The upstream project grants
@@ -1058,7 +1037,7 @@ SPDX-License-Identifier = "CC-BY-SA-4.0"
 
 # --- UL-058, terceros incluidos (2026-12-04). Cada grupo se comparó byte a byte con una publicación del origen;
 # registro: tlania-distro docs/legal/AUDIT-REPORT.md, sección 13.8. Estas anotaciones van al final para prevalecer
-# sobre el marcador LicenseRef-Tlania-Unresolved de las anteriores.
+# sobre las anteriores.
 
 # Silk Icon Set 1.3 de Mark James: los 17 PNG son idénticos byte a byte a icons/*.png de
 # famfamfam_silk_icons_v013.zip (copia de web.archive.org de famfamfam.com, sha256 a79becb9…0c4f9a59; core_add,
@@ -1124,12 +1103,6 @@ path = ["framework/html/themes/*/images/flags/*.png"]
 precedence = "closest"
 SPDX-FileCopyrightText = "languageicons contributors (drupal.org/project/languageicons)"
 SPDX-License-Identifier = "GPL-2.0-or-later"
-
-[[annotations]]
-path = ["framework/html/themes/*/images/flags/en.png"]
-precedence = "closest"
-SPDX-FileCopyrightText = "NOASSERTION"
-SPDX-License-Identifier = "LicenseRef-Tlania-Unresolved"
 
 # --- UL-058, decisión E-8 del propietario (2026-12-04, «Reemplazar o reescribir (Recomendado)»); registro:
 # tlania-distro docs/legal/LICENSE-POLICY.md, sección 6, y AUDIT-REPORT.md, sección 13.11.

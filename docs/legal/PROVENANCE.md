@@ -22,8 +22,7 @@ Tlania migró el framework a Debian 13 y PHP 8, incorporó bibliotecas actuales 
 
 La cadena de origen es Elastix (PaloSanto Solutions S.A.), luego Issabel y luego Tlania PBX. Las
 licencias sin determinar se registran en `reports/license-audit/unresolved-licenses.csv` del
-repositorio [tlania-distro](https://github.com/tlaniapbx/tlania-distro); los archivos asignados a
-`LicenseRef-Tlania-Unresolved` en `REUSE.toml` forman parte de ese registro. Evidencia y puntos
+repositorio [tlania-distro](https://github.com/tlaniapbx/tlania-distro). Evidencia y puntos
 abiertos: `COPYRIGHT.md`, `REUSE.toml`, `NOTICE` y `THIRD_PARTY.md`.
 
 Puntos abiertos: la procedencia del arte de la mascota Tania, de las imágenes heredadas de los temas y de los iconos de banderas, la versión de la LGPL del DHTML Calendar, `jquery-upl-edwidgets.js` y el texto de la licencia de Parsedown están sin determinar; véanse `THIRD_PARTY.md` y `tlania-distro/reports/license-audit/`.
