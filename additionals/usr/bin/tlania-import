@@ -55,9 +55,9 @@ user but admin, no mailbox, first boot finished. A source newer than this system
 
 Steps, in order: restore-point (Asterisk stopped, then dumps and copies of everything the import
 writes, in /var/lib/tlania/import/restore-point), mariadb (each database dropped and loaded),
-names (D7/D18 name statements, before the schema step), schema (module upgrades from the
-source versions, install_amp), sqlite (/var/www/db, menus merged for the modules installed
-here), files (path map, owner by name), mail (sasldb accounts, spool, reconstruct), dialplan
+names (D7/D18 name statements, before the schema step), sqlite (/var/www/db, menus merged
+for the modules installed here), schema (module upgrades from the source versions,
+install_amp), files (path map, owner by name), mail (sasldb accounts, spool, reconstruct), dialplan
 (regenerated, never copied), firewall (iptables.db applied unless it would lock out this SSH
 connection; fail2ban ignoreip), services, verify (report in /var/lib/tlania/import/report).
 Asterisk is stopped during the import and started at the end only if it was running.
