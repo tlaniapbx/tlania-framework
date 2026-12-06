@@ -54,6 +54,8 @@
 class TlaniaImportRefused extends Exception {}
 class TlaniaImportFailed extends Exception {}
 
+require_once __DIR__.'/IssabelBackup.class.php';
+
 class TlaniaImport
 {
     const STEPS = 'restore-point mariadb names sqlite schema files mail dialplan firewall services verify';
@@ -392,10 +394,17 @@ class TlaniaImport
         } elseif (is_file($sPath) && !is_link($sPath) && preg_match('/\.tar\.gpg$/', $sPath)) {
             if (empty($this->opt['passphrase-file'])) $this->refuse("$sPath is encrypted: give --passphrase-file FILE");
             $tar = $this->decrypt($sPath, $this->opt['passphrase-file']);
+        } elseif (is_file($sPath) && !is_link($sPath) && !is_null(TlaniaIssabelBackup::kind($sPath))) {
+            // respaldo de la GUI de Issabel 5: se convierte en una exportación dentro del directorio de trabajo accesible
+            // solo para root, que después se comprueba como cualquier otra
+            if (!empty($this->opt['passphrase-file'])) $this->say('note: --passphrase-file is ignored, the backup is not encrypted');
+            $conv = new TlaniaIssabelBackup($this->map, $this->workDir(), array($this, 'say'));
+            $this->export = $conv->convert($sPath, $this->copyLimit());
+            $tar = NULL;
         } else {
-            $this->refuse("$sPath is neither an export directory nor a tlania-export-*.tar.gpg file");
+            $this->refuse("$sPath is neither an export directory nor a tlania-export-*.tar.gpg file nor an Issabel 5 backup (issabelbackup-*.tar)");
         }
-        if (is_null($saved)) $this->export = $this->unpack($tar);
+        if (is_null($saved) && !is_null($tar)) $this->export = $this->unpack($tar);
         $v = tlania_export_validate($this->export, $this->map, 'be_tar_list');
         if (count($v['errors']) > 0) {
             $lines = array_slice($v['errors'], 0, 20);
