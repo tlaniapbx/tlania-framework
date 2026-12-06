@@ -23,7 +23,7 @@ archivos originales, nunca para código de origen externo (*upstream*).
 
 - Los archivos heredados conservan sus líneas de copyright y su texto de licencia originales. El aviso de modificación de Tlania se añade solo donde el historial de git muestra un cambio sustancial de Tlania.
 - Los archivos cuyo aviso es el encabezado de Elastix «(GPL) Version 2» son `GPL-2.0-only`; los archivos `pbxapi` de Issabel de 2018 dicen «version 3 ... any later version» y son `GPL-3.0-or-later`.
-- No se relicenció ningún archivo. Los archivos sin aviso y sin otra evidencia se registran como `LicenseRef-Tlania-Unresolved` en `REUSE.toml`; ese marcador no concede ninguna licencia.
+- No se relicenció ningún archivo. Cada archivo tiene su licencia en su cabecera o en `REUSE.toml`.
 - Los componentes incluidos conservan su propia licencia; `NOASSERTION` significa que no se pudo determinar a partir de los archivos.
 - Archivos relacionados: `LICENSE`, `NOTICE`, `THIRD_PARTY.md`, `REUSE.toml`, `LICENSES/`, `docs/legal/PROVENANCE.md`, `debian/copyright`.
 - Los avisos de copyright, los autores, los titulares y los avisos de licencia originales se conservan sin cambios; no se quitó ni se reemplazó ninguno.
@@ -41,13 +41,9 @@ archivos originales, nunca para código de origen externo (*upstream*).
 
 ## Archivos sin licencia determinada
 
-Los archivos sin cabecera de licencia se asignan en `REUSE.toml` a `LicenseRef-Tlania-Unresolved`:
-la licencia no está determinada y ese marcador no concede ninguna licencia. El registro de casos
-pendientes está en `reports/license-audit/unresolved-licenses.csv`, en el repositorio
+Hoy ningún archivo de este repositorio queda sin licencia determinada: los que no tienen cabecera
+reciben la suya en `REUSE.toml`. El registro de casos pendientes del proyecto está en `reports/license-audit/unresolved-licenses.csv`, en el repositorio
 [tlania-distro](https://github.com/tlaniapbx/tlania-distro).
-
-El logotipo y el arte de `docs/images/` no tienen licencia ni autor documentados: el titular
-declarado es Evert Daniel Romero Garrido y la licencia no está determinada.
 
 La distribución Tlania deriva de Issabel (Issabel Foundation and contributors), que a su vez deriva
 de Elastix (PaloSanto Solutions S.A.); issabelPBX deriva de FreePBX 2.x. El linaje se conserva en
