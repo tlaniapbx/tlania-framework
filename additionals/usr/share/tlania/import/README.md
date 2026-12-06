@@ -27,15 +27,37 @@ tlania-system y pasarle un directorio preparado con un formato propio). Consecue
 tlania-framework necesita tlania-system instalado para importar; sin él, la orden se niega con un
 mensaje que lo nombra.
 
+## Análisis por elemento
+
+Antes de cambiar nada, `tlania-import` analiza la exportación elemento por elemento y cada uno queda
+**importado** (tal cual), **adaptado** (se dice cómo: nombres de Issabel a Tlania, ruta del origen a la de
+Debian, cuentas del sasldb recreadas con `saslpasswd2`, buzones reconstruidos, listas `ignoreip` de cada
+jail) o **rechazado** (se dice por qué: sin fila en `path-map.tsv`, solo informe, lo regenera este sistema,
+astdb en otro formato, sasldb que no es GNU dbm ni Berkeley DB). Un elemento rechazado no se importa y
+este sistema conserva el suyo; lo demás se importa. `--dry-run` y la salida de la importación imprimen una
+línea `ANALYSIS<TAB>elemento<TAB>imported|adapted|rejected<TAB>detalle` por elemento, y el informe las repite.
+
+Elementos esenciales (`ESSENTIAL_ITEMS`): `mariadb-asterisk`, la configuración de la central (extensiones,
+troncales, rutas, colas, buzones) a la que se refieren los demás datos. Si viene en la exportación y no se
+puede adaptar, la importación se detiene en las precondiciones, antes de cambiar nada («essential item
+mariadb-asterisk cannot be adapted: …»). Es el caso de una exportación de Issabel 4 (familia `el7`): su base
+de issabelPBX 2.11 nunca se probó con las actualizaciones de módulos de este tlaniaPBX; esta versión importa
+desde Issabel 5 (EL8).
+
 ## Orden de los pasos
 
 `restore-point` (detiene Asterisk y guarda volcados y copias de todo lo que la importación
-escribe) → `mariadb` → `names` (sentencias de migración de nombres, antes del esquema; ver `../migration/README.md`) → `schema`
-(registros de versión de los módulos desde el origen, `tlania-module-sync`, `install_amp`) →
-`sqlite` → `files` → `mail` → `dialplan` → `firewall` → `services` → `verify`.
+escribe) → `mariadb` → `names` (sentencias de migración de nombres, antes del esquema; ver `../migration/README.md`) →
+`sqlite` (las bases SQLite del origen, antes del esquema) → `schema` (registros de versión de los módulos
+desde el origen, `tlania-module-sync`, `install_amp`: los deltas de los módulos se aplican a las bases ya
+importadas) → `files` → `mail` → `dialplan` → `firewall` → `services` → `verify`.
 Asterisk se detiene solo en `restore-point`, se arranca para `install_amp` y `retrieve_conf` y
 queda en marcha al final solo si lo estaba antes (nunca se reinicia por otra causa).
 
+- `mariadb` carga cada volcado con la cuenta temporal de backupengine (`be_mysql_load_untrusted`): las vistas
+  y rutinas del volcado se crean con `DEFINER=CURRENT_USER` y las vistas con `SQL SECURITY INVOKER`, nunca con
+  el DEFINER del origen. Una vista que no se puede crear (por ejemplo, una que lee otra base) no detiene la
+  importación: queda como línea `WARN:` del informe y el motivo está en `/var/log/tlania/import.log`.
 - `services` ejecuta, si tlania-prosody-auth está instalado, su helper `prosodygroup`: da a
   `acl.db` (importado `asterisk:asterisk` 0640) el grupo `prosody`, para que Prosody pueda leer
   las contraseñas web, y reconstruye el roster compartido con los usuarios importados.
@@ -49,6 +71,19 @@ queda en marcha al final solo si lo estaba antes (nunca se reinicia por otra cau
   que caducaron entre la exportación y la importación. En SQLite falla si falta una tabla del
   manifiesto o, salvo en `menu.db` y `acl.db` (la fusión de menús agrega y quita filas), si el
   número de filas difiere.
+  Los cambios conocidos de los módulos (`MIGRATED_TABLES`, cada uno con su motivo) son líneas
+  `WARN:` del informe y no un fallo: `asterisk.globals` (fax/install.php pasa `FAX_RX*` a
+  `fax_details`; las demás variables deben seguir), `modules`, `admin`, `notifications`,
+  `pjsipsettings`, `endpointconfig.model` y `model_properties`, `asterisk.cidlookup_incoming`
+  (superfecta/install.php borra las filas sin fuente de búsqueda, `cidlookup_id` 0, y
+  cidlookup/install.php las que no tienen ruta entrante; las filas con fuente y ruta deben seguir),
+  `iptables.db` `filter` y `port` (solo pueden crecer: los deltas de tlania-security agregan reglas) y
+  `email.db` `statistics` (postfix_stats.php borra las de más de 10 días). En las tablas con regla
+  (todas salvo las que los módulos regeneran), la importación guarda después de la carga la clave de
+  cada fila que debe seguir (`variable` en `globals`, `cidlookup_id:extension:cidnum` en
+  `cidlookup_incoming`, `id` en `iptables.db`), y `verify` comprueba que cada una sigue ahí: se
+  compara qué filas siguen, no cuántas hay, así que perder una fila y ganar otra no se compensa. La
+  línea del informe dice las claves perdidas. Cualquier otra diferencia sigue haciendo fallar `verify`.
 - `dialplan` deja `asterisk.admin.need_reload` en `false` después de `retrieve_conf` (que lo pone en
   `true`) y de recargar Asterisk: tras la importación no queda pendiente "Aplicar cambios".
 - `mail`: con Cyrus 3 por id (`uuid/`), `postrestore_em_db` crea un INBOX vacío por cuenta antes de
@@ -81,7 +116,9 @@ queda en marcha al final solo si lo estaba antes (nunca se reinicia por otra cau
 
 - `/var/lib/tlania/import/state` (JSON, 0600): sha256 del `SHA256SUMS` de la exportación, estado
   y horas de cada paso. Una nueva ejecución con la misma exportación continúa en el primer paso no
-  terminado; con todo terminado no hace nada; otra exportación se rechaza.
+  terminado; con todo terminado no hace nada; otra exportación se rechaza. Un estado de una versión
+  anterior, que ejecutaba `schema` antes de `sqlite`, con `schema` ya empezado y `sqlite` sin terminar,
+  tampoco se reanuda: hay que ejecutar `tlania-import --rollback` e importar de nuevo.
 - `/var/lib/tlania/import/restore-point/` (0700, con su `SHA256SUMS`): volcados de cada base de
   datos del sistema nuevo, tar de cada ruta que la importación escribe (o la marca de que no
   existía), la tabla nftables de Tlania (`nft list table inet tlania` en `nft/`, o la marca de que

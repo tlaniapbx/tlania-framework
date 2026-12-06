@@ -335,10 +335,19 @@ function tlania_export_validate($sDir, array $map, $tarList)
             $items['astdb'] = TRUE;
         }
     }
-    $sorted($m['packages'], 'name', 'packages');
+    // packages solo informa: el mismo nombre puede repetirse con otra versión (en EL hay varios
+    // kernel, kernel-core... instalados a la vez); se rechaza solo el mismo nombre con la misma versión
+    $pkgNames = array(); $pkgPairs = array();
     foreach ($m['packages'] as $p) {
-        if (!is_array($p) || !isset($p['name'], $p['version']) || !is_string($p['name']) || !is_string($p['version'])) $e('packages: types');
+        if (!is_array($p) || !isset($p['name'], $p['version']) || !is_string($p['name']) || !is_string($p['version'])) { $e('packages: types'); continue; }
+        $pkgNames[] = $p['name'];
+        $pkgPairs[] = $p['name']."\t".$p['version'];
     }
+    $pkgSorted = $pkgNames;
+    sort($pkgSorted, SORT_STRING);
+    if ($pkgSorted !== $pkgNames) $e('packages not sorted by name');
+    foreach (array_count_values($pkgPairs) as $k => $c)
+        if ($c > 1) $e('packages has a duplicate name and version: '.json_encode(strtr($k, "\t", ' '), JSON_UNESCAPED_SLASHES));
     // los códigos de aviso desconocidos se muestran tal cual y nunca son fatales (manifest-v1 sección 5)
     foreach ($m['warnings'] as $w) {
         if (!is_array($w) || !isset($w['code'], $w['text']) || !is_string($w['code']) || !is_string($w['text'])
