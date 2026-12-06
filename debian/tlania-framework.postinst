@@ -32,6 +32,21 @@ install_ssl_site() {
     ucfr tlania-framework "$SSL_SITE"
 }
 
+# Intercalación de utf8mb4 (F-030): /etc/mysql/mariadb.conf.d/90-tlania.cnf vale desde el próximo
+# arranque de MariaDB; aquí se aplica también al servidor en marcha (variables dinámicas, sin
+# reiniciar), antes de que la pasada de módulos cree tablas. root entra por unix_socket. Si MariaDB
+# no responde, el archivo vale desde su siguiente arranque; character_set_collations no existe
+# antes de MariaDB 11.2 y su error se ignora.
+apply_mariadb_collation() {
+    command -v mariadb >/dev/null 2>&1 || return 0
+    if ! mariadb --protocol=socket -u root -e "SET GLOBAL collation_server = 'utf8mb4_general_ci'" >/dev/null 2>&1; then
+        echo "tlania-framework: MariaDB not reachable: utf8mb4_general_ci applies from its next start"
+        return 0
+    fi
+    mariadb --protocol=socket -u root -e "SET GLOBAL character_set_collations = 'utf8mb4=utf8mb4_general_ci'" \
+        >/dev/null 2>&1 || true
+}
+
 # Rutas y dueños que el archivo no puede registrar (Rules-Requires-Root: no). dpkg también aplica un
 # statoverride en cada desempaquetado posterior, así que una actualización nunca los restablece.
 # Mantener sincronizado con postrm (tests/deb_package_test.sh, tests/deb_installed_test.sh).
@@ -181,6 +196,8 @@ case "$1" in
         if [ -d /run/systemd/system ]; then
             systemctl --system daemon-reload >/dev/null || true
         fi
+
+        apply_mariadb_collation
 
         # Pasada de módulos: bases de datos, menús e instaladores del propio framework y de cada
         # módulo ya configurado. Absorbe un disparador pendiente de este paquete. Un módulo que
