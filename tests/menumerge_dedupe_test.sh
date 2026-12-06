@@ -33,6 +33,9 @@
 #   D6  una segunda ejecución no cambia nada ni informa nada (idempotente)
 #   D7  el elemento de menu.xml se sigue agregando
 #   D8  un privilegio repetido se quita y sus permisos de usuario y de grupo pasan al que se queda, sin filas repetidas
+#   D9  con índices UNIQUE en las tablas de permisos y privilegios, la fusión termina sin error y no deja filas repetidas
+#   D10 los privilegios se identifican por su columna id, no por rowid (una tabla con «id INT PRIMARY KEY» los separa)
+#   D11 el historial de accesos (type history) se junta: misc.lib.php guarda cada menú una sola vez por usuario
 # Uso: bash tests/menumerge_dedupe_test.sh
 set -u
 top=$(cd "$(dirname "$0")/.." && pwd)
@@ -47,7 +50,32 @@ for t in php sqlite3; do
 done
 php -r 'exit(extension_loaded("pdo_sqlite") ? 0 : 1);' || { bad "php pdo_sqlite loaded"; finish; }
 if [ "$(id -u)" = 0 ] && ! id asterisk >/dev/null 2>&1; then
-    bad "runs as a regular user, or as root with the user asterisk"; finish
+    bad "runs as a regular user, or as root with the user asterisk"; 
+# D9-D11: otro recurso repetido (zzdup, 200 y 201) sobre un acl.db con índices UNIQUE y con
+# acl_module_privileges declarada «id INT PRIMARY KEY» (id no es alias de rowid); los rowid de los
+# privilegios quedan en orden contrario a sus id
+acl "CREATE UNIQUE INDEX u_gp ON acl_group_permission (id_action, id_group, id_resource);
+    CREATE UNIQUE INDEX u_us ON acl_user_shortcut (id_user, id_resource, type);
+    DROP TABLE acl_module_privileges;
+    CREATE TABLE acl_module_privileges (id INT NOT NULL PRIMARY KEY, id_resource INTEGER NOT NULL, privilege VARCHAR(32) NOT NULL, desc_privilege TEXT);
+    CREATE UNIQUE INDEX u_mp ON acl_module_privileges (id_resource, privilege);
+    CREATE UNIQUE INDEX u_mgp ON acl_module_group_permissions (id_group, id_module_privilege);
+    DELETE FROM acl_module_user_permissions; DELETE FROM acl_module_group_permissions;
+    INSERT INTO acl_resource (id, name, description) VALUES (200, 'zzdup', 'Z'), (201, 'zzdup', 'Z');
+    INSERT INTO acl_group_permission (id_action, id_group, id_resource) VALUES (1, 1, 200), (1, 1, 201), (1, 2, 201);
+    INSERT INTO acl_user_shortcut (id_user, id_resource, type, description) VALUES (1, 200, 'history', 'a'), (1, 201, 'history', 'b');
+    INSERT INTO acl_module_privileges (id, id_resource, privilege, desc_privilege) VALUES (31, 201, 'edit', 'Edit'), (30, 200, 'edit', 'Edit'), (40, 200, 'view', 'View'), (41, 201, 'view', 'View');
+    INSERT INTO acl_module_user_permissions (id_user, id_module_privilege) VALUES (1, 31), (1, 41);
+    INSERT INTO acl_module_group_permissions (id_group, id_module_privilege) VALUES (1, 30), (1, 31), (2, 31);"
+run tlania-menumerge "$T/menu.xml"
+check "D9: the merge with UNIQUE indexes exits 0 (rc=$rc)" '[ "$rc" = 0 ]'
+check "D9: one zzdup resource (200) and its group permissions are the union, without repeated rows" \
+    '[ "$(acl "SELECT (SELECT group_concat(id) FROM acl_resource WHERE name = '"'zzdup'"') || '"' '"' || (SELECT group_concat(g) FROM (SELECT id_group || '"':'"' || id_resource AS g FROM acl_group_permission WHERE id_resource IN (200, 201) ORDER BY 1))")" = "200 1:200,2:200" ]'
+check "D10: the privileges kept are the lower ids (30 edit, 40 view) and the permissions point to those ids" \
+    '[ "$(acl "SELECT (SELECT group_concat(p) FROM (SELECT id || '"':'"' || privilege AS p FROM acl_module_privileges WHERE id_resource IN (200, 201) ORDER BY 1)) || '"' '"' || (SELECT group_concat(u) FROM (SELECT id_user || '"':'"' || id_module_privilege AS u FROM acl_module_user_permissions ORDER BY 1)) || '"' '"' || (SELECT group_concat(g) FROM (SELECT id_group || '"':'"' || id_module_privilege AS g FROM acl_module_group_permissions ORDER BY 1))")" = "30:edit,40:view 1:30,1:40 1:30,2:30" ]'
+check "D11: one history shortcut of user 1 for zzdup" \
+    '[ "$(acl "SELECT count(*) FROM acl_user_shortcut WHERE id_user = 1 AND type = '"'history'"' AND id_resource IN (200, 201)")" = 1 ]'
+finish
 fi
 
 BIN=$top/additionals/usr/bin
@@ -120,4 +148,29 @@ before=$(snap | cksum)
 run tlania-menumerge "$T/menu.xml"
 check "D6: a second run changes nothing and reports nothing (rc=$rc)" \
     '[ "$rc" = 0 ] && [ "$(snap | cksum)" = "$before" ] && ! grep -q -e "merged into" -e "repeated" "$T/out"'
+
+# D9-D11: otro recurso repetido (zzdup, 200 y 201) sobre un acl.db con índices UNIQUE y con
+# acl_module_privileges declarada «id INT PRIMARY KEY» (id no es alias de rowid); los rowid de los
+# privilegios quedan en orden contrario a sus id
+acl "CREATE UNIQUE INDEX u_gp ON acl_group_permission (id_action, id_group, id_resource);
+    CREATE UNIQUE INDEX u_us ON acl_user_shortcut (id_user, id_resource, type);
+    DROP TABLE acl_module_privileges;
+    CREATE TABLE acl_module_privileges (id INT NOT NULL PRIMARY KEY, id_resource INTEGER NOT NULL, privilege VARCHAR(32) NOT NULL, desc_privilege TEXT);
+    CREATE UNIQUE INDEX u_mp ON acl_module_privileges (id_resource, privilege);
+    CREATE UNIQUE INDEX u_mgp ON acl_module_group_permissions (id_group, id_module_privilege);
+    DELETE FROM acl_module_user_permissions; DELETE FROM acl_module_group_permissions;
+    INSERT INTO acl_resource (id, name, description) VALUES (200, 'zzdup', 'Z'), (201, 'zzdup', 'Z');
+    INSERT INTO acl_group_permission (id_action, id_group, id_resource) VALUES (1, 1, 200), (1, 1, 201), (1, 2, 201);
+    INSERT INTO acl_user_shortcut (id_user, id_resource, type, description) VALUES (1, 200, 'history', 'a'), (1, 201, 'history', 'b');
+    INSERT INTO acl_module_privileges (id, id_resource, privilege, desc_privilege) VALUES (31, 201, 'edit', 'Edit'), (30, 200, 'edit', 'Edit'), (40, 200, 'view', 'View'), (41, 201, 'view', 'View');
+    INSERT INTO acl_module_user_permissions (id_user, id_module_privilege) VALUES (1, 31), (1, 41);
+    INSERT INTO acl_module_group_permissions (id_group, id_module_privilege) VALUES (1, 30), (1, 31), (2, 31);"
+run tlania-menumerge "$T/menu.xml"
+check "D9: the merge with UNIQUE indexes exits 0 (rc=$rc)" '[ "$rc" = 0 ]'
+check "D9: one zzdup resource (200) and its group permissions are the union, without repeated rows" \
+    '[ "$(acl "SELECT (SELECT group_concat(id) FROM acl_resource WHERE name = '"'zzdup'"') || '"' '"' || (SELECT group_concat(g) FROM (SELECT id_group || '"':'"' || id_resource AS g FROM acl_group_permission WHERE id_resource IN (200, 201) ORDER BY 1))")" = "200 1:200,2:200" ]'
+check "D10: the privileges kept are the lower ids (30 edit, 40 view) and the permissions point to those ids" \
+    '[ "$(acl "SELECT (SELECT group_concat(p) FROM (SELECT id || '"':'"' || privilege AS p FROM acl_module_privileges WHERE id_resource IN (200, 201) ORDER BY 1)) || '"' '"' || (SELECT group_concat(u) FROM (SELECT id_user || '"':'"' || id_module_privilege AS u FROM acl_module_user_permissions ORDER BY 1)) || '"' '"' || (SELECT group_concat(g) FROM (SELECT id_group || '"':'"' || id_module_privilege AS g FROM acl_module_group_permissions ORDER BY 1))")" = "30:edit,40:view 1:30,1:40 1:30,2:30" ]'
+check "D11: one history shortcut of user 1 for zzdup" \
+    '[ "$(acl "SELECT count(*) FROM acl_user_shortcut WHERE id_user = 1 AND type = '"'history'"' AND id_resource IN (200, 201)")" = 1 ]'
 finish

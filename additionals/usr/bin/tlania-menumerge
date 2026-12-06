@@ -147,10 +147,28 @@ deleteSmartyCompileFiles();
 exit(0);
 
 /**
+ * Pasa las filas de $sTable con $sCol = $iFrom a $iTo. Con $aSame (las demás columnas que hacen repetida una
+ * fila), primero se quitan las que ya existen con $iTo, para no chocar con un índice UNIQUE ni dejar filas
+ * repetidas. Las columnas se comparan con IS (NULL igual a NULL).
+ */
+function move_rows(PDO $db, $sTable, $sCol, $iFrom, $iTo, $aSame)
+{
+    $t = '"'.str_replace('"', '""', $sTable).'"';
+    if (is_array($aSame)) {
+        $cond = '';
+        foreach ($aSame as $c) $cond .= " AND k.$c IS $t.$c";
+        $db->prepare("DELETE FROM $t WHERE $sCol = ? AND EXISTS (SELECT 1 FROM $t k WHERE k.$sCol = ?$cond)")
+            ->execute(array($iFrom, $iTo));
+    }
+    $db->prepare("UPDATE $t SET $sCol = ? WHERE $sCol = ?")->execute(array($iTo, $iFrom));
+}
+
+/**
  * Junta los menús y recursos ACL repetidos. Issabel 5 puede tener dos filas con el mismo id en
  * menu.db y dos recursos con el mismo nombre en acl.db (p. ej. control_panel), con los permisos
  * repartidos entre ellos; un respaldo o una exportación los trae así y el menú sale repetido.
- * Se queda la primera fila de menu (rowid menor) y el recurso de id menor; las tablas que apuntan
+ * Se queda la primera fila de menu (rowid menor), el recurso de id menor y el privilegio de id menor (su
+ * columna id, la que guardan los permisos, no rowid); las tablas que apuntan
  * a un recurso repetido pasan al que se queda y se quitan las filas que quedan idénticas
  * (permisos, accesos directos, privilegios). Las notas y los avisos solo cambian de recurso.
  */
@@ -168,54 +186,62 @@ function dedupe_menu_resources($sMenuDb, $sAclDb)
             .' (SELECT name, MIN(id) keep FROM acl_resource GROUP BY name HAVING COUNT(*) > 1) k'
             .' ON k.name = r.name WHERE r.id <> k.keep')->fetchAll(PDO::FETCH_NUM);
         if (count($dups) == 0) return;
+        $allTables = $acl->query("SELECT name FROM sqlite_master WHERE type = 'table'")->fetchAll(PDO::FETCH_COLUMN);
         $tables = array();
-        foreach ($acl->query("SELECT name FROM sqlite_master WHERE type = 'table'")->fetchAll(PDO::FETCH_COLUMN) as $t) {
+        foreach ($allTables as $t) {
             foreach ($acl->query('PRAGMA table_info('.$acl->quote($t).')')->fetchAll(PDO::FETCH_ASSOC) as $c)
                 if ($c['name'] === 'id_resource') $tables[] = $t;
         }
-        // tabla => columnas que, iguales, hacen repetida una fila
+        // tabla => columnas que, junto con id_resource, hacen repetida una fila
         $unique = array(
-            'acl_group_permission'  => 'id_action, id_group, id_resource',
-            'acl_user_permission'   => 'id_action, id_user, id_resource',
-            'acl_user_shortcut'     => 'id_user, id_resource, type',
-            'acl_module_privileges' => 'id_resource, privilege',
+            'acl_group_permission'  => array('id_action', 'id_group'),
+            'acl_user_permission'   => array('id_action', 'id_user'),
+            // el historial (type history) también: misc.lib.php guarda cada menú una sola vez por usuario
+            'acl_user_shortcut'     => array('id_user', 'type'),
+        );
+        // permisos de un privilegio: tabla => columna que, junto con id_module_privilege, hace repetida una fila
+        $privPerms = array(
+            'acl_module_user_permissions'  => array('id_user'),
+            'acl_module_group_permissions' => array('id_group'),
         );
         $acl->beginTransaction();
+        // los privilegios se identifican por su columna id (la que guardan los permisos), no por rowid
+        $hasPriv = in_array('acl_module_privileges', $tables, TRUE);
+        $mergePriv = function ($iFrom, $iTo) use ($acl, $privPerms, $allTables) {
+            foreach ($privPerms as $t => $cols) {
+                if (in_array($t, $allTables, TRUE)) move_rows($acl, $t, 'id_module_privilege', $iFrom, $iTo, $cols);
+            }
+            $acl->prepare('DELETE FROM acl_module_privileges WHERE id = ?')->execute(array($iFrom));
+        };
         foreach ($dups as $d) {
             list($iDup, $iKeep, $sName) = $d;
+            if ($hasPriv) {
+                // un privilegio del recurso repetido que el recurso que se queda ya tiene se junta con ese
+                $pairs = $acl->prepare('SELECT d.id, MIN(k.id) FROM acl_module_privileges d JOIN acl_module_privileges k'
+                    .' ON k.id_resource = ? AND k.privilege = d.privilege WHERE d.id_resource = ? GROUP BY d.id');
+                $pairs->execute(array($iKeep, $iDup));
+                foreach ($pairs->fetchAll(PDO::FETCH_NUM) as $p) $mergePriv($p[0], $p[1]);
+            }
             foreach ($tables as $t) {
-                $st = $acl->prepare('UPDATE "'.str_replace('"', '""', $t).'" SET id_resource = ? WHERE id_resource = ?');
-                $st->execute(array($iKeep, $iDup));
+                // con un índice UNIQUE, la fila que ya existe en el recurso que se queda se quita antes de mover las demás
+                move_rows($acl, $t, 'id_resource', $iDup, $iKeep, isset($unique[$t]) ? $unique[$t] : NULL);
             }
             $acl->prepare('DELETE FROM acl_resource WHERE id = ?')->execute(array($iDup));
             fwrite(STDERR, "INFO: acl.db: resource $sName id $iDup merged into id $iKeep\n");
         }
-        // los permisos de usuario y de grupo de un privilegio repetido pasan al que se queda (rowid menor)
-        // antes de quitarlo, para que ninguno apunte a un privilegio que ya no existe
-        $privPerms = array(
-            'acl_module_user_permissions'  => 'id_user, id_module_privilege',
-            'acl_module_group_permissions' => 'id_group, id_module_privilege',
-        );
-        $allTables = $acl->query("SELECT name FROM sqlite_master WHERE type = 'table'")->fetchAll(PDO::FETCH_COLUMN);
-        if (in_array('acl_module_privileges', $tables, TRUE)) {
-            $privDups = $acl->query('SELECT p.rowid, k.keep FROM acl_module_privileges p JOIN'
-                .' (SELECT id_resource, privilege, MIN(rowid) keep FROM acl_module_privileges GROUP BY id_resource, privilege) k'
-                .' ON k.id_resource = p.id_resource AND k.privilege = p.privilege WHERE p.rowid <> k.keep')->fetchAll(PDO::FETCH_NUM);
-            foreach ($privDups as $p) {
-                foreach (array_keys($privPerms) as $t) {
-                    if (!in_array($t, $allTables, TRUE)) continue;
-                    $acl->prepare("UPDATE $t SET id_module_privilege = ? WHERE id_module_privilege = ?")->execute(array($p[1], $p[0]));
-                }
-            }
+        // un privilegio repetido dentro de un recurso: se queda el de id menor y sus permisos pasan a él
+        if ($hasPriv) {
+            $privDups = $acl->query('SELECT p.id, k.keep FROM acl_module_privileges p JOIN'
+                .' (SELECT id_resource, privilege, MIN(id) keep FROM acl_module_privileges GROUP BY id_resource, privilege) k'
+                .' ON k.id_resource = p.id_resource AND k.privilege = p.privilege WHERE p.id <> k.keep')->fetchAll(PDO::FETCH_NUM);
+            foreach ($privDups as $p) $mergePriv($p[0], $p[1]);
         }
-        foreach ($unique as $t => $cols) {
-            if (!in_array($t, $tables, TRUE)) continue;
-            $n = $acl->exec("DELETE FROM $t WHERE rowid NOT IN (SELECT MIN(rowid) FROM $t GROUP BY $cols)");
-            if ($n > 0) fwrite(STDERR, "INFO: acl.db: $n repeated rows removed from $t\n");
-        }
-        foreach ($privPerms as $t => $cols) {
+        // filas idénticas que ya venían repetidas (sin índice UNIQUE): se queda la primera
+        foreach (array_merge(
+                array_map(function ($c) { return array_merge($c, array('id_resource')); }, $unique),
+                array_map(function ($c) { return array_merge($c, array('id_module_privilege')); }, $privPerms)) as $t => $cols) {
             if (!in_array($t, $allTables, TRUE)) continue;
-            $n = $acl->exec("DELETE FROM $t WHERE rowid NOT IN (SELECT MIN(rowid) FROM $t GROUP BY $cols)");
+            $n = $acl->exec("DELETE FROM $t WHERE rowid NOT IN (SELECT MIN(rowid) FROM $t GROUP BY ".implode(', ', $cols).')');
             if ($n > 0) fwrite(STDERR, "INFO: acl.db: $n repeated rows removed from $t\n");
         }
         $acl->commit();
