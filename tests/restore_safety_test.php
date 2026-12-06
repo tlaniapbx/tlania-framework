@@ -200,6 +200,16 @@ function with_packages(array $pairs)
     };
 }
 
+// source.family de la exportación, con el source_path del buzón de voz de esa familia en path-map.tsv
+function with_family($sFamily)
+{
+    return function (&$m, $d) use ($sFamily) {
+        global $MAP;
+        $m['source']['family'] = $sFamily;
+        $m['files'][0]['source_path'] = $MAP['asterisk-voicemail']['src'][$sFamily];
+    };
+}
+
 $cases = array(
     'absolute member' => array(array_merge($ok, array(array('/etc/cron.d/evil', 'f', "x\n"))), NULL, 'unsafe member name "\/etc\/cron.d\/evil"'),
     'member climbing with ..' => array(array_merge($ok, array(array('../../../etc/evil', 'f', "x\n"))), NULL, 'unsafe member name "..\/..\/..\/etc\/evil"'),
@@ -235,6 +245,9 @@ $cases = array(
     // packages (F-027): el mismo nombre con la misma versión se rechaza; la lista sigue ordenada por nombre
     'duplicate package name and version' => array($ok, with_packages(array(array('kernel', '4.18.0-553.el8_10'), array('kernel', '4.18.0-553.el8_10'))),
         'packages has a duplicate name and version: "kernel 4.18.0-553.el8_10"'),
+    // R-27: esta versión solo importa desde Issabel 5 (el8); una exportación de Issabel 4 (el7) se rechaza
+    'Issabel 4 (el7) export' => array($ok, with_family('el7'),
+        'unsupported source: Issabel 4 (el7) exports are not supported; this version imports from Issabel 5 (el8)'),
     'packages not sorted by name' => array($ok, with_packages(array(array('kernel', '4.18.0-553.el8_10'), array('asterisk', '18.19.0'))), 'packages not sorted by name'),
 );
 
@@ -250,6 +263,15 @@ $d = "$SCRATCH/control-infile-data";
 make_export($d, $ok, with_dump('data', $cleanDump));
 $v = tlania_export_validate($d, $MAP, 'be_tar_list');
 check(count($v['errors']) == 0, 'a dump with INFILE only in a string, a quoted name and a comment validates'.(count($v['errors']) ? ': '.implode('; ', $v['errors']) : ''));
+// R-27: una exportación de Issabel 5 (el8) sigue siendo válida
+$d = "$SCRATCH/control-el8";
+make_export($d, $ok, with_family('el8'));
+$v = tlania_export_validate($d, $MAP, 'be_tar_list');
+check(count($v['errors']) == 0, 'an Issabel 5 (el8) export validates'.(count($v['errors']) ? ': '.implode('; ', $v['errors']) : ''));
+$d = "$SCRATCH/el7";
+make_export($d, $ok, with_family('el7'));
+list($rc, $out) = import_run(array('--dry-run', $d));
+check($rc == 1 && strpos($out, 'unsupported source: Issabel 4 (el7) exports are not supported') !== FALSE, "tlania-import names the unsupported Issabel 4 (el7) source (rc=$rc)");
 // F-027: en EL hay varios kernel instalados a la vez; el mismo nombre con otra versión valida
 $d = "$SCRATCH/control-installonly";
 make_export($d, $ok, with_packages(array(array('asterisk', '18.19.0'), array('kernel', '4.18.0-513.el8_9'), array('kernel', '4.18.0-553.el8_10'),

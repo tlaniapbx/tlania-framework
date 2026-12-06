@@ -248,6 +248,8 @@ function tlania_export_validate($sDir, array $map, $tarList)
     foreach (array('family', 'os_id', 'os_version', 'arch', 'names') as $k) if (!isset($s[$k]) || !is_string($s[$k])) $e("source.$k");
     $family = (isset($s['family']) && in_array($s['family'], explode(' ', TLANIA_EXPORT_FAMILIES), TRUE)) ? $s['family'] : NULL;
     if (is_null($family)) $e('source.family');
+    // esta versión solo importa desde Issabel 5 (el8); el formato sigue describiendo el7 porque tlania-export lo escribe
+    if ($family === 'el7') $e('unsupported source: Issabel 4 (el7) exports are not supported; this version imports from Issabel 5 (el8)');
     if (!isset($s['names']) || !in_array($s['names'], array('issabel', 'tlania'), TRUE)) $e('source.names');
     $v = $m['versions'];
     if (!isset($v['gui_package']) || !is_string($v['gui_package'])) $e('versions.gui_package');

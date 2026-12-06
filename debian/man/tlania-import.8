@@ -1,6 +1,6 @@
-.TH TLANIA-IMPORT 8 "noviembre de 2026" "tlania-framework" "Administración de Tlania"
+.TH TLANIA-IMPORT 8 "diciembre de 2026" "tlania-framework" "Administración de Tlania"
 .SH NAME
-tlania-import \- carga una exportación de un sistema RPM de Issabel 4, Issabel 5 o Tlania en un Tlania nuevo
+tlania-import \- carga una exportación de un sistema RPM de Issabel 5 o Tlania en un Tlania nuevo
 .SH SINOPSIS
 .B tlania-import
 .RB [ \-\-dry\-run ]
@@ -23,6 +23,8 @@ La exportación es entrada no confiable: se copia en
 .I /var/tmp/tlania-import
 y cada archivo se comprueba contra su manifiesto y SHA256SUMS antes de cambiar nada.
 Solo se acepta un Tlania nuevo (sin extensiones, troncales, buzones ni usuarios de la GUI salvo admin).
+Esta versión importa desde Issabel 5 (EL8); una exportación de Issabel 4 (CentOS 7, familia el7) se rechaza
+antes de cambiar nada.
 .PP
 Los pasos, en orden, son restore-point, mariadb, names, schema, sqlite, files, mail,
 dialplan, firewall, services y verify. Asterisk se detiene durante la importación y se inicia al

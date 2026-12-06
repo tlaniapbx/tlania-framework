@@ -1,7 +1,9 @@
 # `tlania-import`
 
 Importa en un Tlania nuevo (Debian 13) una exportación escrita por `tlania-export` en el sistema
-RPM antiguo. Contratos: `docs/migration/manifest-v1.md`, `path-map.tsv` y `state-inventory.md` de
+RPM antiguo. Esta versión importa desde Issabel 5 (EL8, familia `el8`) y desde Issabel o Tlania en EL10
+(`el10-issabel`, `el10-tlania`); una exportación de Issabel 4 (CentOS 7, familia `el7`) se rechaza en la
+comprobación de la exportación («unsupported source: Issabel 4 (el7) …»), antes de cambiar nada. Contratos: `docs/migration/manifest-v1.md`, `path-map.tsv` y `state-inventory.md` de
 tlania-distro; `path-map.tsv` de este directorio es una copia del contrato (la prueba
 `tests/tlania_import_test.sh` la compara con el original).
 
