@@ -1571,6 +1571,9 @@ class TlaniaImport
             $this->note('GUI admin password: the one of this system is kept (--keep-admin-password)');
         } else {
             $this->note('GUI admin password: the source one is imported (MD5 rows are upgraded at the next login)');
+            // F-032: jwtauth compara con amiadminpwd de este sistema; la contraseña web importada ya no coincide con ella
+            $this->note('pbxapi: /pbxapi/authenticate accepts the AMI password of this system (amiadminpwd in /etc/tlania.conf),'
+                .' not the imported GUI admin password');
         }
         // los menús siguen a los módulos instalados aquí
         $this->menus();
