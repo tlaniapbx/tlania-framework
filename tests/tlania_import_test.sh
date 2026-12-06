@@ -498,6 +498,7 @@ dbcoll=$(q "SELECT default_collation_name FROM information_schema.schemata WHERE
 check "F-030: the import finishes and retrieve_conf joins the new table with an imported one (rc=$rc: $(echo "$out" | grep -m1 -P '^STEP\t\S+\tfailed' | tr '\t' ' '))" "[ $rc = 0 ] && [ \"\$(stepstatus)\" = '$alldone' ]"
 check "F-030: the new table converted to the collation of asterisk ($dbcoll) and reported" "[ \"\$(q \"SELECT table_collation FROM information_schema.tables WHERE table_schema = 'asterisk' AND table_name = 'superfecta_to_incoming'\")\" = '$dbcoll' ] && grep -q 'asterisk.superfecta_to_incoming: created during the import with utf8mb4_.*, converted to $dbcoll' '$R/var/log/tlania/import.log'"
 check "F-030: the imported tables keep their collation (users utf8mb4_unicode_ci, MyISAM fax_details latin1_swedish_ci)" "[ \"\$(q \"SELECT GROUP_CONCAT(table_collation ORDER BY table_name) FROM information_schema.tables WHERE table_schema = 'asterisk' AND table_name IN ('fax_details', 'users')\")\" = 'latin1_swedish_ci,utf8mb4_unicode_ci' ]"
+check "F-030: the imported settings table keeps its collation after its rename (tlaniapbx_settings utf8mb4_general_ci)" "[ \"\$(q \"SELECT table_collation FROM information_schema.tables WHERE table_schema = 'asterisk' AND table_name = 'tlaniapbx_settings'\")\" = 'utf8mb4_general_ci' ]"
 
 echo "# F-031: verify warns about the known changes of the modules and still fails on any other loss"
 # $STUB/schema.sql: install_amp como los install.php de fax, cidlookup y superfecta y el registro de módulos

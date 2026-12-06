@@ -13,6 +13,9 @@ INSERT INTO sip VALUES ('100', 'secret', 'ext-secret-S3cr3t-100');
 INSERT INTO issabelpbx_settings VALUES ('AMPMGRPASS', 'source-ami-secret-1');
 ALTER TABLE issabelpbx_settings ADD name varchar(80), ADD level tinyint(1), ADD description text, ADD type varchar(25), ADD options text, ADD defaultval varchar(255), ADD readonly tinyint(1), ADD hidden tinyint(1), ADD category varchar(50), ADD module varchar(25), ADD emptyok tinyint(1), ADD sortorder int(11);
 INSERT INTO issabelpbx_settings (keyword, value, defaultval) VALUES ('VIEW_ISSABELPBX', 'views/issabelpbx.php', 'views/issabelpbx.php');
+-- La tabla de ajustes con una intercalación distinta de la de su base: después del cambio de nombre
+-- (tlaniapbx_settings) la importación la conserva (F-030)
+ALTER TABLE issabelpbx_settings CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
 CREATE TABLE notifications (module varchar(24) NOT NULL, id varchar(24) NOT NULL, level int NOT NULL, display_text varchar(255) NOT NULL, extended_text text NOT NULL, link varchar(255) NOT NULL, reset tinyint(1) NOT NULL, candelete tinyint(1) NOT NULL, timestamp int NOT NULL, PRIMARY KEY (module, id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 INSERT INTO notifications VALUES ('issabelpbx', 'NEWUPDATES', 300, 'There is 1 module available', '', '', 0, 0, 1700000000);
 -- Roundcube's database: expired sessions that Roundcube's garbage collection deletes

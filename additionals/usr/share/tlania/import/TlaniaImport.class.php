@@ -86,6 +86,8 @@ class TlaniaImport
     // de basura, roundcube-gc, en el siguiente inicio de sesión), así que tras la carga su número de filas puede diferir
     // del manifiesto; verify solo exige que la tabla exista
     const VOLATILE_TABLES = 'roundcubedb.session roundcubedb.cache roundcubedb.cache_shared roundcubedb.cache_index roundcubedb.cache_thread roundcubedb.cache_messages';
+    // tablas de asterisk que el paso names cambia de nombre (nombre en el volcado => nombre en este sistema)
+    const RENAMED_TABLES = array('issabelpbx_settings' => 'tlaniapbx_settings', 'issabelpbx_log' => 'tlaniapbx_log');
     // elementos esenciales: sin ellos el resto de lo importado queda incoherente. Si uno viene en la exportación y no
     // se puede adaptar, la importación se detiene antes de cambiar nada; cualquier otro elemento que no se puede
     // adaptar se rechaza (no se importa y este sistema conserva el suyo). mariadb-asterisk guarda la configuración de
@@ -1569,6 +1571,8 @@ class TlaniaImport
             if (!$this->loaded($db)) continue;
             $imported = array();
             foreach ($e['db']['tables'] as $tb) $imported[strtolower($tb['name'])] = TRUE;
+            // las tablas importadas que el paso names cambió de nombre siguen siendo importadas
+            if ($db === 'asterisk') foreach (self::RENAMED_TABLES as $old => $new) if (isset($imported[$old])) $imported[$new] = TRUE;
             $st = $pdo->prepare('SELECT default_character_set_name, default_collation_name FROM information_schema.schemata WHERE schema_name = ?');
             $st->execute(array($db));
             $def = $st->fetch(PDO::FETCH_NUM);
@@ -2198,8 +2202,7 @@ class TlaniaImport
             $eq = 0;
             foreach ($d['tables'] as $t) {
                 $name = $t['name'];
-                if ($d['name'] === 'asterisk' && $name === 'issabelpbx_settings') $name = 'tlaniapbx_settings';
-                if ($d['name'] === 'asterisk' && $name === 'issabelpbx_log') $name = 'tlaniapbx_log';
+                if ($d['name'] === 'asterisk' && isset(self::RENAMED_TABLES[$name])) $name = self::RENAMED_TABLES[$name];
                 $n = isset($counts[$name]) ? $counts[$name] : NULL;
                 if ($n === $t['rows'] || ($t['live'] && !is_null($n))) { $eq++; continue; }
                 if ($name === 'tlaniapbx_settings' && $n >= $t['rows']) { $eq++; continue; }
