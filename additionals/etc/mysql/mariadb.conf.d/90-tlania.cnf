@@ -1,0 +1,32 @@
+# Tlania PBX
+# Open Source IP Telephony and Unified Communications
+# https://github.com/tlaniapbx
+# Based on Issabel 5
+#
+# Copyright (C) 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
+#
+# This program is free software; you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation; either version 2 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
+# SPDX-License-Identifier: GPL-2.0-or-later
+#
+# Ajustes de MariaDB de Tlania (se lee después de 50-server.cnf de Debian, que no se edita).
+# utf8mb4 usa utf8mb4_general_ci, como el sistema de origen: MariaDB 11.8 daba utf8mb4_uca1400_ai_ci a las
+# tablas y bases creadas con utf8mb4 sin COLLATE, y un JOIN con una tabla importada
+# (utf8mb4_general_ci) fallaba con «Illegal mix of collations» (F-030). No cambia las tablas que
+# ya existen. postinst de tlania-framework aplica estos valores también al servidor en marcha.
+
+[mariadbd]
+character-set-server = utf8mb4
+collation-server = utf8mb4_general_ci
+# MariaDB 11.2 y posteriores: intercalación de utf8mb4 cuando se pide el juego de caracteres sin
+# COLLATE (CREATE TABLE … DEFAULT CHARSET=utf8mb4). Con loose- una versión anterior la ignora.
+loose-character_set_collations = utf8mb4=utf8mb4_general_ci
