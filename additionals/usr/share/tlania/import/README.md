@@ -74,8 +74,12 @@ queda en marcha al final solo si lo estaba antes (nunca se reinicia por otra cau
   (superfecta/install.php borra las filas sin fuente de búsqueda, `cidlookup_id` 0, y
   cidlookup/install.php las que no tienen ruta entrante; las filas con fuente y ruta deben seguir),
   `iptables.db` `filter` y `port` (solo pueden crecer: los deltas de tlania-security agregan reglas) y
-  `email.db` `statistics` (postfix_stats.php borra las de más de 10 días). Cualquier otra diferencia
-  sigue haciendo fallar `verify`.
+  `email.db` `statistics` (postfix_stats.php borra las de más de 10 días). En las tablas con regla
+  (todas salvo las que los módulos regeneran), la importación guarda después de la carga la clave de
+  cada fila que debe seguir (`variable` en `globals`, `cidlookup_id:extension:cidnum` en
+  `cidlookup_incoming`, `id` en `iptables.db`), y `verify` comprueba que cada una sigue ahí: se
+  compara qué filas siguen, no cuántas hay, así que perder una fila y ganar otra no se compensa. La
+  línea del informe dice las claves perdidas. Cualquier otra diferencia sigue haciendo fallar `verify`.
 - `dialplan` deja `asterisk.admin.need_reload` en `false` después de `retrieve_conf` (que lo pone en
   `true`) y de recargar Asterisk: tras la importación no queda pendiente "Aplicar cambios".
 - `mail`: con Cyrus 3 por id (`uuid/`), `postrestore_em_db` crea un INBOX vacío por cuenta antes de

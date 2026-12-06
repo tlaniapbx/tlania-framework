@@ -512,7 +512,7 @@ migrations() {
 fresh; migrations; run "$EXP"
 rep=$(ls "$R"/var/lib/tlania/import/report/import-*.txt 2> /dev/null | head -1)
 check "F-031: module migrations are not a verify failure (rc=$rc: $(echo "$out" | grep -m1 -P '^STEP\t\S+\tfailed' | tr '\t' ' '))" "[ $rc = 0 ] && [ \"\$(stepstatus)\" = '$alldone' ]"
-check "F-031: each known change is a WARN line of the report with its reason" "[ -n '$rep' ] && grep -q 'WARN: mariadb asterisk.globals: 1, manifest 4 (fax' '$rep' && grep -q 'WARN: mariadb asterisk.modules: 2, manifest 1 (' '$rep' && grep -q 'WARN: mariadb asterisk.cidlookup_incoming: 1, manifest 3 (' '$rep' && grep -q 'WARN: sqlite iptables.db filter: 3, manifest 2 (' '$rep' && grep -q 'WARN: sqlite email.db statistics: 1, manifest 2 (' '$rep'"
+check "F-031: each known change is a WARN line of the report with its reason" "[ -n '$rep' ] && grep -q 'WARN: mariadb asterisk.globals: 1, manifest 4 (fax' '$rep' && grep -q 'asterisk.globals: 1, manifest 4 (.*the 1 rows present after the load (by variable) are all still there' '$rep' && grep -q 'WARN: mariadb asterisk.modules: 2, manifest 1 (' '$rep' && grep -q 'WARN: mariadb asterisk.cidlookup_incoming: 1, manifest 3 (' '$rep' && grep -q 'WARN: sqlite iptables.db filter: 3, manifest 2 (' '$rep' && grep -q 'WARN: sqlite email.db statistics: 1, manifest 2 (' '$rep'"
 check "F-031: the cidlookup row with a lookup source and a route is kept" "[ \"\$(q 'SELECT CONCAT_WS(0x3a, cidlookup_id, extension) FROM asterisk.cidlookup_incoming')\" = '2:5550002000' ]"
 fresh; migrations; echo "DELETE FROM asterisk.cidlookup_incoming WHERE cidlookup_id = 2;" >> "$STUB/schema.sql"; run "$EXP"
 check "F-031: losing a cidlookup row with a lookup source and a route still fails verify (rc=$rc)" "[ $rc = 1 ] && echo \"\$out\" | grep -qP '^STEP\tverify\tfailed.*mariadb asterisk'"
@@ -520,6 +520,13 @@ fresh; migrations; echo "DELETE FROM asterisk.globals WHERE variable = 'RINGTIME
 check "F-031: losing a global that is not a fax setting still fails verify (rc=$rc)" "[ $rc = 1 ] && echo \"\$out\" | grep -qP '^STEP\tverify\tfailed.*mariadb asterisk'"
 fresh; migrations; echo "DELETE FROM filter WHERE id = 1;" > "$STUB/iptables.sql"; run "$EXP"
 check "F-031: iptables.db losing a rule still fails verify (rc=$rc)" "[ $rc = 1 ] && echo \"\$out\" | grep -qP '^STEP\tverify\tfailed.*iptables.db'"
+# las reglas comparan qué filas siguen (por su clave), no cuántas: perder una y ganar otra no se compensa
+fresh; migrations; echo "DELETE FROM asterisk.globals WHERE variable = 'RINGTIMER'; INSERT INTO asterisk.globals VALUES ('NEWVAR', 'x');" >> "$STUB/schema.sql"; run "$EXP"
+check "F-031: a global lost and another added (same count) still fails verify and names the lost one (rc=$rc)" "[ $rc = 1 ] && echo \"\$out\" | grep -qP '^STEP\tverify\tfailed.*mariadb asterisk' && cat \"$R\"/var/lib/tlania/import/report/import-*.txt | grep -q 'asterisk.globals: 1, manifest 4 (lost since the load: RINGTIMER)'"
+fresh; migrations; printf '%s\n' "DELETE FROM filter WHERE id = 1;" "INSERT INTO filter VALUES (3, 'INPUT', 'ANY', '', '0.0.0.0/0', '0.0.0.0/0', 'TCP', 'ANY', '9', '', '', 'ACCEPT', 3, 1, '');" "INSERT INTO filter VALUES (4, 'INPUT', 'ANY', '', '0.0.0.0/0', '0.0.0.0/0', 'TCP', 'ANY', '10', '', '', 'ACCEPT', 4, 1, '');" > "$STUB/iptables.sql"; run "$EXP"
+check "F-031: iptables.db losing a rule while gaining two (more rows) still fails verify (rc=$rc)" "[ $rc = 1 ] && echo \"\$out\" | grep -qP '^STEP\tverify\tfailed.*iptables.db'"
+fresh; migrations; echo "DELETE FROM asterisk.cidlookup_incoming WHERE cidlookup_id = 2; INSERT INTO asterisk.cidlookup_incoming VALUES (2, '5550001000', '');" >> "$STUB/schema.sql"; run "$EXP"
+check "F-031: a cidlookup row with source and route replaced by another (same count) still fails verify (rc=$rc)" "[ $rc = 1 ] && echo \"\$out\" | grep -qP '^STEP\tverify\tfailed.*mariadb asterisk'"
 
 echo "# verify: only session/cache tables may lose rows"
 fresh; touch "$STUB/rc-users"; run "$EXP"
