@@ -164,19 +164,54 @@ class jwtauth {
         die();
     }
 
-    // TRUE si la contraseña web del usuario es correcta (paloACL::checkPassword, el mismo PBKDF2 del inicio de sesión
-    // web); cualquier error es FALSE, sin mensaje que lleve la contraseña o el hash
-    private function webPasswordOk($user, $password) {
+    // audit.log de la GUI: el filtro tlania-gui de Fail2Ban banea con las líneas de inicio de sesión fallido
+    protected $auditLog = '/var/log/tlania/audit.log';
+
+    // paloACL sobre acl.db, o NULL si acl.db no existe o no abre; nunca crea acl.db
+    private function acl() {
         try {
+            if (strpos($this->aclDsn, 'sqlite3:///') !== 0 || !is_file(substr($this->aclDsn, strlen('sqlite3:///')))) return NULL;
             $libs = dirname(__DIR__, 2).'/libs';
             require_once $libs.'/paloSantoDB.class.php';
             require_once $libs.'/paloSantoACL.class.php';
             $db = new paloDB($this->aclDsn);
-            if ($db->connStatus) return FALSE;
-            $acl = new paloACL($db);
-            return $acl->checkPassword($user, $password) === TRUE;
+            if ($db->connStatus) return NULL;
+            return new paloACL($db);
+        } catch (Throwable $e) {
+            return NULL;
+        }
+    }
+
+    // TRUE si la contraseña web del usuario es correcta (paloACL::checkPassword, el mismo PBKDF2 del inicio de sesión
+    // web); cualquier error es FALSE, sin mensaje que lleve la contraseña o el hash
+    private function webPasswordOk($user, $password) {
+        try {
+            $acl = $this->acl();
+            return $acl !== NULL && $acl->checkPassword($user, $password) === TRUE;
         } catch (Throwable $e) {
             return FALSE;
+        }
+    }
+
+    // Registra un intento fallido con la misma línea que el inicio de sesión web fallido (index.php y writeLOG de
+    // misc.lib.php), para que Fail2Ban (tlania-gui) también cuente los intentos por la API. El usuario va recortado y
+    // codificado como URL, igual que en index.php; la dirección es solo REMOTE_ADDR. Nunca lleva la contraseña.
+    // No se llama a writeLOG porque escribe un aviso en la respuesta si no puede abrir el archivo.
+    private function logFailure($user) {
+        try {
+            $name = is_string($user) ? urlencode(substr($user, 0, 20)) : '';
+            if ($name === '') $name = '-';
+            $acl = is_string($user) && $user !== '' ? $this->acl() : NULL;
+            $known = $acl !== NULL && $acl->getIdUser($user);
+            $reason = $known ? "Failed password for $name" : "Invalid user $name";
+            $ip = isset($_SERVER['REMOTE_ADDR']) ? (string)$_SERVER['REMOTE_ADDR'] : '';
+            $line = date("[M d H:i:s]")." LOGIN $name: Authentication Failure to Web Interface login. $reason from $ip.\n";
+            $fp = @fopen($this->auditLog, 'a');
+            if ($fp) {
+                fwrite($fp, $line);
+                fclose($fp);
+            }
+        } catch (Throwable $e) {
         }
     }
 
@@ -236,6 +271,7 @@ class jwtauth {
             die();
 
         } else {
+            $this->logFailure($user);
             header($_SERVER['SERVER_PROTOCOL'] . ' 403 Forbidden', true, 403);
             die();
         }
