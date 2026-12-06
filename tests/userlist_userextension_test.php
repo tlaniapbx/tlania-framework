@@ -21,13 +21,14 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 /*
- * Mi extensión > Ajustes: the link "aquí" opens index.php?menu=userlist&action=edit_userExtension&rawmode=yes,
- * which must show the form of the logged-in user. editUser_userExtension() stored the user id in
- * $_REQUEST as an integer and editUser() validated it with ctype_digit(), which is false for an
- * integer on PHP 8, so the request was redirected to the user list instead of showing the form.
+ * Mi extensión > Ajustes: el enlace «aquí» abre index.php?menu=userlist&action=edit_userExtension&rawmode=yes,
+ * que debe mostrar el formulario del usuario con sesión iniciada. editUser_userExtension() guardaba el
+ * identificador del usuario en $_REQUEST como entero y editUser() lo validaba con ctype_digit(), que en
+ * PHP 8 devuelve falso para un entero, de modo que la solicitud se redirigía a la lista de usuarios en
+ * lugar de mostrar el formulario.
  *
- * The module is loaded with stub libraries; the stub paloForm of libs/paloSantoForm.class.php throws when
- * createEditUser() constructs it, which is how the test knows that the form path was taken.
+ * El módulo se carga con bibliotecas simuladas; el paloForm simulado de libs/paloSantoForm.class.php lanza
+ * una excepción cuando createEditUser() lo construye, y así la prueba sabe que se siguió la ruta del formulario.
  *
  *   php tests/userlist_userextension_test.php
  */

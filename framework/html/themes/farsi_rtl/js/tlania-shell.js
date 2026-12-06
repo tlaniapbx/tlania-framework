@@ -65,7 +65,7 @@
       var ul = childList(li);
       if (ul && ul.children.length) { li.classList.add('has-sub'); }
     });
-    // an active entry opens its ancestors
+    // una entrada activa abre a todas las entradas de nivel superior que la contienen
     Array.prototype.forEach.call(menu.querySelectorAll('li.active'), function (li) {
       for (var p = li.parentNode; p && p !== menu; p = p.parentNode) {
         if (p.tagName === 'LI') { p.classList.add('active', 'opened'); }
@@ -78,7 +78,7 @@
       if (!li.classList.contains('has-sub') || isCollapsed()) { return; }
       e.preventDefault();
       if (li.classList.contains('opened')) { closeSub(li); return; }
-      // one open entry per level
+      // solo se mantiene abierta una entrada por nivel
       Array.prototype.forEach.call(li.parentNode.children, function (sib) {
         if (sib !== li && sib.classList.contains('opened')) { closeSub(sib); }
       });

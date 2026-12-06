@@ -229,8 +229,9 @@ function editUser_userExtension($pACL, $smarty, $module_name, $local_templates_d
 {
     global $arrConf;
 
-    // editUser() validates the id with ctype_digit(), which is false for an integer on PHP 8, so the
-    // id must be stored as a digit string (an unknown user gives '' and is sent back to the list)
+    // editUser() valida el identificador con ctype_digit(), que en PHP 8 devuelve falso para un
+    // entero; por eso el identificador se guarda como cadena de dígitos (un usuario desconocido
+    // da '' y la pantalla regresa a la lista de usuarios).
     $_REQUEST['id_user'] = (string)$pACL->getIdUser($_SESSION['tlania_user']); // HACK
     $smarty->assign('editUserExtension', 'yes');
     $c = editUser($pACL, $smarty, $module_name, $local_templates_dir, $plugins);

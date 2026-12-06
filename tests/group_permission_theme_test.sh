@@ -1,12 +1,13 @@
 #!/bin/sh
 # SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
 # SPDX-License-Identifier: GPL-2.0-or-later
-# shellcheck disable=SC2015  # pass/fail never fail
-# Group permissions (menu=group_permission): the group rows show an expand/collapse button. The module built it with
-# the jQuery UI < 1.12 options "icons"/"text", which jQuery UI 1.14 only reads when $.uiBackCompat is set: the button
-# came out without its +/- icon, with the label "&nbsp;" and the white background of the ui-lightness .ui-button
-# (the theme only recolors .ui-state-default), a large white square unlike the rest of the theme (SIS-010). Without
-# the icon the button could not tell its state either, so it only expanded. Static checks on the module files.
+# shellcheck disable=SC2015  # pass/fail nunca fallan
+# Permisos de grupo (menu=group_permission): las filas de grupo muestran un botón para expandir y contraer. El módulo
+# lo construía con las opciones "icons"/"text" de jQuery UI anterior a 1.12, que jQuery UI 1.14 solo lee cuando
+# $.uiBackCompat está activo: el botón salía sin su icono +/-, con la etiqueta "&nbsp;" y con el fondo blanco de
+# .ui-button de ui-lightness (el tema solo recolorea .ui-state-default), un cuadro blanco grande distinto del resto
+# del tema. Sin el icono tampoco podía indicar su estado, así que solo expandía. Verificaciones estáticas sobre los
+# archivos del módulo.
 MOD="${MOD:-framework/html/modules/group_permission}"
 JS="$MOD/themes/default/js/javascript.js"
 CSSDIR="$MOD/themes/default/css"
@@ -17,12 +18,12 @@ fail() { echo "FAIL: $1"; fails=$((fails + 1)); }
 
 [ -r "$JS" ] || { echo "FAIL: $JS not readable"; exit 1; }
 
-# premise: the bundled jQuery UI keeps the old button options behind $.uiBackCompat
+# premisa: el jQuery UI incluido conserva las opciones antiguas del botón detrás de $.uiBackCompat
 grep -q 'uiBackCompat&&(t.widget("ui.button",t.ui.button,{options:{text:!0,icons:' "$JQUI" \
     && pass "jQuery UI 1.14: the icons/text button options need \$.uiBackCompat" \
     || fail "jQuery UI 1.14: the icons/text button options need \$.uiBackCompat"
 
-# the module uses the current API: icon + showLabel, not icons/text
+# el módulo usa la API actual (icon y showLabel), no icons/text
 grep -qE '(^|[^a-z])icons[[:space:]]*:' "$JS" \
     && fail "javascript.js: no button uses the old 'icons' option" || pass "javascript.js: no button uses the old 'icons' option"
 grep -qE 'text[[:space:]]*:[[:space:]]*false' "$JS" \
@@ -31,16 +32,16 @@ grep -qE "icon[[:space:]]*:[[:space:]]*'ui-icon-minusthick'" "$JS" && grep -qE '
     && pass "javascript.js: expand/collapse button gets its icon with icon/showLabel" \
     || fail "javascript.js: expand/collapse button gets its icon with icon/showLabel"
 
-# the access and privilege checkboxes stay native (no .button() on them), like every other checkbox of the theme
+# las casillas de acceso y de privilegios siguen siendo nativas (sin .button()), como las demás casillas del tema
 grep -qE 'checkbox\]\[name="(resource_access|privileges)\[\]"\][^;]*\)\.button\(|\$\(this\)\.button\(' "$JS" \
     && fail "javascript.js: the checkboxes are not turned into jQuery UI buttons" \
     || pass "javascript.js: the checkboxes are not turned into jQuery UI buttons"
-# the click handler that recounts the enabled modules is kept
+# se conserva el manejador de clic que recuenta los módulos habilitados
 grep -q 'updateEnabledCount(curmodule_id)' "$JS" \
     && pass "javascript.js: checking a module still updates the enabled count" \
     || fail "javascript.js: checking a module still updates the enabled count"
 
-# the module stylesheet (loaded from themes/default/css) paints the button with the theme tokens
+# la hoja de estilos del módulo (cargada desde themes/default/css) pinta el botón con los tokens del tema
 CSS=""
 for f in "$CSSDIR"/*.css; do [ -r "$f" ] && { CSS="$f"; break; }; done
 [ -n "$CSS" ] && pass "module stylesheet present in $CSSDIR" || fail "module stylesheet present in $CSSDIR"
