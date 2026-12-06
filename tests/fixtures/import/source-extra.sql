@@ -22,3 +22,6 @@ CREATE TABLE roundcubedb.session (sess_id varchar(128) NOT NULL PRIMARY KEY, cha
 INSERT INTO roundcubedb.session VALUES ('expired-1', '2026-01-01 00:00:00', '192.0.2.1', ''), ('expired-2', '2026-01-02 00:00:00', '192.0.2.1', ''), ('recent-1', '2026-11-20 00:00:00', '192.0.2.2', '');
 CREATE TABLE roundcubedb.users (user_id int NOT NULL PRIMARY KEY, username varchar(128) NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 INSERT INTO roundcubedb.users VALUES (1, 'alice@example.test');
+-- Una vista propia de asteriskcdrdb (reportes), creada por root con su DEFINER: la importación la
+-- conserva (SIS-037)
+CREATE VIEW asteriskcdrdb.v_answered AS SELECT uniqueid, calldate FROM asteriskcdrdb.cdr;

@@ -1300,7 +1300,10 @@ class TlaniaImport
             $db = $d['name'];
             $src = $this->export.'/'.$d['file'];
             $load = "$w/$db.sql";
-            if (!be_mysql_strip_definer_views($src, $load)) $this->fail("cannot stage the dump of $db");
+            // solo el esquema mysql pierde sus vistas (DEFINER mariadb.sys); las vistas de las demás bases
+            // se cargan con be_mysql_load_untrusted, que reescribe su DEFINER (antes se perdían sin aviso)
+            $staged = ($db === 'mysql') ? be_mysql_strip_definer_views($src, $load) : @copy($src, $load);
+            if (!$staged) $this->fail("cannot stage the dump of $db");
             $pdo->exec('DROP DATABASE IF EXISTS '.$this->qi($db));
         // creada vacía con los valores predeterminados del origen: el cliente sin privilegios se conecta a ella
             $cs = preg_match('/^[A-Za-z0-9_]+$/D', $d['character_set']) ? ' CHARACTER SET '.$d['character_set'] : '';
