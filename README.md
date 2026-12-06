@@ -1,5 +1,8 @@
 <p align="center">
-  <img src="docs/images/tlania-logo.webp" alt="Logotipo oficial de Tlania: Tania junto al emblema de la T, la pirámide y la serpiente emplumada" width="360">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/logo-horizontal-fondo-oscuro-640.png">
+    <img src="docs/images/logo-horizontal-640.png" alt="Logotipo de Tlania PBX: emblema de la T con greca y el nombre TLANIA PBX" width="420">
+  </picture>
 </p>
 
 <h1 align="center">Framework de Tlania</h1>
@@ -16,7 +19,7 @@
 > bienvenidos.
 
 <p align="center">
-  <img src="docs/images/cenefa-greca-escalonada-01.webp" alt="" width="820">
+  <img src="docs/images/greca_escalonada_piramide.png" alt="" width="820">
 </p>
 
 ## ¿Qué es?
@@ -75,6 +78,12 @@ instalador y su manual ([tlania-distro](https://github.com/tlaniapbx/tlania-dist
 
 **Para desarrolladores:** la guía para contribuir está en [CONTRIBUTING.md](CONTRIBUTING.md) y la documentación técnica en [docs/](docs/).
 
+## Sobre este repositorio
+
+Contiene el código de la base web de Tlania: `framework/html/` (la raíz web: `index.php`, `libs/`, los módulos de usuarios, grupos y permisos, los temas `tania`, `tania2`, `tania3` y `farsi_rtl`, y la API REST `pbxapi/`), `framework/setup/` (las bases de datos iniciales), `additionals/` (configuración de Apache y PHP-FPM, ayudantes de root y las herramientas `tlania-export`, `tlania-import` y `tlania-module-sync`) y `debian/` (el empaquetado).
+
+Produce dos paquetes Debian: `tlania-framework` y `tlania-framework-themes-extra` (el tema `farsi_rtl`). Las pruebas están en `tests/` (scripts `*_test.sh` y `*_test.php`; las que necesitan un `.deb` instalado o permisos de root se indican en `.github/ci/asroot`) y se ejecutan completas con `.github/ci/deb13.sh` dentro de un contenedor `debian:13`. Para reportar un problema, abra un caso en los [Issues](https://github.com/tlaniapbx/tlania-framework/issues) del repositorio.
+
 ## Licencia
 
 Cada archivo conserva su propia licencia, la que dice su cabecera. Los archivos con la cabecera
@@ -130,8 +139,3 @@ Este repositorio conserva las licencias y los avisos de copyright del software o
 
 Tlania es desarrollada por **Evert Daniel Romero Garrido**
 ([tlaniapbx@gmail.com](mailto:tlaniapbx@gmail.com)).
-
-Para agilizar su construcción, el proyecto se apoyó en **Claude Opus 5.5** a través de
-**Claude Code**, como asistente en: la actualización del código, la adaptación a la plataforma
-actual, el empaquetado, las pruebas automáticas, la revisión de seguridad, el instalador, la
-migración desde Issabel 5 y la documentación.
