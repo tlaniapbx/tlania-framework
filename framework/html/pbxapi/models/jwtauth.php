@@ -6,7 +6,7 @@
  * Based on Issabel 5
  *
  * Modifications Copyright (C) 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
- * Modified for Tlania: first modification 2026-11-14, last modification 2026-11-21.
+ * Modified for Tlania: first modification 2026-11-14, last modification 2026-12-06.
  *
  * SPDX-FileCopyrightText: Copyright (c) 2018 Issabel Foundation
  * SPDX-FileCopyrightText: The Initial Developer of the Original Code is Issabel LLC
@@ -48,6 +48,9 @@ class jwtauth {
     //protected $db;
 
     protected $pwd;
+
+    // acl.db de la GUI, el mismo DSN que tlania_dsn['acl'] de configs/default.conf.php
+    protected $aclDsn = 'sqlite3:////var/www/db/acl.db';
 
     function __construct($f3) {
 
@@ -161,6 +164,22 @@ class jwtauth {
         die();
     }
 
+    // TRUE si la contraseña web del usuario es correcta (paloACL::checkPassword, el mismo PBKDF2 del inicio de sesión
+    // web); cualquier error es FALSE, sin mensaje que lleve la contraseña o el hash
+    private function webPasswordOk($user, $password) {
+        try {
+            $libs = dirname(__DIR__, 2).'/libs';
+            require_once $libs.'/paloSantoDB.class.php';
+            require_once $libs.'/paloSantoACL.class.php';
+            $db = new paloDB($this->aclDsn);
+            if ($db->connStatus) return FALSE;
+            $acl = new paloACL($db);
+            return $acl->checkPassword($user, $password) === TRUE;
+        } catch (Throwable $e) {
+            return FALSE;
+        }
+    }
+
     function post($f3) {
         //
         // autenticar al usuario y devolver un par de tokens de acceso y de refresco
@@ -179,6 +198,11 @@ class jwtauth {
         $authorized = is_string($user) && is_string($password) && $password !== ''
             && is_string($this->pwd) && $this->pwd !== ''
             && $user === 'admin' && hash_equals($this->pwd, $password);
+        // F-032: también la contraseña web de admin, comprobada como en el inicio de sesión web (paloACL); después de
+        // tlania-import es la importada y ya no coincide con amiadminpwd. Solo admin, como antes
+        if (!$authorized && $user === 'admin' && is_string($password) && $password !== '') {
+            $authorized = $this->webPasswordOk($user, $password);
+        }
 
         //  $result = $this->db->exec('SELECT * FROM acl_user WHERE name = :name AND md5_password = :md5password',array(':name'=>$user,':md5password'=>$md5password));
         //  if($this->db->count() > 0) {
