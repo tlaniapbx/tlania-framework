@@ -27,6 +27,23 @@ tlania-system y pasarle un directorio preparado con un formato propio). Consecue
 tlania-framework necesita tlania-system instalado para importar; sin él, la orden se niega con un
 mensaje que lo nombra.
 
+## Análisis por elemento
+
+Antes de cambiar nada, `tlania-import` analiza la exportación elemento por elemento y cada uno queda
+**importado** (tal cual), **adaptado** (se dice cómo: nombres de Issabel a Tlania, ruta del origen a la de
+Debian, cuentas del sasldb recreadas con `saslpasswd2`, buzones reconstruidos, listas `ignoreip` de cada
+jail) o **rechazado** (se dice por qué: sin fila en `path-map.tsv`, solo informe, lo regenera este sistema,
+astdb en otro formato, sasldb que no es GNU dbm ni Berkeley DB). Un elemento rechazado no se importa y
+este sistema conserva el suyo; lo demás se importa. `--dry-run` y la salida de la importación imprimen una
+línea `ANALYSIS<TAB>elemento<TAB>imported|adapted|rejected<TAB>detalle` por elemento, y el informe las repite.
+
+Elementos esenciales (`ESSENTIAL_ITEMS`): `mariadb-asterisk`, la configuración de la central (extensiones,
+troncales, rutas, colas, buzones) a la que se refieren los demás datos. Si viene en la exportación y no se
+puede adaptar, la importación se detiene en las precondiciones, antes de cambiar nada («essential item
+mariadb-asterisk cannot be adapted: …»). Es el caso de una exportación de Issabel 4 (familia `el7`): su base
+de issabelPBX 2.11 nunca se probó con las actualizaciones de módulos de este tlaniaPBX; esta versión importa
+desde Issabel 5.
+
 ## Orden de los pasos
 
 `restore-point` (detiene Asterisk y guarda volcados y copias de todo lo que la importación

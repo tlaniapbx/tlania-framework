@@ -24,6 +24,14 @@ La exportación es entrada no confiable: se copia en
 y cada archivo se comprueba contra su manifiesto y SHA256SUMS antes de cambiar nada.
 Solo se acepta un Tlania nuevo (sin extensiones, troncales, buzones ni usuarios de la GUI salvo admin).
 .PP
+Antes de cambiar nada, cada elemento de la exportación se analiza y queda importado tal cual, adaptado
+(se dice cómo) o rechazado (se dice por qué); un elemento rechazado no se importa y este sistema conserva
+el suyo. La salida tiene una línea
+.B ANALYSIS
+por elemento. Si un elemento esencial (la base de datos asterisk) no se puede adaptar, por ejemplo la de
+una exportación de Issabel 4 (el7), la importación se detiene antes de cambiar nada. Esta versión importa
+desde Issabel 5.
+.PP
 Los pasos, en orden, son restore-point, mariadb, names, sqlite, schema, files, mail,
 dialplan, firewall, services y verify. Asterisk se detiene durante la importación y se inicia al
 final solo si estaba en ejecución. Las líneas del informe se escriben en la salida estándar, separadas por tabuladores.

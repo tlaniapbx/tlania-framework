@@ -86,6 +86,11 @@ class TlaniaImport
     // de basura, roundcube-gc, en el siguiente inicio de sesión), así que tras la carga su número de filas puede diferir
     // del manifiesto; verify solo exige que la tabla exista
     const VOLATILE_TABLES = 'roundcubedb.session roundcubedb.cache roundcubedb.cache_shared roundcubedb.cache_index roundcubedb.cache_thread roundcubedb.cache_messages';
+    // elementos esenciales: sin ellos el resto de lo importado queda incoherente. Si uno viene en la exportación y no
+    // se puede adaptar, la importación se detiene antes de cambiar nada; cualquier otro elemento que no se puede
+    // adaptar se rechaza (no se importa y este sistema conserva el suyo). mariadb-asterisk guarda la configuración de
+    // la central (extensiones, troncales, rutas, colas, buzones) a la que se refieren los demás datos
+    const ESSENTIAL_ITEMS = 'mariadb-asterisk';
     // archivos SQLite que guardan secretos (state-inventory.md sección 3: hashes de contraseñas de la GUI, contraseñas de
     // buzones y listas de correo, contraseña del respaldo por FTP): se instalan 0640, nunca legibles por otros
     const SECRET_SQLITE = 'acl.db email.db FTP.db';
@@ -108,6 +113,7 @@ class TlaniaImport
     private $manifest = NULL;
     private $exportSha = NULL;
     private $plan = array();
+    private $blocking = array(); // elementos esenciales que no se pueden adaptar (detienen la importación)
     private $notes = array();   // líneas del informe de la ejecución actual
     private $work = NULL;
     private $me = NULL;
@@ -663,6 +669,76 @@ class TlaniaImport
         }
         // elementos que la exportación nunca nombra: las filas regenerar ausentes del origen no se listan
         $this->plan = $plan;
+        $this->analyze();
+    }
+
+    /* Análisis de la exportación elemento por elemento: cada uno se importa tal cual, se adapta (cómo) o se rechaza
+     * (por qué). Un elemento esencial presente que no se puede adaptar detiene la importación en las precondiciones. */
+    private function analyze()
+    {
+        $fam = $this->manifest['source']['family'];
+        $issabel = ($this->manifest['source']['names'] === 'issabel');
+        $this->blocking = array();
+        foreach ($this->plan as $k => $e) {
+            $i = $e['item'];
+            switch ($e['kind']) {
+            case 'none':
+                $v = array('rejected', 'no row in the path map: this Tlania has no place for it (listed in the report)');
+                break;
+            case 'report':
+                $v = array('rejected', $e['action']);
+                break;
+            case 'skipped':
+                $v = array('rejected', ($e['cat'] === 'regenerate') ? 'this system writes its own (regenerate)' : $e['action']);
+                break;
+            case 'mariadb':
+                if ($i === 'mariadb-asterisk' && $fam === 'el7') {
+                    $v = array('rejected', 'Issabel 4 (el7): its issabelPBX 2.11 database was never tested with the module'
+                        .' updates of this tlaniaPBX, so it cannot be adapted safely; this version imports from Issabel 5');
+                } elseif ($e['db']['name'] === 'asterisk' && $issabel) {
+                    $v = array('adapted', 'loaded, then the name statements (D7/D18) and the module updates from the source versions');
+                } else {
+                    $v = array('imported', 'loaded as is');
+                }
+                break;
+            case 'sqlite':
+                $t = $this->target($i);
+                $v = ($issabel && in_array(basename($t), explode(' ', self::NAME_SQLITE), TRUE))
+                    ? array('adapted', "copied to $t, then the old names renamed") : array('imported', "copied as is to $t");
+                break;
+            case 'sasldb':
+                $fmt = $this->stagedSasldbFormat($e);
+                $v = is_null($fmt)
+                    ? array('rejected', 'the sasldb is neither GNU dbm nor Berkeley DB: its accounts cannot be read (mailboxes keep the passwords of this system)')
+                    : array('adapted', 'accounts recreated in '.$this->target($i)." with saslpasswd2 ($fmt)");
+                break;
+            case 'mailtree':
+                $v = array('adapted', 'copied to '.$this->target($i).', then reconstructed (Cyrus)');
+                break;
+            case 'ignoreip':
+                $v = array('adapted', 'ignoreip of each jail set in '.$this->target($i).' with fb_client');
+                break;
+            default:   // file, astdb: la ruta de Debian puede ser otra que la del origen
+                $src = isset($e['fileinfo']) ? $e['fileinfo']['source_path'] : $this->map[$i]['src'][$fam];
+                $t = $this->target($i);
+                $v = ($src === $t) ? array('imported', "copied as is to $t") : array('adapted', "copied from $src to $t");
+            }
+            $this->plan[$k]['verdict'] = $v;
+            if ($v[0] === 'rejected' && $e['kind'] !== 'skipped' && in_array((string)$i, explode(' ', self::ESSENTIAL_ITEMS), TRUE)) {
+                $this->blocking[] = "essential item $i cannot be adapted: ".$v[1];
+            }
+        }
+    }
+
+    // formato del sasldb exportado (gdbm, bdb o NULL), leído de una copia de trabajo que se borra enseguida
+    private function stagedSasldbFormat($e)
+    {
+        $base = basename($e['fileinfo']['source_path']);
+        list($stage) = $this->stage('analysis/sasldb', $this->export.'/'.$e['fileinfo']['file'],
+            function ($n, $t) use ($base) { return $n === $base && $t === 'f'; });
+        $fmt = self::sasldbFormat("$stage/$base");
+        be_remove_work_tree($stage);
+        return $fmt;
     }
 
     private function planOf($sKind)
@@ -891,10 +967,13 @@ class TlaniaImport
                 $detail = 'loaded, then the D7/D18 name statements';
             }
             $this->line('ITEM', $id, $cat, $detail);
+            $this->line('ANALYSIS', $id, $e['verdict'][0], $e['verdict'][1]);
             $seen[$id] = TRUE;
         }
         foreach (array('network-identity' => 'report/network.txt', 'crontabs' => 'report/crontabs.txt') as $i => $f) {
-            if (!isset($seen[$i])) $this->line('ITEM', $i, 'report', "$f of the source (reported, never applied)");
+            if (isset($seen[$i])) continue;
+            $this->line('ITEM', $i, 'report', "$f of the source (reported, never applied)");
+            $this->line('ANALYSIS', $i, 'rejected', "$f of the source: reported, never applied");
         }
         foreach ($this->manifest['warnings'] as $w) $this->line('WARNING', $w['code'], is_null($w['item']) ? '-' : $w['item'], $w['text']);
     }
@@ -963,7 +1042,7 @@ class TlaniaImport
     public function preconditions($bDry = FALSE)
     {
         $state = $this->readState();
-        $bad = array();
+        $bad = $this->blocking;
         if (!is_null($state)) {
             if ($state['export_sha256'] !== $this->exportSha) {
                 $bad[] = 'an import of another export is recorded in '.self::STATE_DIR.'/state (sha256 '.$state['export_sha256']
@@ -1858,6 +1937,11 @@ class TlaniaImport
             $this->outcome('mail-sasldb', 'skipped', 'saslpasswd2 is not installed (sasl2-bin)');
             return;
         }
+        if ($e['verdict'][0] === 'rejected') {
+            $this->note('mail-sasldb rejected: '.$e['verdict'][1]);
+            $this->outcome('mail-sasldb', 'skipped', 'rejected: '.$e['verdict'][1]);
+            return;
+        }
         $base = basename($e['fileinfo']['source_path']);
         list($stage, $members) = $this->stage('mail/sasldb', $this->export.'/'.$e['fileinfo']['file'],
             function ($n, $t) use ($base) { return $n === $base && $t === 'f'; });
@@ -2178,6 +2262,8 @@ class TlaniaImport
         $r[] = '';
         $r[] = 'items:';
         foreach ($this->plan as $e) $r[] = '  '.(is_null($e['item']) ? '(none) '.$e['label'] : $e['item']).': '.$e['action'];
+        $r[] = 'analysis (imported as is, adapted or rejected):';
+        foreach ($this->plan as $e) $r[] = '  '.(is_null($e['item']) ? $e['label'] : $e['item']).': '.$e['verdict'][0].': '.$e['verdict'][1];
         $r[] = 'warnings of the export:';
         foreach ($this->manifest['warnings'] as $w) $r[] = '  '.$w['code'].' '.(is_null($w['item']) ? '-' : $w['item']).': '.$w['text'];
         foreach (array('network', 'crontabs', 'custom-dialplan', 'config-leftovers') as $n) {

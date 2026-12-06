@@ -181,7 +181,10 @@ make_export() { # directorio-salida [opciones adicionales de tlania-export...]
         CREATE TABLE filter (id integer primary key, traffic varchar(15), eth_in varchar(15), eth_out varchar(15), ip_source varchar(50), ip_destiny varchar(50), protocol varchar(10), sport varchar(20), dport varchar(20), icmp_type varchar(50), number_ip varchar(25), target varchar(15), rule_order integer, activated integer, state varchar(50));
         INSERT INTO filter VALUES (1, 'INPUT', 'ANY', '', '0.0.0.0/0', '0.0.0.0/0', 'TCP', 'ANY', '5', '', '', 'ACCEPT', 1, 1, ''), (2, 'INPUT', 'ANY', '', '0.0.0.0/0', '0.0.0.0/0', 'ALL', '', '', '', '', 'REJECT', 2, 1, '');"
     sqlite3 "$S/var/lib/asterisk/astdb.sqlite3" "CREATE TABLE astdb (key varchar(256), value varchar(256), PRIMARY KEY (key)); INSERT INTO astdb VALUES ('/AMPUSER/100/cidname', 'Test One'), ('/DND/100', 'YES'), ('/CF/100', '200'), ('/registrar/contact/100;@0a1b', '{\"expiration_time\":\"1795400000\"}');"
-    if [ "${SASLDB_BDB:-0}" = 1 ]; then
+    if [ "${SASLDB_JUNK:-0}" = 1 ]; then
+        # un sasldb que no es GNU dbm ni Berkeley DB: no se puede adaptar (se rechaza ese elemento)
+        printf 'not a sasl database, synthetic\n' > "$S/etc/sasl2/sasldb2"
+    elif [ "${SASLDB_BDB:-0}" = 1 ]; then
         # sasldb2 de EL7/EL8: Berkeley DB (hash) sin la extensión .db que dbm.ndbm agrega al abrir (F-029)
         rm -f "$S/etc/sasl2/sasldb2"
         MAILPW=$MAILPW python3 -I -c 'import dbm.ndbm, os, sys
@@ -272,6 +275,8 @@ check "--dry-run names the actions (load, copy to PATH as OWNER, convert, regene
 check "--dry-run repeats the warnings of the export and lists the name statements" "echo \"\$out\" | grep -q 'inconsistent_snapshot mariadb-asterisk' && echo \"\$out\" | grep -q 'secrets_in_clear' && echo \"\$out\" | grep -qE '^ +M1[[:space:]]'"
 check "--dry-run prints the network identity and cron jobs as reported, never applied" "echo \"\$out\" | grep -q 'network identity of the source (reported, not applied)' && echo \"\$out\" | grep -q '192.0.2.10'"
 check "--dry-run: preconditions met" "echo \"\$out\" | grep -q 'preconditions: all met'"
+analysis() { echo "$out" | awk -F'\t' -v i="$1" '$1 == "ANALYSIS" && $2 == i { print $3 "|" $4 }'; }
+check "--dry-run analyses each item: imported as is, adapted (how) or rejected (why)" "analysis asterisk-voicemail | grep -q '^imported|' && analysis mariadb-asterisk | grep -q '^adapted|.*name statements' && analysis tftp-root | grep -q '^adapted|.*/tftpboot.*/srv/tftp' && analysis gui-modules-extra | grep -q '^rejected|' && [ \"\$(echo \"\$out\" | grep -cP '^ANALYSIS\t')\" = \"\$(echo \"\$out\" | grep -cP '^ITEM\t')\" ]"
 
 echo "# refusals (exit 1, nothing changed)"
 refused() { [ "$rc" = 1 ] && echo "$out" | grep -q -- "$1" && [ ! -e "$R/var/lib/tlania/import/state" ] && [ "$(dbsnap)" = "$dbb" ]; }
@@ -451,6 +456,27 @@ echo "# F-028: the SQLite files of the source are in place before the schema ste
 fresh; sqlite3 "$R/var/www/db/acl.db" "ALTER TABLE acl_user ADD COLUMN password_hash varchar(255)"; touch "$STUB/acl-delta"; run "$EXP"
 check "F-028: the import of a source without the column finishes (rc=$rc: $(echo "$out" | grep -m1 -P '^STEP\t\S+\tfailed' | tr '\t' ' '))" "[ $rc = 0 ] && [ \"\$(stepstatus)\" = '$alldone' ]"
 check "F-028: the source acl.db is imported and has the column added by the module delta" "[ \"\$(sqlite3 '$R/var/www/db/acl.db' 'select group_concat(id) from acl_user')\" = '1,2' ] && sqlite3 '$R/var/www/db/acl.db' 'select password_hash from acl_user' > /dev/null 2>&1"
+
+echo "# an item that cannot be adapted is rejected and the rest is imported"
+SASLDB_JUNK=1 make_export "$scratch/junkexp"
+fresh; run --dry-run "$scratch/junkexp"
+check "dry run: the unreadable sasldb is rejected with its reason, the preconditions are met" "[ $rc = 0 ] && echo \"\$out\" | grep -qP '^ANALYSIS\tmail-sasldb\trejected\t.*neither GNU dbm nor Berkeley DB' && echo \"\$out\" | grep -q 'preconditions: all met'"
+fresh; run "$scratch/junkexp"
+rep=$(ls "$R"/var/lib/tlania/import/report/import-*.txt 2> /dev/null | head -1)
+check "the import finishes without the rejected sasldb (rc=$rc: $(echo "$out" | grep -m1 -P '^STEP\t\S+\tfailed' | tr '\t' ' '))" "[ $rc = 0 ] && [ \"\$(stepstatus)\" = '$alldone' ] && [ ! -s '$STUB/sasl.log' ] && [ \"\$(q 'SELECT COUNT(*) FROM asterisk.users')\" = 2 ]"
+check "the report and the output list the rejected item with its reason" "grep -q 'mail-sasldb: rejected: .*neither GNU dbm nor Berkeley DB' '$rep' && echo \"\$out\" | grep -qP '^ANALYSIS\tmail-sasldb\trejected\t'"
+
+echo "# an essential item that cannot be adapted stops the import before any change"
+# la misma exportación declarada de Issabel 4 (el7): su base asterisk no se puede adaptar
+rm -rf "$scratch/el7exp"; cp -a "$EXP" "$scratch/el7exp"; chmod -R u+w "$scratch/el7exp"
+php -r 'require $argv[2]; $map = tlania_path_map_read($argv[3]); $f = $argv[1]."/manifest.json"; $m = json_decode(file_get_contents($f), true);
+    $m["source"]["family"] = "el7"; foreach ($m["files"] as $k => $x) $m["files"][$k]["source_path"] = $map[$x["item"]]["src"]["el7"];
+    file_put_contents($f, json_encode($m, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)."\n");' "$scratch/el7exp" "$repo/additionals/usr/share/tlania/import/export-validator.php" "$repo/additionals/usr/share/tlania/import/path-map.tsv"
+(cd "$scratch/el7exp" && find . -type f ! -name SHA256SUMS -printf '%P\0' | sort -z | xargs -0 sha256sum > SHA256SUMS)
+fresh; pre=$(snapshot_data); dbb=$(dbsnap); run --dry-run "$scratch/el7exp"
+check "dry run of an Issabel 4 export: refused, naming the essential item and why (rc=$rc)" "[ $rc = 1 ] && echo \"\$out\" | grep -q 'refused: essential item mariadb-asterisk cannot be adapted: Issabel 4 (el7)' && echo \"\$out\" | grep -qP '^ANALYSIS\tmariadb-asterisk\trejected\t'"
+run "$scratch/el7exp"
+check "the import of an Issabel 4 export stops before any change: no state, databases and files unchanged (rc=$rc)" "[ $rc = 1 ] && echo \"\$out\" | grep -q 'essential item mariadb-asterisk cannot be adapted' && [ ! -e '$R/var/lib/tlania/import/state' ] && [ \"\$(dbsnap)\" = '$dbb' ] && [ \"\$(snapshot_data)\" = \"\$pre\" ]"
 
 echo "# F-029: a Berkeley DB sasldb without the .db suffix (EL7/EL8) is read"
 if [ "$PYBDB" = 1 ]; then
