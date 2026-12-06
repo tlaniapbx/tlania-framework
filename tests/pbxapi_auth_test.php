@@ -98,14 +98,15 @@ function auditLines() {
     global $auditLog;
     return is_file($auditLog) ? file($auditLog, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) : array();
 }
-// failregex del filtro tlania-gui de Fail2Ban: del repositorio tlania-security si está junto a este; si no, la copia
-// exacta de setup/etc/fail2ban/filter.d/tlania-gui.conf (tlania-security, origin/main)
-$failregex = '^%(__prefix_line)sLOGIN \S+: Authentication Failure to Web Interface login\. (?:(?:Failed password|Failed two factore code) for|Invalid user) \S+ from <HOST>\.$';
-$sec = dirname(__DIR__, 2).'/tlania-security';
-foreach (array($sec, dirname(__DIR__).'/../../../../tlania-security') as $dir) {
-    if (!is_dir($dir)) continue;
-    $conf = shell_exec('git -C '.escapeshellarg($dir).' show origin/main:setup/etc/fail2ban/filter.d/tlania-gui.conf 2>/dev/null');
-    if (is_string($conf) && preg_match('/^failregex = (.+)$/m', $conf, $mm)) { $failregex = trim($mm[1]); break; }
+// failregex del filtro tlania-gui de Fail2Ban: copia en tests/fixtures/fail2ban/tlania-gui.conf (de tlania-security,
+// setup/etc/fail2ban/filter.d/tlania-gui.conf). La prueba no necesita git ni otros repositorios; si el archivo del filtro
+// está en un clon hermano de tlania-security, solo se comprueba que la copia sigue igual
+$readRegex = function ($conf) { return is_string($conf) && preg_match('/^failregex = (.+)$/m', $conf, $mm) ? trim($mm[1]) : NULL; };
+$failregex = $readRegex(@file_get_contents(__DIR__.'/fixtures/fail2ban/tlania-gui.conf'));
+check(is_string($failregex) && strpos($failregex, '<HOST>') !== FALSE, 'the failregex fixture is readable');
+foreach (array(dirname(__DIR__, 2).'/tlania-security', dirname(__DIR__, 4).'/tlania-security') as $dir) {
+    $live = $readRegex(@file_get_contents("$dir/setup/etc/fail2ban/filter.d/tlania-gui.conf"));
+    if (is_string($live)) { check($live === $failregex, "the failregex fixture equals the filter in $dir"); break; }
 }
 // Fail2Ban quita la fecha (datepattern ^\[%b %d %H:%M:%S\]) antes de aplicar failregex
 $f2bHost = function ($line) use ($failregex) {
