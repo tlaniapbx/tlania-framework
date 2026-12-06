@@ -42,7 +42,7 @@ troncales, rutas, colas, buzones) a la que se refieren los demás datos. Si vien
 puede adaptar, la importación se detiene en las precondiciones, antes de cambiar nada («essential item
 mariadb-asterisk cannot be adapted: …»). Es el caso de una exportación de Issabel 4 (familia `el7`): su base
 de issabelPBX 2.11 nunca se probó con las actualizaciones de módulos de este tlaniaPBX; esta versión importa
-desde Issabel 5.
+desde Issabel 5 (EL8).
 
 ## Orden de los pasos
 
