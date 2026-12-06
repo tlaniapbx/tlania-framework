@@ -108,6 +108,8 @@ class TlaniaImport
         'mariadb asterisk.admin' => array('any', NULL, 'variables that install_amp and retrieve_conf of this system set'),
         'mariadb asterisk.notifications' => array('any', NULL, 'the modules add and reset their notifications'),
         'mariadb asterisk.pjsipsettings' => array('any', NULL, 'core/install.php sets the PJSIP settings of this Asterisk version'),
+        'mariadb asterisk.customcontexts_includes_list' => array('any', NULL, 'customcontexts lists the includes of the dialplan'
+            .' generated on this system (adds those of the modules installed here, removes the missing ones)'),
         'mariadb asterisk.cidlookup_incoming' => array("cidlookup_id <> 0 AND EXISTS (SELECT 1 FROM asterisk.incoming i"
             ." WHERE COALESCE(i.extension, '') = COALESCE(cidlookup_incoming.extension, '')"
             ." AND COALESCE(i.cidnum, '') = COALESCE(cidlookup_incoming.cidnum, ''))",

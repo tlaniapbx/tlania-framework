@@ -511,6 +511,7 @@ echo "# F-031: verify warns about the known changes of the modules and still fai
 migrations() {
     printf '%s\n' "USE asterisk;" "DELETE FROM asterisk.globals WHERE variable IN ('FAX_RX', 'FAX_RX_EMAIL', 'FAX_RX_FROM');" \
         "INSERT INTO asterisk.modules VALUES (2, 'fax');" \
+        "INSERT INTO asterisk.customcontexts_includes_list VALUES ('from-internal-additional', 'app-pbdirectory', 'app pbdirectory', 0, 2);" \
         "DELETE FROM asterisk.cidlookup_incoming WHERE NOT EXISTS (SELECT 1 FROM asterisk.incoming i WHERE i.extension = cidlookup_incoming.extension AND i.cidnum = cidlookup_incoming.cidnum);" \
         "DELETE c1 FROM asterisk.cidlookup_incoming c1 LEFT JOIN asterisk.cidlookup c2 ON c1.cidlookup_id = c2.cidlookup_id WHERE c2.cidlookup_id IS NULL;" > "$STUB/schema.sql"
     printf '%s\n' "INSERT INTO filter VALUES (3, 'INPUT', 'ANY', '', '0.0.0.0/0', '0.0.0.0/0', 'TCP', 'ANY', '9', '', '', 'ACCEPT', 3, 1, '');" > "$STUB/iptables.sql"
@@ -519,7 +520,7 @@ migrations() {
 fresh; migrations; run "$EXP"
 rep=$(ls "$R"/var/lib/tlania/import/report/import-*.txt 2> /dev/null | head -1)
 check "F-031: module migrations are not a verify failure (rc=$rc: $(echo "$out" | grep -m1 -P '^STEP\t\S+\tfailed' | tr '\t' ' '))" "[ $rc = 0 ] && [ \"\$(stepstatus)\" = '$alldone' ]"
-check "F-031: each known change is a WARN line of the report with its reason" "[ -n '$rep' ] && grep -q 'WARN: mariadb asterisk.globals: 1, manifest 4 (fax' '$rep' && grep -q 'asterisk.globals: 1, manifest 4 (.*the 1 rows present after the load (by variable) are all still there' '$rep' && grep -q 'WARN: mariadb asterisk.modules: 2, manifest 1 (' '$rep' && grep -q 'WARN: mariadb asterisk.cidlookup_incoming: 1, manifest 3 (' '$rep' && grep -q 'WARN: sqlite iptables.db filter: 3, manifest 2 (' '$rep' && grep -q 'WARN: sqlite email.db statistics: 1, manifest 2 (' '$rep'"
+check "F-031: each known change is a WARN line of the report with its reason" "[ -n '$rep' ] && grep -q 'WARN: mariadb asterisk.globals: 1, manifest 4 (fax' '$rep' && grep -q 'asterisk.globals: 1, manifest 4 (.*the 1 rows present after the load (by variable) are all still there' '$rep' && grep -q 'WARN: mariadb asterisk.modules: 2, manifest 1 (' '$rep' && grep -q 'WARN: mariadb asterisk.cidlookup_incoming: 1, manifest 3 (' '$rep' && grep -q 'WARN: sqlite iptables.db filter: 3, manifest 2 (' '$rep' && grep -q 'WARN: sqlite email.db statistics: 1, manifest 2 (' '$rep' && grep -q 'WARN: mariadb asterisk.customcontexts_includes_list: 2, manifest 1 (customcontexts' '$rep'"
 check "F-031: the cidlookup row with a lookup source and a route is kept" "[ \"\$(q 'SELECT CONCAT_WS(0x3a, cidlookup_id, extension) FROM asterisk.cidlookup_incoming')\" = '2:5550002000' ]"
 fresh; migrations; echo "DELETE FROM asterisk.cidlookup_incoming WHERE cidlookup_id = 2;" >> "$STUB/schema.sql"; run "$EXP"
 check "F-031: losing a cidlookup row with a lookup source and a route still fails verify (rc=$rc)" "[ $rc = 1 ] && echo \"\$out\" | grep -qP '^STEP\tverify\tfailed.*mariadb asterisk'"
