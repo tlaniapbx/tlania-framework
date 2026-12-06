@@ -51,7 +51,8 @@ $scratch = sys_get_temp_dir().'/product_links_test_'.getmypid();
 @mkdir("$scratch/c", 0700, true);
 @mkdir("$scratch/k", 0700, true);
 
-foreach (array('tania', 'tania2', 'tania3', 'farsi_rtl') as $theme) {
+// temas de este repositorio (tlania y tlania3 vienen en el paquete tlania-theme)
+foreach (array('farsi_rtl') as $theme) {
     $smarty = getSmarty($theme, $html);
     $smarty->setCompileDir("$scratch/c");
     $smarty->setCacheDir("$scratch/k");
@@ -69,13 +70,13 @@ foreach (array('tania', 'tania2', 'tania3', 'farsi_rtl') as $theme) {
     check("$theme: enlacer.js removed", !file_exists("$html/themes/$theme/script/enlacer.js"));
 }
 
-$smarty = getSmarty('tania', $html);
+$smarty = getSmarty('farsi_rtl', $html);
 $smarty->setCompileDir("$scratch/c");
 $smarty->setCacheDir("$scratch/k");
 $smarty->assign('PRODUCT_URL', PRODUCT_URL);
 $smarty->assign('ABOUT_TLANIA_CONTENT', 'ABOUT-TEXT');
 $smarty->assign('WEBPATH', '');
-$smarty->assign('THEMENAME', 'tania');
+$smarty->assign('THEMENAME', 'farsi_rtl');
 $out = @$smarty->fetch("$html/modules/_tlaniautils/themes/default/_aboutus.tpl");
 check('About dialog keeps its text', strpos($out, 'ABOUT-TEXT') !== FALSE);
 check('About dialog links the project', strpos($out, "href='".PRODUCT_URL."'") !== FALSE);

@@ -6,8 +6,7 @@
 # semántica de REUSE (`*` no cruza `/`, `**` sí; sin llaves; la última anotación que coincide gana) y se comprueba:
 #   1. la cabecera propia heredada de la plataforma original «(GPL) Version 2» sin «later version» -> GPL-2.0-only (S19);
 #   2. la cabecera propia heredada «either version 3 ... any later version» de pbxapi: se anota como GPL-3.0-or-later;
-#   3. las tipografías WOFF2 de themes/*/fonts/tania -> OFL-1.1 (LICENSE.md de cada directorio);
-#   4. decisiones del propietario D-E (jscalendar -> LGPL-2.0-or-later, también en debian/copyright) y D-F (datos de
+#   3. decisiones del propietario D-E (jscalendar -> LGPL-2.0-or-later, también en debian/copyright) y D-F (datos de
 #      la fuente DejaVu -> LicenseRef-DejaVu-Fonts).
 cd "$(dirname "$0")/.." || exit 1
 command -v python3 >/dev/null || { echo "SKIP: python3 not found"; exit 0; }
@@ -55,10 +54,9 @@ def check(name, ok):
     print(("PASS: " if ok else "FAIL: ") + name)
     if not ok: fails += 1
 
-v2, v3, fonts = [], [], []
+v2, v3 = [], []
 for f in files:
     if f.endswith((".png", ".gif", ".jpg", ".webp", ".ico", ".woff", ".woff2", ".ttf", ".eot")):
-        if re.fullmatch(r"framework/html/themes/[^/]+/fonts/tania/[^/]+\.woff2", f): fonts.append(f)
         continue
     t = head(f)
     if TAG in t: continue
@@ -76,7 +74,6 @@ def group(name, fs, lic):
 
 group("inherited (GPL) Version 2 headers", v2, "GPL-2.0-only")
 group("pbxapi inherited version 3 or later headers", v3, "GPL-3.0-or-later")
-group("themes/*/fonts/tania WOFF2", fonts, "OFL-1.1")
 # Segunda ronda: componentes incluidos cuya licencia fija el origen (AUDIT-REPORT 13.3 de tlania-distro).
 ENTYPO = "framework/html/libs/font-icons/entypo/"
 TCPDF = "framework/html/libs/tcpdf/"
@@ -123,8 +120,8 @@ rc=$?
 #   4. D-B: los archivos del empaquetado Debian llevan la licencia del repositorio y el titular de Tlania (solo donde
 #      D-B se aplicó a debian/);
 #   5. cada identificador de REUSE.toml tiene su texto en LICENSES/;
-#   6. D-G (iconos derivados de Font Awesome Free -> CC-BY-4.0) y D-H (tlania_logo_pattern.png -> CC-BY-SA-4.0),
-#      también en debian/copyright.
+#   6. D-H (tlania_logo_pattern.png -> CC-BY-SA-4.0), también en debian/copyright. Los iconos de D-G eran de los
+#      temas tania2 y tania3, que ya no están en este repositorio (los temas tlania y tlania3 vienen en tlania-theme).
 python3 -I - <<'PY'
 import os, re, subprocess, sys
 try:
@@ -139,9 +136,7 @@ TAG = "SPDX-" + "License-Identifier:"
 UPSTREAM = "Is" + "sabel Foundation and contributors"  # el nombre se arma para no escribirlo literalmente
 TLANIA = "Evert Daniel Romero Garrido <tlaniapbx@gmail.com>"
 # archivos que siguen sin licencia decidible y el motivo
-REMAINING = {
-    "framework/html/themes/tania/images/tania/icons/*.png": "ilustraciones 3D cuyas formas no coinciden con ningún icono de Font Awesome Free 5.15.4 ni 6.7.2 (fuera de D-G; AUDIT-REPORT 13.9 de tlania-distro)",
-}
+REMAINING = {}
 
 # UL-058, terceros incluidos (2026-12-04): archivos idénticos a una publicación del origen, o con su propio aviso
 # más el texto de licencia del origen; cada patrón debe resolver a la licencia del origen.
@@ -171,9 +166,6 @@ VENDORED = {
     "framework/html/images/tl.png": "MIT",
     "framework/html/images/tr.png": "MIT",
     "framework/html/themes/farsi_rtl/images/closelabel.gif": "MIT",
-    "framework/html/themes/tania/images/closelabel.gif": "MIT",
-    "framework/html/themes/tania2/images/closelabel.gif": "MIT",
-    "framework/html/themes/tania3/images/closelabel.gif": "MIT",
     "framework/html/pbxapi/Parsedown.php": "MIT",
     "framework/html/themes/*/images/flags/*.png": "GPL-2.0-or-later",
 }
@@ -182,7 +174,7 @@ VENDORED = {
 # de languageicons (la misma imagen que en2.png, etiquetas 6.x-1.0 a 8.x-1.0-beta3); debe seguir idéntica byte a byte.
 UPSTREAM_SHA256 = {
     "framework/html/themes/" + t + "/images/flags/en.png": "57ea54a19a47dc49bf624211f8827a5686bab98dc994fe9762cfad1ed332ffea"
-    for t in ("farsi_rtl", "tania", "tania2", "tania3")
+    for t in ("farsi_rtl",)
 }
 
 files = subprocess.run(["git", "ls-files", "-z"], capture_output=True, check=True).stdout.decode().split("\0")
@@ -239,27 +231,18 @@ bad = [f for f in art if resolved(f)[0] != "CC-BY-SA-4.0" or not any(TLANIA in c
 check(f"D-D: {len(art)} brand art files in docs/images resolve to CC-BY-SA-4.0 held by Tlania", not bad,
       [f"{f}: {resolved(f)}" for f in bad])
 
-# D-G: iconos de los temas tania2 y tania3 derivados de Font Awesome Free (formas comparadas con Font Awesome Free
-# 6.7.2 y 5.15.4); D-H: cenefa tlania_logo_pattern.png de la marca de Tlania (MED-10), alineada con D-D.
-fa = [f for f in untagged if re.fullmatch(r"framework/html/themes/tania[23]/images/tania/icons/[^/]+\.png", f)]
-bad = [f for f in fa if resolved(f)[0] != "CC-BY-4.0" or not any("Fonticons, Inc." in c for c in resolved(f)[1])
-       or not any(TLANIA in c for c in resolved(f)[1])]
-check(f"D-G: {len(fa)} Font Awesome-derived icons resolve to CC-BY-4.0 held by Fonticons, Inc. and Tlania",
-      len(fa) == 130 and not bad, [f"{f}: {resolved(f)}" for f in bad])
+# D-H: cenefa tlania_logo_pattern.png de la marca de Tlania (MED-10), alineada con D-D.
 logo = [f for f in untagged if re.fullmatch(r"framework/html/themes/[^/]+/images/tlania_logo_pattern\.png", f)]
 bad = [f for f in logo if resolved(f)[0] != "CC-BY-SA-4.0" or not any(TLANIA in c for c in resolved(f)[1])]
 check(f"D-H: {len(logo)} tlania_logo_pattern.png files resolve to CC-BY-SA-4.0 held by Tlania",
-      len(logo) == 4 and not bad, [f"{f}: {resolved(f)}" for f in bad])
+      len(logo) == 1 and not bad, [f"{f}: {resolved(f)}" for f in bad])
 dc = open("debian/copyright", encoding="utf-8").read()
 def stanza(glob):
     m = re.search(r"^Files: " + re.escape(glob) + r"\n(?:[ A-Z].*\n)*?License: (\S+)", dc, re.M)
     return m.group(1) if m else None
-check("D-G: debian/copyright gives the tania2 and tania3 icons CC-BY-4.0 and no longer claims the tania icons",
-      stanza("framework/html/themes/tania2/images/tania/icons/*") == "CC-BY-4.0"
-      and "framework/html/themes/*/images/tania/icons/*" not in dc)
 check("D-H: debian/copyright gives tlania_logo_pattern.png CC-BY-SA-4.0",
       stanza("framework/html/themes/*/images/tlania_logo_pattern.png") == "CC-BY-SA-4.0")
-for lic in ("CC-BY-4.0", "CC-BY-SA-4.0"):
+for lic in ("CC-BY-SA-4.0",):
     check(f"debian/copyright has the {lic} text paragraph", re.search(r"^License: " + re.escape(lic) + r"\n ", dc, re.M) is not None)
 
 if UPSTREAM_GRANT:

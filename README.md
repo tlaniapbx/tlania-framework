@@ -29,7 +29,8 @@ todos los módulos.
 
 - **Acceso seguro:** contraseñas guardadas de forma protegida y doble factor opcional.
 - **Usuarios y grupos** con permisos por menú.
-- **Temas visuales** con la imagen de Tlania (y temas clásicos opcionales).
+- **Temas visuales:** selección del tema de la interfaz; los temas `tlania` (predeterminado, claro) y
+  `tlania3` (contraste en negro) vienen en el paquete `tlania-theme`, y `farsi_rtl` es opcional.
 - **Reportes en PDF y gráficas** en el navegador, con acentos y eñes.
 - **API REST** para integrar la central con otros sistemas.
 - **Notificaciones y registro de auditoría** de lo que se hace en la consola.

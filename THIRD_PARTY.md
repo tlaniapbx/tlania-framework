@@ -36,13 +36,10 @@ Las rutas son relativas a `framework/html/`, salvo que empiecen por `additionals
 | DHTML Calendar (Mihai Bazon) | 1.0 | LGPL sin versión en los archivos (`libs/js/jscalendar/README`: «GNU Lesser General Public License»); se registra `LGPL-2.0-or-later` por la decisión D-E del propietario de UL-058 (2026-12-04), porque la LGPL permite elegir cualquier versión cuando el programa no indica una | `libs/js/jscalendar/` |
 | Font Awesome | 4.4.0 | Fuente: OFL-1.1, CSS: MIT (cabecera) | `libs/font-icons/font-awesome/` |
 | Fuente de iconos Entypo (Daniel Bruce) | not stated (exportación de Fontello de 2013) | iconos CC-BY-SA-3.0, fuente OFL-1.1 (`README.md` de github.com/danielbruce/entypo; atribución: «Entypo pictograms by Daniel Bruce — www.entypo.com»); los CSS, MIT (plantillas de Fontello) | `libs/font-icons/entypo/` |
-| Bootstrap | 3.4.1 (parche de Issabel en `bootstrap.js`; `css/bootstrap.css` sin modificar respecto de la distribución oficial) | MIT (`themes/*/js/licenses/LICENSE-bootstrap.txt`) | `themes/{tania,tania2,tania3,farsi_rtl}/js/bootstrap*.js`, `themes/*/css/bootstrap.css` |
+| Bootstrap | 3.4.1 (parche de Issabel en `bootstrap.js`; `css/bootstrap.css` sin modificar respecto de la distribución oficial) | MIT (`themes/*/js/licenses/LICENSE-bootstrap.txt`) | `themes/farsi_rtl/js/bootstrap*.js`, `themes/*/css/bootstrap.css` |
 | Bootstrap Glyphicons Halflings | distribución 3.4.1 | MIT como parte de Bootstrap; los archivos de fuente no llevan aviso propio | `themes/*/fonts/glyphicons-halflings-regular.*` |
 | jQuery Validation | 1.22.1 | MIT (`themes/*/js/licenses/LICENSE-jquery-validation.txt`) | `themes/*/js/jquery.validate.min.js` |
-| jQuery LoadingOverlay | 2.1.7 | MIT (cabecera) | `themes/{tania,tania2,tania3}/js/loadingoverlay.js` |
 | font-awesome-animation | 0.0.10 | MIT (cabecera) | `themes/*/css/font-awesome-animation.min.css` |
-| Inter, Space Grotesk, IBM Plex Mono | not stated | OFL-1.1 (`themes/*/fonts/tania/LICENSE.md`; el texto de la OFL y los nombres de fuente reservados no se incluyen) | `themes/{tania,tania2,tania3}/fonts/tania/` |
-| Siluetas de iconos de Font Awesome Free (65 iconos derivados por tema) | Font Awesome Free 6 (formas comparadas con la 6.7.2) | CC-BY-4.0 (Fonticons, Inc., con las modificaciones de Tlania; atribución en `themes/{tania2,tania3}/images/tania/icons/ATTRIBUTION.md`; decisión D-G del propietario) | `themes/{tania2,tania3}/images/tania/icons/` (los iconos del tema `tania` no reproducen formas de Font Awesome Free: licencia no determinada) |
 | Vazirmatn (versión con dígitos farsi) | 33.003 | OFL-1.1 (`themes/farsi_rtl/fonts/vazirmatn/OFL.txt`) | `themes/farsi_rtl/fonts/vazirmatn/` |
 
 ## Imágenes
@@ -71,14 +68,12 @@ Las rutas son relativas a `framework/html/`, salvo que empiecen por `additionals
   paquete `tlania-branding` de `tlania-release`. `tlania_logo_pattern.png` es CC-BY-SA-4.0 (decisión D-H
   del propietario, igual que el arte de marca de D-D). Cada SVG conserva su propia etiqueta
   «GPL-3.0-or-later», mientras que `NOTICE` dice que el arte está bajo la licencia de este repositorio
-  (contradicción abierta, MED-10). Las imágenes de la mascota `tania*`, `favicon.ico` y las
-  cenefas de greca se declaran como obra propia del titular, pero su autor, herramienta y fecha no
-  están documentados y no se indica ninguna licencia por recurso (NOASSERTION).
+  (contradicción abierta, MED-10).
 - **Imágenes heredadas:** las imágenes de los temas de Issabel/Elastix y de `framework/html/images/` no tienen
   licencia por archivo; las que son de terceros (Silk, facebox y las banderas de languageicons) están en la tabla
   «Imágenes», con la comparación byte a byte con su origen (UL-058, `AUDIT-REPORT.md` 13.8 de tlania-distro).
 - **Concesiones con versión de GPL no especificada (señaladas para revisión legal):** eyecon ColorPicker («MIT or GPL» en `libs/js/jquery/VERSION`, sin versión de la GPL), jQuery BlockUI (doble licencia MIT o GPL v2; la opción MIT es la que se usa) y DHTML Calendar (LGPL, versión no indicada; registrada como `LGPL-2.0-or-later` por la decisión D-E). No se relicenció nada.
-- **En este repositorio no se incluye ningún componente PHP-3.0 ni Apache-2.0** (verificado): el archivo PEAR `libs/JSON.php` es BSD, y los archivos PEAR PHP-3.0 están en `tlaniaPBX`. Las licencias nombradas arriba que no tienen archivo en `LICENSES/` (CC-BY-4.0, Bitstream Vera) no las usa ninguna etiqueta ni entrada de `REUSE.toml`, por lo que no tienen texto allí; añadir textos sin usar haría fallar `reuse lint`.
+- **En este repositorio no se incluye ningún componente PHP-3.0 ni Apache-2.0** (verificado): el archivo PEAR `libs/JSON.php` es BSD, y los archivos PEAR PHP-3.0 están en `tlaniaPBX`. Las licencias nombradas arriba que no tienen archivo en `LICENSES/` (Bitstream Vera) no las usa ninguna etiqueta ni entrada de `REUSE.toml`, por lo que no tienen texto allí; añadir textos sin usar haría fallar `reuse lint`.
 - Los archivos parchados conservan su cabecera original; el sha256 de cada archivo original está en el
   archivo `VERSION` que lo acompaña (`libs/js/jquery/VERSION`, `themes/*/js/VERSION`,
   `libs/js/chart.js/VERSION`, `libs/tcpdf/VERSION` y `libs/tcpdf/README.issabel`).
@@ -96,6 +91,5 @@ entrada de arriba:
 | `pbxapi/lib/COPYING` | Fat-Free Framework |
 | `libs/js/chart.js/LICENSE.md` | Chart.js |
 | `libs/js/jquery/licenses/LICENSE-*.txt` (6 archivos) | jQuery, jQuery UI, Timepicker Addon, BlockUI, colResizable, jQuery Easing |
-| `themes/*/js/licenses/LICENSE-bootstrap.txt`, `LICENSE-jquery-validation.txt` (4 temas) | Bootstrap, jQuery Validation |
-| `themes/{tania,tania2,tania3}/fonts/tania/LICENSE.md` | Inter, Space Grotesk, IBM Plex Mono |
+| `themes/*/js/licenses/LICENSE-bootstrap.txt`, `LICENSE-jquery-validation.txt` (tema farsi_rtl) | Bootstrap, jQuery Validation |
 | `themes/farsi_rtl/fonts/vazirmatn/OFL.txt` | Vazirmatn |

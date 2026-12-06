@@ -12,9 +12,6 @@ web-application-works-only-with-apache * [etc/apache2/conf-available/*]
 # «bundled libraries»): las páginas cargan estas versiones exactas (jQuery 3.7.1, jQuery UI 1.14.2 y
 # sus 24 temas, Bootstrap 3.4.1 con el parche heredado en bootstrap.js) por URL relativa desde la
 # raíz web; los archivos libjs-* de Debian no se sirven desde allí y traen otras versiones.
-embedded-javascript-library please use libjs-bootstrap [var/www/html/themes/tania/js/bootstrap.js]
-embedded-javascript-library please use libjs-bootstrap [var/www/html/themes/tania2/js/bootstrap.js]
-embedded-javascript-library please use libjs-bootstrap [var/www/html/themes/tania3/js/bootstrap.js]
 embedded-javascript-library please use libjs-jquery [var/www/html/libs/js/jquery/jquery-3.7.1.min.js]
 embedded-javascript-library please use libjs-jquery-ui [var/www/html/libs/js/jquery/css/*/jquery-ui.min.css]
 # Código PHP de terceros incluido, listado en THIRD_PARTY.md y debian/copyright (guía de empaquetado 8.1): Smarty
@@ -23,19 +20,16 @@ embedded-javascript-library please use libjs-jquery-ui [var/www/html/libs/js/jqu
 # la biblioteca php-markdown que sugiere lintian.
 embedded-php-library please use smarty3? [var/www/html/libs/smarty/libs/Smarty.class.php]
 embedded-php-library please use php-markdown [var/www/html/pbxapi/lib/markdown.php]
-# Fuentes de iconos de las bibliotecas web incluidas (Font Awesome 4.4.0, Entypo, Glyphicons de
-# Bootstrap 3.4.1): el CSS de los temas las carga por URL relativa debajo de la raíz web, que Apache sirve
+# Fuentes de iconos de las bibliotecas web incluidas (Font Awesome 4.4.0, Entypo): el CSS de los temas las carga por URL relativa debajo de la raíz web, que Apache sirve
 # sin seguir enlaces simbólicos hacia /usr/share/fonts; los paquetes de fuentes de Debian traen otras
 # versiones (Font Awesome 4.7) y el servidor web no los sirve.
 duplicate-font-file also in (fonts-entypo) [var/www/html/libs/font-icons/entypo/font/entypo.ttf]
 duplicate-font-file also in (fonts-font-awesome fonts-font-awesome) [var/www/html/libs/font-icons/font-awesome/fonts/*]
-duplicate-font-file also in (fonts-glyphicons-halflings fonts-glyphicons-halflings) [var/www/html/themes/*/fonts/glyphicons-halflings-regular.ttf]
 # La bandera de incrustación (OS/2 fsType) es la que el origen fijó en estas fuentes web de iconos; los navegadores
 # las cargan mediante @font-face, los documentos nunca las incrustan, y los archivos de fuente se instalan
 # sin cambios desde las distribuciones originales (THIRD_PARTY.md).
 truetype-font-prohibits-installable-embedding (edit only) [var/www/html/libs/font-icons/entypo/font/entypo.ttf]
 truetype-font-prohibits-installable-embedding (preview/print only) [var/www/html/libs/font-icons/font-awesome/fonts/fontawesome-webfont.ttf]
-truetype-font-prohibits-installable-embedding (preview/print only) [var/www/html/themes/*/fonts/glyphicons-halflings-regular.ttf]
 # Archivos de idioma originales del calendario DHTML (jscalendar 1.0), escritos en codificaciones heredadas de
 # 8 bits (ISO-8859-x, Windows-125x, Big5) y servidos al navegador como bytes; se
 # instalan sin cambios desde el origen (THIRD_PARTY.md).
