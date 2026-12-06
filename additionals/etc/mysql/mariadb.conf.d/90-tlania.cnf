@@ -19,8 +19,8 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 #
 # Ajustes de MariaDB de Tlania (se lee después de 50-server.cnf de Debian, que no se edita).
-# utf8mb4 usa utf8mb4_general_ci, como Issabel: MariaDB 11.8 daba utf8mb4_uca1400_ai_ci a las
-# tablas y bases creadas con utf8mb4 sin COLLATE, y un JOIN con una tabla importada de Issabel
+# utf8mb4 usa utf8mb4_general_ci, como el sistema de origen: MariaDB 11.8 daba utf8mb4_uca1400_ai_ci a las
+# tablas y bases creadas con utf8mb4 sin COLLATE, y un JOIN con una tabla importada
 # (utf8mb4_general_ci) fallaba con «Illegal mix of collations» (F-030). No cambia las tablas que
 # ya existen. postinst de tlania-framework aplica estos valores también al servidor en marcha.
 

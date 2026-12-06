@@ -20,7 +20,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 # shellcheck disable=SC2015  # pass/fail nunca fallan
 # Intercalación de utf8mb4 en el MariaDB de Tlania (F-030): MariaDB 11.8 da utf8mb4_uca1400_ai_ci a
-# toda tabla o base creada con utf8mb4 sin COLLATE, y las tablas importadas de Issabel usan
+# toda tabla o base creada con utf8mb4 sin COLLATE, y las tablas importadas usan
 # utf8mb4_general_ci; un JOIN entre las dos falla con «Illegal mix of collations». tlania-framework
 # entrega /etc/mysql/mariadb.conf.d/90-tlania.cnf para que utf8mb4 sea utf8mb4_general_ci:
 # - character-set-server = utf8mb4 y collation-server = utf8mb4_general_ci en la sección [mariadbd];
