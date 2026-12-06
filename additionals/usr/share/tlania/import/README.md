@@ -54,6 +54,10 @@ importadas) → `files` → `mail` → `dialplan` → `firewall` → `services` 
 Asterisk se detiene solo en `restore-point`, se arranca para `install_amp` y `retrieve_conf` y
 queda en marcha al final solo si lo estaba antes (nunca se reinicia por otra causa).
 
+- `mariadb` carga cada volcado con la cuenta temporal de backupengine (`be_mysql_load_untrusted`): las vistas
+  y rutinas del volcado se crean con `DEFINER=CURRENT_USER` y las vistas con `SQL SECURITY INVOKER`, nunca con
+  el DEFINER del origen. Una vista que no se puede crear (por ejemplo, una que lee otra base) no detiene la
+  importación: queda como línea `WARN:` del informe y el motivo está en `/var/log/tlania/import.log`.
 - `services` ejecuta, si tlania-prosody-auth está instalado, su helper `prosodygroup`: da a
   `acl.db` (importado `asterisk:asterisk` 0640) el grupo `prosody`, para que Prosody pueda leer
   las contraseñas web, y reconstruye el roster compartido con los usuarios importados.

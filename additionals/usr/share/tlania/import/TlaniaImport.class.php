@@ -1425,10 +1425,26 @@ class TlaniaImport
             $cs = preg_match('/^[A-Za-z0-9_]+$/D', $d['character_set']) ? ' CHARACTER SET '.$d['character_set'] : '';
             $co = preg_match('/^[A-Za-z0-9_]+$/D', $d['collation']) ? ' COLLATE '.$d['collation'] : '';
             $pdo->exec('CREATE DATABASE '.$this->qi($db).$cs.$co);
+            // las vistas del volcado: una que no se puede crear no detiene la carga (backupengine la avisa en la salida
+            // de errores) y queda como WARN del informe
+            $views = array();
+            $fh = @fopen($load, 'r');
+            if ($fh) {
+                while (($ln = fgets($fh)) !== FALSE) if (preg_match('/^-- Final view structure for view `((?:[^`]|``)+)`/', $ln, $vm)) $views[] = str_replace('``', '`', $vm[1]);
+                fclose($fh);
+            }
             $out = NULL;
             $rc = be_mysql_load_untrusted("mariadb/$db", $db, $load, $out);
             @unlink($load);
             if ($rc != 0) $this->fail("loading the dump of $db failed (client exit $rc; the message is above)");
+            if (count($views)) {
+                $st = $pdo->prepare('SELECT table_name FROM information_schema.views WHERE table_schema = ?');
+                $st->execute(array($db));
+                $have = array_flip($st->fetchAll(PDO::FETCH_COLUMN));
+                foreach ($views as $v) if (!isset($have[$v])) {
+                    $this->note("WARN: view $db.$v was not created (the reason is in ".self::LOG_FILE."); the rest of $db was loaded");
+                }
+            }
             $counts = $this->tableCounts($db);
             $diff = array();
             foreach ($d['tables'] as $t) {

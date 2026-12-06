@@ -28,6 +28,9 @@ INSERT INTO roundcubedb.users VALUES (1, 'alice@example.test');
 -- Una vista propia de asteriskcdrdb (reportes), creada por root con su DEFINER: la importación la
 -- conserva (SIS-037)
 CREATE VIEW asteriskcdrdb.v_answered AS SELECT uniqueid, calldate FROM asteriskcdrdb.cdr;
+-- Una vista de asterisk que lee otra base (asteriskcdrdb): la cuenta temporal de la carga no tiene permiso
+-- sobre asteriskcdrdb, así que no se puede crear; la importación sigue y el informe la avisa como WARN
+CREATE VIEW asterisk.v_cross AS SELECT calldate FROM asteriskcdrdb.cdr;
 -- Tablas que cambian los módulos al instalarse (F-031): el módulo fax pasa FAX_RX* de globals a
 -- fax_details; cidlookup y superfecta borran las filas de cidlookup_incoming sin fuente de búsqueda
 -- (cidlookup_id 0, «Ninguna») o sin ruta entrante; la fila con fuente (2) y ruta se conserva
