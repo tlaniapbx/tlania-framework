@@ -569,6 +569,9 @@ class paloForm
             }
         }
 
+        // REP-018: con hora («06 dic 2026 00:00») el campo necesita más que los 10em de un campo solo de fecha
+        $fieldWidth = $useTimePicker ? '13em' : '10em';
+
         $json = new Services_JSON();
         $bootstrapPicker = ($datewidget == 'datetimepicker' && isset($arrVars['INPUT_EXTRA_PARAM']['TIMELIB']) &&
             $arrVars['INPUT_EXTRA_PARAM']['TIMELIB'] == 'bootstrap-datetimepicker');
@@ -588,7 +591,7 @@ class paloForm
                 ENT_COMPAT, 'UTF-8');
             return <<<DATE_DISPLAY_FIELD
 <input type="hidden" name="{$varName_escaped}" value="{$varValue_escaped}" data-tlania-date="1" /><input type="text" value="{$shownValue_escaped}"
-    style="width: 10em; color: #840; background-color: #fafafa; border: 1px solid #999999; text-align: center" />
+    style="width: {$fieldWidth}; color: #840; background-color: #fafafa; border: 1px solid #999999; text-align: center" />
 <script type="text/javascript">
 $(function() {
     {$monthSelectPatch}
@@ -616,7 +619,7 @@ DATETIME_PICKER_FIELD;
         } else {
             $strInput = <<<DATETIME_PICKER_FIELD
 <input type="text" name="{$varName_escaped}" value="{$varValue_escaped}"
-    style="width: 10em; color: #840; background-color: #fafafa; border: 1px solid #999999; text-align: center" />
+    style="width: {$fieldWidth}; color: #840; background-color: #fafafa; border: 1px solid #999999; text-align: center" />
 <script type="text/javascript">
 $(function() {
     {$monthSelectPatch}
