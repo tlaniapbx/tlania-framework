@@ -322,8 +322,9 @@ function load_theme($ruta_base='')
             $settings_theme = NULL;
     }
 
-    // Los temas se prueban en un orden fijo (sin detección del sistema operativo)
-    $available_themes = array('tania3', 'tania2', 'tania', 'elastixneo', 'blackmin', 'giox', 'default');
+    // Los temas se prueban en un orden fijo (sin detección del sistema operativo): el tema guardado,
+    // tlania (claro, predeterminado), tlania3 (contraste en negro) y después los temas heredados
+    $available_themes = array('tlania', 'tlania3', 'elastixneo', 'blackmin', 'giox', 'default');
     if (!is_null($settings_theme)) array_unshift($available_themes, $settings_theme);
     foreach ($available_themes as $theme) {
         if (_load_theme_is_theme_dir_valid($ruta_base."themes/$theme")) {

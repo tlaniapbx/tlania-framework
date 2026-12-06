@@ -153,7 +153,7 @@ function ShowModalPopUP(title, width, height, html)
         'top': vpad,
         'width': winW - 2 * hpad - 2 * boxpadx,
         'left': hpad,
-        'box-sizing': 'content-box' // para los temas tania
+        'box-sizing': 'content-box' // para los temas de Tlania
         });
     $('.neo-modal-tlania-popup-box').fadeIn(2000);
     $('.neo-modal-tlania-popup-close').on('click', function() {
