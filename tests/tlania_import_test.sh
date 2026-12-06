@@ -264,6 +264,8 @@ run; check "no EXPORT: usage, exit 2" "[ $rc = 2 ] && echo \"\$out\" | grep -q u
 run --frobnicate "$EXP"; check "unknown option: exit 2" "[ $rc = 2 ]"
 run --status --rollback; check "--status with --rollback: exit 2" "[ $rc = 2 ]"
 run --help; check "--help exits 0 and documents the exit codes and steps" "[ $rc = 0 ] && echo \"\$out\" | grep -q '^ *2 ' && echo \"\$out\" | grep -q 'restore-point' && echo \"\$out\" | grep -q -- '--keep-admin-password'"
+help_steps=$(echo "$out" | sed -n '/^Steps, in order:/,/^Asterisk is stopped/p' | tr '\n' ' ' | grep -oE '(restore-point|mariadb|names|schema|sqlite|files|mail|dialplan|firewall|services|verify)( \(|,)' | tr -d ' (,' | tr '\n' ' ' | sed 's/ $//')
+check "--help lists the steps in the order they run" "[ \"$help_steps\" = 'restore-point mariadb names sqlite schema files mail dialplan firewall services verify' ]"
 out=$(env -u TLANIA_IMPORT_ROOT "$tool" "$EXP" 2>&1); rc=$?
 check "as a plain user without a fake root: refuses, exit 2" "[ $rc = 2 ] && echo \"\$out\" | grep -q 'must run as root'"
 run --status; check "--status without an import" "[ $rc = 0 ] && echo \"\$out\" | grep -q 'no import recorded'"
