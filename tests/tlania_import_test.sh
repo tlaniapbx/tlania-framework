@@ -548,6 +548,19 @@ for st in restore-point mariadb names sqlite schema files mail dialplan firewall
     run "$EXP"
     check "fail at $st: exit 1 with a STEP failed line, state '$st=failed', the next run finishes" "[ $rc1 = 1 ] && echo \"\$out1\" | grep -qP '^STEP\\t$st\\tfailed' && echo '$st1' | grep -qw '$st=failed' && [ $rc = 0 ] && [ \"\$(stepstatus)\" = '$alldone' ] && [ \"\$(q 'SELECT COUNT(*) FROM asterisk.tlaniapbx_settings')\" = 5 ]"
 done
+# un estado escrito con el orden anterior de los pasos (schema antes de sqlite): reanudarlo cargaría los SQLite
+# del origen sobre los deltas que schema ya aplicó; se rechaza con la indicación de revertir
+oldorder() { # estado del paso schema, records_written
+    php -r '$f = $argv[1]; $s = json_decode(file_get_contents($f), TRUE); $s["steps"]["schema"]["status"] = $argv[2];
+        if ($argv[3] === "1") $s["flags"]["records_written"] = TRUE; file_put_contents($f, json_encode($s, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)."\n");' \
+        "$R/var/lib/tlania/import/state" "$1" "$2"
+}
+for v in "done 1" "failed 1" "pending 1"; do
+    fresh; TLANIA_IMPORT_FAIL_AT=sqlite run "$EXP"; oldorder $v; st0=$(stepstatus); run "$EXP"
+    check "old step order (schema ${v% *}, records written, sqlite failed): resuming is refused, nothing runs (rc=$rc)" "[ $rc = 1 ] && echo \"\$out\" | grep -q 'ran the schema step before the sqlite step' && echo \"\$out\" | grep -q 'tlania-import --rollback' && [ \"\$(stepstatus)\" = '$st0' ]"
+done
+fresh; TLANIA_IMPORT_FAIL_AT=sqlite run "$EXP"; oldorder pending 0; run "$EXP"
+check "old step order, failed before schema started: resuming finishes (rc=$rc)" "[ $rc = 0 ] && [ \"\$(stepstatus)\" = '$alldone' ]"
 fresh; TLANIA_IMPORT_FAIL_AT=sqlite run "$EXP"; run --rollback
 check "fail at sqlite then --rollback: databases back to the new system" "[ $rc = 0 ] && [ \"\$(q 'SELECT COUNT(*) FROM asterisk.users')\" = 0 ] && [ \"\$(sqlite3 '$R/var/www/db/settings.db' 'select key from settings')\" = tlania_version_release ]"
 check "fail at sqlite then --rollback: the kept copy of the export is removed" "[ ! -e '$R/var/lib/tlania/import/export-copy' ]"

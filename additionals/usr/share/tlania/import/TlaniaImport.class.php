@@ -1075,6 +1075,16 @@ class TlaniaImport
                 $bad[] = 'an import of another export is recorded in '.self::STATE_DIR.'/state (sha256 '.$state['export_sha256']
                     .'): only that export can be resumed; run tlania-import --rollback first';
             }
+            // F-028: sqlite va antes de schema. Un estado de una versión anterior (schema antes de sqlite) en el que
+            // schema ya empezó y sqlite no terminó no se puede reanudar: sqlite cargaría los archivos del origen sobre los
+            // deltas que schema ya aplicó, y repetir schema aplicaría otra vez los de MariaDB
+            $sqliteDone = isset($state['steps']['sqlite']['status']) && $state['steps']['sqlite']['status'] === 'done';
+            $schemaStarted = (isset($state['steps']['schema']['status']) && $state['steps']['schema']['status'] !== 'pending')
+                || !empty($state['flags']['records_written']);
+            if (!$sqliteDone && $schemaStarted) {
+                $bad[] = 'the recorded import ran the schema step before the sqlite step (the step order of an earlier'
+                    .' tlania-import) and cannot be resumed: run tlania-import --rollback, then import again';
+            }
         } else {
             foreach ($this->freshness() as $b) $bad[] = "this system is not a new Tlania: $b (v1 has no merge mode)";
         }

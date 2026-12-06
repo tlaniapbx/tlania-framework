@@ -112,7 +112,9 @@ queda en marcha al final solo si lo estaba antes (nunca se reinicia por otra cau
 
 - `/var/lib/tlania/import/state` (JSON, 0600): sha256 del `SHA256SUMS` de la exportación, estado
   y horas de cada paso. Una nueva ejecución con la misma exportación continúa en el primer paso no
-  terminado; con todo terminado no hace nada; otra exportación se rechaza.
+  terminado; con todo terminado no hace nada; otra exportación se rechaza. Un estado de una versión
+  anterior, que ejecutaba `schema` antes de `sqlite`, con `schema` ya empezado y `sqlite` sin terminar,
+  tampoco se reanuda: hay que ejecutar `tlania-import --rollback` e importar de nuevo.
 - `/var/lib/tlania/import/restore-point/` (0700, con su `SHA256SUMS`): volcados de cada base de
   datos del sistema nuevo, tar de cada ruta que la importación escribe (o la marca de que no
   existía), la tabla nftables de Tlania (`nft list table inet tlania` en `nft/`, o la marca de que
