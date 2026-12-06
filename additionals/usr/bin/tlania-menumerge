@@ -7,7 +7,7 @@
  * Based on Issabel 5
  *
  * Modifications Copyright (C) 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
- * Modified for Tlania: first modification 2026-11-21, last modification 2026-11-27.
+ * Modified for Tlania: first modification 2026-11-21, last modification 2026-12-06.
  *
  * SPDX-FileCopyrightText: Copyright (c) 2006 Palosanto Solutions S. A.
  * SPDX-FileCopyrightText: The Initial Developer of the Original Code is PaloSanto Solutions
@@ -68,6 +68,8 @@ $pDBACL = new paloDB(sqlite_open_existing("$dbDir/acl.db"));
 
 if (!empty($pDB->errMsg)) error_exit("FATAL: menu dsn: {$pDB->errMsg}\n");
 if (!empty($pDBACL->errMsg)) error_exit("FATAL: acl dsn: {$pDBACL->errMsg}\n");
+
+dedupe_menu_resources("$dbDir/menu.db", "$dbDir/acl.db");
 
 $oMenu = new paloMenu($pDB);
 $oACL = new paloACL($pDBACL);
@@ -143,6 +145,62 @@ foreach ($xml->menulist->menuitem as $xml_menuitem) {
 
 deleteSmartyCompileFiles();
 exit(0);
+
+/**
+ * Junta los menús y recursos ACL repetidos. Issabel 5 puede tener dos filas con el mismo id en
+ * menu.db y dos recursos con el mismo nombre en acl.db (p. ej. control_panel), con los permisos
+ * repartidos entre ellos; un respaldo o una exportación los trae así y el menú sale repetido.
+ * Se queda la primera fila de menu (rowid menor) y el recurso de id menor; las tablas que apuntan
+ * a un recurso repetido pasan al que se queda y se quitan las filas que quedan idénticas
+ * (permisos, accesos directos, privilegios). Las notas y los avisos solo cambian de recurso.
+ */
+function dedupe_menu_resources($sMenuDb, $sAclDb)
+{
+    try {
+        $menu = new PDO("sqlite:$sMenuDb");
+        $menu->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+        $n = $menu->exec('DELETE FROM menu WHERE rowid NOT IN (SELECT MIN(rowid) FROM menu GROUP BY id)');
+        if ($n > 0) fwrite(STDERR, "INFO: menu.db: $n repeated menu rows removed\n");
+
+        $acl = new PDO("sqlite:$sAclDb");
+        $acl->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+        $dups = $acl->query('SELECT r.id, k.keep, r.name FROM acl_resource r JOIN'
+            .' (SELECT name, MIN(id) keep FROM acl_resource GROUP BY name HAVING COUNT(*) > 1) k'
+            .' ON k.name = r.name WHERE r.id <> k.keep')->fetchAll(PDO::FETCH_NUM);
+        if (count($dups) == 0) return;
+        $tables = array();
+        foreach ($acl->query("SELECT name FROM sqlite_master WHERE type = 'table'")->fetchAll(PDO::FETCH_COLUMN) as $t) {
+            foreach ($acl->query('PRAGMA table_info('.$acl->quote($t).')')->fetchAll(PDO::FETCH_ASSOC) as $c)
+                if ($c['name'] === 'id_resource') $tables[] = $t;
+        }
+        // tabla => columnas que, iguales, hacen repetida una fila
+        $unique = array(
+            'acl_group_permission'  => 'id_action, id_group, id_resource',
+            'acl_user_permission'   => 'id_action, id_user, id_resource',
+            'acl_user_shortcut'     => 'id_user, id_resource, type',
+            'acl_module_privileges' => 'id_resource, privilege',
+        );
+        $acl->beginTransaction();
+        foreach ($dups as $d) {
+            list($iDup, $iKeep, $sName) = $d;
+            foreach ($tables as $t) {
+                $st = $acl->prepare('UPDATE "'.str_replace('"', '""', $t).'" SET id_resource = ? WHERE id_resource = ?');
+                $st->execute(array($iKeep, $iDup));
+            }
+            $acl->prepare('DELETE FROM acl_resource WHERE id = ?')->execute(array($iDup));
+            fwrite(STDERR, "INFO: acl.db: resource $sName id $iDup merged into id $iKeep\n");
+        }
+        foreach ($unique as $t => $cols) {
+            if (!in_array($t, $tables, TRUE)) continue;
+            $n = $acl->exec("DELETE FROM $t WHERE rowid NOT IN (SELECT MIN(rowid) FROM $t GROUP BY $cols)");
+            if ($n > 0) fwrite(STDERR, "INFO: acl.db: $n repeated rows removed from $t\n");
+        }
+        $acl->commit();
+    } catch (PDOException $e) {
+        if (isset($acl) && $acl->inTransaction()) $acl->rollBack();
+        error_exit('ERR: failed to merge repeated menus or resources: '.$e->getMessage()."\n");
+    }
+}
 
 /**
  * Borra las plantillas compiladas de Smarty. /var/www/html/var es de asterisk, que puede
