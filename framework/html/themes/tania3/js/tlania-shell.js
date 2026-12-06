@@ -65,7 +65,7 @@
       var ul = childList(li);
       if (ul && ul.children.length) { li.classList.add('has-sub'); }
     });
-    // an active entry opens its ancestors
+    // una entrada activa abre a todas las entradas de nivel superior que la contienen
     Array.prototype.forEach.call(menu.querySelectorAll('li.active'), function (li) {
       for (var p = li.parentNode; p && p !== menu; p = p.parentNode) {
         if (p.tagName === 'LI') { p.classList.add('active', 'opened'); }
@@ -78,7 +78,7 @@
       if (!li.classList.contains('has-sub') || isCollapsed()) { return; }
       e.preventDefault();
       if (li.classList.contains('opened')) { closeSub(li); return; }
-      // one open entry per level
+      // solo se mantiene abierta una entrada por nivel
       Array.prototype.forEach.call(li.parentNode.children, function (sib) {
         if (sib !== li && sib.classList.contains('opened')) { closeSub(sib); }
       });
@@ -126,9 +126,10 @@
     if ($ && $.fn.tooltip) { $('[data-toggle="tooltip"]').tooltip(); }
     if ($ && $.fn.popover) { $('[data-toggle="popover"]').popover(); }
 
-    // Bootstrap dialogs: .neo-module-content keeps a transform and a size container, so it is the containing block
-    // of position:fixed descendants and a stacking context. A dialog opened inside it sat under the backdrop that
-    // Bootstrap appends to <body> (it looked dim and every click hit the backdrop). Move the dialog to <body>.
+    // Diálogos de Bootstrap: .neo-module-content conserva una transformación y un contenedor de tamaño,
+    // por lo que es el bloque contenedor de los descendientes con position:fixed y crea un contexto de
+    // apilamiento. Un diálogo abierto dentro de él quedaba debajo del fondo que Bootstrap agrega a <body>
+    // (se veía atenuado y todos los clics caían en ese fondo). Por eso el diálogo se mueve a <body>.
     if ($) {
       $(document).on('show.bs.modal', '.modal', function () {
         if (this.parentNode !== document.body) { $(this).appendTo(document.body); }

@@ -4,7 +4,7 @@
 # UL-058: archivos sin etiqueta SPDX propia que REUSE.toml dejaba bajo el marcador LicenseRef-Tlania-Unresolved
 # aunque hay evidencia clara de su licencia. Se resuelve la anotación que REUSE.toml aplica a cada archivo con la
 # semántica de REUSE (`*` no cruza `/`, `**` sí; sin llaves; la última anotación que coincide gana) y se comprueba:
-#   1. la cabecera propia heredada de la plataforma original «(GPL) Version 2» sin «later version» -> GPL-2.0-only (S19);
+#   1. la cabecera propia heredada de la plataforma original «(GPL) Version 2» sin «later version» -> GPL-2.0-only;
 #   2. la cabecera propia heredada «either version 3 ... any later version» de pbxapi: se anota como GPL-3.0-or-later;
 #   3. las tipografías WOFF2 de themes/*/fonts/tania -> OFL-1.1 (LICENSE.md de cada directorio);
 #   4. decisiones del propietario D-E (jscalendar -> LGPL-2.0-or-later, también en debian/copyright) y D-F (datos de

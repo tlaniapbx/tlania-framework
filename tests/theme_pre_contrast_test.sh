@@ -1,11 +1,11 @@
 #!/bin/sh
 # SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
 # SPDX-License-Identifier: GPL-2.0-or-later
-# shellcheck disable=SC2015  # pass/fail never fail
-# Theme tania3: the preformatted output of the module pages (Asterisk CLI, logs, ping) is a <pre> styled in
-# tania.css. It used --tl-obsidian (dark in both themes) with --tl-text (dark in the light theme), so in the
-# light theme the text was dark on dark (found while verifying SIS-004 of tlania-system).
-# Resolves the background and text tokens of that rule in both themes and requires a contrast of at least 7:1.
+# shellcheck disable=SC2015  # pass/fail nunca fallan
+# Tema tania3: la salida preformateada de las páginas de los módulos (CLI de Asterisk, registros, ping) es un <pre>
+# con estilo en tania.css. Usaba --tl-obsidian (oscuro en ambos temas) con --tl-text (oscuro en el tema claro), así
+# que en el tema claro el texto quedaba oscuro sobre oscuro.
+# Resuelve los tokens de fondo y de texto de esa regla en ambos temas y exige un contraste de al menos 7:1.
 MAIN="${MAIN:-framework/html/themes/tania3/css/tania.css}"
 TOKENS="${TOKENS:-framework/html/themes/tania3/css/tania-tokens.css}"
 fails=0
@@ -14,7 +14,7 @@ fail() { echo "FAIL: $1"; fails=$((fails + 1)); }
 
 [ -r "$MAIN" ] && [ -r "$TOKENS" ] || { echo "FAIL: $MAIN or $TOKENS not readable"; exit 1; }
 
-# declaration value of the rule "body.page-body .main-content pre {" ($1 = property)
+# valor de una declaración de la regla "body.page-body .main-content pre {" ($1 = propiedad)
 pre_decl() {
     awk -v prop="$1" '/^body\.page-body \.main-content pre \{/ { inrule = 1 }
         inrule { n = split($0, d, ";"); for (i = 1; i <= n; i++) { s = d[i]; sub(/^[ {]*/, "", s)
@@ -22,8 +22,8 @@ pre_decl() {
         inrule && /\}/ { exit }' "$MAIN"
 }
 
-# hex value of a token in a theme ($1 = dark|light, $2 = value such as "var(--tl-text)" or "#13262a").
-# The light theme inherits every token it does not redefine from ":root, [data-tlania-theme=dark]".
+# valor hexadecimal de un token en un tema ($1 = dark|light, $2 = valor como "var(--tl-text)" o "#13262a").
+# El tema claro hereda de ":root, [data-tlania-theme=dark]" todos los tokens que no redefine.
 resolve() {
     awk -v theme="$1" -v want="$2" '
         /^:root,/ { blk = "dark" } /^\[data-tlania-theme="light"\]/ { blk = "light" } /^\}/ { blk = "" }
@@ -35,7 +35,7 @@ resolve() {
             print v }' "$TOKENS"
 }
 
-# WCAG contrast ratio of two #rrggbb colors
+# razón de contraste WCAG entre dos colores #rrggbb
 contrast() {
     awk -v a="$1" -v b="$2" '
         function hex(h,  i, c, n) { n = 0; h = tolower(h); for (i = 1; i <= 2; i++) { c = index("0123456789abcdef", substr(h, i, 1)) - 1; n = n * 16 + c } return n }

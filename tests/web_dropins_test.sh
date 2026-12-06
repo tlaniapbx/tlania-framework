@@ -112,11 +112,11 @@ grep -qE '^[[:space:]]*RewriteRule \(\.\*\) https://%\{HTTP_HOST\}%\{REQUEST_URI
     && pass "tlania.conf: http redirected to https" || fail "tlania.conf: http redirected to https"
 grep -qE '^[[:space:]]*DirectoryIndex index\.php' "$CONF" 2>/dev/null \
     && pass "tlania.conf: DirectoryIndex starts with index.php" || fail "tlania.conf: DirectoryIndex starts with index.php"
-# Apache ADDS the DirectoryIndex directives of one context to each other: Debian's mods-enabled/dir.conf
-# (index.html index.cgi index.pl index.php ...) would stay in front of ours. Every load of /admin/ then
-# probes /admin/index.cgi and /admin/index.pl, both fall under the deny of admin/.htaccess, each probe logs
-# AH01797 and the apache-auth jail of Fail2Ban bans the administrator (F-001). "DirectoryIndex disabled"
-# right before our list clears the inherited one.
+# Apache SUMA las directivas DirectoryIndex de un mismo contexto: el mods-enabled/dir.conf de Debian
+# (index.html index.cgi index.pl index.php ...) quedaría delante de la lista de Tlania. Cada carga de /admin/
+# buscaría /admin/index.cgi y /admin/index.pl, ambos prohibidos por admin/.htaccess; cada intento registra
+# AH01797 y la cárcel apache-auth de Fail2Ban bloquea al administrador. "DirectoryIndex disabled" justo antes
+# de nuestra lista borra la lista heredada.
 awk '/^[[:space:]]*DirectoryIndex[[:space:]]/ { if ($2 == "disabled") reset = NR; else if ($2 == "index.php") { idx = NR } }
      END { exit !(reset && idx && reset < idx) }' "$CONF" 2>/dev/null \
     && pass "tlania.conf: DirectoryIndex disabled clears Debian's list before ours (no index.cgi/index.pl probes)" \

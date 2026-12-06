@@ -1,12 +1,12 @@
 #!/bin/sh
 # SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
 # SPDX-License-Identifier: GPL-2.0-or-later
-# shellcheck disable=SC2015  # pass/fail never fail
-# Theme tania3: the light buttons of the PBX pages (.button.is-link.is-light: "Añadir línea troncal ..." in Trunks,
-# "Refrescar Página" in Advanced Settings) used --tl-lilac-light, a token only the dark theme defines; in the light
-# theme they inherited the pale turquoise of the dark one, 1.3:1 on the light background (QA-004, QA-019).
-# Resolves the text and background of that rule in both themes: the light theme needs at least 4.5:1 and the dark
-# theme keeps its previous text color.
+# shellcheck disable=SC2015  # pass/fail nunca fallan
+# Tema tania3: los botones claros de las páginas de la PBX (.button.is-link.is-light: «Añadir línea troncal ...» en
+# Troncales, «Refrescar Página» en Configuración avanzada) usaban --tl-lilac-light, un token que solo define el tema
+# oscuro; en el tema claro heredaban el turquesa pálido del oscuro, con un contraste de 1.3:1 sobre el fondo claro.
+# Resuelve el texto y el fondo de esa regla en ambos temas: el tema claro necesita al menos 4.5:1 y el oscuro
+# conserva el color de texto que tenía.
 PBX="${PBX:-framework/html/themes/tania3/css/tania-pbx.css}"
 TOKENS="${TOKENS:-framework/html/themes/tania3/css/tania-tokens.css}"
 DARK_TEXT_BEFORE="#78e7dd"
@@ -16,14 +16,14 @@ fail() { echo "FAIL: $1"; fails=$((fails + 1)); }
 
 [ -r "$PBX" ] && [ -r "$TOKENS" ] || { echo "FAIL: $PBX or $TOKENS not readable"; exit 1; }
 
-# declaration value of the light button rule ($1 = property)
+# valor de una declaración de la regla del botón claro ($1 = propiedad)
 btn_decl() {
     grep -F 'html[data-tlania-theme] :is(.button.is-light, .button.is-link.is-light, .button.is-info.is-light) {' "$PBX" \
         | head -n 1 | tr ';{' '\n\n' | sed -n "s/^ *$1: *\\([^!]*\\).*/\\1/p" | sed 's/ *$//' | head -n 1
 }
 
-# hex value of a token in a theme ($1 = dark|light, $2 = value such as "var(--tl-text)" or "#13262a").
-# The light theme inherits every token it does not redefine from ":root, [data-tlania-theme=dark]".
+# valor hexadecimal de un token en un tema ($1 = dark|light, $2 = valor como "var(--tl-text)" o "#13262a").
+# El tema claro hereda de ":root, [data-tlania-theme=dark]" todos los tokens que no redefine.
 resolve() {
     awk -v theme="$1" -v want="$2" '
         /^:root,/ { blk = "dark" } /^\[data-tlania-theme="light"\]/ { blk = "light" } /^\}/ { blk = "" }
@@ -35,7 +35,7 @@ resolve() {
             print v }' "$TOKENS"
 }
 
-# WCAG contrast ratio of two #rrggbb colors
+# razón de contraste WCAG entre dos colores #rrggbb
 contrast() {
     awk -v a="$1" -v b="$2" '
         function hex(h,  i, c, n) { n = 0; h = tolower(h); for (i = 1; i <= 2; i++) { c = index("0123456789abcdef", substr(h, i, 1)) - 1; n = n * 16 + c } return n }

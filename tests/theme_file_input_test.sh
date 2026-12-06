@@ -1,11 +1,11 @@
 #!/bin/sh
 # SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
 # SPDX-License-Identifier: GPL-2.0-or-later
-# shellcheck disable=SC2015  # pass/fail never fail
-# Theme tania3: the Bulma file pickers of the PBX pages (Music on Hold upload, ...) keep the light Bulma
-# background of .file-cta (#f5f5f5) while the theme sets the text to cream, so the "Choose a file..." label was
-# cream on near white and could not be read (found in the training guide test, PBZ-008).
-# Static checks on tania-pbx.css.
+# shellcheck disable=SC2015  # pass/fail nunca fallan
+# Tema tania3: los selectores de archivo de Bulma de las páginas de la PBX (carga de música en espera, ...)
+# conservan el fondo claro de Bulma en .file-cta (#f5f5f5) mientras el tema define el texto en color crema, así
+# que la etiqueta «Choose a file...» quedaba en crema sobre casi blanco y no se leía.
+# Verificaciones estáticas sobre tania-pbx.css.
 CSS="${CSS:-framework/html/themes/tania3/css/tania-pbx.css}"
 fails=0
 pass() { echo "PASS: $1"; }
