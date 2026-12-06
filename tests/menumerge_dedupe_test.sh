@@ -32,6 +32,7 @@
 #   D5  la fusión se informa en la salida de errores
 #   D6  una segunda ejecución no cambia nada ni informa nada (idempotente)
 #   D7  el elemento de menu.xml se sigue agregando
+#   D8  un privilegio repetido se quita y sus permisos de usuario y de grupo pasan al que se queda, sin filas repetidas
 # Uso: bash tests/menumerge_dedupe_test.sh
 set -u
 top=$(cd "$(dirname "$0")/.." && pwd)
@@ -79,7 +80,10 @@ acl "INSERT INTO acl_group (id, name, description) VALUES (2, 'operator', 'opera
     INSERT INTO acl_group_permission (id_action, id_group, id_resource) VALUES (1, 1, 94), (1, 1, 96), (1, 2, 96);
     INSERT INTO acl_user_permission (id_action, id_user, id_resource) VALUES (1, 1, 96);
     INSERT INTO acl_user_shortcut (id_user, id_resource, type, description) VALUES (1, 96, 'history', 'x');
-    INSERT INTO acl_notification (datetime_create, level, id_user, id_resource, content) VALUES ('2026-12-06 00:00:00', 'info', 1, 96, 'x');"
+    INSERT INTO acl_notification (datetime_create, level, id_user, id_resource, content) VALUES ('2026-12-06 00:00:00', 'info', 1, 96, 'x');
+    INSERT INTO acl_module_privileges (id, id_resource, privilege, desc_privilege) VALUES (10, 94, 'edit', 'Edit'), (11, 96, 'edit', 'Edit');
+    INSERT INTO acl_module_user_permissions (id_user, id_module_privilege) VALUES (1, 11);
+    INSERT INTO acl_module_group_permissions (id_group, id_module_privilege) VALUES (1, 10), (1, 11), (2, 11);"
 
 cat > "$T/menu.xml" <<'XML'
 <?xml version="1.0" encoding="UTF-8"?>
@@ -104,6 +108,10 @@ check "D4: user permission, shortcut and notification moved to id 94" \
     '[ "$(acl "SELECT (SELECT group_concat(id_resource) FROM acl_user_permission WHERE id_user = 1 AND id_resource IN (94, 96)) || '"' '"' || (SELECT group_concat(id_resource) FROM acl_user_shortcut) || '"' '"' || (SELECT group_concat(id_resource) FROM acl_notification)")" = "94 94 94" ]'
 check "D5: the merge is reported" \
     'grep -q "1 repeated menu rows removed" "$T/out" && grep -q "resource control_panel id 96 merged into id 94" "$T/out"'
+check "D8: one edit privilege (id 10); user and group permissions point to it, without repeated rows" \
+    '[ "$(acl "SELECT (SELECT group_concat(id) FROM acl_module_privileges WHERE privilege = '"'edit'"') || '"' '"' || (SELECT group_concat(id_user || '"':'"' || id_module_privilege) FROM acl_module_user_permissions) || '"' '"' || (SELECT group_concat(g) FROM (SELECT id_group || '"':'"' || id_module_privilege AS g FROM acl_module_group_permissions ORDER BY 1))")" = "10 1:10 1:10,2:10" ]'
+check "D8: no user or group permission points to a missing privilege" \
+    '[ "$(acl "SELECT (SELECT count(*) FROM acl_module_user_permissions WHERE id_module_privilege NOT IN (SELECT id FROM acl_module_privileges)) + (SELECT count(*) FROM acl_module_group_permissions WHERE id_module_privilege NOT IN (SELECT id FROM acl_module_privileges))")" = 0 ]'
 check "D7: the menu.xml item is still added" \
     '[ "$(sqlite3 "$DB/menu.db" "SELECT count(*) FROM menu WHERE id = '"'zzmenutool'"'")" = 1 ]'
 
