@@ -2230,7 +2230,17 @@ class TlaniaImport
                 $name = $t['name'];
                 if ($d['name'] === 'asterisk' && isset(self::RENAMED_TABLES[$name])) $name = self::RENAMED_TABLES[$name];
                 $n = isset($counts[$name]) ? $counts[$name] : NULL;
-                if ($n === $t['rows'] || ($t['live'] && !is_null($n))) { $eq++; continue; }
+                // las tablas con clave de fila se comprueban siempre, también con el número de filas del manifiesto
+                $k = is_null($n) ? array(NULL, '') : $this->keyCheck("mariadb {$d['name']}.$name");
+                if ($k[0] === 'lost') {
+                    $lines[] = "mariadb {$d['name']}.$name: $n, manifest {$t['rows']} ({$k[1]})";
+                    continue;
+                }
+                if ($n === $t['rows'] || ($t['live'] && !is_null($n))) {
+                    $eq++;
+                    if ($k[0] === 'unchecked') $lines[] = "WARN: mariadb {$d['name']}.$name: $n, manifest {$t['rows']} ({$k[1]})";
+                    continue;
+                }
                 if ($name === 'tlaniapbx_settings' && $n >= $t['rows']) { $eq++; continue; }
                 if (!is_null($n) && in_array("{$d['name']}.$name", explode(' ', self::VOLATILE_TABLES), TRUE)) {
                     $eq++;
@@ -2257,7 +2267,12 @@ class TlaniaImport
             $emptied = array();
             foreach ($e['sqlite']['tables'] as $t) {
                 $n = $this->sqliteCount($f, 'SELECT COUNT(*) FROM "'.str_replace('"', '""', $t['name']).'"');
+                $k = is_null($n) ? array(NULL, '') : $this->keyCheck('sqlite '.$e['sqlite']['name'].' '.$t['name']);
                 if (is_null($n)) $missing[] = $t['name'].' missing';
+                elseif ($k[0] === 'lost') $diff[] = $t['name'].' '.$n.'/'.$t['rows'].' ('.$k[1].')';
+                elseif ($n === $t['rows'] && $k[0] === 'unchecked') {
+                    $lines[] = 'WARN: sqlite '.$e['sqlite']['name'].' '.$t['name'].": $n, manifest {$t['rows']} ({$k[1]})";
+                }
                 elseif ($n !== $t['rows'] && !is_null($why = $this->migratedChange('sqlite '.$e['sqlite']['name'].' '.$t['name'], $lost))) {
                     $lines[] = 'WARN: sqlite '.$e['sqlite']['name'].' '.$t['name'].": $n, manifest {$t['rows']} ($why)";
                 }
@@ -2352,30 +2367,40 @@ class TlaniaImport
         $this->writeState();
     }
 
-    // motivo de un cambio conocido de MIGRATED_TABLES que la regla admite, NULL si no lo es (F-031); $sLost recibe
-    // las claves de las filas que se perdieron desde la carga
-    private function migratedChange($sKey, &$sLost)
+    // comprobación por clave de una tabla de MIGRATED_TABLES con regla: array(estado, texto). Estado NULL (sin regla
+    // con clave), 'ok' (siguen todas las filas guardadas tras la carga), 'lost' (falta alguna, o no se pueden leer) o
+    // 'unchecked' (el estado no tiene las claves: lo empezó una versión anterior de tlania-import)
+    private function keyCheck($sKey)
     {
-        $sLost = '';
-        if (!isset(self::MIGRATED_TABLES[$sKey])) return NULL;
-        list($rule, $keyExpr, $why) = self::MIGRATED_TABLES[$sKey];
-        if ($rule === 'any') return $why;
-        // sin las claves guardadas al cargar (otro formato del estado) no se puede probar que nada se perdió
-        if (!isset($this->state['flags']['verify_kept'][$sKey]) || !is_array($this->state['flags']['verify_kept'][$sKey])) return NULL;
+        if (!isset(self::MIGRATED_TABLES[$sKey]) || self::MIGRATED_TABLES[$sKey][0] === 'any') return array(NULL, '');
+        $keyExpr = self::MIGRATED_TABLES[$sKey][1];
+        if (!isset($this->state['flags']['verify_kept'][$sKey]) || !is_array($this->state['flags']['verify_kept'][$sKey])) {
+            return array('unchecked', 'rows not checked by key: the state has no keys recorded after the load (an import started by an older tlania-import)');
+        }
         $want = $this->state['flags']['verify_kept'][$sKey];
         $now = $this->migratedKeys($sKey, NULL);
-        if (is_null($now)) return NULL;
+        if (is_null($now)) return array('lost', 'the rows cannot be read to check them');
         // cada fila guardada debe seguir, tantas veces como estaba
         $have = array_count_values($now);
         $lost = array();
         foreach (array_count_values($want) as $k => $n) {
             if (!isset($have[$k]) || $have[$k] < $n) $lost[] = (string)$k;
         }
-        if (count($lost)) {
-            $sLost = 'lost since the load: '.implode(', ', array_slice($lost, 0, 10)).(count($lost) > 10 ? ', ...' : '');
-            return NULL;
-        }
-        return "$why; the ".count($want)." rows present after the load (by $keyExpr) are all still there";
+        if (count($lost)) return array('lost', 'lost since the load: '.implode(', ', array_slice($lost, 0, 10)).(count($lost) > 10 ? ', ...' : ''));
+        return array('ok', 'the '.count($want)." rows present after the load (by $keyExpr) are all still there");
+    }
+
+    // motivo de un cambio conocido de MIGRATED_TABLES que la regla admite, NULL si no lo es (F-031); $sLost recibe
+    // por qué no se admite (filas perdidas o no comprobadas)
+    private function migratedChange($sKey, &$sLost)
+    {
+        $sLost = '';
+        if (!isset(self::MIGRATED_TABLES[$sKey])) return NULL;
+        if (self::MIGRATED_TABLES[$sKey][0] === 'any') return self::MIGRATED_TABLES[$sKey][2];
+        $k = $this->keyCheck($sKey);
+        if ($k[0] === 'ok') return self::MIGRATED_TABLES[$sKey][2].'; '.$k[1];
+        $sLost = $k[1];
+        return NULL;
     }
 
     private function writeReport()

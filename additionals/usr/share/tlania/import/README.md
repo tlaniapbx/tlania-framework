@@ -82,8 +82,11 @@ queda en marcha al final solo si lo estaba antes (nunca se reinicia por otra cau
   (todas salvo las que los módulos regeneran), la importación guarda después de la carga la clave de
   cada fila que debe seguir (`variable` en `globals`, `cidlookup_id:extension:cidnum` en
   `cidlookup_incoming`, `id` en `iptables.db`), y `verify` comprueba que cada una sigue ahí: se
-  compara qué filas siguen, no cuántas hay, así que perder una fila y ganar otra no se compensa. La
-  línea del informe dice las claves perdidas. Cualquier otra diferencia sigue haciendo fallar `verify`.
+  compara qué filas siguen, no cuántas hay, así que perder una fila y ganar otra no se compensa,
+  aunque el número de filas sea el del manifiesto. La línea del informe dice las claves perdidas. Si el
+  estado no tiene esas claves (importación empezada por una versión anterior), la tabla no se da por
+  buena en silencio: con el número de filas del manifiesto es un `WARN:` que lo dice, y con otro número
+  `verify` falla. Cualquier otra diferencia sigue haciendo fallar `verify`.
 - `dialplan` deja `asterisk.admin.need_reload` en `false` después de `retrieve_conf` (que lo pone en
   `true`) y de recargar Asterisk: tras la importación no queda pendiente "Aplicar cambios".
 - `mail`: con Cyrus 3 por id (`uuid/`), `postrestore_em_db` crea un INBOX vacío por cuenta antes de

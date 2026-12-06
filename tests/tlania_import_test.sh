@@ -527,11 +527,22 @@ fresh; migrations; echo "DELETE FROM filter WHERE id = 1;" > "$STUB/iptables.sql
 check "F-031: iptables.db losing a rule still fails verify (rc=$rc)" "[ $rc = 1 ] && echo \"\$out\" | grep -qP '^STEP\tverify\tfailed.*iptables.db'"
 # las reglas comparan qué filas siguen (por su clave), no cuántas: perder una y ganar otra no se compensa
 fresh; migrations; echo "DELETE FROM asterisk.globals WHERE variable = 'RINGTIMER'; INSERT INTO asterisk.globals VALUES ('NEWVAR', 'x');" >> "$STUB/schema.sql"; run "$EXP"
-check "F-031: a global lost and another added (same count) still fails verify and names the lost one (rc=$rc)" "[ $rc = 1 ] && echo \"\$out\" | grep -qP '^STEP\tverify\tfailed.*mariadb asterisk' && cat \"$R\"/var/lib/tlania/import/report/import-*.txt | grep -q 'asterisk.globals: 1, manifest 4 (lost since the load: RINGTIMER)'"
+check "F-031: a global lost and another added while the fax ones move still fails verify and names the lost one (rc=$rc)" "[ $rc = 1 ] && echo \"\$out\" | grep -qP '^STEP\tverify\tfailed.*mariadb asterisk' && cat \"$R\"/var/lib/tlania/import/report/import-*.txt | grep -q 'asterisk.globals: 1, manifest 4 (lost since the load: RINGTIMER)'"
 fresh; migrations; printf '%s\n' "DELETE FROM filter WHERE id = 1;" "INSERT INTO filter VALUES (3, 'INPUT', 'ANY', '', '0.0.0.0/0', '0.0.0.0/0', 'TCP', 'ANY', '9', '', '', 'ACCEPT', 3, 1, '');" "INSERT INTO filter VALUES (4, 'INPUT', 'ANY', '', '0.0.0.0/0', '0.0.0.0/0', 'TCP', 'ANY', '10', '', '', 'ACCEPT', 4, 1, '');" > "$STUB/iptables.sql"; run "$EXP"
 check "F-031: iptables.db losing a rule while gaining two (more rows) still fails verify (rc=$rc)" "[ $rc = 1 ] && echo \"\$out\" | grep -qP '^STEP\tverify\tfailed.*iptables.db'"
 fresh; migrations; echo "DELETE FROM asterisk.cidlookup_incoming WHERE cidlookup_id = 2; INSERT INTO asterisk.cidlookup_incoming VALUES (2, '5550001000', '');" >> "$STUB/schema.sql"; run "$EXP"
-check "F-031: a cidlookup row with source and route replaced by another (same count) still fails verify (rc=$rc)" "[ $rc = 1 ] && echo \"\$out\" | grep -qP '^STEP\tverify\tfailed.*mariadb asterisk'"
+check "F-031: a cidlookup row with source and route replaced by another still fails verify (rc=$rc)" "[ $rc = 1 ] && echo \"\$out\" | grep -qP '^STEP\tverify\tfailed.*mariadb asterisk'"
+# con el mismo número de filas que el manifiesto también se comprueban las claves
+fresh; echo "DELETE FROM asterisk.globals WHERE variable = 'RINGTIMER'; INSERT INTO asterisk.globals VALUES ('NEWVAR', 'x');" > "$STUB/schema.sql"; run "$EXP"
+check "F-031: a global lost and an unknown one added, with the manifest row count, still fails verify naming the lost one (rc=$rc)" "[ $rc = 1 ] && echo \"\$out\" | grep -qP '^STEP\tverify\tfailed.*mariadb asterisk' && cat \"$R\"/var/lib/tlania/import/report/import-*.txt | grep -q 'asterisk.globals: 4, manifest 4 (lost since the load: RINGTIMER)'"
+fresh; printf '%s\n' "DELETE FROM filter WHERE id = 1;" "INSERT INTO filter VALUES (3, 'INPUT', 'ANY', '', '0.0.0.0/0', '0.0.0.0/0', 'TCP', 'ANY', '9', '', '', 'ACCEPT', 3, 1, '');" > "$STUB/iptables.sql"; run "$EXP"
+check "F-031: iptables.db losing a rule and gaining one (same count) still fails verify (rc=$rc)" "[ $rc = 1 ] && echo \"\$out\" | grep -qP '^STEP\tverify\tfailed.*iptables.db.*lost since the load: 1'"
+# un estado sin las claves de la carga (escrito por una versión anterior): verify no pasa en silencio
+dropkept() { php -r '$f = $argv[1]; $s = json_decode(file_get_contents($f), TRUE); unset($s["flags"]["verify_kept"]); file_put_contents($f, json_encode($s, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)."\n");' "$R/var/lib/tlania/import/state"; }
+fresh; migrations; TLANIA_IMPORT_FAIL_AT=verify run "$EXP"; dropkept; run "$EXP"
+check "F-031: a state without the load keys and a changed count fails verify, saying the rows were not checked (rc=$rc)" "[ $rc = 1 ] && echo \"\$out\" | grep -qP '^STEP\tverify\tfailed.*mariadb asterisk' && cat \"$R\"/var/lib/tlania/import/report/import-*.txt | grep -q 'asterisk.globals: 1, manifest 4 (rows not checked by key'"
+fresh; TLANIA_IMPORT_FAIL_AT=verify run "$EXP"; dropkept; run "$EXP"
+check "F-031: a state without the load keys and equal counts passes with an explicit WARN per table (rc=$rc)" "[ $rc = 0 ] && cat \"$R\"/var/lib/tlania/import/report/import-*.txt | grep -q 'WARN: mariadb asterisk.globals: 4, manifest 4 (rows not checked by key' && cat \"$R\"/var/lib/tlania/import/report/import-*.txt | grep -q 'WARN: sqlite iptables.db filter: 2, manifest 2 (rows not checked by key'"
 
 echo "# verify: only session/cache tables may lose rows"
 fresh; touch "$STUB/rc-users"; run "$EXP"
