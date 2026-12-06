@@ -30,9 +30,10 @@ mensaje que lo nombra.
 ## Orden de los pasos
 
 `restore-point` (detiene Asterisk y guarda volcados y copias de todo lo que la importación
-escribe) → `mariadb` → `names` (sentencias de migración de nombres, antes del esquema; ver `../migration/README.md`) → `schema`
-(registros de versión de los módulos desde el origen, `tlania-module-sync`, `install_amp`) →
-`sqlite` → `files` → `mail` → `dialplan` → `firewall` → `services` → `verify`.
+escribe) → `mariadb` → `names` (sentencias de migración de nombres, antes del esquema; ver `../migration/README.md`) →
+`sqlite` (las bases SQLite del origen, antes del esquema) → `schema` (registros de versión de los módulos
+desde el origen, `tlania-module-sync`, `install_amp`: los deltas de los módulos se aplican a las bases ya
+importadas) → `files` → `mail` → `dialplan` → `firewall` → `services` → `verify`.
 Asterisk se detiene solo en `restore-point`, se arranca para `install_amp` y `retrieve_conf` y
 queda en marcha al final solo si lo estaba antes (nunca se reinicia por otra causa).
 

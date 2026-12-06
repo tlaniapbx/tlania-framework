@@ -35,9 +35,10 @@
  * be_name_migration_etc, be_legacy_dialplan_findings/be_legacy_sip_counts, load_keys,
  * change_ami_password. Las sentencias de nombres se ejecutan mediante tlania-name-migration.
  *
- * Pasos, en orden (el renombrado va antes del paso de esquema; Asterisk se detiene y arranca
+ * Pasos, en orden (el renombrado y las bases SQLite del origen van antes del paso de esquema, que
+ * aplica los deltas de los módulos a las bases ya importadas; Asterisk se detiene y arranca
  * solo en los pasos que lo necesitan, y nunca se reinicia de otro modo):
- *   restore-point (primero se detiene Asterisk) mariadb names schema sqlite files mail dialplan
+ *   restore-point (primero se detiene Asterisk) mariadb names sqlite schema files mail dialplan
  *   firewall services verify (nombres fijados por las pruebas de migración de tlania-distro, tests/migration)
  * Estado: /var/lib/tlania/import/state (JSON, 0600); registro /var/log/tlania/import.log (0600);
  * punto de restauración /var/lib/tlania/import/restore-point/ (0700, con su propio SHA256SUMS); informe
@@ -55,7 +56,7 @@ class TlaniaImportFailed extends Exception {}
 
 class TlaniaImport
 {
-    const STEPS = 'restore-point mariadb names schema sqlite files mail dialplan firewall services verify';
+    const STEPS = 'restore-point mariadb names sqlite schema files mail dialplan firewall services verify';
     const STATE_DIR = '/var/lib/tlania/import';
     const LOG_FILE = '/var/log/tlania/import.log';
     const WORK_DIR = '/var/tmp/tlania-import';

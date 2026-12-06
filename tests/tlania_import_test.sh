@@ -120,7 +120,9 @@ stub dpkg-query 'cat "$STUB/dpkg" 2> /dev/null'
 stub saslpasswd2 'u=${!#}; pw=$(cat); printf "%s %s\n" "$u" "$(printf %s "$pw" | sha256sum | cut -c1-16)" >> "$STUB/sasl.log"'
 stub fwconfig ':'
 stub fb_client ':'
-stub tlania-module-sync ':'
+# $STUB/acl-delta: tlania-module-sync aplica como dbprocess un delta de acl.db que agrega una columna, y
+# falla como el real («duplicate column name») si la base ya la tiene (F-028)
+stub tlania-module-sync 'if [ -f "$STUB/acl-delta" ]; then sqlite3 "$TLANIA_IMPORT_ROOT/var/www/db/acl.db" "ALTER TABLE acl_user ADD COLUMN password_hash varchar(255)" || exit 1; fi'
 stub prosodygroup ':'
 # install_amp también representa al webmail en ejecución: la recolección de basura de Roundcube borra las
 # sesiones caducadas después de la carga; $STUB/rc-users hace que también pierda una fila de usuario
@@ -225,7 +227,7 @@ snapshot() { (cd "$R" && find . \( -type d -printf '%p %y %m %l\n' \) -o -printf
 snapshot_data() { snapshot | grep -v -e ' \./var/lib/tlania/import' -e '^\./var/lib/tlania/import' -e 'var/log/tlania' -e '\./var/tmp/tlania-import' -e '^\./var/log '; }
 stepstatus() { php -r '$s = json_decode(file_get_contents($argv[1]), true); $o = array(); foreach ($s["steps"] as $k => $v) $o[] = "$k=".$v["status"]; echo implode(" ", $o);' "$R/var/lib/tlania/import/state"; }
 q() { db -e "$1"; }
-alldone='restore-point=done mariadb=done names=done schema=done sqlite=done files=done mail=done dialplan=done firewall=done services=done verify=done'
+alldone='restore-point=done mariadb=done names=done sqlite=done schema=done files=done mail=done dialplan=done firewall=done services=done verify=done'
 
 EXP=$scratch/export
 make_export "$EXP"
@@ -429,6 +431,13 @@ for row in 'ip	nat	-' 'inet	tlania	nft/../inet-tlania.nft'; do
     check "--rollback (FX-106) refuses the nft-tables.tsv row '$row': nothing loaded (rc=$rc)" "[ $rc = 1 ] && [ ! -e '$STUB/nft.loaded' ] && echo \"\$out\" | grep -q 'unexpected line'"
 done
 
+echo "# F-028: the SQLite files of the source are in place before the schema step applies the module deltas"
+# un Tlania nuevo ya tiene la columna que agrega el delta; el registro del módulo vuelve a la versión del
+# origen y el delta se aplica otra vez: sobre la acl.db del origen, nunca sobre la de la instalación nueva
+fresh; sqlite3 "$R/var/www/db/acl.db" "ALTER TABLE acl_user ADD COLUMN password_hash varchar(255)"; touch "$STUB/acl-delta"; run "$EXP"
+check "F-028: the import of a source without the column finishes (rc=$rc: $(echo "$out" | grep -m1 -P '^STEP\t\S+\tfailed' | tr '\t' ' '))" "[ $rc = 0 ] && [ \"\$(stepstatus)\" = '$alldone' ]"
+check "F-028: the source acl.db is imported and has the column added by the module delta" "[ \"\$(sqlite3 '$R/var/www/db/acl.db' 'select group_concat(id) from acl_user')\" = '1,2' ] && sqlite3 '$R/var/www/db/acl.db' 'select password_hash from acl_user' > /dev/null 2>&1"
+
 echo "# verify: only session/cache tables may lose rows"
 fresh; touch "$STUB/rc-users"; run "$EXP"
 check "a data table that lost rows after the load (roundcubedb.users 1 -> 0) still fails verify (rc=$rc)" "[ $rc = 1 ] && echo \"\$out\" | grep -qP '^STEP\\tverify\\tfailed' && echo \"\$out\" | grep -q 'mariadb roundcubedb.users: 0, manifest 1'"
@@ -442,7 +451,7 @@ fresh; printf '%s\n/CF/100\n' "$R/var/lib/asterisk/astdb.sqlite3" > "$STUB/purge
 check "a lost key outside /registrar/ still fails verify (rc=$rc)" "[ $rc = 1 ] && echo \"\$out\" | grep -qP '^STEP\\tverify\\tfailed.*astdb'"
 
 echo "# injected failure at each step, then a new run finishes"
-for st in restore-point mariadb names schema sqlite files mail dialplan firewall services verify; do
+for st in restore-point mariadb names sqlite schema files mail dialplan firewall services verify; do
     fresh; TLANIA_IMPORT_FAIL_AT=$st run "$EXP"; rc1=$rc; out1=$out
     st1=$(stepstatus 2> /dev/null)
     run "$EXP"
