@@ -154,8 +154,9 @@ check('es: empty value stays empty', count($n) === 1 && $n[0]['value'] === '' &&
 $golden = array(
     'en default' => array(array('en', TRUE, 'date_start', '01 Dec 2026', ''),
         '64e424b2e74d3090329c897898ef37c589c29be7087d2cfe408e6e65dd7e507c'),
+    // REP-018: la única diferencia con la huella anterior es el ancho del campo con hora (10em → 13em).
     'en time' => array(array('en', TRUE, 'date_start', '01 Dec 2026 10:30', array('TIME' => TRUE, 'FORMAT' => '%d %b %Y %H:%M')),
-        '49fc6f41da5ad58839f26726014f8f28cd6a154de254b78a379ab120e30a0448'),
+        'b8523c6a46b4e72243db5cd9a7442a0055e266868bd0fce82ec0d2a97ef4314b'),
     'en view' => array(array('en', FALSE, 'date_start', '01 Dec 2026', ''),
         '7ab6f322e1e5fb174eb1aa10994c9251ddaf8c523c068a24087f89dcad8addb0'),
     'es numeric format' => array(array('es', TRUE, 'd', '2026-12-04', array('FORMAT' => '%Y-%m-%d')),
