@@ -31,6 +31,10 @@
  * Cada intento fallido escribe en audit.log la misma línea que el inicio de sesión web fallido (index.php), para que
  * el filtro tlania-gui de Fail2Ban también cuente los intentos por la API; la línea nunca lleva la contraseña y la
  * dirección es REMOTE_ADDR, nunca X-Forwarded-For.
+ * Doble factor: si admin tiene acl_user.twofactorsecret, la contraseña web solo emite tokens con el campo "code"
+ * correcto, comprobado como en index.php (TwoFactorAuth::getCode del módulo sec_2fa, comparación exacta). Sin el
+ * módulo, sin licencia, sin código o con un código errado: 403 y la línea «Failed two factore code» en audit.log.
+ * La contraseña de AMI (amiadminpwd) no cambia.
  * Ejecuta jwtauth::post() del modelo real en un proceso hijo (termina con die()).
  * Ejecutar: php tests/pbxapi_auth_test.php
  */
@@ -60,6 +64,10 @@ if (($argv[1] ?? '') === '--child') {
     // acl.db de la prueba (contraseñas web: admin "Imported.Web-2", operator "Operator.Web-3")
     if (property_exists('jwtauth', 'aclDsn')) { $p = new ReflectionProperty('jwtauth', 'aclDsn'); $p->setValue($m, 'sqlite3:///'.$argv[3]); }
     if (property_exists('jwtauth', 'auditLog')) { $p = new ReflectionProperty('jwtauth', 'auditLog'); $p->setValue($m, $argv[4]); }
+    if (property_exists('jwtauth', 'tfaClassFile')) {
+        $p = new ReflectionProperty('jwtauth', 'tfaClassFile');
+        $p->setValue($m, getenv('TEST_2FA_MODULE') === 'missing' ? dirname(__DIR__).'/tests/fixtures/sec_2fa/absent.php' : __DIR__.'/fixtures/sec_2fa/TwoFactorAuth.class.php');
+    }
     $m->post($f3);
     exit(0);
 }
@@ -87,10 +95,10 @@ file_put_contents($corruptDb, str_repeat("not a sqlite database\n", 64));
 $auditLog = "$scratch/audit.log";
 register_shutdown_function(function () use ($scratch) { foreach (glob("$scratch/*") as $f) @unlink($f); @rmdir($scratch); });
 
-function attempt($json, $db = NULL) {
+function attempt($json, $db = NULL, $env = '') {
     global $aclDb, $auditLog;
     @unlink($auditLog);
-    $out = shell_exec('php -d error_reporting=-1 -d display_errors=1 '.escapeshellarg(__FILE__).' --child '.escapeshellarg($json).' '
+    $out = shell_exec($env.' php -d error_reporting=-1 -d display_errors=1 '.escapeshellarg(__FILE__).' --child '.escapeshellarg($json).' '
         .escapeshellarg($db ?? $aclDb).' '.escapeshellarg($auditLog).' 2>&1');
     return (string)$out;
 }
@@ -163,6 +171,34 @@ foreach (array('Admin', 'admin ', ' admin', "admin' OR '1'='1", "admin'--") as $
 }
 check($authorized(attempt('{"user":"admin","password":"Legacy.Web-4"}', $md5Db)), 'admin row with a legacy MD5 hash and the right password gets a token');
 check(!$authorized(attempt('{"user":"admin","password":"Legacy.Web-5"}', $md5Db)), 'admin row with a legacy MD5 hash and a wrong password: no token');
+// doble factor: el mismo acl.db con un secreto para admin
+$tfaDb = "$scratch/tfa.db";
+copy($aclDb, $tfaDb);
+$pdo = new PDO("sqlite:$tfaDb");
+// paloACL::getTwoFactorSecret() agrega la columna si falta (como en el inicio de sesión web)
+$cols = array_column($pdo->query("PRAGMA table_info('acl_user')")->fetchAll(PDO::FETCH_ASSOC), 'name');
+if (!in_array('twofactorsecret', $cols, TRUE)) $pdo->exec("ALTER TABLE acl_user ADD twofactorsecret varchar(200) DEFAULT ''");
+$pdo->exec("UPDATE acl_user SET twofactorsecret = 'TESTSECRET234567' WHERE name = 'admin'");
+$pdo = NULL;
+$o = attempt('{"user":"admin","password":"Imported.Web-2"}', $tfaDb);
+$l = auditLines();
+check(!$authorized($o) && $o === '', '2FA: secret set and no code: 403 without a token');
+check(count($l) === 1 && $f2bHost($l[0]) === '203.0.113.9' && strpos($l[0], 'Failed two factore code for admin') !== FALSE,
+    '2FA: secret set and no code: one audit.log line the failregex matches');
+$o = attempt('{"user":"admin","password":"Imported.Web-2","code":"123456"}', $tfaDb);
+$l = auditLines();
+check(!$authorized($o) && count($l) === 1 && strpos($l[0], 'Failed two factore code for admin') !== FALSE, '2FA: wrong code: 403 and an audit line');
+check(!$authorized(attempt('{"user":"admin","password":"Imported.Web-2","code":246810}', $tfaDb)), '2FA: a numeric (non-string) code: no token');
+$o = attempt('{"user":"admin","password":"Imported.Web-2","code":"246810"}', $tfaDb);
+check($authorized($o) && auditLines() === array(), '2FA: the right code gets a token and no failure line');
+check(!$authorized(attempt('{"user":"admin","password":"Imported.Web-x","code":"246810"}', $tfaDb)), '2FA: the right code with a wrong password: no token');
+check(!$authorized(attempt('{"user":"admin","password":"Imported.Web-2","code":"246810"}', $tfaDb, 'TEST_2FA_MODULE=missing')),
+    '2FA: secret set and the sec_2fa module missing: no token (fail closed)');
+check(!$authorized(attempt('{"user":"admin","password":"Imported.Web-2","code":"246810"}', $tfaDb, 'TLANIA_TEST_2FA_UNLICENSED=1')),
+    '2FA: secret set and the sec_2fa module without license: no token (fail closed)');
+check($authorized(attempt('{"user":"admin","password":"Imported.Web-2"}', $aclDb, 'TEST_2FA_MODULE=missing')),
+    '2FA: no secret: the web password gets a token as before, without the module');
+check($authorized(attempt('{"user":"admin","password":"Secret.Pw-1"}', $tfaDb)), '2FA: the AMI password (amiadminpwd) is unchanged');
 foreach (array('{"user":true,"password":true}', '{"user":"admin","password":true}', '{"user":true,"password":"Secret.Pw-1"}',
                '{"user":"admin","password":0}', '{"user":"admin","password":["x"]}', '{"user":"admin","password":null}',
                '{"user":"admin"}', '{}', 'not json') as $b) {

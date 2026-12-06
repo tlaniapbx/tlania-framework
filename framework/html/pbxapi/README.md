@@ -88,6 +88,16 @@ envíe una solicitud POST a _/pbxapi/authenticate_ con el usuario administrador 
 
 >curl -k -X POST --data 'user=admin&password=yourpassword' https://localhost/pbxapi/authenticate
 
+La contraseña puede ser la de la interfaz web del usuario `admin` o la del administrador de AMI de este sistema
+(`amiadminpwd` en `/etc/tlania.conf`). Si `admin` tiene activada la autenticación de dos factores (módulo sec_2fa) y
+usa la contraseña web, agregue también el campo `code` con el código vigente de su aplicación de autenticación:
+
+>curl -k -X POST --data 'user=admin&password=yourpassword&code=123456' https://localhost/pbxapi/authenticate
+
+Sin el código, con un código incorrecto o si el módulo sec_2fa no está disponible, la respuesta es `403 Forbidden`.
+La contraseña de AMI no pide código. Cada intento fallido queda en `/var/log/tlania/audit.log` con la misma línea que
+un inicio de sesión web fallido, de modo que Fail2Ban también bloquea los intentos repetidos por la API.
+
 *Respuesta*
 
 ```json
