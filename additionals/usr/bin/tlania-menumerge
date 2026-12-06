@@ -147,6 +147,24 @@ deleteSmartyCompileFiles();
 exit(0);
 
 /**
+ * Borra de acl.db las filas repetidas de $sTable que cumplen $sWhere e informa cuántas y cuáles (su columna id,
+ * o rowid si la tabla no tiene id), para que el administrador vea qué se quitó.
+ */
+function delete_reported(PDO $db, $sTable, $sWhere, array $aParams = array())
+{
+    $t = '"'.str_replace('"', '""', $sTable).'"';
+    $hasId = FALSE;
+    foreach ($db->query('PRAGMA table_info('.$db->quote($sTable).')')->fetchAll(PDO::FETCH_ASSOC) as $c) if ($c['name'] === 'id') $hasId = TRUE;
+    $col = $hasId ? 'id' : 'rowid';
+    $st = $db->prepare("SELECT $col FROM $t WHERE $sWhere ORDER BY 1");
+    $st->execute($aParams);
+    $ids = $st->fetchAll(PDO::FETCH_COLUMN);
+    if (count($ids) == 0) return;
+    $db->prepare("DELETE FROM $t WHERE $sWhere")->execute($aParams);
+    fwrite(STDERR, 'INFO: acl.db: '.count($ids)." repeated rows removed from $sTable ($col ".implode(', ', $ids).")\n");
+}
+
+/**
  * Pasa las filas de $sTable con $sCol = $iFrom a $iTo. Con $aSame (las demás columnas que hacen repetida una
  * fila), primero se quitan las que ya existen con $iTo, para no chocar con un índice UNIQUE ni dejar filas
  * repetidas. Las columnas se comparan con IS (NULL igual a NULL).
@@ -157,8 +175,7 @@ function move_rows(PDO $db, $sTable, $sCol, $iFrom, $iTo, $aSame)
     if (is_array($aSame)) {
         $cond = '';
         foreach ($aSame as $c) $cond .= " AND k.$c IS $t.$c";
-        $db->prepare("DELETE FROM $t WHERE $sCol = ? AND EXISTS (SELECT 1 FROM $t k WHERE k.$sCol = ?$cond)")
-            ->execute(array($iFrom, $iTo));
+        delete_reported($db, $sTable, "$sCol = ? AND EXISTS (SELECT 1 FROM $t k WHERE k.$sCol = ?$cond)", array($iFrom, $iTo));
     }
     $db->prepare("UPDATE $t SET $sCol = ? WHERE $sCol = ?")->execute(array($iTo, $iFrom));
 }
@@ -170,15 +187,21 @@ function move_rows(PDO $db, $sTable, $sCol, $iFrom, $iTo, $aSame)
  * Se queda la primera fila de menu (rowid menor), el recurso de id menor y el privilegio de id menor (su
  * columna id, la que guardan los permisos, no rowid); las tablas que apuntan
  * a un recurso repetido pasan al que se queda y se quitan las filas que quedan idénticas
- * (permisos, accesos directos, privilegios). Las notas y los avisos solo cambian de recurso.
+ * (permisos, accesos directos, privilegios). Las notas y los avisos solo cambian de recurso. Cada fila
+ * quitada y cada privilegio juntado se informa en la salida de errores con sus ids.
  */
 function dedupe_menu_resources($sMenuDb, $sAclDb)
 {
     try {
         $menu = new PDO("sqlite:$sMenuDb");
         $menu->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-        $n = $menu->exec('DELETE FROM menu WHERE rowid NOT IN (SELECT MIN(rowid) FROM menu GROUP BY id)');
-        if ($n > 0) fwrite(STDERR, "INFO: menu.db: $n repeated menu rows removed\n");
+        $gone = $menu->query('SELECT id, rowid FROM menu WHERE rowid NOT IN (SELECT MIN(rowid) FROM menu GROUP BY id) ORDER BY rowid')
+            ->fetchAll(PDO::FETCH_NUM);
+        if (count($gone) > 0) {
+            $menu->exec('DELETE FROM menu WHERE rowid NOT IN (SELECT MIN(rowid) FROM menu GROUP BY id)');
+            fwrite(STDERR, 'INFO: menu.db: '.count($gone).' repeated menu rows removed ('
+                .implode(', ', array_map(function ($r) { return "$r[0] rowid $r[1]"; }, $gone)).")\n");
+        }
 
         $acl = new PDO("sqlite:$sAclDb");
         $acl->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
@@ -212,6 +235,7 @@ function dedupe_menu_resources($sMenuDb, $sAclDb)
                 if (in_array($t, $allTables, TRUE)) move_rows($acl, $t, 'id_module_privilege', $iFrom, $iTo, $cols);
             }
             $acl->prepare('DELETE FROM acl_module_privileges WHERE id = ?')->execute(array($iFrom));
+            fwrite(STDERR, "INFO: acl.db: privilege id $iFrom merged into id $iTo\n");
         };
         foreach ($dups as $d) {
             list($iDup, $iKeep, $sName) = $d;
@@ -241,8 +265,7 @@ function dedupe_menu_resources($sMenuDb, $sAclDb)
                 array_map(function ($c) { return array_merge($c, array('id_resource')); }, $unique),
                 array_map(function ($c) { return array_merge($c, array('id_module_privilege')); }, $privPerms)) as $t => $cols) {
             if (!in_array($t, $allTables, TRUE)) continue;
-            $n = $acl->exec("DELETE FROM $t WHERE rowid NOT IN (SELECT MIN(rowid) FROM $t GROUP BY ".implode(', ', $cols).')');
-            if ($n > 0) fwrite(STDERR, "INFO: acl.db: $n repeated rows removed from $t\n");
+            delete_reported($acl, $t, "rowid NOT IN (SELECT MIN(rowid) FROM \"$t\" GROUP BY ".implode(', ', $cols).')');
         }
         $acl->commit();
     } catch (PDOException $e) {
