@@ -67,6 +67,15 @@ queda en marcha al final solo si lo estaba antes (nunca se reinicia por otra cau
   que caducaron entre la exportación y la importación. En SQLite falla si falta una tabla del
   manifiesto o, salvo en `menu.db` y `acl.db` (la fusión de menús agrega y quita filas), si el
   número de filas difiere.
+  Los cambios conocidos de los módulos (`MIGRATED_TABLES`, cada uno con su motivo) son líneas
+  `WARN:` del informe y no un fallo: `asterisk.globals` (fax/install.php pasa `FAX_RX*` a
+  `fax_details`; las demás variables deben seguir), `modules`, `admin`, `notifications`,
+  `pjsipsettings`, `endpointconfig.model` y `model_properties`, `asterisk.cidlookup_incoming`
+  (superfecta/install.php borra las filas sin fuente de búsqueda, `cidlookup_id` 0, y
+  cidlookup/install.php las que no tienen ruta entrante; las filas con fuente y ruta deben seguir),
+  `iptables.db` `filter` y `port` (solo pueden crecer: los deltas de tlania-security agregan reglas) y
+  `email.db` `statistics` (postfix_stats.php borra las de más de 10 días). Cualquier otra diferencia
+  sigue haciendo fallar `verify`.
 - `dialplan` deja `asterisk.admin.need_reload` en `false` después de `retrieve_conf` (que lo pone en
   `true`) y de recargar Asterisk: tras la importación no queda pendiente "Aplicar cambios".
 - `mail`: con Cyrus 3 por id (`uuid/`), `postrestore_em_db` crea un INBOX vacío por cuenta antes de

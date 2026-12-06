@@ -91,6 +91,29 @@ class TlaniaImport
     // adaptar se rechaza (no se importa y este sistema conserva el suyo). mariadb-asterisk guarda la configuración de
     // la central (extensiones, troncales, rutas, colas, buzones) a la que se refieren los demás datos
     const ESSENTIAL_ITEMS = 'mariadb-asterisk';
+    // cambios conocidos que hacen los módulos al instalarse o actualizarse durante la importación (F-031): verify los
+    // escribe como WARN en el informe con su motivo y no falla por ellos. Clave 'mariadb BASE.TABLA' o
+    // 'sqlite ARCHIVO TABLA' => array(regla, motivo). Reglas: 'any' (los módulos regeneran la tabla), 'grows' (solo
+    // agregan filas) o una condición SQL: todas las filas que la cumplían después de la carga deben seguir ahí.
+    // Cualquier otra diferencia sigue siendo un fallo.
+    const MIGRATED_TABLES = array(
+        'mariadb asterisk.globals' => array("variable NOT IN ('FAX_RX', 'FAX_RX_EMAIL', 'FAX_RX_FROM')",
+            'fax/install.php moves FAX_RX, FAX_RX_EMAIL and FAX_RX_FROM to fax_details'),
+        'mariadb asterisk.modules' => array('any', 'module records of the modules installed on this system'),
+        'mariadb asterisk.admin' => array('any', 'variables that install_amp and retrieve_conf of this system set'),
+        'mariadb asterisk.notifications' => array('any', 'the modules add and reset their notifications'),
+        'mariadb asterisk.pjsipsettings' => array('any', 'core/install.php sets the PJSIP settings of this Asterisk version'),
+        'mariadb asterisk.cidlookup_incoming' => array("cidlookup_id <> 0 AND EXISTS (SELECT 1 FROM asterisk.incoming i"
+            ." WHERE COALESCE(i.extension, '') = COALESCE(cidlookup_incoming.extension, '')"
+            ." AND COALESCE(i.cidnum, '') = COALESCE(cidlookup_incoming.cidnum, ''))",
+            'superfecta/install.php deletes the rows without a lookup source (cidlookup_id 0, None) and'
+            .' cidlookup/install.php the rows without an inbound route; no lookup is lost'),
+        'mariadb endpointconfig.model' => array('any', 'tlania-endpointconfig2 installs the phone models it ships'),
+        'mariadb endpointconfig.model_properties' => array('any', 'tlania-endpointconfig2 installs the phone models it ships'),
+        'sqlite iptables.db filter' => array('grows', 'the tlania-security deltas add default rules (SIP over TCP and TLS, mail submission 587)'),
+        'sqlite iptables.db port' => array('grows', 'the tlania-security deltas add default ports (SIP over TCP and TLS, mail submission 587)'),
+        'sqlite email.db statistics' => array('any', 'postfix_stats.php deletes the mail statistics older than 10 days and adds new ones'),
+    );
     // archivos SQLite que guardan secretos (state-inventory.md sección 3: hashes de contraseñas de la GUI, contraseñas de
     // buzones y listas de correo, contraseña del respaldo por FTP): se instalan 0640, nunca legibles por otros
     const SECRET_SQLITE = 'acl.db email.db FTP.db';
@@ -1405,6 +1428,17 @@ class TlaniaImport
             if (count($diff)) $this->fail("$db: row counts differ from the manifest: ".implode('; ', $diff));
             $this->note(sprintf('%s: loaded, %d tables, %d rows, counts equal to the manifest', $db, count($counts), array_sum($counts)));
         }
+        // F-031: filas que los módulos no deben quitar (condición de MIGRATED_TABLES), contadas después de la carga
+        $kept = array();
+        foreach (self::MIGRATED_TABLES as $key => $x) {
+            if ($x[0] === 'any' || $x[0] === 'grows' || strpos($key, 'mariadb ') !== 0) continue;
+            list($db, $tb) = explode('.', substr($key, 8), 2);
+            if (!$this->loaded($db)) continue;
+            $n = $this->count('SELECT COUNT(*) FROM '.$this->qi($db).'.'.$this->qi($tb).' WHERE '.$x[0]);
+            if (!is_null($n)) $kept[$key] = $n;
+        }
+        $this->state['flags']['verify_kept'] = $kept;
+        $this->writeState();
         foreach ($this->manifest['warnings'] as $wn) {
             if ($wn['code'] === 'non_utf8mb4' || $wn['code'] === 'inconsistent_snapshot') $this->note($wn['code'].' '.$wn['item'].': '.$wn['text'].' (v1: no conversion)');
         }
@@ -2180,6 +2214,12 @@ class TlaniaImport
                     $lines[] = "mariadb {$d['name']}.$name: $n, manifest {$t['rows']} (session/cache table: Roundcube deletes expired rows)";
                     continue;
                 }
+                $why = is_null($n) ? NULL : $this->migratedChange("mariadb {$d['name']}.$name", $n, $t['rows']);
+                if (!is_null($why)) {
+                    $eq++;
+                    $lines[] = "WARN: mariadb {$d['name']}.$name: $n, manifest {$t['rows']} ($why)";
+                    continue;
+                }
                 $lines[] = "mariadb {$d['name']}.$name: ".(is_null($n) ? 'missing' : $n).", manifest {$t['rows']}";
             }
             $lines[] = sprintf('mariadb %s: %d of %d tables with the manifest row count', $d['name'], $eq, count($d['tables']));
@@ -2194,6 +2234,9 @@ class TlaniaImport
             foreach ($e['sqlite']['tables'] as $t) {
                 $n = $this->sqliteCount($f, 'SELECT COUNT(*) FROM "'.str_replace('"', '""', $t['name']).'"');
                 if (is_null($n)) $missing[] = $t['name'].' missing';
+                elseif ($n !== $t['rows'] && !is_null($why = $this->migratedChange('sqlite '.$e['sqlite']['name'].' '.$t['name'], $n, $t['rows']))) {
+                    $lines[] = 'WARN: sqlite '.$e['sqlite']['name'].' '.$t['name'].": $n, manifest {$t['rows']} ($why)";
+                }
                 elseif ($n !== $t['rows']) {
                     $diff[] = $t['name'].' '.$n.'/'.$t['rows'];
                     // la fusión de menús agrega o quita algunas filas, nunca vacía una tabla (nueva comprobación)
@@ -2245,6 +2288,20 @@ class TlaniaImport
         foreach ($lines as $l) $this->note($l);
         $this->writeReport();
         if (count($bad)) $this->fail('verification found differences: '.implode(', ', $bad));
+    }
+
+    // motivo de un cambio conocido de MIGRATED_TABLES que la regla admite, NULL si no lo es (F-031)
+    private function migratedChange($sKey, $n, $iWant)
+    {
+        if (!isset(self::MIGRATED_TABLES[$sKey])) return NULL;
+        list($rule, $why) = self::MIGRATED_TABLES[$sKey];
+        if ($rule === 'any') return $why;
+        if ($rule === 'grows') return ($n >= $iWant) ? $why : NULL;
+        if (!isset($this->state['flags']['verify_kept'][$sKey])) return NULL;
+        list($db, $tb) = explode('.', substr($sKey, 8), 2);
+        $k = $this->count('SELECT COUNT(*) FROM '.$this->qi($db).'.'.$this->qi($tb).' WHERE '.$rule);
+        $want = $this->state['flags']['verify_kept'][$sKey];
+        return ($k === $want) ? "$why; the $k rows to keep are all there" : NULL;
     }
 
     private function writeReport()

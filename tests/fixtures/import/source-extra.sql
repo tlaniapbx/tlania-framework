@@ -25,3 +25,16 @@ INSERT INTO roundcubedb.users VALUES (1, 'alice@example.test');
 -- Una vista propia de asteriskcdrdb (reportes), creada por root con su DEFINER: la importación la
 -- conserva (SIS-037)
 CREATE VIEW asteriskcdrdb.v_answered AS SELECT uniqueid, calldate FROM asteriskcdrdb.cdr;
+-- Tablas que cambian los módulos al instalarse (F-031): el módulo fax pasa FAX_RX* de globals a
+-- fax_details; cidlookup y superfecta borran las filas de cidlookup_incoming sin fuente de búsqueda
+-- (cidlookup_id 0, «Ninguna») o sin ruta entrante; la fila con fuente (2) y ruta se conserva
+CREATE TABLE asterisk.globals (variable char(20) NOT NULL PRIMARY KEY, value char(50)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+INSERT INTO asterisk.globals VALUES ('FAX_RX', 'disabled'), ('FAX_RX_EMAIL', ''), ('FAX_RX_FROM', ''), ('RINGTIMER', '15');
+CREATE TABLE asterisk.modules (id int NOT NULL PRIMARY KEY, modulename varchar(50)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+INSERT INTO asterisk.modules VALUES (1, 'core');
+CREATE TABLE asterisk.incoming (extension varchar(50), cidnum varchar(50), destination varchar(50)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+INSERT INTO asterisk.incoming VALUES ('5550001000', '', 'from-did-direct,100,1'), ('5550002000', '', 'from-did-direct,100,1');
+CREATE TABLE asterisk.cidlookup (cidlookup_id int NOT NULL PRIMARY KEY, description varchar(50)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+INSERT INTO asterisk.cidlookup VALUES (2, 'Agenda');
+CREATE TABLE asterisk.cidlookup_incoming (cidlookup_id int NOT NULL, extension varchar(50), cidnum varchar(50)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+INSERT INTO asterisk.cidlookup_incoming VALUES (0, '5550001000', ''), (0, '5559999000', ''), (2, '5550002000', '');

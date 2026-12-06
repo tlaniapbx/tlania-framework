@@ -123,14 +123,16 @@ stub fwconfig ':'
 stub fb_client ':'
 # $STUB/acl-delta: tlania-module-sync aplica como dbprocess un delta de acl.db que agrega una columna, y
 # falla como el real («duplicate column name») si la base ya la tiene (F-028)
-stub tlania-module-sync 'if [ -f "$STUB/acl-delta" ]; then sqlite3 "$TLANIA_IMPORT_ROOT/var/www/db/acl.db" "ALTER TABLE acl_user ADD COLUMN password_hash varchar(255)" || exit 1; fi'
+# $STUB/iptables.sql y $STUB/email.sql: lo que hacen los deltas de tlania-security (reglas nuevas) y el
+# trabajo de estadísticas de correo (borra las filas viejas) sobre las bases SQLite importadas (F-031)
+stub tlania-module-sync 'if [ -f "$STUB/acl-delta" ]; then sqlite3 "$TLANIA_IMPORT_ROOT/var/www/db/acl.db" "ALTER TABLE acl_user ADD COLUMN password_hash varchar(255)" || exit 1; fi; for f in iptables email; do [ -f "$STUB/$f.sql" ] && { sqlite3 "$TLANIA_IMPORT_ROOT/var/www/db/$f.db" < "$STUB/$f.sql" || exit 1; }; done; exit 0'
 stub prosodygroup ':'
 # install_amp también representa al webmail en ejecución: la recolección de basura de Roundcube borra las
 # sesiones caducadas después de la carga; $STUB/rc-users hace que también pierda una fila de usuario
 # $STUB/module-table: install_amp crea, como Superfecta, una tabla con DEFAULT CHARSET=utf8mb4 sin COLLATE
 # (intercalación por omisión del juego de caracteres, no la de la base importada) y retrieve_conf la une
 # con una tabla importada; con intercalaciones distintas falla con «Illegal mix of collations» (F-030)
-stub install_amp 'printf "CREATE TABLE IF NOT EXISTS asterisk.tlaniapbx_settings (keyword VARCHAR(50) NOT NULL PRIMARY KEY, value VARCHAR(255));\n" | "$STUB_CLI" --defaults-file="$STUB_CNF"; printf "DELETE FROM roundcubedb.session WHERE changed < \x272026-06-01\x27;\n" | "$STUB_CLI" --defaults-file="$STUB_CNF" 2> /dev/null; [ -f "$STUB/rc-users" ] && printf "DELETE FROM roundcubedb.users;\n" | "$STUB_CLI" --defaults-file="$STUB_CNF"; [ -f "$STUB/module-table" ] && printf "CREATE TABLE asterisk.superfecta_to_incoming (extension VARCHAR(20) NOT NULL PRIMARY KEY, superfecta_id INT) DEFAULT CHARSET=utf8mb4;\n" | "$STUB_CLI" --defaults-file="$STUB_CNF"; [ -n "${IPBX_INSTALL_DBPASS:-}" ] && echo "install_amp got a password" >> "$STUB/argv.log"; exit 0'
+stub install_amp 'printf "CREATE TABLE IF NOT EXISTS asterisk.tlaniapbx_settings (keyword VARCHAR(50) NOT NULL PRIMARY KEY, value VARCHAR(255));\n" | "$STUB_CLI" --defaults-file="$STUB_CNF"; printf "DELETE FROM roundcubedb.session WHERE changed < \x272026-06-01\x27;\n" | "$STUB_CLI" --defaults-file="$STUB_CNF" 2> /dev/null; [ -f "$STUB/rc-users" ] && printf "DELETE FROM roundcubedb.users;\n" | "$STUB_CLI" --defaults-file="$STUB_CNF"; [ -f "$STUB/schema.sql" ] && "$STUB_CLI" --defaults-file="$STUB_CNF" < "$STUB/schema.sql"; [ -f "$STUB/module-table" ] && printf "CREATE TABLE asterisk.superfecta_to_incoming (extension VARCHAR(20) NOT NULL PRIMARY KEY, superfecta_id INT) DEFAULT CHARSET=utf8mb4;\n" | "$STUB_CLI" --defaults-file="$STUB_CNF"; [ -n "${IPBX_INSTALL_DBPASS:-}" ] && echo "install_amp got a password" >> "$STUB/argv.log"; exit 0'
 # retrieve_conf termina con needreload() (need_reload = true), como el real
 stub retrieve_conf '[ -f "$STUB/module-table" ] && { printf "SELECT COUNT(*) FROM asterisk.superfecta_to_incoming s JOIN asterisk.users u ON s.extension = u.extension;\n" | "$STUB_CLI" --defaults-file="$STUB_CNF" > /dev/null || exit 1; }; printf "UPDATE asterisk.admin SET value = \x27true\x27 WHERE variable = \x27need_reload\x27;\n" | "$STUB_CLI" --defaults-file="$STUB_CNF"'
 # backupengine ejecuta "mysql -h localhost DB" para la carga no confiable; la configuración del cliente de Debian
@@ -174,7 +176,9 @@ make_export() { # directorio-salida [opciones adicionales de tlania-export...]
     sqlite3 "$S/var/www/db/meet.db" "CREATE TABLE emailconfig (id integer primary key, subject varchar(255), content text); INSERT INTO emailconfig VALUES (1, 'Invitation', 'x');"
     sqlite3 "$S/var/www/db/settings.db" "CREATE TABLE settings (key varchar(32), value varchar(32)); INSERT INTO settings VALUES ('issabel_version_release', '5.0.0-19'), ('language', 'es');"
     sqlite3 "$S/var/www/db/email.db" "CREATE TABLE domain (id INTEGER PRIMARY KEY, domain_name varchar(50)); CREATE TABLE accountuser (id INTEGER PRIMARY KEY, id_domain INTEGER, username varchar(50), password varchar(50), quota INTEGER);
-        INSERT INTO domain VALUES (1, 'example.test'); INSERT INTO accountuser VALUES (1, 1, 'alice@example.test', '', 50000);"
+        INSERT INTO domain VALUES (1, 'example.test'); INSERT INTO accountuser VALUES (1, 1, 'alice@example.test', '', 50000);
+        CREATE TABLE statistics (id integer not null primary key, date datetime, unix_time integer, total integer, type integer);
+        INSERT INTO statistics VALUES (1, '2026-11-01 00:00:00', 1793491200, 3, 1), (2, '2026-11-20 00:00:00', 1795132800, 4, 1);"
     sqlite3 "$S/var/www/db/iptables.db" "CREATE TABLE tmp_execute (id integer primary key, exec_in_sys integer, first_time integer); INSERT INTO tmp_execute VALUES (1, 1, 0);
         CREATE TABLE whitelist (ip_address TEXT, note TEXT); CREATE TABLE port (id integer primary key, name varchar(15), protocol varchar(7), details varchar(50), comment varchar(100));
         INSERT INTO port VALUES (5, 'SSH', 'TCP', '22', '22'), (9, 'ALT', 'TCP', '2222', '2222');
@@ -494,6 +498,28 @@ dbcoll=$(q "SELECT default_collation_name FROM information_schema.schemata WHERE
 check "F-030: the import finishes and retrieve_conf joins the new table with an imported one (rc=$rc: $(echo "$out" | grep -m1 -P '^STEP\t\S+\tfailed' | tr '\t' ' '))" "[ $rc = 0 ] && [ \"\$(stepstatus)\" = '$alldone' ]"
 check "F-030: the new table converted to the collation of asterisk ($dbcoll) and reported" "[ \"\$(q \"SELECT table_collation FROM information_schema.tables WHERE table_schema = 'asterisk' AND table_name = 'superfecta_to_incoming'\")\" = '$dbcoll' ] && grep -q 'asterisk.superfecta_to_incoming: created during the import with utf8mb4_.*, converted to $dbcoll' '$R/var/log/tlania/import.log'"
 check "F-030: the imported tables keep their collation (users utf8mb4_unicode_ci, MyISAM fax_details latin1_swedish_ci)" "[ \"\$(q \"SELECT GROUP_CONCAT(table_collation ORDER BY table_name) FROM information_schema.tables WHERE table_schema = 'asterisk' AND table_name IN ('fax_details', 'users')\")\" = 'latin1_swedish_ci,utf8mb4_unicode_ci' ]"
+
+echo "# F-031: verify warns about the known changes of the modules and still fails on any other loss"
+# $STUB/schema.sql: install_amp como los install.php de fax, cidlookup y superfecta y el registro de módulos
+migrations() {
+    printf '%s\n' "USE asterisk;" "DELETE FROM asterisk.globals WHERE variable IN ('FAX_RX', 'FAX_RX_EMAIL', 'FAX_RX_FROM');" \
+        "INSERT INTO asterisk.modules VALUES (2, 'fax');" \
+        "DELETE FROM asterisk.cidlookup_incoming WHERE NOT EXISTS (SELECT 1 FROM asterisk.incoming i WHERE i.extension = cidlookup_incoming.extension AND i.cidnum = cidlookup_incoming.cidnum);" \
+        "DELETE c1 FROM asterisk.cidlookup_incoming c1 LEFT JOIN asterisk.cidlookup c2 ON c1.cidlookup_id = c2.cidlookup_id WHERE c2.cidlookup_id IS NULL;" > "$STUB/schema.sql"
+    printf '%s\n' "INSERT INTO filter VALUES (3, 'INPUT', 'ANY', '', '0.0.0.0/0', '0.0.0.0/0', 'TCP', 'ANY', '9', '', '', 'ACCEPT', 3, 1, '');" > "$STUB/iptables.sql"
+    printf '%s\n' "DELETE FROM statistics WHERE id = 1;" > "$STUB/email.sql"
+}
+fresh; migrations; run "$EXP"
+rep=$(ls "$R"/var/lib/tlania/import/report/import-*.txt 2> /dev/null | head -1)
+check "F-031: module migrations are not a verify failure (rc=$rc: $(echo "$out" | grep -m1 -P '^STEP\t\S+\tfailed' | tr '\t' ' '))" "[ $rc = 0 ] && [ \"\$(stepstatus)\" = '$alldone' ]"
+check "F-031: each known change is a WARN line of the report with its reason" "[ -n '$rep' ] && grep -q 'WARN: mariadb asterisk.globals: 1, manifest 4 (fax' '$rep' && grep -q 'WARN: mariadb asterisk.modules: 2, manifest 1 (' '$rep' && grep -q 'WARN: mariadb asterisk.cidlookup_incoming: 1, manifest 3 (' '$rep' && grep -q 'WARN: sqlite iptables.db filter: 3, manifest 2 (' '$rep' && grep -q 'WARN: sqlite email.db statistics: 1, manifest 2 (' '$rep'"
+check "F-031: the cidlookup row with a lookup source and a route is kept" "[ \"\$(q 'SELECT CONCAT_WS(0x3a, cidlookup_id, extension) FROM asterisk.cidlookup_incoming')\" = '2:5550002000' ]"
+fresh; migrations; echo "DELETE FROM asterisk.cidlookup_incoming WHERE cidlookup_id = 2;" >> "$STUB/schema.sql"; run "$EXP"
+check "F-031: losing a cidlookup row with a lookup source and a route still fails verify (rc=$rc)" "[ $rc = 1 ] && echo \"\$out\" | grep -qP '^STEP\tverify\tfailed.*mariadb asterisk'"
+fresh; migrations; echo "DELETE FROM asterisk.globals WHERE variable = 'RINGTIMER';" >> "$STUB/schema.sql"; run "$EXP"
+check "F-031: losing a global that is not a fax setting still fails verify (rc=$rc)" "[ $rc = 1 ] && echo \"\$out\" | grep -qP '^STEP\tverify\tfailed.*mariadb asterisk'"
+fresh; migrations; echo "DELETE FROM filter WHERE id = 1;" > "$STUB/iptables.sql"; run "$EXP"
+check "F-031: iptables.db losing a rule still fails verify (rc=$rc)" "[ $rc = 1 ] && echo \"\$out\" | grep -qP '^STEP\tverify\tfailed.*iptables.db'"
 
 echo "# verify: only session/cache tables may lose rows"
 fresh; touch "$STUB/rc-users"; run "$EXP"
