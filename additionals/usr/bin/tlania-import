@@ -32,6 +32,16 @@ ini_set('display_errors', 'stderr');
 
 const TI_PROG = 'tlania-import';
 
+// una interrupción (Ctrl-C, SIGTERM al detener la unidad de la interfaz web, cierre de la terminal) termina con exit():
+// así corren las funciones de cierre, que borran el directorio de trabajo de /var/tmp/tlania-import (la copia de la
+// exportación, del tamaño de la exportación). Sin esto, la señal mataba el proceso y la copia quedaba allí
+if (function_exists('pcntl_async_signals')) {
+    pcntl_async_signals(TRUE);
+    foreach (array(SIGINT => 130, SIGTERM => 143, SIGHUP => 129) as $iSig => $iRc) {
+        pcntl_signal($iSig, function () use ($iRc) { exit($iRc); });
+    }
+}
+
 function ti_help()
 {
     print <<<'TXT'
@@ -63,10 +73,20 @@ Steps, in order: restore-point (Asterisk stopped, then dumps and copies of every
 writes, in /var/lib/tlania/import/restore-point), mariadb (each database dropped and loaded),
 names (D7/D18 name statements, before the schema step), sqlite (/var/www/db, menus merged
 for the modules installed here), schema (module upgrades from the source versions,
-install_amp), files (path map, owner by name), mail (sasldb accounts, spool, reconstruct), dialplan
+install_amp; every imported trunk left disabled; the records of source modules this Tlania does
+not ship removed), files (path map, owner by name), mail (sasldb accounts, spool, reconstruct), dialplan
 (regenerated, never copied), firewall (iptables.db applied unless it would lock out this SSH
 connection; fail2ban ignoreip), services, verify (report in /var/lib/tlania/import/report).
 Asterisk is stopped during the import and started at the end only if it was running.
+
+Imported trunks are left disabled, as PBX > Trunks disables one (trunks.disabled on, its peer,
+user and register rows flagged off): the migrated PBX places no call through a provider before
+the operator has checked it. The import and --status print
+"troncales importadas deshabilitadas: N; habilítelas en PBX › Troncales tras revisarlas".
+Modules registered in the source that this Tlania does not ship (no directory under
+admin/modules, e.g. tts) are listed by --dry-run as not importable; the import removes their
+records (what Uninstall does in the module admin for a broken module), so no "broken module"
+notification is left. --rollback restores both with the databases of the restore point.
 
 Options:
   --dry-run               check the export and every precondition and print, per item, what
@@ -85,7 +105,8 @@ Options:
 
 Report lines on stdout, tab-separated (read by the rehearsal harness): STEP <step> <done|
 failed|skipped|would-run> [detail]; ITEM <item> <load|rename|copy|regenerate|report|skipped>
-<detail>; REMOVED <menu id> not-installed; WARNING <code> <item|-> <text>.
+<detail>; REMOVED <menu id> not-installed; MODULE <module> <not-importable|removed> <detail>;
+WARNING <code> <item|-> <text>.
 
 A failed step leaves /var/lib/tlania/import/state: run tlania-import again with the same export
 to continue (finished steps are not repeated), or --rollback. The checked copy of the export is

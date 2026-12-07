@@ -2,14 +2,19 @@
 -- import touches after the load (admin, ampusers, trunks) and a synthetic extension secret
 -- that must never reach the log or the report.
 USE asterisk;
-CREATE TABLE trunks (trunkid INT NOT NULL PRIMARY KEY, tech VARCHAR(10)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-INSERT INTO trunks VALUES (1, 'pjsip');
+-- trunks: two enabled (PJSIP with its registration, IAX2 with peer, user and registration rows) and one
+-- the source already had disabled; the import leaves every one disabled as PBX > Trunks does
+CREATE TABLE trunks (trunkid INT NOT NULL PRIMARY KEY, tech VARCHAR(10), disabled VARCHAR(4) DEFAULT 'off') ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+INSERT INTO trunks VALUES (1, 'pjsip', 'off'), (2, 'iax2', NULL), (3, 'pjsip', 'on');
+CREATE TABLE iax (id VARCHAR(20) NOT NULL, keyword VARCHAR(30) NOT NULL, data VARCHAR(255), flags INT NOT NULL DEFAULT 0, PRIMARY KEY (id, keyword)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+INSERT INTO iax VALUES ('tr-peer-2', 'host', 'iax.example.test', 2), ('tr-user-2', 'context', 'from-trunk', 2), ('tr-reg-2', 'register', 'user:pw@iax.example.test', 0), ('300', 'context', 'from-internal', 2);
 CREATE TABLE admin (variable VARCHAR(20) NOT NULL PRIMARY KEY, value VARCHAR(80)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 INSERT INTO admin VALUES ('need_reload', 'true');
 CREATE TABLE ampusers (username VARCHAR(20) NOT NULL PRIMARY KEY, password_sha1 VARCHAR(40)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 INSERT INTO ampusers VALUES ('admin', SHA1('source-ami-secret-1'));
-CREATE TABLE sip (id VARCHAR(20) NOT NULL, keyword VARCHAR(30) NOT NULL, data VARCHAR(255), PRIMARY KEY (id, keyword)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-INSERT INTO sip VALUES ('100', 'secret', 'ext-secret-S3cr3t-100');
+CREATE TABLE sip (id VARCHAR(20) NOT NULL, keyword VARCHAR(30) NOT NULL, data VARCHAR(255), flags INT NOT NULL DEFAULT 0, PRIMARY KEY (id, keyword)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+INSERT INTO sip VALUES ('100', 'secret', 'ext-secret-S3cr3t-100', 2);
+INSERT INTO sip VALUES ('pjsip-1', 'server', 'sip.example.test', 2), ('pjsip-1', 'registration', 'send', 3), ('tr-reg-1', 'register', 'x', 0), ('pjsip-3', 'server', 'old.example.test', 1);
 INSERT INTO issabelpbx_settings VALUES ('AMPMGRPASS', 'source-ami-secret-1');
 ALTER TABLE issabelpbx_settings ADD name varchar(80), ADD level tinyint(1), ADD description text, ADD type varchar(25), ADD options text, ADD defaultval varchar(255), ADD readonly tinyint(1), ADD hidden tinyint(1), ADD category varchar(50), ADD module varchar(25), ADD emptyok tinyint(1), ADD sortorder int(11);
 INSERT INTO issabelpbx_settings (keyword, value, defaultval) VALUES ('VIEW_ISSABELPBX', 'views/issabelpbx.php', 'views/issabelpbx.php');
@@ -37,7 +42,9 @@ CREATE VIEW asterisk.v_cross AS SELECT calldate FROM asteriskcdrdb.cdr;
 CREATE TABLE asterisk.globals (variable char(20) NOT NULL PRIMARY KEY, value char(50)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 INSERT INTO asterisk.globals VALUES ('FAX_RX', 'disabled'), ('FAX_RX_EMAIL', ''), ('FAX_RX_FROM', ''), ('RINGTIMER', '15');
 CREATE TABLE asterisk.modules (id int NOT NULL PRIMARY KEY, modulename varchar(50)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-INSERT INTO asterisk.modules VALUES (1, 'core');
+-- tts: a module of Issabel 5 that this Tlania does not ship (no directory under admin/modules): reported by
+-- the analysis and its record removed, so the module admin never reports it broken
+INSERT INTO asterisk.modules VALUES (1, 'core'), (3, 'tts');
 CREATE TABLE asterisk.incoming (extension varchar(50), cidnum varchar(50), destination varchar(50)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 INSERT INTO asterisk.incoming VALUES ('5550001000', '', 'from-did-direct,100,1'), ('5550002000', '', 'from-did-direct,100,1');
 CREATE TABLE asterisk.cidlookup (cidlookup_id int NOT NULL PRIMARY KEY, description varchar(50)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
