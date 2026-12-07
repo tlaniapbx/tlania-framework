@@ -184,7 +184,7 @@ make_export() { # directorio-salida [opciones adicionales de tlania-export...]
         INSERT INTO port VALUES (5, 'SSH', 'TCP', '22', '22'), (9, 'ALT', 'TCP', '2222', '2222');
         CREATE TABLE filter (id integer primary key, traffic varchar(15), eth_in varchar(15), eth_out varchar(15), ip_source varchar(50), ip_destiny varchar(50), protocol varchar(10), sport varchar(20), dport varchar(20), icmp_type varchar(50), number_ip varchar(25), target varchar(15), rule_order integer, activated integer, state varchar(50));
         INSERT INTO filter VALUES (1, 'INPUT', 'ANY', '', '0.0.0.0/0', '0.0.0.0/0', 'TCP', 'ANY', '5', '', '', 'ACCEPT', 1, 1, ''), (2, 'INPUT', 'ANY', '', '0.0.0.0/0', '0.0.0.0/0', 'ALL', '', '', '', '', 'REJECT', 2, 1, '');"
-    sqlite3 "$S/var/lib/asterisk/astdb.sqlite3" "CREATE TABLE astdb (key varchar(256), value varchar(256), PRIMARY KEY (key)); INSERT INTO astdb VALUES ('/AMPUSER/100/cidname', 'Test One'), ('/DND/100', 'YES'), ('/CF/100', '200'), ('/registrar/contact/100;@0a1b', '{\"expiration_time\":\"1795400000\"}');"
+    sqlite3 "$S/var/lib/asterisk/astdb.sqlite3" "CREATE TABLE astdb (key varchar(256), value varchar(256), PRIMARY KEY (key)); INSERT INTO astdb VALUES ('/AMPUSER/100/cidname', 'Test One'), ('/DND/100', 'YES'), ('/CF/100', '200'), ('/registrar/contact/100;@0a1b', '{\"expiration_time\":\"1795400000\"}');${ASTDB_EXTRA:-}"
     if [ "${SASLDB_JUNK:-0}" = 1 ]; then
         # un sasldb que no es GNU dbm ni Berkeley DB: no se puede adaptar (se rechaza ese elemento)
         printf 'not a sasl database, synthetic\n' > "$S/etc/sasl2/sasldb2"
@@ -570,6 +570,11 @@ check "expired /registrar/ contacts dropped by Asterisk are not a verify failure
 check "every other astdb key is still verified" "[ \"\$(sqlite3 '$R/var/lib/asterisk/astdb.sqlite3' \"select count(*) from astdb where key not like '/registrar/%'\")\" = 3 ]"
 fresh; printf '%s\n/CF/100\n' "$R/var/lib/asterisk/astdb.sqlite3" > "$STUB/purge-registrar"; run "$EXP"
 check "a lost key outside /registrar/ still fails verify (rc=$rc)" "[ $rc = 1 ] && echo \"\$out\" | grep -qP '^STEP\\tverify\\tfailed.*astdb'"
+# app_queue deletes at startup the persistent members of a queue that no longer exists or has none (seen on a lab VM:
+# /Queue/PersistentMembers/300 of an Issabel 5 backup); that key is Asterisk's own, like the /registrar/ contacts
+ASTDB_EXTRA=" INSERT INTO astdb VALUES ('/Queue/PersistentMembers/300', 'Local/100@from-queue/n;0;Ext 100;Local/100@from-queue/n;0');" make_export "$scratch/export-q"
+fresh; printf '%s\n/Queue/PersistentMembers/300\n' "$R/var/lib/asterisk/astdb.sqlite3" > "$STUB/purge-registrar"; run "$scratch/export-q"
+check "queue persistent members dropped by app_queue at startup are not a verify failure (rc=$rc)" "[ $rc = 0 ] && echo \"\$out\" | grep -q 'astdb: 3 keys, manifest 5 (3 without the /registrar/ contacts and /Queue/PersistentMembers/, export 3)'"
 
 echo "# tlaniaPBX started between the load and the rename (its hourly cron, a web page) created tlaniapbx_settings"
 # seen on a lab VM: the hourly tlaniaPBX cron ran while asteriskcdrdb was loading and created tlaniapbx_settings with its

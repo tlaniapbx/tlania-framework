@@ -2490,12 +2490,13 @@ class TlaniaImport
                 continue;
             }
             // Asterisk descarta los contactos de /registrar/ cuya expiración pasó entre la exportación y
-            // el arranque tras la copia: se comparan las demás claves con el archivo exportado
-            $vol = "SELECT COUNT(*) FROM astdb WHERE key NOT LIKE '/registrar/%'";
+            // el arranque tras la copia, y app_queue borra al arrancar los miembros persistentes de una cola que ya no
+            // existe o no tiene ninguno (/Queue/PersistentMembers/<cola>): se comparan las demás claves con el archivo exportado
+            $vol = "SELECT COUNT(*) FROM astdb WHERE key NOT LIKE '/registrar/%' AND key NOT LIKE '/Queue/PersistentMembers/%'";
             $nk = $this->sqliteCount($f, $vol);
             $sk = $this->sqliteCount($this->export.'/'.$this->manifest['astdb']['file'], $vol);
             $lines[] = "astdb: $n keys, manifest ".(int)$this->manifest['astdb']['keys']
-                .(is_null($sk) ? '' : " ($nk without the /registrar/ contacts, export $sk)");
+                .(is_null($sk) ? '' : " ($nk without the /registrar/ contacts and /Queue/PersistentMembers/, export $sk)");
             if (is_null($sk) || is_null($nk) || $nk !== $sk) $bad[] = 'astdb';
         }
         foreach ($this->planOf('file') as $e) {
