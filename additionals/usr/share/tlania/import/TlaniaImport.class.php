@@ -148,6 +148,7 @@ class TlaniaImport
     private $notes = array();   // líneas del informe de la ejecución actual
     private $work = NULL;
     private $me = NULL;
+    private $locks = array();   // descriptores de los cerrojos (se liberan al terminar el proceso)
 
     public function __construct($sDir, array $opt, $out)
     {
@@ -260,7 +261,7 @@ class TlaniaImport
         if ($this->test) {
             $GLOBALS['BE_RESTORE_USERS'] = array($this->me);
             $GLOBALS['BE_SQL_USER'] = $this->me;
-            $GLOBALS['BE_SECRET_BASE'] = $this->p(self::WORK_DIR);
+            $GLOBALS['BE_SECRET_BASE'] = $this->env('TLANIA_IMPORT_RUN_DIR') ?: $this->p(self::WORK_DIR);
             $GLOBALS['BE_RESTORE_MIN_FREE'] = 0;
             $GLOBALS['BE_EMAIL_DB'] = $this->p('/var/www/db/email.db');
         } else {
@@ -269,6 +270,40 @@ class TlaniaImport
         $sMap = $this->dir.'/path-map.tsv';
         $this->map = tlania_path_map_read($sMap);
         if ($this->map === FALSE) $this->refuse("cannot read the path map $sMap");
+    }
+
+    /* Una sola importación a la vez y ninguna junto a un respaldo o una restauración (R-29, «un respaldo a la vez»). Mismo
+     * mecanismo que el cerrojo de respaldo de backupengine: archivos solo de root en /run abiertos con be_open_private_file()
+     * y flock sin bloqueo, conservados hasta que el proceso termina.
+     *  - tlania-import.lock: exclusivo para una importación o reversión real, compartido para --dry-run (varios análisis
+     *    pueden correr a la vez, ninguno junto a una importación). Vale igual desde la consola y desde la interfaz web
+     *    (la unidad tlania-import-web ejecuta este mismo programa).
+     *  - tlania-backup.lock de backupengine: lo tiene una importación o reversión real mientras corre, así que un respaldo
+     *    o una restauración que empieza durante ella no puede tomarlo (backupengine lo rechaza con «an import is
+     *    running»); si un respaldo ya lo tiene, se rechaza la importación. Un análisis no cambia nada y no lo toma. */
+    public function exclusive($bChanges)
+    {
+        $sLock = $GLOBALS['BE_SECRET_BASE'].'/tlania-import.lock';
+        $h = be_open_private_file($sLock);
+        if ($h === FALSE) $this->refuse("cannot open the import lock $sLock");
+        if (!flock($h, ($bChanges ? LOCK_EX : LOCK_SH) | LOCK_NB)) {
+            fclose($h);
+            $this->refuse('an import is already running (tlania-import from the console or the web interface): wait for it to finish');
+        }
+        $this->locks[] = $h;
+        if (!$bChanges) return;
+        $hBackup = be_backup_lock_try();
+        if ($hBackup === FALSE) $this->refuse('a backup is running: wait for it to finish');
+        $this->locks[] = $hBackup;
+    }
+
+    // una restauración desde la interfaz web (unidad tlania-restore) cambia lo mismo que la importación
+    public function noRestore()
+    {
+        $output = NULL;
+        if ($this->run(array($this->cmd('/usr/bin/systemctl'), 'is-active', '--quiet', 'tlania-restore.service'), $output) == 0) {
+            $this->refuse('a restore is running (tlania-restore.service): wait for it to finish');
+        }
     }
 
     private function migrationDir()

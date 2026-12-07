@@ -144,6 +144,13 @@ análisis, ensayo, pasos, estado, reversión):
 
 ## Estado y reversión
 
+- Una sola importación a la vez (R-29, el mismo mecanismo que «un respaldo a la vez» de
+  backupengine): `/run/tlania-import.lock` se toma exclusivo para una importación o `--rollback`
+  y compartido para `--dry-run`; una importación o reversión tiene además `/run/tlania-backup.lock`
+  mientras corre. Se rechaza una importación mientras corre otra (consola o interfaz web), un
+  respaldo o una restauración (`tlania-restore.service`), y backupengine rechaza un respaldo o una
+  restauración mientras corre una importación («an import is running»). Varios análisis pueden
+  correr a la vez y junto a un respaldo.
 - `/var/lib/tlania/import/state` (JSON, 0600): sha256 del `SHA256SUMS` de la exportación, estado
   y horas de cada paso. Una nueva ejecución con la misma exportación continúa en el primer paso no
   terminado; con todo terminado no hace nada; otra exportación se rechaza. Un estado de una versión

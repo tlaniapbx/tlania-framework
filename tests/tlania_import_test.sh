@@ -214,7 +214,7 @@ d.close()' "$S/etc/sasl2/sasldb2"
 # ---------------------------------------------------------------- target ---------------
 fresh() { # un Tlania nuevo: raíz falsa, bases de datos, estado de los stubs
     R=$scratch/root
-    chmod -R u+rwx "$R" 2> /dev/null; rm -rf "$R" "$STUB"; mkdir -p "$STUB"
+    chmod -R u+rwx "$R" 2> /dev/null; rm -rf "$R" "$STUB" "$scratch/run"; mkdir -p "$STUB" "$scratch/run"
     mkdir -p "$R"/etc/asterisk "$R"/var/www/db "$R"/var/lib/asterisk/{sounds/custom,moh,agi-bin,bin} "$R"/var/spool/asterisk/{voicemail,monitor} \
         "$R"/srv/tftp "$R"/etc/ssl/tlania "$R"/etc/postfix "$R"/var/spool/cyrus/mail "$R"/var/lib/cyrus "$R"/var/tmp "$R"/var/lib/tlania \
         "$R"/var/log "$R"/etc/fail2ban/jail.d "$R"/usr/share/tlania/module_installer/tlania-framework "$R"/var/lib/tlania-firstboot
@@ -237,7 +237,7 @@ fresh() { # un Tlania nuevo: raíz falsa, bases de datos, estado de los stubs
     touch "$STUB/up-asterisk.service"
     dropall; db < "$fx/import/target.sql"
     export TLANIA_IMPORT_ROOT=$R TLANIA_IMPORT_BACKUPENGINE=$ENGINE TLANIA_IMPORT_PLATFORM_CLASS=$PCLASS \
-        TLANIA_IMPORT_PLATFORM_FILE=$PFILE TLANIA_IMPORT_DB_SOCKET=$SOCK PATH=$bin:$BASEPATH
+        TLANIA_IMPORT_PLATFORM_FILE=$PFILE TLANIA_IMPORT_DB_SOCKET=$SOCK TLANIA_IMPORT_RUN_DIR=$scratch/run PATH=$bin:$BASEPATH
     unset TLANIA_IMPORT_FAIL_AT TLANIA_IMPORT_FREE_BYTES SSH_CONNECTION
 }
 run() { out=$("$tool" "$@" 2>&1); rc=$?; }
@@ -743,6 +743,28 @@ check "an inner archive with a path that leaves its directory (../) is refused, 
 tar -C "$fx/export/root" -cf "$scratch/plain.tar" etc
 fresh; dbb=$(dbsnap); run --dry-run "$scratch/plain.tar"
 check "a tar that is not a backup is refused with the accepted inputs" "refused 'neither an export directory nor a tlania-export-\\*.tar.gpg file nor an Issabel 5 backup'"
+
+echo "# one import at a time, never while a backup or a restore runs (R-29 locks of backupengine)"
+# hold LOCKFILE MODE: otro proceso tiene el cerrojo (MODE -x o -s) hasta release
+hold() { flock "$2" "$scratch/run/$1" -c "touch '$scratch/held'; sleep 60" & holder=$!; while [ ! -e "$scratch/held" ]; do sleep 0.1; done; }
+release() { kill "$holder" 2> /dev/null; pkill -P "$holder" 2> /dev/null; wait "$holder" 2> /dev/null; rm -f "$scratch/held"; }
+fresh; dbb=$(dbsnap); hold tlania-import.lock -x; run "$EXP"; release
+check "an import is refused while another import runs (console or web), nothing changed (rc=$rc)" "refused 'an import is already running'"
+fresh; dbb=$(dbsnap); hold tlania-import.lock -s; run "$EXP"; release
+check "an import is refused while an analysis (--dry-run) runs, nothing changed (rc=$rc)" "refused 'an import is already running'"
+fresh; hold tlania-import.lock -s; run --dry-run "$EXP"; release
+check "two analyses (--dry-run) may run at once (rc=$rc)" "[ $rc = 0 ]"
+fresh; dbb=$(dbsnap); hold tlania-backup.lock -x; run "$EXP"; release
+check "an import is refused while a backup runs, nothing changed (rc=$rc)" "refused 'a backup is running'"
+fresh; hold tlania-backup.lock -x; run --dry-run "$EXP"; release
+check "an analysis (--dry-run) runs while a backup runs (rc=$rc)" "[ $rc = 0 ]"
+fresh; dbb=$(dbsnap); touch "$STUB/up-tlania-restore.service"; run "$EXP"
+check "an import is refused while a restore (tlania-restore.service) runs, nothing changed (rc=$rc)" "refused 'a restore is running'"
+fresh; run "$EXP"; hold tlania-backup.lock -x; run --rollback; release
+check "a rollback is refused while a backup runs (rc=$rc)" "[ $rc = 1 ] && echo \"\$out\" | grep -q 'a backup is running' && [ \"\$(stepstatus)\" = '$alldone' ]"
+# un respaldo que empieza durante la importación: el cerrojo de respaldo lo tiene la importación hasta que termina
+fresh; printf 'flock -n -x %q -c true; echo "backup lock free: $?" >> %q\n' "$scratch/run/tlania-backup.lock" "$STUB/probe" > "$STUB/swap.sh"; run "$EXP"
+check "the import holds the backup lock while it runs: a backup started meanwhile cannot take it (rc=$rc)" "[ $rc = 0 ] && grep -qx 'backup lock free: 1' '$STUB/probe'"
 
 echo "# path map seam"
 pm=${TLANIA_PATH_MAP:-$ws/tlania-distro/docs/migration/path-map.tsv}

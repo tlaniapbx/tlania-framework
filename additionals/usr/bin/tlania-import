@@ -93,6 +93,10 @@ kept in /var/lib/tlania/import/export-copy (root only) for that run and for --dr
 it instead of copying the export again; it is removed when the import finishes or by --rollback. Another export is refused while
 an import is recorded. Log: /var/log/tlania/import.log (0600). Nothing secret is printed.
 
+One import at a time: an import or --rollback is refused while another tlania-import (console or
+web interface) runs, while a backup runs or while a restore runs; while it runs, backups and
+restores are refused. Several --dry-run analyses may run at once, but not with an import.
+
 Exit status:
   0  imported (or nothing left to do, or --dry-run found every precondition met)
   1  refused (a precondition or the export check failed; nothing was changed), or a
@@ -184,9 +188,12 @@ $imp = new TlaniaImport($dir, $opt, function ($s) { print $s."\n"; });
 try {
     $imp->load();
     if ($mode === 'status') exit($imp->status());
-    if ($mode === 'rollback') exit($imp->rollback());
+    // una importación a la vez, ninguna junto a un respaldo o una restauración
+    $imp->exclusive($mode === 'rollback' || !$opt['dry-run']);
+    if ($mode === 'rollback') { $imp->noRestore(); exit($imp->rollback()); }
     $imp->openExport($export);
     if ($opt['dry-run']) exit($imp->dryRun());
+    $imp->noRestore();
     $rc = $imp->import($export);
     if ($rc == 0) print TI_PROG.": import finished; report and restore point in /var/lib/tlania/import\n";
     exit($rc);
