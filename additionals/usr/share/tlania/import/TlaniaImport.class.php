@@ -54,6 +54,8 @@
 class TlaniaImportRefused extends Exception {}
 class TlaniaImportFailed extends Exception {}
 
+require_once __DIR__.'/IssabelBackup.class.php';
+
 class TlaniaImport
 {
     const STEPS = 'restore-point mariadb names sqlite schema files mail dialplan firewall services verify';
@@ -106,6 +108,8 @@ class TlaniaImport
         'mariadb asterisk.admin' => array('any', NULL, 'variables that install_amp and retrieve_conf of this system set'),
         'mariadb asterisk.notifications' => array('any', NULL, 'the modules add and reset their notifications'),
         'mariadb asterisk.pjsipsettings' => array('any', NULL, 'core/install.php sets the PJSIP settings of this Asterisk version'),
+        'mariadb asterisk.customcontexts_includes_list' => array('any', NULL, 'customcontexts lists the includes of the dialplan'
+            .' generated on this system (adds those of the modules installed here, removes the missing ones)'),
         'mariadb asterisk.cidlookup_incoming' => array("cidlookup_id <> 0 AND EXISTS (SELECT 1 FROM asterisk.incoming i"
             ." WHERE COALESCE(i.extension, '') = COALESCE(cidlookup_incoming.extension, '')"
             ." AND COALESCE(i.cidnum, '') = COALESCE(cidlookup_incoming.cidnum, ''))",
@@ -144,6 +148,7 @@ class TlaniaImport
     private $notes = array();   // líneas del informe de la ejecución actual
     private $work = NULL;
     private $me = NULL;
+    private $locks = array();   // descriptores de los cerrojos (se liberan al terminar el proceso)
 
     public function __construct($sDir, array $opt, $out)
     {
@@ -256,15 +261,56 @@ class TlaniaImport
         if ($this->test) {
             $GLOBALS['BE_RESTORE_USERS'] = array($this->me);
             $GLOBALS['BE_SQL_USER'] = $this->me;
-            $GLOBALS['BE_SECRET_BASE'] = $this->p(self::WORK_DIR);
+            $GLOBALS['BE_SECRET_BASE'] = $this->env('TLANIA_IMPORT_RUN_DIR') ?: $this->p(self::WORK_DIR);
             $GLOBALS['BE_RESTORE_MIN_FREE'] = 0;
             $GLOBALS['BE_EMAIL_DB'] = $this->p('/var/www/db/email.db');
         } else {
             putenv('PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin');
+            /* backupengine se carga dentro de este método: su $BE_SECRET_BASE = '/run' queda local y la global, la que
+             * leen be_backup_lock() y be_mysql_*, se fija aquí */
+            $GLOBALS['BE_SECRET_BASE'] = '/run';
         }
         $sMap = $this->dir.'/path-map.tsv';
         $this->map = tlania_path_map_read($sMap);
         if ($this->map === FALSE) $this->refuse("cannot read the path map $sMap");
+    }
+
+    /* Una sola importación a la vez y ninguna junto a un respaldo o una restauración (R-29, «un respaldo a la vez»). Mismo
+     * mecanismo que el cerrojo de respaldo de backupengine: archivos solo de root en /run abiertos con be_open_private_file()
+     * y flock sin bloqueo, conservados hasta que el proceso termina.
+     *  - tlania-import.lock: exclusivo para una importación o reversión real, compartido para --dry-run (varios análisis
+     *    pueden correr a la vez, ninguno junto a una importación). Vale igual desde la consola y desde la interfaz web
+     *    (la unidad tlania-import-web ejecuta este mismo programa).
+     *  - tlania-backup.lock de backupengine: lo tiene una importación o reversión real mientras corre, así que un respaldo
+     *    o una restauración que empieza durante ella no puede tomarlo (backupengine lo rechaza con «an import is
+     *    running»); si un respaldo ya lo tiene, se rechaza la importación. Un análisis no cambia nada y no lo toma. */
+    public function exclusive($bChanges)
+    {
+        $sBase = isset($GLOBALS['BE_SECRET_BASE']) ? (string)$GLOBALS['BE_SECRET_BASE'] : '';
+        if ($sBase === '' || $sBase[0] !== '/' || !is_dir($sBase) || is_link($sBase)) {
+            $this->refuse("the lock directory ".($sBase === '' ? '(unset)' : $sBase)." is missing");
+        }
+        $sLock = $sBase.'/tlania-import.lock';
+        $h = be_open_private_file($sLock);
+        if ($h === FALSE) $this->refuse("cannot open the import lock $sLock");
+        if (!flock($h, ($bChanges ? LOCK_EX : LOCK_SH) | LOCK_NB)) {
+            fclose($h);
+            $this->refuse('an import is already running (tlania-import from the console or the web interface): wait for it to finish');
+        }
+        $this->locks[] = $h;
+        if (!$bChanges) return;
+        $hBackup = be_backup_lock_try();
+        if ($hBackup === FALSE) $this->refuse('a backup is running: wait for it to finish');
+        $this->locks[] = $hBackup;
+    }
+
+    // una restauración desde la interfaz web (unidad tlania-restore) cambia lo mismo que la importación
+    public function noRestore()
+    {
+        $output = NULL;
+        if ($this->run(array($this->cmd('/usr/bin/systemctl'), 'is-active', '--quiet', 'tlania-restore.service'), $output) == 0) {
+            $this->refuse('a restore is running (tlania-restore.service): wait for it to finish');
+        }
     }
 
     private function migrationDir()
@@ -392,10 +438,17 @@ class TlaniaImport
         } elseif (is_file($sPath) && !is_link($sPath) && preg_match('/\.tar\.gpg$/', $sPath)) {
             if (empty($this->opt['passphrase-file'])) $this->refuse("$sPath is encrypted: give --passphrase-file FILE");
             $tar = $this->decrypt($sPath, $this->opt['passphrase-file']);
+        } elseif (is_file($sPath) && !is_link($sPath) && !is_null(TlaniaIssabelBackup::kind($sPath))) {
+            // respaldo de la GUI de Issabel 5: se convierte en una exportación dentro del directorio de trabajo accesible
+            // solo para root, que después se comprueba como cualquier otra
+            if (!empty($this->opt['passphrase-file'])) $this->say('note: --passphrase-file is ignored, the backup is not encrypted');
+            $conv = new TlaniaIssabelBackup($this->map, $this->workDir(), array($this, 'say'));
+            $this->export = $conv->convert($sPath, $this->copyLimit());
+            $tar = NULL;
         } else {
-            $this->refuse("$sPath is neither an export directory nor a tlania-export-*.tar.gpg file");
+            $this->refuse("$sPath is neither an export directory nor a tlania-export-*.tar.gpg file nor an Issabel 5 backup (issabelbackup-*.tar)");
         }
-        if (is_null($saved)) $this->export = $this->unpack($tar);
+        if (is_null($saved) && !is_null($tar)) $this->export = $this->unpack($tar);
         $v = tlania_export_validate($this->export, $this->map, 'be_tar_list');
         if (count($v['errors']) > 0) {
             $lines = array_slice($v['errors'], 0, 20);

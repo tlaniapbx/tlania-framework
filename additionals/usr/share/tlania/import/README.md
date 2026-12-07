@@ -10,6 +10,7 @@ tlania-distro; `path-map.tsv` de este directorio es una copia del contrato (la p
 | `/usr/bin/tlania-import` | la orden: opciones, registro en `/var/log/tlania/import.log` |
 | `TlaniaImport.class.php` | los pasos, el estado, el punto de restauración y la reversión |
 | `export-validator.php` | comprobación de una exportación (reglas 1-5 de manifest-v1 §3); la misma lógica que `tests/tlania_export_test.sh --validate` |
+| `IssabelBackup.class.php` | adaptador del respaldo de la GUI de Issabel 5 (`issabelbackup-*.tar`): lo convierte en una exportación (ver «Respaldo de Issabel 5») |
 | `sasldb-records` | lector del sasldb de origen (GNU dbm de EL10 o Berkeley DB) para recrear las cuentas con `saslpasswd2 -p` |
 | `path-map.tsv` | mapa de rutas instalado |
 
@@ -94,6 +95,29 @@ queda en marcha al final solo si lo estaba antes (nunca se reinicia por otra cau
   buzón importado se eliminan antes de `reconstruct -P`, que si no podía registrar el vacío en
   lugar del importado.
 
+## Respaldo de Issabel 5
+
+`tlania-import` también acepta el respaldo que escribe Sistema › Respaldar/Restaurar de Issabel 5
+(`issabelbackup-<fecha>-<xx>.tar`, con `backup/versions.xml` que nombra `issabelpbx`); es lo que importa
+Respaldar/Restaurar de Tlania (botón «Importar»). `TlaniaIssabelBackup` lo convierte en una exportación
+de formato 1 dentro del directorio de trabajo y después sigue el camino de siempre (validación,
+análisis, ensayo, pasos, estado, reversión):
+
+- `issabelPBX` 2.12 o posterior es la familia `el8`; una versión anterior es `el7` (Issabel 4) y el
+  análisis rechaza la base de la PBX, como con una exportación de EL7. Un respaldo de Tlania (programa
+  `tlaniapbx`) se rechaza: se restaura en Respaldar/Restaurar.
+- `mysqldb_asterisk.tgz` y `<base>_mysql.tgz` → `mariadb/<base>.sql`; las tablas y las filas del
+  manifiesto salen de las sentencias `CREATE TABLE` e `INSERT` del volcado (sin ejecutarlo; una sentencia
+  partida en varias líneas también cuenta), y el paso mariadb las compara después de la carga. La base
+  `mysql` del sistema no se importa (aviso).
+- `<nombre>.db` → `sqlite/`, `astdb.sqlite3` → `astdb/`, `sasldb2` → `mail-sasldb`; cada árbol `.tgz`
+  (buzones, MOH, sonidos, AGI, `/etc/asterisk` solo con sus archivos del nivel superior, `/etc/dahdi`,
+  `/tftpboot`, faxes, correo) se reempaqueta como `files/<elemento>.tar`.
+- No se importan y se avisan (`WARNING backup_member_not_imported`): `var.www.html.admin.tgz` (el código
+  web del origen), `mysql_mysql.tgz`, `a_options.xml`, el panel FOP; `fop2settings.db` no tiene fila en el
+  mapa y queda como rechazado. Los enlaces simbólicos de un árbol se omiten (`special_file_skipped`).
+- Los elementos que el respaldo no trae se omiten con motivo `absent`.
+
 ## Entrada no confiable
 
 - La exportación se copia primero en un directorio nuevo solo de root bajo
@@ -102,6 +126,9 @@ queda en marcha al final solo si lo estaba antes (nunca se reinicia por otra cau
   otro usuario se archiva como ese usuario; uno de root se rechaza si él, un subdirectorio o un
   ancestro (salvo uno con sticky bit, como `/tmp`) es de otro usuario o escribible por grupo u
   otros.
+- Un respaldo de Issabel 5 se copia primero por su descriptor (`be_snapshot_file`); el tar exterior solo
+  puede tener miembros planos bajo `backup/` y cada `.tgz` interior se extrae con `be_safe_extract` bajo
+  su directorio superior: un nombre que sale de él (`../`) o un dispositivo rechaza el respaldo entero.
 - La copia y el descifrado se detienen en el 45 % del espacio libre de `/var/tmp`.
 - Los volcados se cargan con el cliente en modo `--sandbox` (`be_mysql_load_untrusted`, también la
   restauración de respaldos de la GUI) y el validador rechaza un volcado con un comando del
@@ -117,6 +144,13 @@ queda en marcha al final solo si lo estaba antes (nunca se reinicia por otra cau
 
 ## Estado y reversión
 
+- Una sola importación a la vez (R-29, el mismo mecanismo que «un respaldo a la vez» de
+  backupengine): `/run/tlania-import.lock` se toma exclusivo para una importación o `--rollback`
+  y compartido para `--dry-run`; una importación o reversión tiene además `/run/tlania-backup.lock`
+  mientras corre. Se rechaza una importación mientras corre otra (consola o interfaz web), un
+  respaldo o una restauración (`tlania-restore.service`), y backupengine rechaza un respaldo o una
+  restauración mientras corre una importación («an import is running»). Varios análisis pueden
+  correr a la vez y junto a un respaldo.
 - `/var/lib/tlania/import/state` (JSON, 0600): sha256 del `SHA256SUMS` de la exportación, estado
   y horas de cada paso. Una nueva ejecución con la misma exportación continúa en el primer paso no
   terminado; con todo terminado no hace nada; otra exportación se rechaza. Un estado de una versión

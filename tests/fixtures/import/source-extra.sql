@@ -44,3 +44,7 @@ CREATE TABLE asterisk.cidlookup (cidlookup_id int NOT NULL PRIMARY KEY, descript
 INSERT INTO asterisk.cidlookup VALUES (2, 'Agenda');
 CREATE TABLE asterisk.cidlookup_incoming (cidlookup_id int NOT NULL, extension varchar(50), cidnum varchar(50)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 INSERT INTO asterisk.cidlookup_incoming VALUES (0, '5550001000', ''), (0, '5559999000', ''), (2, '5550002000', '');
+-- Lista de inclusiones de Custom Contexts: el módulo la regenera con las inclusiones del plan de marcado generado en
+-- el sistema nuevo (agrega las de los módulos instalados aquí, como app-pbdirectory)
+CREATE TABLE asterisk.customcontexts_includes_list (context varchar(100) NOT NULL DEFAULT '', include varchar(100) NOT NULL DEFAULT '', description varchar(100) NOT NULL DEFAULT '', missing tinyint(1) NOT NULL DEFAULT 0, sort int NOT NULL DEFAULT 0, PRIMARY KEY (context, include)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+INSERT INTO asterisk.customcontexts_includes_list VALUES ('from-internal-additional', 'app-blacklist', 'app blacklist', 0, 6);

@@ -214,7 +214,7 @@ d.close()' "$S/etc/sasl2/sasldb2"
 # ---------------------------------------------------------------- target ---------------
 fresh() { # un Tlania nuevo: raíz falsa, bases de datos, estado de los stubs
     R=$scratch/root
-    chmod -R u+rwx "$R" 2> /dev/null; rm -rf "$R" "$STUB"; mkdir -p "$STUB"
+    chmod -R u+rwx "$R" 2> /dev/null; rm -rf "$R" "$STUB" "$scratch/run"; mkdir -p "$STUB" "$scratch/run"
     mkdir -p "$R"/etc/asterisk "$R"/var/www/db "$R"/var/lib/asterisk/{sounds/custom,moh,agi-bin,bin} "$R"/var/spool/asterisk/{voicemail,monitor} \
         "$R"/srv/tftp "$R"/etc/ssl/tlania "$R"/etc/postfix "$R"/var/spool/cyrus/mail "$R"/var/lib/cyrus "$R"/var/tmp "$R"/var/lib/tlania \
         "$R"/var/log "$R"/etc/fail2ban/jail.d "$R"/usr/share/tlania/module_installer/tlania-framework "$R"/var/lib/tlania-firstboot
@@ -237,7 +237,7 @@ fresh() { # un Tlania nuevo: raíz falsa, bases de datos, estado de los stubs
     touch "$STUB/up-asterisk.service"
     dropall; db < "$fx/import/target.sql"
     export TLANIA_IMPORT_ROOT=$R TLANIA_IMPORT_BACKUPENGINE=$ENGINE TLANIA_IMPORT_PLATFORM_CLASS=$PCLASS \
-        TLANIA_IMPORT_PLATFORM_FILE=$PFILE TLANIA_IMPORT_DB_SOCKET=$SOCK PATH=$bin:$BASEPATH
+        TLANIA_IMPORT_PLATFORM_FILE=$PFILE TLANIA_IMPORT_DB_SOCKET=$SOCK TLANIA_IMPORT_RUN_DIR=$scratch/run PATH=$bin:$BASEPATH
     unset TLANIA_IMPORT_FAIL_AT TLANIA_IMPORT_FREE_BYTES SSH_CONNECTION
 }
 run() { out=$("$tool" "$@" 2>&1); rc=$?; }
@@ -511,6 +511,7 @@ echo "# F-031: verify warns about the known changes of the modules and still fai
 migrations() {
     printf '%s\n' "USE asterisk;" "DELETE FROM asterisk.globals WHERE variable IN ('FAX_RX', 'FAX_RX_EMAIL', 'FAX_RX_FROM');" \
         "INSERT INTO asterisk.modules VALUES (2, 'fax');" \
+        "INSERT INTO asterisk.customcontexts_includes_list VALUES ('from-internal-additional', 'app-pbdirectory', 'app pbdirectory', 0, 2);" \
         "DELETE FROM asterisk.cidlookup_incoming WHERE NOT EXISTS (SELECT 1 FROM asterisk.incoming i WHERE i.extension = cidlookup_incoming.extension AND i.cidnum = cidlookup_incoming.cidnum);" \
         "DELETE c1 FROM asterisk.cidlookup_incoming c1 LEFT JOIN asterisk.cidlookup c2 ON c1.cidlookup_id = c2.cidlookup_id WHERE c2.cidlookup_id IS NULL;" > "$STUB/schema.sql"
     printf '%s\n' "INSERT INTO filter VALUES (3, 'INPUT', 'ANY', '', '0.0.0.0/0', '0.0.0.0/0', 'TCP', 'ANY', '9', '', '', 'ACCEPT', 3, 1, '');" > "$STUB/iptables.sql"
@@ -519,7 +520,7 @@ migrations() {
 fresh; migrations; run "$EXP"
 rep=$(ls "$R"/var/lib/tlania/import/report/import-*.txt 2> /dev/null | head -1)
 check "F-031: module migrations are not a verify failure (rc=$rc: $(echo "$out" | grep -m1 -P '^STEP\t\S+\tfailed' | tr '\t' ' '))" "[ $rc = 0 ] && [ \"\$(stepstatus)\" = '$alldone' ]"
-check "F-031: each known change is a WARN line of the report with its reason" "[ -n '$rep' ] && grep -q 'WARN: mariadb asterisk.globals: 1, manifest 4 (fax' '$rep' && grep -q 'asterisk.globals: 1, manifest 4 (.*the 1 rows present after the load (by variable) are all still there' '$rep' && grep -q 'WARN: mariadb asterisk.modules: 2, manifest 1 (' '$rep' && grep -q 'WARN: mariadb asterisk.cidlookup_incoming: 1, manifest 3 (' '$rep' && grep -q 'WARN: sqlite iptables.db filter: 3, manifest 2 (' '$rep' && grep -q 'WARN: sqlite email.db statistics: 1, manifest 2 (' '$rep'"
+check "F-031: each known change is a WARN line of the report with its reason" "[ -n '$rep' ] && grep -q 'WARN: mariadb asterisk.globals: 1, manifest 4 (fax' '$rep' && grep -q 'asterisk.globals: 1, manifest 4 (.*the 1 rows present after the load (by variable) are all still there' '$rep' && grep -q 'WARN: mariadb asterisk.modules: 2, manifest 1 (' '$rep' && grep -q 'WARN: mariadb asterisk.cidlookup_incoming: 1, manifest 3 (' '$rep' && grep -q 'WARN: sqlite iptables.db filter: 3, manifest 2 (' '$rep' && grep -q 'WARN: sqlite email.db statistics: 1, manifest 2 (' '$rep' && grep -q 'WARN: mariadb asterisk.customcontexts_includes_list: 2, manifest 1 (customcontexts' '$rep'"
 check "F-031: the cidlookup row with a lookup source and a route is kept" "[ \"\$(q 'SELECT CONCAT_WS(0x3a, cidlookup_id, extension) FROM asterisk.cidlookup_incoming')\" = '2:5550002000' ]"
 fresh; migrations; echo "DELETE FROM asterisk.cidlookup_incoming WHERE cidlookup_id = 2;" >> "$STUB/schema.sql"; run "$EXP"
 check "F-031: losing a cidlookup row with a lookup source and a route still fails verify (rc=$rc)" "[ $rc = 1 ] && echo \"\$out\" | grep -qP '^STEP\tverify\tfailed.*mariadb asterisk'"
@@ -666,6 +667,107 @@ fresh; mkx; sqlite3 "$scratch/bad/sqlite/acl.db" 'DELETE FROM acl_user'; fixsha 
 check "M1: an acl.db whose acl_user is emptied (sums fixed) fails verify, exit 1 (rc=$rc)" "[ $rc = 1 ] && echo \"\$out\" | grep -qP '^STEP\\tverify\\tfailed' && echo \"\$out\" | grep -q 'acl_user emptied'"
 fresh; mkx; sqlite3 "$scratch/bad/sqlite/settings.db" 'DELETE FROM settings'; fixsha sqlite/settings.db; run "$scratch/bad"
 check "M1: a settings.db (not touched by the menu merge) with fewer rows than the manifest fails verify, exit 1 (rc=$rc)" "[ $rc = 1 ] && echo \"\$out\" | grep -qP '^STEP\\tverify\\tfailed' && echo \"\$out\" | grep -q 'sqlite settings.db'"
+
+echo "# Issabel 5 web backup (issabelbackup-*.tar of System > Backup/Restore)"
+# el respaldo con la forma del que escribe Respaldar/Restaurar de Issabel 5: cada base en un .tgz (esquema --no-data
+# --routines con CREATE TABLE IF NOT EXISTS, luego los datos -t -c, como backupComponent_mysqldb), las SQLite y astdb
+# sueltas, cada árbol en un .tgz con su directorio superior, versions.xml y a_options.xml; los datos son los mismos
+# fixtures sintéticos de las exportaciones de arriba
+issdump() { # base
+    "$DUMP" --defaults-file="$L/my.cnf" --no-data --routines "$1" | sed 's/CREATE TABLE/CREATE TABLE IF NOT EXISTS/'
+    "$DUMP" --defaults-file="$L/my.cnf" -t -c --skip-triggers "$1"
+}
+make_issabel() { # archivo-salida [ver de issabelpbx] [id del programa de la PBX]
+    local out=$1 ver=${2:-2.12.0} pbx=${3:-issabelpbx} B=$scratch/ib S=$scratch/src d
+    make_export "$scratch/ib-export" > /dev/null; rm -rf "$scratch/ib-export"
+    rm -rf "$B"; mkdir -p "$B/backup" "$B/db/mysqldb_asterisk" "$B/t"
+    for d in asterisk asteriskcdrdb; do issdump "$d" > "$B/db/mysqldb_asterisk/$d.sql"; done
+    tar -C "$B/db" -czf "$B/backup/mysqldb_asterisk.tgz" mysqldb_asterisk
+    for d in endpointconfig meetme roundcubedb; do issdump "$d" > "$B/t/$d.sql"; tar -C "$B/t" -czf "$B/backup/${d}_mysql.tgz" "$d.sql"; done
+    printf -- '-- synthetic dump of the mysql system database\n' > "$B/t/mysql.sql"; tar -C "$B/t" -czf "$B/backup/mysql_mysql.tgz" mysql.sql
+    for d in acl menu email; do cp "$S/var/www/db/$d.db" "$B/backup/"; done
+    : > "$B/backup/fax.db"
+    sqlite3 "$B/backup/fop2settings.db" "CREATE TABLE setup (keyword varchar(50), parameter varchar(255)); INSERT INTO setup VALUES ('language', 'es');"
+    cp "$S/var/lib/asterisk/astdb.sqlite3" "$B/backup/"
+    tar -C "$S/var/spool/asterisk" -czf "$B/backup/var.spool.asterisk.voicemail.tgz" voicemail
+    tar -C "$S/var/lib/asterisk" -czf "$B/backup/var.lib.asterisk.moh.tgz" moh
+    tar -C "$S/var/lib/asterisk/sounds" -czf "$B/backup/var.lib.asterisk.sounds.custom.tgz" custom
+    tar -C "$S/var/lib/asterisk" -czf "$B/backup/var.lib.asterisk.agi-bin.tgz" agi-bin
+    tar -C "$S" -czf "$B/backup/tftpboot.tgz" tftpboot
+    # /etc/asterisk con un enlace a un archivo de módulo, como el respaldo real (func_odbc.conf, udptl.conf)
+    cp -a "$S/etc/asterisk" "$B/t/asterisk"; ln -s /var/www/html/admin/modules/core/etc/udptl.conf "$B/t/asterisk/udptl.conf"
+    tar -C "$B/t" -czf "$B/backup/etc.asterisk.tgz" asterisk
+    mkdir "$B/t/imap"; tar -C "$B/t" -czf "$B/backup/var.spool.imap.tgz" imap
+    tar -C "$S/var/www/html" -czf "$B/backup/var.www.html.admin.tgz" admin
+    printf '<?xml version="1.0"?>\n<versions><program id="%s" ver="%s" rel="5"/><program id="issabel-pbx" ver="5.0.0" rel="4"/><program id="issabel" ver="Package not installed" rel="Package not installed"/></versions>\n' "$pbx" "$ver" > "$B/backup/versions.xml"
+    printf '<?xml version="1.0"?>\n<raiz><options id="asterisk"><option>as_db</option></options></raiz>\n' > "$B/backup/a_options.xml"
+    rm -f "$out"; tar -C "$B" -cf "$out" backup
+}
+IB=$scratch/issabelbackup-20261205215921-al.tar
+make_issabel "$IB"
+check "Issabel 5 test backup written" "[ -s '$IB' ] && tar -tf '$IB' | grep -qx backup/mysqldb_asterisk.tgz"
+
+fresh; before=$(snapshot); dbb=$(dbsnap); run --dry-run "$IB"; ibdry=$out
+check "Issabel 5 backup: --dry-run accepts the .tar of the web backup, exit 0 (rc=$rc: $(echo "$out" | grep -m1 refused))" "[ $rc = 0 ] && echo \"\$out\" | grep -q 'is an Issabel backup (issabelPBX 2.12.0, family el8): converted into an export'"
+check "Issabel 5 backup: --dry-run changes nothing and leaves no work files" "[ \"\$(snapshot)\" = \"\$before\" ] && [ \"\$(dbsnap)\" = '$dbb' ] && [ ! -e '$R/var/lib/tlania/import' ] && [ -z \"\$(ls -A '$R/var/tmp/tlania-import' 2> /dev/null)\" ]"
+check "Issabel 5 backup: analysis adapts the PBX database and the TFTP tree, imports the voicemail as is" "analysis mariadb-asterisk | grep -q '^adapted|.*name statements' && analysis tftp-root | grep -q '^adapted|.*/tftpboot.*/srv/tftp' && analysis asterisk-voicemail | grep -q '^imported|' && analysis mariadb-asteriskcdrdb | grep -q '^imported|'"
+check "Issabel 5 backup: what is not imported is rejected or warned (fop2settings.db, web code, mysql database, symlink)" "analysis sqlite/fop2settings.db | grep -q '^rejected|' && echo \"\$out\" | grep -qP '^WARNING\\tbackup_member_not_imported\\t-\\tbackup/var.www.html.admin.tgz not imported' && echo \"\$out\" | grep -qP '^WARNING\\tbackup_member_not_imported\\t-\\tbackup/mysql_mysql.tgz not imported' && echo \"\$out\" | grep -qP '^WARNING\\tspecial_file_skipped\\tasterisk-etc-custom\\t1 member .*udptl.conf'"
+check "Issabel 5 backup: items the backup does not hold are skipped (absent), not lost silently" "echo \"\$out\" | grep -qP '^ITEM\\tmail-sasldb\\tskipped\\tnot exported \\(absent\\)' && echo \"\$out\" | grep -qP '^ITEM\\tasterisk-monitor\\tskipped\\t'"
+check "Issabel 5 backup: preconditions met" "echo \"\$out\" | grep -q 'preconditions: all met'"
+
+fresh; run "$IB"; ibfull=$out
+check "Issabel 5 backup: import exits 0 (rc=$rc: $(echo "$out" | grep -E 'failed|refused' | head -2 | tr '\n' '|'))" "[ $rc = 0 ] && [ \"\$(stepstatus)\" = '$alldone' ]"
+check "Issabel 5 backup: MariaDB rows equal to the source (users 2, cdr 4, cel 5, endpoint 1, meetme loaded, the mysql database untouched)" "[ \"\$(q 'SELECT COUNT(*) FROM asterisk.users')\" = 2 ] && [ \"\$(q 'SELECT COUNT(*) FROM asteriskcdrdb.cdr')\" = 4 ] && [ \"\$(q 'SELECT COUNT(*) FROM asteriskcdrdb.cel')\" = 5 ] && [ \"\$(q 'SELECT COUNT(*) FROM endpointconfig.endpoint')\" = 1 ] && [ -n \"\$(q \"SELECT 1 FROM information_schema.tables WHERE table_schema = 'meetme' AND table_name = 'booking'\")\" ] && ! grep -rq 'synthetic dump of the mysql' '$R/var/log/tlania/import.log'"
+check "Issabel 5 backup: names adapted (tlaniapbx_settings) and the views kept" "[ \"\$(q \"SELECT GROUP_CONCAT(table_name) FROM information_schema.tables WHERE table_schema = 'asterisk' AND table_name LIKE '%pbx_settings'\")\" = tlaniapbx_settings ] && [ \"\$(q 'SELECT COUNT(*) FROM asteriskcdrdb.v_answered')\" = 4 ]"
+check "Issabel 5 backup: files in their Debian paths (voicemail, MOH, sounds, AGI, /tftpboot -> /srv/tftp, administrator /etc/asterisk files), never the symlink" "[ -f '$R/var/spool/asterisk/voicemail/default/100/INBOX/msg0000.wav' ] && [ -f '$R/var/lib/asterisk/moh/default/tune.wav' ] && [ -f '$R/var/lib/asterisk/sounds/custom/welcome.wav' ] && [ -f '$R/var/lib/asterisk/agi-bin/custom.agi' ] && [ -f '$R/srv/tftp/SEP000000000001.cnf.xml' ] && [ -f '$R/etc/asterisk/extensions_custom.conf' ] && [ ! -e '$R/etc/asterisk/udptl.conf' ] && [ ! -e '$R/etc/asterisk/sip.conf' ] && cmp -s '$scratch/src/var/lib/asterisk/moh/default/tune.wav' '$R/var/lib/asterisk/moh/default/tune.wav'"
+check "Issabel 5 backup: SQLite and astdb imported, fop2settings.db reported and never installed" "[ \"\$(sqlite3 '$R/var/www/db/acl.db' 'select group_concat(id) from acl_user')\" = '1,2' ] && [ \"\$(sqlite3 '$R/var/lib/asterisk/astdb.sqlite3' 'select count(*) from astdb')\" = 4 ] && [ ! -e '$R/var/www/db/fop2settings.db' ] && echo \"\$out\" | grep -qP '^ITEM\\tsqlite/fop2settings.db\\treport\\t'"
+check "Issabel 5 backup: --status names the backup and every step done" "out=\$('$tool' --status 2>&1) && echo \"\$out\" | grep -q 'export: $IB' && echo \"\$out\" | grep -qP '^STEP\\tverify\\tdone'"
+run "$IB"
+check "Issabel 5 backup: a second run with the same backup has nothing to do (rc=$rc)" "[ $rc = 0 ] && echo \"\$out\" | grep -q 'already imported'"
+run --rollback
+check "Issabel 5 backup: --rollback puts the new system back (rc=$rc)" "[ $rc = 0 ] && [ ! -e '$R/var/lib/tlania/import/state' ] && [ \"\$(q 'SELECT COUNT(*) FROM asterisk.users')\" = 0 ]"
+
+make_issabel "$scratch/tlaniabackup-20261205215921-al.tar" 2.12.0 tlaniapbx; fresh; dbb=$(dbsnap); run --dry-run "$scratch/tlaniabackup-20261205215921-al.tar"
+check "a Tlania backup given to tlania-import is refused: restore it in System > Backup/Restore" "refused 'is a Tlania backup: restore it in System > Backup/Restore'"
+make_issabel "$scratch/issabel4.tar" 2.11.0; fresh; dbb=$(dbsnap); run --dry-run "$scratch/issabel4.tar"
+check "an Issabel 4 backup (issabelPBX 2.11, el7): the PBX database is rejected and the import stops before changing anything" "[ $rc = 1 ] && echo \"\$out\" | grep -qP '^ANALYSIS\\tmariadb-asterisk\\trejected\\tIssabel 4 \\(el7\\)' && [ ! -e '$R/var/lib/tlania/import/state' ] && [ \"\$(dbsnap)\" = '$dbb' ]"
+rm -rf "$scratch/evil"; mkdir -p "$scratch/evil/backup" "$scratch/evil/x"; cp "$scratch/ib/backup/versions.xml" "$scratch/evil/backup/"; printf 'x\n' > "$scratch/evil/x/outside"
+tar -C "$scratch/evil" -cf "$scratch/evil.tar" backup x
+fresh; dbb=$(dbsnap); run --dry-run "$scratch/evil.tar"
+check "an Issabel backup with a member outside backup/ is refused, nothing changed" "refused 'holds a member outside backup/' && [ -z \"\$(ls -A '$R/var/tmp/tlania-import' 2> /dev/null)\" ]"
+rm -rf "$scratch/evil"; mkdir -p "$scratch/evil/backup/inner/mysqldb_asterisk"; cp "$scratch/ib/backup/versions.xml" "$scratch/evil/backup/"
+printf 'x\n' > "$scratch/evil/backup/inner/mysqldb_asterisk/asterisk.sql"; tar -C "$scratch/evil/backup/inner" -czf "$scratch/evil/backup/mysqldb_asterisk.tgz" --transform 's,^mysqldb_asterisk/asterisk.sql,../../etc/x.sql,' mysqldb_asterisk/asterisk.sql
+rm -rf "$scratch/evil/backup/inner"; tar -C "$scratch/evil" -cf "$scratch/evil.tar" backup
+fresh; dbb=$(dbsnap); run --dry-run "$scratch/evil.tar"
+check "an inner archive with a path that leaves its directory (../) is refused, nothing changed" "refused 'mysqldb_asterisk.tgz: the archive was refused' && echo \"\$out\" | grep -q 'unsafe member name'"
+tar -C "$fx/export/root" -cf "$scratch/plain.tar" etc
+fresh; dbb=$(dbsnap); run --dry-run "$scratch/plain.tar"
+check "a tar that is not a backup is refused with the accepted inputs" "refused 'neither an export directory nor a tlania-export-\\*.tar.gpg file nor an Issabel 5 backup'"
+
+echo "# one import at a time, never while a backup or a restore runs (R-29 locks of backupengine)"
+# hold LOCKFILE MODE: otro proceso tiene el cerrojo (MODE -x o -s) hasta release
+hold() { flock "$2" "$scratch/run/$1" -c "touch '$scratch/held'; sleep 60" & holder=$!; while [ ! -e "$scratch/held" ]; do sleep 0.1; done; }
+release() { kill "$holder" 2> /dev/null; pkill -P "$holder" 2> /dev/null; wait "$holder" 2> /dev/null; rm -f "$scratch/held"; }
+fresh; dbb=$(dbsnap); hold tlania-import.lock -x; run "$EXP"; release
+check "an import is refused while another import runs (console or web), nothing changed (rc=$rc)" "refused 'an import is already running'"
+fresh; dbb=$(dbsnap); hold tlania-import.lock -s; run "$EXP"; release
+check "an import is refused while an analysis (--dry-run) runs, nothing changed (rc=$rc)" "refused 'an import is already running'"
+fresh; hold tlania-import.lock -s; run --dry-run "$EXP"; release
+check "two analyses (--dry-run) may run at once (rc=$rc)" "[ $rc = 0 ]"
+fresh; dbb=$(dbsnap); hold tlania-backup.lock -x; run "$EXP"; release
+check "an import is refused while a backup runs, nothing changed (rc=$rc)" "refused 'a backup is running'"
+fresh; hold tlania-backup.lock -x; run --dry-run "$EXP"; release
+check "an analysis (--dry-run) runs while a backup runs (rc=$rc)" "[ $rc = 0 ]"
+fresh; dbb=$(dbsnap); touch "$STUB/up-tlania-restore.service"; run "$EXP"
+check "an import is refused while a restore (tlania-restore.service) runs, nothing changed (rc=$rc)" "refused 'a restore is running'"
+fresh; run "$EXP"; hold tlania-backup.lock -x; run --rollback; release
+check "a rollback is refused while a backup runs (rc=$rc)" "[ $rc = 1 ] && echo \"\$out\" | grep -q 'a backup is running' && [ \"\$(stepstatus)\" = '$alldone' ]"
+# los cerrojos viven en el directorio de /run de backupengine; sin ese directorio no se importa (nunca en la raíz)
+fresh; dbb=$(dbsnap); TLANIA_IMPORT_RUN_DIR=$scratch/no-such-run run "$EXP"
+check "an import is refused when the lock directory is missing, nothing changed (rc=$rc)" "refused 'lock directory' && [ ! -e '$scratch/no-such-run' ]"
+# un respaldo que empieza durante la importación: el cerrojo de respaldo lo tiene la importación hasta que termina
+fresh; printf 'flock -n -x %q -c true; echo "backup lock free: $?" >> %q\n' "$scratch/run/tlania-backup.lock" "$STUB/probe" > "$STUB/swap.sh"; run "$EXP"
+check "the import holds the backup lock while it runs: a backup started meanwhile cannot take it (rc=$rc)" "[ $rc = 0 ] && grep -qx 'backup lock free: 1' '$STUB/probe'"
 
 echo "# path map seam"
 pm=${TLANIA_PATH_MAP:-$ws/tlania-distro/docs/migration/path-map.tsv}

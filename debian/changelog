@@ -1,3 +1,12 @@
+tlania-framework (5.0.0.58) trixie; urgency=medium
+
+  * tlania-import: accept the Issabel 5 web backup (the .tar of its Backup/Restore),
+    converted into an export and then checked and imported like one.
+  * tlania-import: one import at a time (console or web), never while a backup or a
+    restore runs; it holds the backup lock while it runs so backups wait for it.
+
+ -- Evert Daniel Romero Garrido <tlaniapbx@gmail.com>  Sun, 06 Dec 2026 16:21:17 -0600
+
 tlania-framework (5.0.0.57) trixie; urgency=medium
 
   * Include the web interface repairs found in the alpha.4 test pass (see the

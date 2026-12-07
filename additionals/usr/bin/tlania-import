@@ -42,7 +42,13 @@ usage: tlania-import [--dry-run] [--passphrase-file FILE] [--keep-admin-password
 
 Load EXPORT, written by tlania-export on the old Issabel or Tlania system, into this new Tlania.
 EXPORT is the export directory or the tlania-export-<UTC>.tar.gpg file (then --passphrase-file
-is required; the first line of FILE is the passphrase, never given on the command line).
+is required; the first line of FILE is the passphrase, never given on the command line), or the
+backup written by System > Backup/Restore of Issabel 5 (issabelbackup-<date>-<xx>.tar): it is
+converted into an export in /var/tmp/tlania-import (each inner archive extracted with the same
+checks; dumps, SQLite files, astdb and file trees mapped to their items) and then checked and
+imported like one. What the backup holds and this system does not import (the web code, the
+mysql system database, FOP2 settings, symbolic links) is listed as WARNING; the items it does not
+hold are skipped (absent). A Tlania backup is refused: restore it in System > Backup/Restore.
 Run it as root. The export is untrusted input: it is first copied into /var/tmp/tlania-import
 (root only; an export directory of another user is read as that user, one of root must not be
 writable by anybody else) and only that copy is used: every file is checked against its
@@ -86,6 +92,10 @@ to continue (finished steps are not repeated), or --rollback. The checked copy o
 kept in /var/lib/tlania/import/export-copy (root only) for that run and for --dry-run, which use
 it instead of copying the export again; it is removed when the import finishes or by --rollback. Another export is refused while
 an import is recorded. Log: /var/log/tlania/import.log (0600). Nothing secret is printed.
+
+One import at a time: an import or --rollback is refused while another tlania-import (console or
+web interface) runs, while a backup runs or while a restore runs; while it runs, backups and
+restores are refused. Several --dry-run analyses may run at once, but not with an import.
 
 Exit status:
   0  imported (or nothing left to do, or --dry-run found every precondition met)
@@ -178,9 +188,12 @@ $imp = new TlaniaImport($dir, $opt, function ($s) { print $s."\n"; });
 try {
     $imp->load();
     if ($mode === 'status') exit($imp->status());
-    if ($mode === 'rollback') exit($imp->rollback());
+    // una importación a la vez, ninguna junto a un respaldo o una restauración
+    $imp->exclusive($mode === 'rollback' || !$opt['dry-run']);
+    if ($mode === 'rollback') { $imp->noRestore(); exit($imp->rollback()); }
     $imp->openExport($export);
     if ($opt['dry-run']) exit($imp->dryRun());
+    $imp->noRestore();
     $rc = $imp->import($export);
     if ($rc == 0) print TI_PROG.": import finished; report and restore point in /var/lib/tlania/import\n";
     exit($rc);
