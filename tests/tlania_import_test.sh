@@ -762,6 +762,9 @@ fresh; dbb=$(dbsnap); touch "$STUB/up-tlania-restore.service"; run "$EXP"
 check "an import is refused while a restore (tlania-restore.service) runs, nothing changed (rc=$rc)" "refused 'a restore is running'"
 fresh; run "$EXP"; hold tlania-backup.lock -x; run --rollback; release
 check "a rollback is refused while a backup runs (rc=$rc)" "[ $rc = 1 ] && echo \"\$out\" | grep -q 'a backup is running' && [ \"\$(stepstatus)\" = '$alldone' ]"
+# los cerrojos viven en el directorio de /run de backupengine; sin ese directorio no se importa (nunca en la raíz)
+fresh; dbb=$(dbsnap); TLANIA_IMPORT_RUN_DIR=$scratch/no-such-run run "$EXP"
+check "an import is refused when the lock directory is missing, nothing changed (rc=$rc)" "refused 'lock directory' && [ ! -e '$scratch/no-such-run' ]"
 # un respaldo que empieza durante la importación: el cerrojo de respaldo lo tiene la importación hasta que termina
 fresh; printf 'flock -n -x %q -c true; echo "backup lock free: $?" >> %q\n' "$scratch/run/tlania-backup.lock" "$STUB/probe" > "$STUB/swap.sh"; run "$EXP"
 check "the import holds the backup lock while it runs: a backup started meanwhile cannot take it (rc=$rc)" "[ $rc = 0 ] && grep -qx 'backup lock free: 1' '$STUB/probe'"

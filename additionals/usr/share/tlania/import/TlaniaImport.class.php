@@ -266,6 +266,9 @@ class TlaniaImport
             $GLOBALS['BE_EMAIL_DB'] = $this->p('/var/www/db/email.db');
         } else {
             putenv('PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin');
+            /* backupengine se carga dentro de este método: su $BE_SECRET_BASE = '/run' queda local y la global, la que
+             * leen be_backup_lock() y be_mysql_*, se fija aquí */
+            $GLOBALS['BE_SECRET_BASE'] = '/run';
         }
         $sMap = $this->dir.'/path-map.tsv';
         $this->map = tlania_path_map_read($sMap);
@@ -283,7 +286,11 @@ class TlaniaImport
      *    running»); si un respaldo ya lo tiene, se rechaza la importación. Un análisis no cambia nada y no lo toma. */
     public function exclusive($bChanges)
     {
-        $sLock = $GLOBALS['BE_SECRET_BASE'].'/tlania-import.lock';
+        $sBase = isset($GLOBALS['BE_SECRET_BASE']) ? (string)$GLOBALS['BE_SECRET_BASE'] : '';
+        if ($sBase === '' || $sBase[0] !== '/' || !is_dir($sBase) || is_link($sBase)) {
+            $this->refuse("the lock directory ".($sBase === '' ? '(unset)' : $sBase)." is missing");
+        }
+        $sLock = $sBase.'/tlania-import.lock';
         $h = be_open_private_file($sLock);
         if ($h === FALSE) $this->refuse("cannot open the import lock $sLock");
         if (!flock($h, ($bChanges ? LOCK_EX : LOCK_SH) | LOCK_NB)) {
