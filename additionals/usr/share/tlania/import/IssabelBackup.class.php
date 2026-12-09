@@ -27,7 +27,7 @@
  * files/<elemento>.tar) dentro del directorio de trabajo accesible solo para root. Después la importación sigue igual
  * que con una exportación: validación del manifiesto, análisis por elemento, ensayo, pasos, estado y reversión.
  *
- * El respaldo es entrada no confiable: el tar se copia por su descriptor ya comprobado (be_snapshot_file) y cada
+ * El respaldo es entrada no confiable: el tar se copia por su descriptor ya comprobado (boundedCopy: solo los bytes que se comprobaron) y cada
  * archivo, también los .tgz internos, se lista y se extrae con be_tar_list/be_safe_extract (sin rutas que salgan del
  * directorio, sin dispositivos; los enlaces se omiten y se avisan). Ningún volcado se ejecuta aquí: solo se leen sus
  * sentencias CREATE TABLE e INSERT para escribir en el manifiesto las tablas y sus filas, que el paso mariadb compara
@@ -90,9 +90,11 @@ class TlaniaIssabelBackup
         $sError = NULL;
         $entries = be_tar_list($sTar, $sError);
         if ($entries === FALSE) return NULL;
-        $bFound = FALSE;
-        foreach ($entries as $e) if ($e['type'] === 'f' && be_tar_normalize($e['raw']) === 'backup/versions.xml') $bFound = ($e['size'] <= 65536);
-        if (!$bFound) return NULL;
+        // exactamente un miembro backup/versions.xml, regular y de a lo sumo 64 KiB: tar -xO escribe todas las copias
+        // de un miembro repetido, y la cota es por miembro
+        $found = array();
+        foreach ($entries as $e) if (be_tar_normalize($e['raw']) === 'backup/versions.xml') $found[] = $e;
+        if (count($found) != 1 || $found[0]['type'] !== 'f' || $found[0]['size'] > 65536) return NULL;
         $out = NULL;
         if (be_run(array('tar', '-xOf', $sTar, '--no-wildcards', '--', 'backup/versions.xml'), $out) != 0) return NULL;
         $sVersions = implode("\n", (array)$out);
@@ -101,6 +103,22 @@ class TlaniaIssabelBackup
         if (isset($programs['tlaniapbx'])) return 'tlania';
         if (isset($programs['issabelpbx']) && !isset($programs['freepbx']) && !isset($programs['elastix'])) return 'issabel';
         return 'other';
+    }
+
+    // los $st['size'] primeros bytes del archivo regular $sSrc (el de $st, comprobado por dispositivo e inodo) en $sDest
+    private static function boundedCopy($sSrc, array $st, $sDest)
+    {
+        $fp = @fopen($sSrc, 'rb');
+        if (!$fp) return FALSE;
+        $f = fstat($fp);
+        $old = umask(0077);
+        $out = ($f['dev'] == $st['dev'] && $f['ino'] == $st['ino'] && ($f['mode'] & 0170000) == 0100000) ? @fopen($sDest, 'xb') : FALSE;
+        umask($old);
+        $n = $out ? stream_copy_to_stream($fp, $out, $st['size']) : FALSE;
+        if ($out) fclose($out);
+        fclose($fp);
+        if ($n !== $st['size']) { @unlink($sDest); return FALSE; }
+        return TRUE;
     }
 
     // versions.xml -> id => array(ver, rel), o NULL cuando no es legible (sin entidades externas ni red)
@@ -125,11 +143,13 @@ class TlaniaIssabelBackup
         if ($st === FALSE || ($st['mode'] & 0170000) != 0100000) $this->refuse("$sTar is not a regular file");
         if ($st['size'] > $iLimit) $this->refuse('not enough free space under '.TlaniaImport::WORK_DIR.": the backup ($st[size] bytes) is larger than the free space allows");
         $copy = $this->work.'/issabel-backup.tar';
-        // copia por el descriptor comprobado: un cambio del archivo original después ya no cuenta
-        if (!be_snapshot_file($sTar, $copy)) $this->refuse("cannot copy $sTar into the work directory");
+        // copia por el descriptor comprobado (el mismo archivo que lstat), de exactamente los bytes comprobados: un
+        // cambio del archivo original después ya no cuenta, y uno que crece no llena el directorio de trabajo
+        if (!self::boundedCopy($sTar, $st, $copy)) $this->refuse("cannot copy $sTar into the work directory");
         $sVersions = NULL;
         $kind = self::kind($copy, $sVersions);
         if ($kind === 'tlania') $this->refuse(basename($sTar).' is a Tlania backup: restore it in System > Backup/Restore');
+        if (is_null($kind)) $this->refuse("$sTar is neither an export directory nor a tlania-export-*.tar.gpg file nor an Issabel 5 backup (issabelbackup-*.tar)");
         if ($kind !== 'issabel') $this->refuse(basename($sTar).' is not an Issabel 5 backup (no backup/versions.xml naming issabelpbx)');
         $programs = self::programs($sVersions);
         $pbx = $programs['issabelpbx'][0];

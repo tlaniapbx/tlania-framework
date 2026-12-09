@@ -184,7 +184,7 @@ make_export() { # directorio-salida [opciones adicionales de tlania-export...]
         INSERT INTO port VALUES (5, 'SSH', 'TCP', '22', '22'), (9, 'ALT', 'TCP', '2222', '2222');
         CREATE TABLE filter (id integer primary key, traffic varchar(15), eth_in varchar(15), eth_out varchar(15), ip_source varchar(50), ip_destiny varchar(50), protocol varchar(10), sport varchar(20), dport varchar(20), icmp_type varchar(50), number_ip varchar(25), target varchar(15), rule_order integer, activated integer, state varchar(50));
         INSERT INTO filter VALUES (1, 'INPUT', 'ANY', '', '0.0.0.0/0', '0.0.0.0/0', 'TCP', 'ANY', '5', '', '', 'ACCEPT', 1, 1, ''), (2, 'INPUT', 'ANY', '', '0.0.0.0/0', '0.0.0.0/0', 'ALL', '', '', '', '', 'REJECT', 2, 1, '');"
-    sqlite3 "$S/var/lib/asterisk/astdb.sqlite3" "CREATE TABLE astdb (key varchar(256), value varchar(256), PRIMARY KEY (key)); INSERT INTO astdb VALUES ('/AMPUSER/100/cidname', 'Test One'), ('/DND/100', 'YES'), ('/CF/100', '200'), ('/registrar/contact/100;@0a1b', '{\"expiration_time\":\"1795400000\"}');"
+    sqlite3 "$S/var/lib/asterisk/astdb.sqlite3" "CREATE TABLE astdb (key varchar(256), value varchar(256), PRIMARY KEY (key)); INSERT INTO astdb VALUES ('/AMPUSER/100/cidname', 'Test One'), ('/DND/100', 'YES'), ('/CF/100', '200'), ('/registrar/contact/100;@0a1b', '{\"expiration_time\":\"1795400000\"}');${ASTDB_EXTRA:-}"
     if [ "${SASLDB_JUNK:-0}" = 1 ]; then
         # un sasldb que no es GNU dbm ni Berkeley DB: no se puede adaptar (se rechaza ese elemento)
         printf 'not a sasl database, synthetic\n' > "$S/etc/sasl2/sasldb2"
@@ -217,7 +217,8 @@ fresh() { # un Tlania nuevo: raíz falsa, bases de datos, estado de los stubs
     chmod -R u+rwx "$R" 2> /dev/null; rm -rf "$R" "$STUB" "$scratch/run"; mkdir -p "$STUB" "$scratch/run"
     mkdir -p "$R"/etc/asterisk "$R"/var/www/db "$R"/var/lib/asterisk/{sounds/custom,moh,agi-bin,bin} "$R"/var/spool/asterisk/{voicemail,monitor} \
         "$R"/srv/tftp "$R"/etc/ssl/tlania "$R"/etc/postfix "$R"/var/spool/cyrus/mail "$R"/var/lib/cyrus "$R"/var/tmp "$R"/var/lib/tlania \
-        "$R"/var/log "$R"/etc/fail2ban/jail.d "$R"/usr/share/tlania/module_installer/tlania-framework "$R"/var/lib/tlania-firstboot
+        "$R"/var/log "$R"/etc/fail2ban/jail.d "$R"/usr/share/tlania/module_installer/tlania-framework "$R"/var/lib/tlania-firstboot \
+        "$R"/var/www/html/admin/modules/{core,fax,callrecording}
     chmod 0700 "$R"
     printf 'mysqlrootpwd=%s\namiadminpwd=target-ami-secret-1\ncyrususerpwd=synthetic\n' "$PW" > "$R/etc/tlania.conf"
     printf 'AMPBIN=/var/lib/asterisk/bin\n' > "$R/etc/amportal.conf"
@@ -263,6 +264,7 @@ fresh
 run; check "no EXPORT: usage, exit 2" "[ $rc = 2 ] && echo \"\$out\" | grep -q usage"
 run --frobnicate "$EXP"; check "unknown option: exit 2" "[ $rc = 2 ]"
 run --status --rollback; check "--status with --rollback: exit 2" "[ $rc = 2 ]"
+run --help; check "trunks disabled: --help says the imported trunks are left disabled" "[ $rc = 0 ] && echo \"\$out\" | grep -qF 'PBX › Troncales'"
 run --help; check "--help exits 0 and documents the exit codes and steps" "[ $rc = 0 ] && echo \"\$out\" | grep -q '^ *2 ' && echo \"\$out\" | grep -q 'restore-point' && echo \"\$out\" | grep -q -- '--keep-admin-password'"
 help_steps=$(echo "$out" | sed -n '/^Steps, in order:/,/^Asterisk is stopped/p' | tr '\n' ' ' | grep -oE '(restore-point|mariadb|names|schema|sqlite|files|mail|dialplan|firewall|services|verify)( \(|,)' | tr -d ' (,' | tr '\n' ' ' | sed 's/ $//')
 check "--help lists the steps in the order they run" "[ \"$help_steps\" = 'restore-point mariadb names sqlite schema files mail dialplan firewall services verify' ]"
@@ -277,6 +279,8 @@ check "--dry-run changes nothing: fake root and databases unchanged, no state, n
 items() { php -r '$m = json_decode(file_get_contents($argv[1]), true); $i = array(); foreach ($m["mariadb"]["databases"] as $d) $i[] = $d["item"] ?: "mariadb:".$d["name"]; foreach ($m["sqlite"] as $d) $i[] = $d["item"] ?: "sqlite/".$d["name"]; foreach ($m["files"] as $d) $i[] = $d["item"]; if ($m["astdb"]) $i[] = "astdb"; foreach ($m["skipped"] as $d) $i[] = $d["item"]; sort($i); echo implode("\n", $i), "\n";' "$1"; }
 listed() { echo "$out" | awk -F'\t' '$1 == "ITEM" { print $2 }' | sort; }
 check "--dry-run lists every manifest item exactly once" "[ \"\$(listed)\" = \"\$(items '$EXP/manifest.json')\" ]"
+check "absent modules: --dry-run lists the source modules this Tlania does not ship (tts) as not importable, never the shipped ones (core)" "echo \"\$out\" | grep -qP '^MODULE\ttts\tnot-importable\t' && ! echo \"\$out\" | grep -qP '^MODULE\tcore\t' && echo \"\$out\" | grep -q '^  tts: not importable'"
+check "trunks disabled: --dry-run says the imported trunks are left disabled" "echo \"\$out\" | grep -q 'trunks: every imported trunk is left disabled'"
 check "--dry-run names the actions (load, copy to PATH as OWNER, convert, regenerate, report only)" "echo \"\$out\" | grep -E '^mariadb-asterisk +mariadb +[0-9]+ +load' > /dev/null && echo \"\$out\" | grep -E '^asterisk-voicemail +files .*copy to /var/spool/asterisk/voicemail as asterisk:asterisk 0775/0664' > /dev/null && echo \"\$out\" | grep -E '^tftp-root .*copy to /srv/tftp' > /dev/null && echo \"\$out\" | grep -E '^mail-sasldb +mail .*convert' > /dev/null && echo \"\$out\" | grep -E '^tlania-conf .*regenerate' > /dev/null && echo \"\$out\" | grep -E '^gui-modules-extra .*report only' > /dev/null"
 check "--dry-run repeats the warnings of the export and lists the name statements" "echo \"\$out\" | grep -q 'inconsistent_snapshot mariadb-asterisk' && echo \"\$out\" | grep -q 'secrets_in_clear' && echo \"\$out\" | grep -qE '^ +M1[[:space:]]'"
 check "--dry-run prints the network identity and cron jobs as reported, never applied" "echo \"\$out\" | grep -q 'network identity of the source (reported, not applied)' && echo \"\$out\" | grep -q '192.0.2.10'"
@@ -371,6 +375,11 @@ leak=0; for s in "${SECRETS[@]}"; do grep -rqF -- "$s" "$R/var/log/tlania" "$R/v
 check "no seeded secret in the log, the report or the state (passwords, AMI secret, extension secret, mailbox password)" "[ $leak = 0 ]"
 leak=0; for s in "${SECRETS[@]}"; do grep -qF -- "$s" "$STUB/argv.log" && leak=1; done
 check "no seeded secret in any command line of the stubs" "[ $leak = 0 ]"
+check "trunks disabled: every imported trunk disabled as PBX > Trunks does: trunks.disabled on, flags 1 on its peer, user and register rows" "[ \"\$(q \"SELECT GROUP_CONCAT(CONCAT(trunkid, ':', disabled) ORDER BY trunkid) FROM asterisk.trunks\")\" = '1:on,2:on,3:on' ] && [ \"\$(q \"SELECT GROUP_CONCAT(CONCAT(id, ':', keyword, ':', flags) ORDER BY id, keyword) FROM asterisk.sip WHERE id <> '100'\")\" = 'pjsip-1:registration:1,pjsip-1:server:1,pjsip-3:server:1,tr-reg-1:register:1' ] && [ \"\$(q \"SELECT GROUP_CONCAT(CONCAT(id, ':', flags) ORDER BY id) FROM asterisk.iax\")\" = '300:2,tr-peer-2:1,tr-reg-2:1,tr-user-2:1' ]"
+check "trunks disabled: the rows of extensions are not touched (sip 100 and iax 300 keep flags 2)" "[ \"\$(q \"SELECT flags FROM asterisk.sip WHERE id = '100'\")\" = 2 ]"
+check "trunks disabled: the import summary counts the trunks it disabled" "echo \"\$full\" | grep -qF 'troncales importadas deshabilitadas: 2; habilítelas en PBX › Troncales tras revisarlas'"
+check "trunks disabled: --status repeats it" "out=\$('$tool' --status 2>&1) && echo \"\$out\" | grep -qF 'troncales importadas deshabilitadas: 2; habilítelas en PBX › Troncales tras revisarlas'"
+check "absent modules: the record of the module this Tlania does not ship (tts) removed, the shipped ones kept" "[ \"\$(q 'SELECT GROUP_CONCAT(modulename ORDER BY id) FROM asterisk.modules')\" = core ] && echo \"\$full\" | grep -qP '^MODULE\ttts\tremoved\t'"
 check "status prints the step table" "out=\$('$tool' --status 2>&1) && echo \"\$out\" | grep -qP '^STEP\\tverify\\tdone'"
 
 check "report lines: STEP per step, ITEM per item (network-identity and crontabs report), WARNING per warning, REMOVED parsable" "[ \"\$(echo \"\$full\" | grep -cP '^STEP\\t')\" = 11 ] && echo \"\$full\" | grep -qP '^ITEM\\tnetwork-identity\\treport\\t' && echo \"\$full\" | grep -qP '^ITEM\\tcrontabs\\treport\\t' && echo \"\$full\" | grep -qP '^ITEM\\tmariadb-asterisk\\trename\\t' && echo \"\$full\" | grep -qP '^ITEM\\ttftp-root\\tcopy\\t' && echo \"\$full\" | grep -qP '^ITEM\\ttlania-conf\\tregenerate\\t' && echo \"\$full\" | grep -qP '^WARNING\\tinconsistent_snapshot\\tmariadb-asterisk\\t' && [ \"\$(echo \"\$full\" | grep -cP '^WARNING\\t')\" = \"\$(php -r 'echo count(json_decode(file_get_contents(\"$EXP/manifest.json\"), true)[\"warnings\"]);')\" ]"
@@ -460,6 +469,9 @@ for row in 'ip	nat	-' 'inet	tlania	nft/../inet-tlania.nft'; do
     check "--rollback (FX-106) refuses the nft-tables.tsv row '$row': nothing loaded (rc=$rc)" "[ $rc = 1 ] && [ ! -e '$STUB/nft.loaded' ] && echo \"\$out\" | grep -q 'unexpected line'"
 done
 
+echo "# absent modules: no broken-module notification after the import"
+fresh; printf '%s\n' "INSERT INTO asterisk.notifications VALUES ('tlaniapbx', 'modules_broken', 100, 'You have a broken module', 'tts', '', 0, 0, 1700000000);" > "$STUB/schema.sql"; run "$EXP"
+check "absent modules: the broken-module notification raised for the removed record is gone (rc=$rc)" "[ $rc = 0 ] && [ \"\$(q \"SELECT COUNT(*) FROM asterisk.notifications WHERE id = 'modules_broken'\")\" = 0 ] && [ \"\$(q \"SELECT COUNT(*) FROM asterisk.notifications WHERE module = 'tlaniapbx'\")\" = 1 ]"
 echo "# F-028: the SQLite files of the source are in place before the schema step applies the module deltas"
 # un Tlania nuevo ya tiene la columna que agrega el delta; el registro del módulo vuelve a la versión del
 # origen y el delta se aplica otra vez: sobre la acl.db del origen, nunca sobre la de la instalación nueva
@@ -510,7 +522,7 @@ echo "# F-031: verify warns about the known changes of the modules and still fai
 # $STUB/schema.sql: install_amp como los install.php de fax, cidlookup y superfecta y el registro de módulos
 migrations() {
     printf '%s\n' "USE asterisk;" "DELETE FROM asterisk.globals WHERE variable IN ('FAX_RX', 'FAX_RX_EMAIL', 'FAX_RX_FROM');" \
-        "INSERT INTO asterisk.modules VALUES (2, 'fax');" \
+        "INSERT INTO asterisk.modules VALUES (2, 'fax'), (4, 'callrecording');" \
         "INSERT INTO asterisk.customcontexts_includes_list VALUES ('from-internal-additional', 'app-pbdirectory', 'app pbdirectory', 0, 2);" \
         "DELETE FROM asterisk.cidlookup_incoming WHERE NOT EXISTS (SELECT 1 FROM asterisk.incoming i WHERE i.extension = cidlookup_incoming.extension AND i.cidnum = cidlookup_incoming.cidnum);" \
         "DELETE c1 FROM asterisk.cidlookup_incoming c1 LEFT JOIN asterisk.cidlookup c2 ON c1.cidlookup_id = c2.cidlookup_id WHERE c2.cidlookup_id IS NULL;" > "$STUB/schema.sql"
@@ -520,7 +532,7 @@ migrations() {
 fresh; migrations; run "$EXP"
 rep=$(ls "$R"/var/lib/tlania/import/report/import-*.txt 2> /dev/null | head -1)
 check "F-031: module migrations are not a verify failure (rc=$rc: $(echo "$out" | grep -m1 -P '^STEP\t\S+\tfailed' | tr '\t' ' '))" "[ $rc = 0 ] && [ \"\$(stepstatus)\" = '$alldone' ]"
-check "F-031: each known change is a WARN line of the report with its reason" "[ -n '$rep' ] && grep -q 'WARN: mariadb asterisk.globals: 1, manifest 4 (fax' '$rep' && grep -q 'asterisk.globals: 1, manifest 4 (.*the 1 rows present after the load (by variable) are all still there' '$rep' && grep -q 'WARN: mariadb asterisk.modules: 2, manifest 1 (' '$rep' && grep -q 'WARN: mariadb asterisk.cidlookup_incoming: 1, manifest 3 (' '$rep' && grep -q 'WARN: sqlite iptables.db filter: 3, manifest 2 (' '$rep' && grep -q 'WARN: sqlite email.db statistics: 1, manifest 2 (' '$rep' && grep -q 'WARN: mariadb asterisk.customcontexts_includes_list: 2, manifest 1 (customcontexts' '$rep'"
+check "F-031: each known change is a WARN line of the report with its reason" "[ -n '$rep' ] && grep -q 'WARN: mariadb asterisk.globals: 1, manifest 4 (fax' '$rep' && grep -q 'asterisk.globals: 1, manifest 4 (.*the 1 rows present after the load (by variable) are all still there' '$rep' && grep -q 'WARN: mariadb asterisk.modules: 3, manifest 2 (' '$rep' && grep -q 'WARN: mariadb asterisk.cidlookup_incoming: 1, manifest 3 (' '$rep' && grep -q 'WARN: sqlite iptables.db filter: 3, manifest 2 (' '$rep' && grep -q 'WARN: sqlite email.db statistics: 1, manifest 2 (' '$rep' && grep -q 'WARN: mariadb asterisk.customcontexts_includes_list: 2, manifest 1 (customcontexts' '$rep'"
 check "F-031: the cidlookup row with a lookup source and a route is kept" "[ \"\$(q 'SELECT CONCAT_WS(0x3a, cidlookup_id, extension) FROM asterisk.cidlookup_incoming')\" = '2:5550002000' ]"
 fresh; migrations; echo "DELETE FROM asterisk.cidlookup_incoming WHERE cidlookup_id = 2;" >> "$STUB/schema.sql"; run "$EXP"
 check "F-031: losing a cidlookup row with a lookup source and a route still fails verify (rc=$rc)" "[ $rc = 1 ] && echo \"\$out\" | grep -qP '^STEP\tverify\tfailed.*mariadb asterisk'"
@@ -558,7 +570,19 @@ check "expired /registrar/ contacts dropped by Asterisk are not a verify failure
 check "every other astdb key is still verified" "[ \"\$(sqlite3 '$R/var/lib/asterisk/astdb.sqlite3' \"select count(*) from astdb where key not like '/registrar/%'\")\" = 3 ]"
 fresh; printf '%s\n/CF/100\n' "$R/var/lib/asterisk/astdb.sqlite3" > "$STUB/purge-registrar"; run "$EXP"
 check "a lost key outside /registrar/ still fails verify (rc=$rc)" "[ $rc = 1 ] && echo \"\$out\" | grep -qP '^STEP\\tverify\\tfailed.*astdb'"
+# app_queue deletes at startup the persistent members of a queue that no longer exists or has none (seen on a lab VM:
+# /Queue/PersistentMembers/300 of an Issabel 5 backup); that key is Asterisk's own, like the /registrar/ contacts
+ASTDB_EXTRA=" INSERT INTO astdb VALUES ('/Queue/PersistentMembers/300', 'Local/100@from-queue/n;0;Ext 100;Local/100@from-queue/n;0');" make_export "$scratch/export-q"
+fresh; printf '%s\n/Queue/PersistentMembers/300\n' "$R/var/lib/asterisk/astdb.sqlite3" > "$STUB/purge-registrar"; run "$scratch/export-q"
+check "queue persistent members dropped by app_queue at startup are not a verify failure (rc=$rc)" "[ $rc = 0 ] && echo \"\$out\" | grep -q 'astdb: 3 keys, manifest 5 (3 without the /registrar/ contacts and /Queue/PersistentMembers/, export 3)'"
 
+echo "# tlaniaPBX started between the load and the rename (its hourly cron, a web page) created tlaniapbx_settings"
+# seen on a lab VM: the hourly tlaniaPBX cron ran while asteriskcdrdb was loading and created tlaniapbx_settings with its
+# defaults next to the loaded issabelpbx_settings; the rename then failed with "both the old and the new name exist"
+fresh; export TLANIA_IMPORT_FAIL_AT=names; run "$EXP"; unset TLANIA_IMPORT_FAIL_AT
+q "CREATE TABLE asterisk.tlaniapbx_settings (keyword VARCHAR(50) NOT NULL PRIMARY KEY, value VARCHAR(255)); INSERT INTO asterisk.tlaniapbx_settings VALUES ('AMPDBENGINE', 'mysql'), ('DEFAULT_ONLY', 'x');"
+run "$EXP"
+check "settings recreated after the load: dropped, the source table renamed in its place, the import finishes (rc=$rc: $(echo "$out" | grep -m1 -P '^STEP\t\S+\tfailed' | tr '\t' ' '))" "[ $rc = 0 ] && [ \"\$(stepstatus)\" = '$alldone' ] && [ \"\$(q 'SELECT COUNT(*) FROM asterisk.tlaniapbx_settings')\" = 5 ] && [ \"\$(q \"SELECT COUNT(*) FROM asterisk.tlaniapbx_settings WHERE keyword = 'DEFAULT_ONLY'\")\" = 0 ] && grep -q 'tlaniapbx_settings created on this system after the load' '$R/var/log/tlania/import.log'"
 echo "# injected failure at each step, then a new run finishes"
 for st in restore-point mariadb names sqlite schema files mail dialplan firewall services verify; do
     fresh; TLANIA_IMPORT_FAIL_AT=$st run "$EXP"; rc1=$rc; out1=$out
@@ -714,6 +738,7 @@ check "Issabel 5 backup: analysis adapts the PBX database and the TFTP tree, imp
 check "Issabel 5 backup: what is not imported is rejected or warned (fop2settings.db, web code, mysql database, symlink)" "analysis sqlite/fop2settings.db | grep -q '^rejected|' && echo \"\$out\" | grep -qP '^WARNING\\tbackup_member_not_imported\\t-\\tbackup/var.www.html.admin.tgz not imported' && echo \"\$out\" | grep -qP '^WARNING\\tbackup_member_not_imported\\t-\\tbackup/mysql_mysql.tgz not imported' && echo \"\$out\" | grep -qP '^WARNING\\tspecial_file_skipped\\tasterisk-etc-custom\\t1 member .*udptl.conf'"
 check "Issabel 5 backup: items the backup does not hold are skipped (absent), not lost silently" "echo \"\$out\" | grep -qP '^ITEM\\tmail-sasldb\\tskipped\\tnot exported \\(absent\\)' && echo \"\$out\" | grep -qP '^ITEM\\tasterisk-monitor\\tskipped\\t'"
 check "Issabel 5 backup: preconditions met" "echo \"\$out\" | grep -q 'preconditions: all met'"
+check "absent modules: Issabel 5 backup (dump written with --complete-insert): --dry-run lists tts as not importable" "echo \"\$out\" | grep -qP '^MODULE\ttts\tnot-importable\t'"
 
 fresh; run "$IB"; ibfull=$out
 check "Issabel 5 backup: import exits 0 (rc=$rc: $(echo "$out" | grep -E 'failed|refused' | head -2 | tr '\n' '|'))" "[ $rc = 0 ] && [ \"\$(stepstatus)\" = '$alldone' ]"
@@ -721,6 +746,7 @@ check "Issabel 5 backup: MariaDB rows equal to the source (users 2, cdr 4, cel 5
 check "Issabel 5 backup: names adapted (tlaniapbx_settings) and the views kept" "[ \"\$(q \"SELECT GROUP_CONCAT(table_name) FROM information_schema.tables WHERE table_schema = 'asterisk' AND table_name LIKE '%pbx_settings'\")\" = tlaniapbx_settings ] && [ \"\$(q 'SELECT COUNT(*) FROM asteriskcdrdb.v_answered')\" = 4 ]"
 check "Issabel 5 backup: files in their Debian paths (voicemail, MOH, sounds, AGI, /tftpboot -> /srv/tftp, administrator /etc/asterisk files), never the symlink" "[ -f '$R/var/spool/asterisk/voicemail/default/100/INBOX/msg0000.wav' ] && [ -f '$R/var/lib/asterisk/moh/default/tune.wav' ] && [ -f '$R/var/lib/asterisk/sounds/custom/welcome.wav' ] && [ -f '$R/var/lib/asterisk/agi-bin/custom.agi' ] && [ -f '$R/srv/tftp/SEP000000000001.cnf.xml' ] && [ -f '$R/etc/asterisk/extensions_custom.conf' ] && [ ! -e '$R/etc/asterisk/udptl.conf' ] && [ ! -e '$R/etc/asterisk/sip.conf' ] && cmp -s '$scratch/src/var/lib/asterisk/moh/default/tune.wav' '$R/var/lib/asterisk/moh/default/tune.wav'"
 check "Issabel 5 backup: SQLite and astdb imported, fop2settings.db reported and never installed" "[ \"\$(sqlite3 '$R/var/www/db/acl.db' 'select group_concat(id) from acl_user')\" = '1,2' ] && [ \"\$(sqlite3 '$R/var/lib/asterisk/astdb.sqlite3' 'select count(*) from astdb')\" = 4 ] && [ ! -e '$R/var/www/db/fop2settings.db' ] && echo \"\$out\" | grep -qP '^ITEM\\tsqlite/fop2settings.db\\treport\\t'"
+check "trunks disabled, absent modules: Issabel 5 backup: trunks left disabled, the tts record removed" "[ \"\$(q \"SELECT COUNT(*) FROM asterisk.trunks WHERE disabled <> 'on'\")\" = 0 ] && [ \"\$(q 'SELECT GROUP_CONCAT(modulename) FROM asterisk.modules')\" = core ] && echo \"\$ibfull\" | grep -qF 'troncales importadas deshabilitadas: 2;'"
 check "Issabel 5 backup: --status names the backup and every step done" "out=\$('$tool' --status 2>&1) && echo \"\$out\" | grep -q 'export: $IB' && echo \"\$out\" | grep -qP '^STEP\\tverify\\tdone'"
 run "$IB"
 check "Issabel 5 backup: a second run with the same backup has nothing to do (rc=$rc)" "[ $rc = 0 ] && echo \"\$out\" | grep -q 'already imported'"
@@ -743,6 +769,16 @@ check "an inner archive with a path that leaves its directory (../) is refused, 
 tar -C "$fx/export/root" -cf "$scratch/plain.tar" etc
 fresh; dbb=$(dbsnap); run --dry-run "$scratch/plain.tar"
 check "a tar that is not a backup is refused with the accepted inputs" "refused 'neither an export directory nor a tlania-export-\\*.tar.gpg file nor an Issabel 5 backup'"
+# backup/versions.xml twice: tar -xO would write every copy into memory (the 64 KiB bound is per member), so the
+# file is not read as a backup and versions.xml is never extracted (tar is wrapped to record its argv)
+rm -rf "$scratch/dupv"; mkdir -p "$scratch/dupv"; tar -C "$scratch/dupv" -xf "$IB" backup/versions.xml; cp "$IB" "$scratch/dupv.tar"; tar -C "$scratch/dupv" -rf "$scratch/dupv.tar" backup/versions.xml
+fresh; dbb=$(dbsnap); printf '#!/bin/bash\necho "tar $*" >> "$STUB/tar.log"\nexec /usr/bin/tar "$@"\n' > "$bin/tar"; chmod +x "$bin/tar"; run --dry-run "$scratch/dupv.tar"; rm -f "$bin/tar"
+check "a backup holding backup/versions.xml twice is refused without extracting versions.xml (rc=$rc)" "refused 'neither an export directory' && ! grep -q -- '-xOf' '$STUB/tar.log' 2> /dev/null"
+# check-then-open: the backup path is opened once (copied through the descriptor checked against lstat) and only
+# the copy is classified and read, so a file or link swapped in at that path afterwards is never read; tar never
+# gets the path given on the command line
+fresh; printf '#!/bin/bash\necho "tar $*" >> "$STUB/tar.log"\nexec /usr/bin/tar "$@"\n' > "$bin/tar"; chmod +x "$bin/tar"; run --dry-run "$IB"; rm -f "$bin/tar"
+check "Issabel 5 backup: only the checked copy is read, tar never opens the path given (rc=$rc)" "[ $rc = 0 ] && grep -q -- '-xOf' '$STUB/tar.log' && ! grep -qF -- '$IB' '$STUB/tar.log'"
 
 echo "# one import at a time, never while a backup or a restore runs (R-29 locks of backupengine)"
 # hold LOCKFILE MODE: otro proceso tiene el cerrojo (MODE -x o -s) hasta release
@@ -751,7 +787,7 @@ release() { kill "$holder" 2> /dev/null; pkill -P "$holder" 2> /dev/null; wait "
 fresh; dbb=$(dbsnap); hold tlania-import.lock -x; run "$EXP"; release
 check "an import is refused while another import runs (console or web), nothing changed (rc=$rc)" "refused 'an import is already running'"
 fresh; dbb=$(dbsnap); hold tlania-import.lock -s; run "$EXP"; release
-check "an import is refused while an analysis (--dry-run) runs, nothing changed (rc=$rc)" "refused 'an import is already running'"
+check "an import is refused while an analysis (--dry-run) runs, nothing changed, and the message names the analysis (rc=$rc)" "refused 'an import is already running, or an analysis (--dry-run)'"
 fresh; hold tlania-import.lock -s; run --dry-run "$EXP"; release
 check "two analyses (--dry-run) may run at once (rc=$rc)" "[ $rc = 0 ]"
 fresh; dbb=$(dbsnap); hold tlania-backup.lock -x; run "$EXP"; release
@@ -768,6 +804,15 @@ check "an import is refused when the lock directory is missing, nothing changed 
 # un respaldo que empieza durante la importación: el cerrojo de respaldo lo tiene la importación hasta que termina
 fresh; printf 'flock -n -x %q -c true; echo "backup lock free: $?" >> %q\n' "$scratch/run/tlania-backup.lock" "$STUB/probe" > "$STUB/swap.sh"; run "$EXP"
 check "the import holds the backup lock while it runs: a backup started meanwhile cannot take it (rc=$rc)" "[ $rc = 0 ] && grep -qx 'backup lock free: 1' '$STUB/probe'"
+
+echo "# an interrupted run removes its work directory (the copy of the export under /var/tmp/tlania-import)"
+fresh; printf '#!/bin/bash\ntouch "$STUB/in-dpkg"; exec sleep 30\n' > "$bin/dpkg-query"; chmod +x "$bin/dpkg-query"
+"$tool" --dry-run "$EXP" > "$scratch/int.out" 2>&1 & ipid=$!
+for i in $(seq 600); do [ -e "$STUB/in-dpkg" ] && break; sleep 0.1; done
+inwork=$(ls -A "$R/var/tmp/tlania-import" 2> /dev/null | wc -l)
+kill -TERM "$ipid"; pkill -TERM -P "$ipid"; wait "$ipid"; irc=$?
+stub dpkg-query 'cat "$STUB/dpkg" 2> /dev/null'
+check "SIGTERM during a --dry-run: it stops (rc=$irc) and its work directory is removed (it held $inwork entries)" "[ '$inwork' -gt 0 ] && [ '$irc' != 0 ] && [ -z \"\$(ls -A '$R/var/tmp/tlania-import' 2> /dev/null)\" ]"
 
 echo "# path map seam"
 pm=${TLANIA_PATH_MAP:-$ws/tlania-distro/docs/migration/path-map.tsv}

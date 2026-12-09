@@ -95,6 +95,8 @@ class TlaniaImport
     // adaptar se rechaza (no se importa y este sistema conserva el suyo). mariadb-asterisk guarda la configuración de
     // la central (extensiones, troncales, rutas, colas, buzones) a la que se refieren los demás datos
     const ESSENTIAL_ITEMS = 'mariadb-asterisk';
+    // las troncales importadas quedan deshabilitadas (F1): lo que imprimen la importación y --status
+    const TRUNKS_DISABLED = 'troncales importadas deshabilitadas: %d; habilítelas en PBX › Troncales tras revisarlas';
     // cambios conocidos que hacen los módulos al instalarse o actualizarse durante la importación (F-031): verify los
     // escribe como WARN en el informe con su motivo y no falla por ellos. Clave 'mariadb BASE.TABLA' o
     // 'sqlite ARCHIVO TABLA' => array(regla, clave de fila, motivo). Regla 'any': los módulos regeneran la tabla. Otra
@@ -295,7 +297,9 @@ class TlaniaImport
         if ($h === FALSE) $this->refuse("cannot open the import lock $sLock");
         if (!flock($h, ($bChanges ? LOCK_EX : LOCK_SH) | LOCK_NB)) {
             fclose($h);
-            $this->refuse('an import is already running (tlania-import from the console or the web interface): wait for it to finish');
+            // la interfaz web reconoce «an import is already»; un análisis tiene el cerrojo compartido y solo detiene una importación
+            $this->refuse($bChanges ? 'an import is already running, or an analysis (--dry-run) (tlania-import from the console or the web interface): wait for it to finish'
+                : 'an import is already running (tlania-import from the console or the web interface): wait for it to finish');
         }
         $this->locks[] = $h;
         if (!$bChanges) return;
@@ -438,12 +442,14 @@ class TlaniaImport
         } elseif (is_file($sPath) && !is_link($sPath) && preg_match('/\.tar\.gpg$/', $sPath)) {
             if (empty($this->opt['passphrase-file'])) $this->refuse("$sPath is encrypted: give --passphrase-file FILE");
             $tar = $this->decrypt($sPath, $this->opt['passphrase-file']);
-        } elseif (is_file($sPath) && !is_link($sPath) && !is_null(TlaniaIssabelBackup::kind($sPath))) {
-            // respaldo de la GUI de Issabel 5: se convierte en una exportación dentro del directorio de trabajo accesible
-            // solo para root, que después se comprueba como cualquier otra
-            if (!empty($this->opt['passphrase-file'])) $this->say('note: --passphrase-file is ignored, the backup is not encrypted');
+        } elseif (is_file($sPath) && !is_link($sPath)) {
+            // ¿respaldo de la GUI de Issabel 5? El archivo se abre una sola vez: se copia por el descriptor comprobado
+            // (mismo dispositivo e inodo que lstat) y solo esa copia se clasifica y se convierte en una exportación
+            // dentro del directorio de trabajo accesible solo para root, que después se comprueba como cualquier otra.
+            // Nada vuelve a abrir la ruta dada, así que un cambio o un enlace puesto en ella después no cuenta
             $conv = new TlaniaIssabelBackup($this->map, $this->workDir(), array($this, 'say'));
             $this->export = $conv->convert($sPath, $this->copyLimit());
+            if (!empty($this->opt['passphrase-file'])) $this->say('note: --passphrase-file is ignored, the backup is not encrypted');
             $tar = NULL;
         } else {
             $this->refuse("$sPath is neither an export directory nor a tlania-export-*.tar.gpg file nor an Issabel 5 backup (issabelbackup-*.tar)");
@@ -1028,6 +1034,7 @@ class TlaniaImport
             $x = isset($s['steps'][$st]) ? $s['steps'][$st] : array('status' => 'pending');
             $this->line('STEP', $st, $x['status'], (isset($x['start']) ? $x['start'] : '-').' '.(isset($x['end']) ? (string)$x['end'] : '-'));
         }
+        if (isset($s['flags']['trunks_disabled'])) $this->say(sprintf(self::TRUNKS_DISABLED, $s['flags']['trunks_disabled']));
         return 0;
     }
 
@@ -1094,10 +1101,19 @@ class TlaniaImport
             ? 'GUI admin password: the source one is imported (legacy MD5 rows are upgraded at the next login); --keep-admin-password keeps the password of this system'
             : 'GUI admin password: the password of this system is kept (--keep-admin-password)');
         $this->say('Asterisk is stopped during the import (calls drop) and started again at the end if it was running');
+        $this->say('trunks: every imported trunk is left disabled (enable each one in PBX > Trunks after checking it)');
+        $absent = $this->absentSourceModules();
+        if (is_null($absent)) {
+            $this->say('modules of the source: not checked (tlaniaPBX is not installed here)');
+        } else {
+            $this->say('modules of the source this Tlania does not ship: '.(count($absent) ? '' : 'none'));
+            foreach ($absent as $n) $this->say("  $n: not importable (its record is removed, no broken module is left)");
+        }
         $this->reportFiles();
         $this->say('');
         foreach (explode(' ', self::STEPS) as $st) $this->line('STEP', $st, 'would-run');
         $this->itemLines();
+        foreach ((array)$absent as $n) $this->line('MODULE', $n, 'not-importable', 'registered in the source, not shipped by this Tlania');
         return $this->preconditions(TRUE);
     }
 
@@ -1197,6 +1213,7 @@ class TlaniaImport
             $this->line('STEP', $st, $skip ? 'skipped' : 'done', $skip ? $this->notes[0] : '');
         }
         $this->itemLines();
+        if (isset($this->state['flags']['trunks_disabled'])) $this->say(sprintf(self::TRUNKS_DISABLED, $this->state['flags']['trunks_disabled']));
         $this->dropCopy();
         return 0;
     }
@@ -1549,10 +1566,33 @@ class TlaniaImport
     private function stepNames()
     {
         if (!$this->loaded('asterisk')) { $this->note('skipped: the export has no asterisk database'); return; }
+        $this->dropRecreatedSettings();
         $out = NULL;
         $rc = $this->nameMigration(array('--mariadb', 'asterisk'), $out);
         foreach ($out as $l) $this->note($l);
         if ($rc != 0) $this->fail("tlania-name-migration exited $rc");
+    }
+
+    /* Entre la carga (paso mariadb) y el cambio de nombre, un arranque de tlaniaPBX (su cron por hora, que corre como
+     * asterisk, o una página de la interfaz web) no encuentra tlaniapbx_settings en la base importada (aún se llama
+     * issabelpbx_settings) y la crea con sus valores por omisión; el cambio de nombre fallaba entonces con «both the
+     * old and the new name exist». Una tabla tlaniapbx_settings que el volcado no traía la creó este sistema después
+     * de la carga: se borra y el cambio de nombre pone en su lugar la del origen. */
+    private function dropRecreatedSettings()
+    {
+        $inDump = FALSE; $old = FALSE;
+        foreach ($this->planOf('mariadb') as $e) if ($e['db']['name'] === 'asterisk') foreach ($e['db']['tables'] as $t) {
+            if ($t['name'] === 'tlaniapbx_settings') $inDump = TRUE;
+            if ($t['name'] === 'issabelpbx_settings') $old = TRUE;
+        }
+        if ($inDump || !$old) return;
+        $pdo = $this->dbSetup();
+        $t = $pdo->query("SELECT table_name FROM information_schema.tables WHERE table_schema = 'asterisk'"
+            ." AND table_name IN ('issabelpbx_settings', 'tlaniapbx_settings')")->fetchAll(PDO::FETCH_COLUMN);
+        if (count($t) != 2) return;
+        $pdo->exec('DROP TABLE asterisk.tlaniapbx_settings');
+        $this->note('asterisk.tlaniapbx_settings created on this system after the load (tlaniaPBX started meanwhile: its hourly'
+            .' cron or a web page) and absent from the dump: dropped, the source issabelpbx_settings is renamed in its place');
     }
 
     /* ---- schema ---- */
@@ -1633,7 +1673,106 @@ class TlaniaImport
             if ($n < $want || $n == 0) $this->fail("asterisk.tlaniapbx_settings has $n rows, the imported table had $want (D45)");
             $this->note("asterisk.tlaniapbx_settings: $n rows (imported $want), no second settings table");
         }
+        $this->disableTrunks();
+        $this->removeAbsentModules();
         $this->alignCollations();
+    }
+
+    /* F1: una central migrada no debe registrarse con su proveedor ni hacer llamadas antes de que el operador la
+     * revise. Cada troncal importada queda deshabilitada como la deshabilita PBX > Troncales (core_trunks_disable de
+     * tlaniaPBX: trunks.disabled = 'on' y flags = 1 en sus filas de sip/iax: tr-peer-N, tr-user-N, tr-reg-N,
+     * pjsip-N). Se hace una sola vez (la marca guarda cuántas cambió, también al reanudar) y antes del paso
+     * dialplan, que es el que genera la configuración que lee Asterisk. --rollback la deshace con las bases del
+     * punto de restauración. */
+    private function disableTrunks()
+    {
+        if (isset($this->state['flags']['trunks_disabled'])) return;
+        if (!$this->loaded('asterisk')) { $this->note('trunks: no asterisk database imported'); return; }
+        $pdo = $this->dbSetup();
+        $cols = function ($t) use ($pdo) {
+            $st = $pdo->prepare('SELECT column_name FROM information_schema.columns WHERE table_schema = ? AND table_name = ?');
+            $st->execute(array('asterisk', $t));
+            return array_map('strtolower', $st->fetchAll(PDO::FETCH_COLUMN));
+        };
+        $ids = array();
+        if (in_array('disabled', $cols('trunks'), TRUE)) {
+            $ids = $pdo->query("SELECT trunkid FROM asterisk.trunks WHERE COALESCE(disabled, '') <> 'on' ORDER BY trunkid")->fetchAll(PDO::FETCH_COLUMN);
+            $pdo->exec("UPDATE asterisk.trunks SET disabled = 'on' WHERE COALESCE(disabled, '') <> 'on'");
+            foreach (array('sip', 'iax') as $t) {
+                if (!in_array('flags', $cols($t), TRUE)) continue;
+                $pdo->exec("UPDATE asterisk.$t SET flags = 1 WHERE flags <> 1 AND id IN (SELECT CONCAT(p, trunkid) FROM asterisk.trunks"
+                    ." CROSS JOIN (SELECT 'tr-peer-' AS p UNION ALL SELECT 'tr-user-' UNION ALL SELECT 'tr-reg-' UNION ALL SELECT 'pjsip-') x)");
+            }
+        }
+        $this->state['flags']['trunks_disabled'] = count($ids);
+        $this->writeState();
+        $this->note('trunks: '.count($ids).' imported trunks disabled'.(count($ids) ? ' (trunkid '.implode(', ', $ids).')' : ''));
+        $this->note(sprintf(self::TRUNKS_DISABLED, count($ids)));
+    }
+
+    // directorio de los módulos de tlaniaPBX de este sistema (AMPWEBROOT de amportal.conf)
+    private function moduleDir()
+    {
+        $a = $this->amportal();
+        $w = isset($a['AMPWEBROOT']) ? trim($a['AMPWEBROOT'], " \t\"'") : '/var/www/html';
+        return $this->p(rtrim($w, '/').'/admin/modules');
+    }
+
+    private function moduleShipped($sName)
+    {
+        return preg_match('/^[A-Za-z0-9_-]+$/D', $sName) && is_dir($this->moduleDir().'/'.$sName);
+    }
+
+    /* F2: módulos registrados en el origen (filas de asterisk.modules del volcado) que este Tlania no trae (sin
+     * directorio en admin/modules). La administración de módulos los marcaría rotos (MODULE_STATUS_BROKEN, «Tiene
+     * un módulo roto») y su único remedio es Desinstalar, que borra la fila. NULL si tlaniaPBX no está instalado. */
+    private function absentSourceModules()
+    {
+        if (!is_dir($this->moduleDir())) return NULL;
+        $names = array();
+        foreach ($this->planOf('mariadb') as $e) {
+            if ($e['db']['name'] !== 'asterisk') continue;
+            $fh = @fopen($this->export.'/'.$e['db']['file'], 'r');
+            if (!$fh) continue;
+            // mariadb-dump 11 escribe una fila por línea después de «INSERT INTO `modules` VALUES»; las versiones
+            // anteriores, todas en la misma línea, y el respaldo de Issabel 5 con la lista de columnas
+            // (--complete-insert: «INSERT INTO `modules` (`id`, `modulename`, ...) VALUES»). Los saltos de línea
+            // dentro de un valor van escapados (\n)
+            $in = FALSE;
+            while (($l = fgets($fh)) !== FALSE) {
+                if (!$in && strncmp($l, 'INSERT INTO `modules` ', 22) !== 0) continue;
+                $in = (substr(rtrim($l), -1) !== ';');
+                preg_match_all("/\\(-?\\d+,'((?:[^'\\\\]|\\\\.)*)'/", $l, $m);
+                foreach ($m[1] as $n) $names[stripcslashes($n)] = TRUE;
+            }
+            fclose($fh);
+        }
+        $absent = array();
+        foreach (array_keys($names) as $n) if (!$this->moduleShipped($n)) $absent[] = $n;
+        sort($absent);
+        return $absent;
+    }
+
+    // F2: borra los registros de los módulos que este Tlania no trae y el aviso de módulo roto que dejaron
+    private function removeAbsentModules()
+    {
+        if (!$this->loaded('asterisk')) return;
+        if (!is_dir($this->moduleDir())) { $this->note('module records: tlaniaPBX is not installed, not checked'); return; }
+        $pdo = $this->dbSetup();
+        $gone = array();
+        foreach ($pdo->query('SELECT modulename FROM asterisk.modules')->fetchAll(PDO::FETCH_COLUMN) as $n) {
+            if (!$this->moduleShipped((string)$n)) $gone[] = (string)$n;
+        }
+        sort($gone);
+        $del = $pdo->prepare('DELETE FROM asterisk.modules WHERE modulename = ?');
+        foreach ($gone as $n) {
+            $del->execute(array($n));
+            $this->line('MODULE', $n, 'removed', 'registered in the source, not shipped by this Tlania: record removed');
+        }
+        // module_run_notification_checks lo vuelve a crear solo si queda alguno roto, y ya no queda ninguno
+        $pdo->exec("DELETE FROM asterisk.notifications WHERE module = 'tlaniapbx' AND id = 'modules_broken'");
+        $this->note(count($gone) ? 'module records removed (not shipped by this Tlania): '.implode(', ', $gone)
+            : 'every module record of the source is a module of this Tlania');
     }
 
     /* Las tablas que crean los módulos durante la importación (no están en el volcado) toman la
@@ -2351,12 +2490,13 @@ class TlaniaImport
                 continue;
             }
             // Asterisk descarta los contactos de /registrar/ cuya expiración pasó entre la exportación y
-            // el arranque tras la copia: se comparan las demás claves con el archivo exportado
-            $vol = "SELECT COUNT(*) FROM astdb WHERE key NOT LIKE '/registrar/%'";
+            // el arranque tras la copia, y app_queue borra al arrancar los miembros persistentes de una cola que ya no
+            // existe o no tiene ninguno (/Queue/PersistentMembers/<cola>): se comparan las demás claves con el archivo exportado
+            $vol = "SELECT COUNT(*) FROM astdb WHERE key NOT LIKE '/registrar/%' AND key NOT LIKE '/Queue/PersistentMembers/%'";
             $nk = $this->sqliteCount($f, $vol);
             $sk = $this->sqliteCount($this->export.'/'.$this->manifest['astdb']['file'], $vol);
             $lines[] = "astdb: $n keys, manifest ".(int)$this->manifest['astdb']['keys']
-                .(is_null($sk) ? '' : " ($nk without the /registrar/ contacts, export $sk)");
+                .(is_null($sk) ? '' : " ($nk without the /registrar/ contacts and /Queue/PersistentMembers/, export $sk)");
             if (is_null($sk) || is_null($nk) || $nk !== $sk) $bad[] = 'astdb';
         }
         foreach ($this->planOf('file') as $e) {
