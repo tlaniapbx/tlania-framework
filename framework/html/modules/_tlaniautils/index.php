@@ -234,6 +234,7 @@ function handleJSON_showAboutUs($smarty, $local_templates_dir, $module_name)
     $jsonObject = new PaloSantoJSON();
     $smarty->assign('ABOUT_TLANIA_CONTENT', _tr('About Tlania Content'));
     $smarty->assign('PRODUCT_URL', PRODUCT_URL);
+    $smarty->assign('ABOUT_LOGO', tlaniautils_about_logo($arrConf['basePath'], $arrConf['mainTheme']));
     $jsonObject->set_message(array(
         'title' =>  (in_array($arrConf['mainTheme'], array('elastixwave', 'elastixneo'))
                 ? _tr('About Tlania2')
