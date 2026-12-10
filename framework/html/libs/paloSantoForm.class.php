@@ -591,7 +591,7 @@ class paloForm
                 ENT_COMPAT, 'UTF-8');
             return <<<DATE_DISPLAY_FIELD
 <input type="hidden" name="{$varName_escaped}" value="{$varValue_escaped}" data-tlania-date="1" /><input type="text" value="{$shownValue_escaped}"
-    style="width: {$fieldWidth}; color: #840; background-color: #fafafa; border: 1px solid #999999; text-align: center" />
+    style="width: {$fieldWidth}; text-align: center" />
 <script type="text/javascript">
 $(function() {
     {$monthSelectPatch}
@@ -619,7 +619,7 @@ DATETIME_PICKER_FIELD;
         } else {
             $strInput = <<<DATETIME_PICKER_FIELD
 <input type="text" name="{$varName_escaped}" value="{$varValue_escaped}"
-    style="width: {$fieldWidth}; color: #840; background-color: #fafafa; border: 1px solid #999999; text-align: center" />
+    style="width: {$fieldWidth}; text-align: center" />
 <script type="text/javascript">
 $(function() {
     {$monthSelectPatch}
