@@ -195,7 +195,11 @@ class paloSantoNavigation extends paloSantoNavigationBase
 
     function renderMenuTemplates()
     {
-    	if (is_null($this->_selection)) die('FATAL: Unable to render with empty menu!');
+        if (is_null($this->_selection)) {
+            // El grupo del usuario no tiene ningún menú permitido: aviso en lugar del armazón vacío
+            echo $this->emptyMenuNotice();
+            exit;
+        }
 
         // Generar las listas de items de menú en formato compatible con temas
         $menuItemsForThemes = array();
@@ -230,6 +234,36 @@ class paloSantoNavigation extends paloSantoNavigationBase
             writeLOG('audit.log', sprintf('NAVIGATION %s: User %s visited "%s" from %s.',
                 $user, $user, implode(' >> ', $tagstack), $_SERVER['REMOTE_ADDR']));
         }
+    }
+
+    /**
+     * Página de aviso para un usuario sin ningún menú permitido, con las hojas de estilo del inicio
+     * de sesión del tema activo y un botón para cerrar sesión.
+     */
+    function emptyMenuNotice()
+    {
+        global $arrConf;
+
+        $h = function ($s) { return htmlspecialchars($s, ENT_QUOTES, 'UTF-8'); };
+        $theme = (isset($arrConf['mainTheme']) && preg_match('/^[\w-]+$/', $arrConf['mainTheme']))
+            ? $arrConf['mainTheme'] : 'tlania';
+        $css = '';
+        foreach (array('tlania-fonts', 'tlania-tokens', 'tlania-login', 'tlania-dark') as $sheet) {
+            $css .= '    <link rel="stylesheet" href="themes/'.$theme.'/css/'.$sheet.'.css">'."\n";
+        }
+        $title = _tr('No permissions');
+        return "<!DOCTYPE html>\n<html>\n<head>\n".
+            "    <meta charset=\"UTF-8\">\n".
+            "    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n".
+            "    <title>TLANIA PBX - ".$h($title)."</title>\n".$css.
+            "    <style>.tl-login__card{max-width:28rem;margin:15vh auto;padding:2rem;text-align:center;font-family:sans-serif}</style>\n".
+            "</head>\n<body class=\"tl-login\">\n".
+            "<main class=\"tl-login__stage\">\n<section class=\"tl-login__panel\">\n<div class=\"tl-login__card\">\n".
+            "    <div class=\"tl-login__band\" aria-hidden=\"true\"></div>\n".
+            "    <h1 class=\"tl-login__title\">".$h($title)."</h1>\n".
+            "    <p class=\"tl-login__lead\" role=\"alert\">".$h(_tr('Your group has no permissions. Please contact the administrator.'))."</p>\n".
+            "    <a class=\"tl-login__submit\" href=\"index.php?logout=yes\">".$h(_tr('Logout'))."</a>\n".
+            "</div>\n</section>\n</main>\n</body>\n</html>\n";
     }
 
     function showContent()

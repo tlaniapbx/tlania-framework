@@ -38,6 +38,11 @@ $arrLangModule = array(
     "Retype Webmail password" => "Retype Webmail password",
     "userNoAllowed" => "User is not allowed to do this action",
     "You are not authorized to access to information of that user" => "You are not authorized to access to information of that user",
-    "Are you sure you want to delete this user?" => "Are you sure you want to delete this user?"
+    "Are you sure you want to delete this user?" => "Are you sure you want to delete this user?",
+    "Username already exists" => "Username already exists",
+    "UserName can't be empty" => "UserName can't be empty",
+    "Invalid username" => "Invalid username",
+    "The login may only contain letters, digits, dots, hyphens and underscores, and must begin with a letter or digit" => "The login may only contain letters, digits, dots, hyphens and underscores, and must begin with a letter or digit",
+    "The password must have at least %d characters" => "The password must have at least %d characters"
 );
 ?>

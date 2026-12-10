@@ -97,6 +97,11 @@ $arrLang=array(
 "Language"=>"Idioma",
 "Change"=>"Cambiar",
 "Logout"=>"Cerrar Sesión",
+"Skip to content"=>"Saltar al contenido",
+"Collapse menu"=>"Contraer menú",
+"Home"=>"Inicio",
+"Help"=>"Ayuda",
+"Notes"=>"Notas",
 /*end Language*/
 
 /*version 0.7*/
@@ -450,5 +455,7 @@ $arrLang=array(
 "Type" => "Tipo",
 "Filter" => "Filtro",
 "Impossible to change your Tlania password. User does not exist or password is wrong" => "No es posible cambiar su contraseña de Tlania. El usuario no existe o la contraseña es incorrecta",
+"No permissions" => "Sin permisos",
+"Your group has no permissions. Please contact the administrator." => "Su grupo no tiene permisos; consulte al administrador.",
 );
 ?>

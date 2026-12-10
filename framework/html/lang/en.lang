@@ -50,6 +50,11 @@ $arrLang=array(
 "Group List" => "Group List",
 "User List" => "User List",
 "Logout" => "Logout",
+"Skip to content" => "Skip to content",
+"Collapse menu" => "Collapse menu",
+"Home" => "Home",
+"Help" => "Help",
+"Notes" => "Notes",
 "Change" => "Change",
 "Title" => "Title",
 "Language"=>"Language",
@@ -243,6 +248,8 @@ $arrLang=array(
 "Tlania Website" => "Tlania Website",
 "Documentation" => "Documentation",
 'Incorrect username or password. Please try again.'=>'Incorrect username or password. Please try again.',
-'Beta Channel'=>'Beta Channel'
+'Beta Channel'=>'Beta Channel',
+"No permissions" => "No permissions",
+"Your group has no permissions. Please contact the administrator." => "Your group has no permissions. Please contact the administrator.",
 );
 ?>
