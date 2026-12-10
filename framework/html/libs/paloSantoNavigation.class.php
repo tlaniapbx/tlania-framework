@@ -366,6 +366,17 @@ class paloSantoNavigation extends paloSantoNavigationBase
         }
 
         $HEADER_LIBS_JQUERY = $this->_buildScriptTags($arrConf['basePath'], "libs/js/jquery");
+        // Avisos de jQuery UI autocomplete para lectores de pantalla (buscador de módulos) en el
+        // idioma elegido; jQuery UI solo los trae en inglés (T6-06)
+        $tr = function ($s) { return function_exists('_tr') ? _tr($s) : $s; };
+        $HEADER_LIBS_JQUERY[] = '<script>if (window.jQuery && jQuery.ui && jQuery.ui.autocomplete) (function (m) {'.
+            ' jQuery.ui.autocomplete.prototype.options.messages = { noResults: m.none,'.
+            ' results: function (n) { return (n > 1 ? m.many : m.one).replace("%d", n); } }; })('.
+            json_encode(array(
+                'none' => $tr('No search results.'),
+                'one'  => $tr('1 result is available, use up and down arrow keys to navigate.'),
+                'many' => $tr('%d results are available, use up and down arrow keys to navigate.'),
+            ), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE).');</script>';
         foreach (array('libs/js/jquery/widgetcss', 'libs/js/jquery/css/'.$jquery_ui_theme) as $csspath) {
             $HEADER_LIBS_JQUERY = array_merge($HEADER_LIBS_JQUERY, $this->_buildCSSTags($arrConf['basePath'], $csspath));
         }
