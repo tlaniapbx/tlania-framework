@@ -80,7 +80,7 @@ $smarty->assign('THEMENAME', 'farsi_rtl');
 $out = @$smarty->fetch("$html/modules/_tlaniautils/themes/default/_aboutus.tpl");
 check('About dialog keeps its text', strpos($out, 'ABOUT-TEXT') !== FALSE);
 check('About dialog links the project', strpos($out, "href='".PRODUCT_URL."'") !== FALSE);
-check('About dialog carries the credits sentence', strpos($out, 'basado en <a href="https://www.issabel.org"') !== FALSE);
+check('About dialog carries the credits sentence', strpos($out, 'basado en Issabel</span>') !== FALSE);
 check('About handler assigns PRODUCT_URL',
     strpos(file_get_contents("$html/modules/_tlaniautils/index.php"), "\$smarty->assign('PRODUCT_URL', PRODUCT_URL);") !== FALSE);
 

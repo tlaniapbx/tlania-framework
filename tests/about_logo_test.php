@@ -95,7 +95,7 @@ check('invalid theme name: no <img>', stripos($out, '<img') === FALSE, $out);
 
 check('the rest of the dialog is kept', strpos($out, 'Tlania es una Solución de Comunicaciones Unificadas') !== FALSE
     && strpos($out, "href='".PRODUCT_URL."'") !== FALSE
-    && strpos($out, 'basado en <a href="https://www.issabel.org"') !== FALSE);
+    && strpos($out, 'basado en Issabel</span>') !== FALSE);
 
 foreach (array("$root/themes/tlania/images/tlania/logo/logo-horizontal.svg", "$root/themes/tlania/images/tlania/tlania-wordmark.svg") as $f) @unlink($f);
 foreach (array("$root/themes/tlania/images/tlania/logo", "$root/themes/tlania/images/tlania", "$root/themes/tlania/images",
