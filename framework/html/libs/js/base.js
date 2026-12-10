@@ -271,7 +271,9 @@ function keyPressed(e)
     else return true;
 
 	if (keycode == 13) {
-		$("form").trigger('submit');
+		// Solo el formulario que contiene el campo (C-12): enviar todos hacía ganar a otro formulario
+		var form = $(this).closest('form');
+		(form.length ? form : $("form")).trigger('submit');
 		return false;
 	}
 }
