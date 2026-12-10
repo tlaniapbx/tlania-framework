@@ -251,5 +251,8 @@ $arrLang=array(
 'Beta Channel'=>'Beta Channel',
 "No permissions" => "No permissions",
 "Your group has no permissions. Please contact the administrator." => "Your group has no permissions. Please contact the administrator.",
+"No search results." => "No search results.",
+"1 result is available, use up and down arrow keys to navigate." => "1 result is available, use up and down arrow keys to navigate.",
+"%d results are available, use up and down arrow keys to navigate." => "%d results are available, use up and down arrow keys to navigate.",
 );
 ?>

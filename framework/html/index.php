@@ -77,12 +77,13 @@ include_once("libs/paloSantoACL.class.php");// No activar a menos que sepa lo qu
 load_default_timezone();
 
 session_name("tlaniaSession");
+$cookieSecure = (!empty($_SERVER['HTTPS']) && strtolower($_SERVER['HTTPS']) !== 'off');
 // cookie de sesión: no legible por scripts, no se envía entre sitios, solo HTTPS
 // cuando la página se sirve por HTTPS (mismas opciones que el archivo SSO de pbx)
 session_set_cookie_params(array(
     'lifetime' => 0,
     'path'     => '/',
-    'secure'   => (!empty($_SERVER['HTTPS']) && strtolower($_SERVER['HTTPS']) !== 'off'),
+    'secure'   => $cookieSecure,
     'httponly' => TRUE,
     'samesite' => 'Lax',
 ));
@@ -106,7 +107,8 @@ if(isset($_GET['logout']) && $_GET['logout']=='yes') {
 load_language();
 $lang = get_language();
 
-if (!isset($_COOKIE['lang'])) { setcookie("lang", $lang); }
+// SameSite=Lax y, por HTTPS, Secure (T6-04); sin HttpOnly: el JavaScript de la PBX la lee
+if (!isset($_COOKIE['lang'])) { setcookie("lang", $lang, array('secure' => $cookieSecure, 'samesite' => 'Lax')); }
 
 // Traducciones de los nombres de menú que instalan los módulos
 load_language_menu($lang);
@@ -120,6 +122,9 @@ if(!empty($pACL->errMsg)) {
 
 // Cargar smarty
 $smarty = getSmarty($arrConf['mainTheme'], $arrConf['basePath']);
+// Código de idioma para <html lang> de las plantillas del tema (T6-13)
+$htmlLangs = array('es' => 'es-MX', 'br' => 'pt-BR');
+$smarty->assign("HTML_LANG", isset($htmlLangs[$lang]) ? $htmlLangs[$lang] : $lang);
 // Las páginas del código de dos factores usan el mismo tema que resolvió load_theme() para la consola
 $twoFactorTheme = empty($arrConf['mainTheme']) ? 'tlania' : $arrConf['mainTheme'];
 
@@ -251,7 +256,9 @@ if (isset($_SESSION['tlania_user']) &&
         exit;
     }
 
-    setcookie('issaUser',$_SESSION['tlania_user']);
+    // Ningún script la lee: HttpOnly, SameSite=Lax y, por HTTPS, Secure (T6-04)
+    setcookie('issaUser', $_SESSION['tlania_user'],
+        array('secure' => $cookieSecure, 'httponly' => TRUE, 'samesite' => 'Lax'));
     $idUser = $pACL->getIdUser($_SESSION['tlania_user']);
     $pMenu = new paloMenu($arrConf['tlania_dsn']['menu']);
     $arrMenuFiltered = $pMenu->filterAuthorizedMenus($idUser);
@@ -321,6 +328,35 @@ if (isset($_SESSION['tlania_user']) &&
         $selectedMenu = $_SESSION['menu'];
 
     $rawmode = getParameter("rawmode");
+
+    /* Un menú pedido que el usuario no tiene no se sustituye por su primer módulo con los
+     * parámetros de la otra página: el Panel de control trataba action= como petición JSON y el
+     * armazón HTML salía como application/json (T6-03). Una petición de JavaScript (rawmode)
+     * recibe 403 en JSON; una página normal se redirige al primer módulo del usuario. Los módulos
+     * globales del framework (buscador, notas, marcadores) no son filas del menú y no pasan por
+     * esta comprobación. */
+    $requestedMenu = getParameter('menu');
+    $isGlobalModule = isset($arrConf['elx_framework_globalmodules']) &&
+        in_array($requestedMenu, $arrConf['elx_framework_globalmodules']);
+    if (!empty($requestedMenu) && !$isGlobalModule && !isset($arrMenuFiltered[$requestedMenu])) {
+        if (isset($rawmode) && $rawmode == 'yes') {
+            include_once "libs/paloSantoJSON.class.php";
+            $jsonObject = new PaloSantoJSON();
+            $jsonObject->set_status("ERROR_PERMISSION");
+            $jsonObject->set_error(_tr("You are not authorized to access this page."));
+            $jsonObject->set_message(null);
+            http_response_code(403);
+            Header('Content-Type: application/json');
+            echo $jsonObject->createJSON();
+            return;
+        }
+        $oPnDefault = new paloSantoNavigation($arrMenuFiltered, $smarty);
+        if (!is_null($oPnDefault->getSelectedModule())) {
+            header("Location: index.php?menu=".urlencode($oPnDefault->getSelectedModule()));
+            exit;
+        }
+    }
+
     $oPn = new paloSantoNavigation($arrMenuFiltered, $smarty, $selectedMenu);
     $selectedMenu = $oPn->getSelectedModule();
 
