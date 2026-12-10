@@ -151,16 +151,17 @@ check('es: empty value stays empty', count($n) === 1 && $n[0]['value'] === '' &&
 
 // 6. Salida idéntica a la de antes (huella SHA-256 tomada del código anterior a REP-005):
 // interfaz en inglés, formato numérico sin nombre de mes y la variante bootstrap-datetimepicker.
+// C-08: en los campos editables (en default, en time, es numeric format) se quitaron el color, el fondo y el borde en línea del tema viejo.
 $golden = array(
     'en default' => array(array('en', TRUE, 'date_start', '01 Dec 2026', ''),
-        '64e424b2e74d3090329c897898ef37c589c29be7087d2cfe408e6e65dd7e507c'),
+        'a0df301d99fa821104f9abaeb17bfd09dc39ffdde7cb1e2b4f256d972956f57d'),
     // REP-018: la única diferencia con la huella anterior es el ancho del campo con hora (10em → 13em).
     'en time' => array(array('en', TRUE, 'date_start', '01 Dec 2026 10:30', array('TIME' => TRUE, 'FORMAT' => '%d %b %Y %H:%M')),
-        'b8523c6a46b4e72243db5cd9a7442a0055e266868bd0fce82ec0d2a97ef4314b'),
+        'e9346515ac60b7d525be9734e8b6167f20f8baefadeeb5630460cd75e37ef83d'),
     'en view' => array(array('en', FALSE, 'date_start', '01 Dec 2026', ''),
         '7ab6f322e1e5fb174eb1aa10994c9251ddaf8c523c068a24087f89dcad8addb0'),
     'es numeric format' => array(array('es', TRUE, 'd', '2026-12-04', array('FORMAT' => '%Y-%m-%d')),
-        '72dec5a785d753fcd5fab8f59bda2a07725a668d6b3e1a59d8f69e0e824058e6'),
+        '7e7b8aab64d461231009312774f610df888c31342749038e10fcfa8b2a5a02b9'),
     'es bootstrap-datetimepicker' => array(array('es', TRUE, 'date', '01 Dec 2026 10:30', array('TIME' => TRUE, 'TIMELIB' => 'bootstrap-datetimepicker')),
         '453f64e10d7b8e33c10dd4ea01f792c0bfd53ae9e584156fa5d28481248ea3cd'),
 );
