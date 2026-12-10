@@ -42,6 +42,11 @@ $arrLangModule = array(
     "You are not authorized to access to information of that user" => "Usted no está autorizado a acceder a la información de ese usuario",
     "Are you sure you want to delete this user?" => "¿Está seguro de querer borrar este usuario?",
     "Cannot delete current session user" => "No se puede eliminar el usuario de la sesión actual",
-    "(internal) Failed to delete user" => "(interno) No se pudo eliminar el usuario"
+    "(internal) Failed to delete user" => "(interno) No se pudo eliminar el usuario",
+    "Username already exists" => "El usuario ya existe",
+    "UserName can't be empty" => "El nombre de usuario no puede estar vacío",
+    "Invalid username" => "Nombre de usuario no válido",
+    "The login may only contain letters, digits, dots, hyphens and underscores, and must begin with a letter or digit" => "El usuario solo puede contener letras, dígitos, puntos, guiones y guiones bajos, y debe empezar con una letra o un dígito",
+    "The password must have at least %d characters" => "La contraseña debe tener al menos %d caracteres"
 );
 ?>

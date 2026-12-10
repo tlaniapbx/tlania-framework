@@ -52,6 +52,9 @@ class paloACL {
     const PASSWORD_HASH_MIN_ITERATIONS = 10000;
     const PASSWORD_HASH_MAX_ITERATIONS = 10000000;
 
+    // Longitud mínima de una contraseña web nueva (alta o cambio desde Sistema > Usuarios)
+    const PASSWORD_MIN_LENGTH = 8;
+
     var $_DB; // instancia de la clase paloDB
     var $errMsg;
     var $passwordIterations = self::PASSWORD_HASH_ITERATIONS;
@@ -246,6 +249,8 @@ class paloACL {
         $bExito = FALSE;
         if ($username == "") {
             $this->errMsg = "UserName can't be empty";
+        } else if (!self::isValidUserName($username)) {
+            $this->errMsg = "Invalid username";
         } else if (!is_string($password) || $password === '') {
             $this->errMsg = PALOACL_MSG_ERROR_1;
         } else if (!$this->_ensurePasswordHashColumn()) {
@@ -827,6 +832,24 @@ class paloACL {
      * es la entrada de sal de PBKDF2. derived = hexadecimal en minúscula de la salida
      * PBKDF2-HMAC-SHA256 de 32 bytes.
      */
+    /**
+     * Nombre de usuario válido para una cuenta nueva: letras y dígitos ASCII, punto, guion y guion
+     * bajo, empezando por letra o dígito, hasta 50 caracteres (acl_user.name). Sin espacios ni signos:
+     * el nombre se usa también como identificador de chat y de portknock.
+     */
+    static function isValidUserName($username)
+    {
+        return is_string($username) && preg_match('/^[A-Za-z0-9][A-Za-z0-9._-]{0,49}$/', $username) === 1;
+    }
+
+    /**
+     * Una contraseña nueva es aceptable si tiene al menos PASSWORD_MIN_LENGTH caracteres.
+     */
+    static function isAcceptablePassword($password)
+    {
+        return is_string($password) && mb_strlen($password, 'UTF-8') >= self::PASSWORD_MIN_LENGTH;
+    }
+
     static function hashPassword($password, $iterations = self::PASSWORD_HASH_ITERATIONS)
     {
         $salt = bin2hex(random_bytes(16));
