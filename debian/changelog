@@ -11,6 +11,10 @@ tlania-framework (5.0.0.58) trixie; urgency=medium
     are stored as typed and escaped once when shown.
   * A user whose group has no permissions gets a translated notice with a
     Logout button instead of "FATAL: Unable to render with empty menu!".
+  * Grids: Enter in the page number field submits only the grid form, so it
+    goes to the typed page; exported file names use a numeric date
+    (Report-20261209.120000.csv) instead of the English month.
+  * Date fields drop the old theme's inline color, background and border.
 
  -- Evert Daniel Romero Garrido <tlaniapbx@gmail.com>  Sun, 06 Dec 2026 16:21:17 -0600
 
