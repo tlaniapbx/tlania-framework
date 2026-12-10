@@ -47,6 +47,15 @@ if (!preg_match('/^function keyPressed\(e\)\s*\{.*?^\}/ms', $src, $m)) {
     exit(1);
 }
 
+// Comprobación estática: no depende de node, así que también corre donde no está instalado.
+check('keyPressed() submits only the form that owns the field',
+    strpos($m[0], "closest('form')") !== FALSE && !preg_match('/\$\(\s*["\']form["\']\s*\)\s*\.trigger/', $m[0]));
+
+if (trim((string)shell_exec('command -v node 2>/dev/null')) === '') {
+    echo "SKIP: node is not installed; JavaScript checks not run\n";
+    exit($failures ? 1 : 0);
+}
+
 $js = <<<'JS'
 var fs = require('fs');
 var fn = fs.readFileSync(process.argv[2], 'utf8');
