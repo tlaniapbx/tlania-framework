@@ -37,7 +37,7 @@ function tx_start()
     $html = dirname(__DIR__).'/framework/html';
     $tmp = trim(shell_exec('mktemp -d '.escapeshellarg(sys_get_temp_dir().'/transversales.XXXXXX')));
     $stub = "$tmp/stub";
-    foreach (array("$stub/libs", "$stub/configs", "$stub/modules/home", "$stub/modules/userlist", "$stub/panels", "$tmp/sess") as $d) {
+    foreach (array("$stub/libs", "$stub/configs", "$stub/modules/home", "$stub/modules/userlist", "$stub/modules/_tlaniautils", "$stub/modules/_tlaniapanel", "$stub/panels", "$tmp/sess") as $d) {
         mkdir($d, 0700, TRUE);
     }
 
@@ -118,6 +118,7 @@ PHP
 }
 PHP
     );
+    file_put_contents("$stub/modules/_tlaniautils/index.php", "<?php function _moduleContent(&\$smarty, \$m) { return 'GLOBAL-UTILS-CONTENT'; }\n");
     file_put_contents("$stub/modules/userlist/index.php", "<?php function _moduleContent(&\$smarty, \$m) { return 'USERLIST-CONTENT'; }\n");
 
     file_put_contents("$tmp/router.php", '<?php

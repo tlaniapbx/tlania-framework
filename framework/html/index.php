@@ -332,9 +332,13 @@ if (isset($_SESSION['tlania_user']) &&
     /* Un menú pedido que el usuario no tiene no se sustituye por su primer módulo con los
      * parámetros de la otra página: el Panel de control trataba action= como petición JSON y el
      * armazón HTML salía como application/json (T6-03). Una petición de JavaScript (rawmode)
-     * recibe 403 en JSON; una página normal se redirige al primer módulo del usuario. */
+     * recibe 403 en JSON; una página normal se redirige al primer módulo del usuario. Los módulos
+     * globales del framework (buscador, notas, marcadores) no son filas del menú y no pasan por
+     * esta comprobación. */
     $requestedMenu = getParameter('menu');
-    if (!empty($requestedMenu) && !isset($arrMenuFiltered[$requestedMenu])) {
+    $isGlobalModule = isset($arrConf['elx_framework_globalmodules']) &&
+        in_array($requestedMenu, $arrConf['elx_framework_globalmodules']);
+    if (!empty($requestedMenu) && !$isGlobalModule && !isset($arrMenuFiltered[$requestedMenu])) {
         if (isset($rawmode) && $rawmode == 'yes') {
             include_once "libs/paloSantoJSON.class.php";
             $jsonObject = new PaloSantoJSON();

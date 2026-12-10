@@ -70,6 +70,17 @@ list($code, $h, $body) = tx_get($srv, '?menu=home&action=refresh&rawmode=yes');
 check($code === 200 && stripos(tx_header($h, 'content-type'), 'application/json') === 0 && strpos($body, 'Unimplemented method') !== FALSE,
     'an allowed rawmode request keeps the JSON its module sends', "$code ".tx_header($h, 'content-type'));
 
+// Los módulos globales del framework no son filas del menú y siguen respondiendo
+list($code, $h, $body) = tx_get($srv, '?menu=_tlaniautils&action=search&rawmode=yes');
+check($code === 200 && strpos($body, 'GLOBAL-UTILS-CONTENT') !== FALSE,
+    'a rawmode request to a framework global module still reaches the module', "$code ".substr($body, 0, 120));
+list($code, $h, $body) = tx_get($srv, '?menu=_tlaniautils&action=search');
+check($code === 200 && strpos($body, 'GLOBAL-UTILS-CONTENT') !== FALSE,
+    'a request to a framework global module is not redirected', "$code ".tx_header($h, 'location'));
+// Un módulo global declarado sin archivo instalado no se trata como página prohibida
+list($code, $h, $body) = tx_get($srv, '?menu=_tlaniapanel&rawmode=yes');
+check($code !== 403, 'a declared global module without its file is not answered as forbidden', "$code ".substr($body, 0, 120));
+
 list($code, $h, $body) = tx_get($srv, '', array(), FALSE);
 check($code === 200 && strpos($body, 'data-template="_common/login.tpl"') !== FALSE,
     'without a session the login page is still shown', "$code ".substr($body, 0, 120));
