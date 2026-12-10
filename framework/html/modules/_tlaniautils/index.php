@@ -71,6 +71,9 @@ function handleJSON_dialogRPM($smarty, $local_templates_dir, $module_name)
     $smarty->assign(array(
         'VersionDetails'    =>  _tr('VersionDetails'),
         'VersionPackage'    =>  _tr('VersionPackage'),
+        'VersionColPackage' =>  _tr('VersionColPackage'),
+        'VersionColVersion' =>  _tr('VersionColVersion'),
+        'VersionColRelease' =>  _tr('VersionColRelease'),
         'textMode'          =>  _tr('textMode'),
         'htmlMode'          =>  _tr('htmlMode'),
     ));

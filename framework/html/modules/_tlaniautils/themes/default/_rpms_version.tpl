@@ -11,10 +11,10 @@
 	<table>
         <thead>
 	        <tr>
-	            <th>Name</th>
-	            <th>Package Name</th>
-	            <th>Version</th>
-	            <th>Release</th>
+	            <th></th>
+	            <th>{$VersionColPackage}</th>
+	            <th>{$VersionColVersion}</th>
+	            <th>{$VersionColRelease}</th>
 	        </tr>
         </thead>
         <tbody>
