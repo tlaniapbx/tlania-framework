@@ -15,6 +15,10 @@ tlania-framework (5.0.0.58) trixie; urgency=medium
     goes to the typed page; exported file names use a numeric date
     (Report-20261209.120000.csv) instead of the English month.
   * Date fields drop the old theme's inline color, background and border.
+  * Empty the compiled Smarty templates (/var/www/html/var/templates_c) whenever
+    a package changes files under /var/www/html (file trigger), not only on
+    framework upgrades: packaged templates keep the changelog date as mtime and
+    could be older than their stale compiled copy (T6B-02).
 
  -- Evert Daniel Romero Garrido <tlaniapbx@gmail.com>  Sun, 06 Dec 2026 16:21:17 -0600
 
