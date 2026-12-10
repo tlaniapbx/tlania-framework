@@ -114,8 +114,10 @@ $hits = array_values(array_filter($files, function ($f) {
 check('no old product logo file remains', count($hits) == 0, implode(', ', $hits));
 check('favicon.ico is the Tlania mark (an ICO, not the old PNG)',
 	substr((string)@file_get_contents("$html/favicon.ico"), 0, 4) === "\x00\x00\x01\x00");
+// el diálogo elige el logotipo instalado por el tema (tests/about_logo_test.php)
 check('the about dialog shows the Tlania wordmark',
-	strpos((string)@file_get_contents("$html/modules/_tlaniautils/themes/default/_aboutus.tpl"), 'images/tlania/tlania-wordmark.svg') !== FALSE);
+	strpos((string)@file_get_contents("$html/modules/_tlaniautils/libs/tlaniautils.lib.php"), "'images/tlania/tlania-wordmark.svg'") !== FALSE
+	&& strpos((string)@file_get_contents("$html/modules/_tlaniautils/themes/default/_aboutus.tpl"), '{$ABOUT_LOGO}') !== FALSE);
 
 echo $failures ? "RESULT: FAIL ($failures)\n" : "RESULT: PASS\n";
 exit($failures ? 1 : 0);

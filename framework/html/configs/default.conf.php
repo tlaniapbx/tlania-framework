@@ -57,7 +57,11 @@ $arrConf['theme'] = 'default'; //theme personal para los modulos esencialmente
 checkFrameworkDatabases($arrConf['tlania_dbdir']);
 
 $arrConf['mainTheme'] = load_theme($arrConf['basePath']."/"); //theme para la parte plantilla principal de Tlania (se usa para la inclusion de los css)
-$arrConf['tlania_version'] = load_version_tlania($arrConf['basePath']."/"); //la version y le release del sistema Tlania
+// versión del producto (/etc/tlania-release) para los textos visibles; la de settings, si no se puede leer
+$arrConf['tlania_version'] = load_version_tlania($arrConf['basePath']."/");
+if (function_exists('tlania_product_version')) {
+    $arrConf['tlania_version'] = tlania_product_version($arrConf['tlania_version']);
+}
 $arrConf['defaultMenu'] = 'config';
 $arrConf['language'] = 'en';
 

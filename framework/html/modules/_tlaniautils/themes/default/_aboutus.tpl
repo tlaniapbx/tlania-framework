@@ -1,4 +1,4 @@
-<div id="tlaniaLogo" style='width:200px; height:200px; margin:auto; display:flex; align-items:center; justify-content:center;'><img src="{$WEBPATH}themes/{$THEMENAME}/images/tlania/tlania-wordmark.svg" width="192" height="48" alt="Tlania" /></div>
+<div id="tlaniaLogo" style='width:200px; height:200px; margin:auto; display:flex; align-items:center; justify-content:center;'>{if $ABOUT_LOGO}<img src="{$WEBPATH}{$ABOUT_LOGO}" width="192" height="48" style="object-fit:contain;" alt="Tlania" />{else}<span style="font-size:28px; font-weight:bold;">Tlania PBX</span>{/if}</div>
 <table border='0' cellspacing="0" cellpadding="2" width='100%' style="margin-top:25px;">
     <tr>
         <td align='center'>

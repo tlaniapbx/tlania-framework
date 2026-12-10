@@ -73,6 +73,20 @@ function tlaniautils_release_row($sRelease, $sVersion = NULL)
 }
 
 /**
+ * Logotipo del diálogo Acerca de: la ruta web, relativa a la raíz $sBasePath, del primer logotipo que
+ * instala el tema $sTheme (tlania-wordmark.svg; el tema tlania del paquete tlania-theme trae
+ * logo/logo-horizontal.svg), o '' si no instala ninguno o el nombre del tema no es válido.
+ */
+function tlaniautils_about_logo($sBasePath, $sTheme)
+{
+    if (!preg_match('/^\w+$/', (string)$sTheme)) return '';
+    foreach (array('images/tlania/tlania-wordmark.svg', 'images/tlania/logo/logo-horizontal.svg') as $sRel) {
+        if (is_file("$sBasePath/themes/$sTheme/$sRel")) return "themes/$sTheme/$sRel";
+    }
+    return '';
+}
+
+/**
  * Campos de un archivo os-release(5): líneas CLAVE=valor, con el valor opcionalmente entre comillas
  * simples o dobles. Devuelve un arreglo vacío cuando el archivo falta o no se puede leer.
  */

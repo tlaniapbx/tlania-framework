@@ -292,6 +292,30 @@ function load_version_tlania($ruta_base='')
     else return $theme;
 }
 
+/**
+ * Versión del producto para los textos visibles («0.1.0 alpha.7»): la primera línea de
+ * file.product_release (/etc/tlania-release, «Tlania PBX 0.1.0 alpha.7») desde su número de
+ * versión. Solo lee un archivo, sin ejecutar comandos. Devuelve $sFallback, sin avisos, cuando la
+ * capa de plataforma o el archivo no se pueden leer o la línea no trae versión.
+ */
+function tlania_product_version($sFallback)
+{
+    if (!class_exists('TlaniaPlatform', FALSE)) {
+        if (!is_file('/usr/share/tlania/libs/TlaniaPlatform.class.php')) return $sFallback;
+        require_once dirname(__FILE__).'/TlaniaPlatform.class.php';
+    }
+    try {
+        $sFile = TlaniaPlatform::get('file.product_release');
+    } catch (RuntimeException $e) {
+        return $sFallback;
+    }
+    if (!is_file($sFile) || !is_readable($sFile)) return $sFallback;
+    $sText = @file_get_contents($sFile, FALSE, NULL, 0, 4096);
+    if ($sText === FALSE) return $sFallback;
+    $sLine = trim((string)strtok($sText, "\n"));
+    return preg_match('/(?:^|\s)(\d+(?:\.\d+)+(?:\s+\S+)*)$/', $sLine, $m) ? $m[1] : $sFallback;
+}
+
 function load_theme($ruta_base='')
 {
     require_once $ruta_base."configs/default.conf.php";
