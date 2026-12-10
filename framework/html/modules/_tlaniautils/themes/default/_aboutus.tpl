@@ -4,7 +4,7 @@
         <td align='center'>
             {$ABOUT_TLANIA_CONTENT}<br />
             <a href='{$PRODUCT_URL}' target='_blank' rel='noopener'>{$PRODUCT_URL}</a><br />
-            <span data-tl-keep>basado en <a href="https://www.issabel.org" target="_blank" rel="noopener">Issabel</a></span>
+            <span data-tl-keep>basado en Issabel</span>
         </td>
     </tr>
 </table>
