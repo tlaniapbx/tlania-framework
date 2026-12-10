@@ -32,5 +32,7 @@ $arrLangModule=array(
 "The Group have users assigned. You can delete any group that does not have any users assigned in it."=>"The Group has users assigned. You can delete any group that does not have any users assigned in it.",
 "Create New Group" => "Create New Group",
 "View Group" => "View Group",
+"The group name cannot contain HTML or special characters" => "The group name cannot contain HTML or special characters",
+"A group with that name already exists or the name is reserved" => "A group with that name already exists or the name is reserved",
 );
 ?>
