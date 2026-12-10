@@ -125,7 +125,8 @@ check('the product version is read from a file, not by running a command',
     && !preg_match('/\b(exec|shell_exec|system|passthru|proc_open|popen)\s*\(|`/', $m[0]));
 $conf = (string)file_get_contents("$html/configs/default.conf.php");
 check('default.conf.php feeds tlania_version from the product version, settings as fallback',
-    strpos($conf, "\$arrConf['tlania_version'] = tlania_product_version(load_version_tlania(") !== FALSE);
+    strpos($conf, "\$arrConf['tlania_version'] = load_version_tlania(") !== FALSE
+    && strpos($conf, "\$arrConf['tlania_version'] = tlania_product_version(\$arrConf['tlania_version']);") !== FALSE);
 
 @unlink($prod);
 @rmdir($scratch);
