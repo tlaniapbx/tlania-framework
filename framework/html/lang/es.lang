@@ -97,6 +97,11 @@ $arrLang=array(
 "Language"=>"Idioma",
 "Change"=>"Cambiar",
 "Logout"=>"Cerrar Sesión",
+"Skip to content"=>"Saltar al contenido",
+"Collapse menu"=>"Contraer menú",
+"Home"=>"Inicio",
+"Help"=>"Ayuda",
+"Notes"=>"Notas",
 /*end Language*/
 
 /*version 0.7*/

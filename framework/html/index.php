@@ -275,6 +275,12 @@ if (isset($_SESSION['tlania_user']) &&
     if ($sCurYear < '2013') $sCurYear = '2013';
     $smarty->assign("currentyear", $sCurYear);
     $smarty->assign("LOGOUT", _tr('Logout'));
+    /* Textos fijos del armazón del tema: se traducen aquí para que sigan el idioma elegido (A-07). */
+    $smarty->assign("SHELL_SKIP", _tr('Skip to content'));
+    $smarty->assign("SHELL_COLLAPSE", _tr('Collapse menu'));
+    $smarty->assign("SHELL_HOME", _tr('Home'));
+    $smarty->assign("SHELL_HELP", _tr('Help'));
+    $smarty->assign("SHELL_NOTES", _tr('Notes'));
     $smarty->assign("VersionDetails", _tr('VersionDetails'));
     $smarty->assign("VersionPackage", _tr('VersionPackage'));
     $smarty->assign("TlaniaWebsite", _tr('Tlania Website'));
