@@ -24,7 +24,7 @@
  * basado en Issabel (crédito al origen), pero sin enlace al sitio de ese proyecto: la interfaz no
  * envía a los usuarios al sitio de otro producto. El resto del diálogo (texto, enlace al proyecto)
  * no cambia.
- * Uso: php tests/footer_issabel_mention_test.php
+ * Uso: php tests/footer_origin_mention_test.php
  */
 error_reporting(E_ALL);
 $failures = 0;
@@ -36,7 +36,7 @@ $brand = 'is'.'sabel';
 $linkToUpstream = '~(href|src|action)\s*=\s*["\']?[^"\'>\s]*'.$brand.'\.(org|com|guru)|(window\.open|location)[^;\n]*'.$brand.'\.(org|com|guru)~i';
 
 require_once "$html/libs/misc.lib.php";
-$scratch = sys_get_temp_dir().'/footer_issabel_mention_test_'.getmypid();
+$scratch = sys_get_temp_dir().'/footer_origin_mention_test_'.getmypid();
 @mkdir("$scratch/c", 0700, true);
 @mkdir("$scratch/k", 0700, true);
 
