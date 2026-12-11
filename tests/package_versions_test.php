@@ -83,7 +83,7 @@ file_put_contents($fixture, implode("\n", array(
     'tlania 5.0.0.3 installed',
     'tlania-asterisk 24.0.0-1 installed',
     'tlania-asterisk-dahdi 24.0.0-1 installed',
-    'tlania-dahdi-dkms 1:3.1.0-2+tlania1 installed',
+    'tlania-dahdi 0.1.0~alpha7+2 installed',
     'tlania-config-helpers 5.0.0.6 installed',
     'tlaniapbx 5.0.0.4 installed',
     'postfix 3.10.4-1~deb13u1 installed',
@@ -120,7 +120,7 @@ $patterns = array_slice($argv, 3);
 // el formato termina con un salto de línea, así que la lista de argumentos registrada tiene una línea vacía después
 if (isset($patterns[0]) && $patterns[0] === '') array_shift($patterns);
 foreach (array('tlania*', 'tlaniapbx', 'tlania-asterisk*', 'postfix', 'cyrus-imapd', 'prosody',
-               'tlania-dahdi-dkms', 'iaxmodem') as $p)
+               'tlania-dahdi', 'iaxmodem') as $p)
     check("pattern queried: $p", in_array($p, $patterns, TRUE), json_encode($patterns));
 foreach (array('tlaniaPBX', 'asterisk*', 'dahdi') as $p)
     check("logical name not queried as is: $p", !in_array($p, $patterns, TRUE));
@@ -143,7 +143,7 @@ $want = array(
     'TlaniaPBX' => array(array('tlaniapbx', '5.0.0.4', '')),
     'Asterisk'  => array(array('tlania-asterisk', '24.0.0', '1'), array('tlania-asterisk-dahdi', '24.0.0', '1')),
     'Mail'      => array(array('postfix', '3.10.4', '1~deb13u1')),
-    'DRIVERS'   => array(array('tlania-dahdi-dkms', '1:3.1.0', '2+tlania1')),
+    'DRIVERS'   => array(array('tlania-dahdi', '0.1.0~alpha7+2', '')),
     'IM'        => array(),
     'FAX'       => array(),
     'RoundCubeMail' => array(),
