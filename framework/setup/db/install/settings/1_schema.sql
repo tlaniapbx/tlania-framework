@@ -5,5 +5,5 @@ INSERT INTO "settings" VALUES('language','en');
 INSERT INTO "settings" VALUES('default_rate','0.50');
 INSERT INTO "settings" VALUES('default_rate_offset','1');
 INSERT INTO "settings" VALUES('tlania_version_release','1.0-16');
-INSERT INTO "settings" VALUES('theme','al');
+INSERT INTO "settings" VALUES('theme','tlania');
 COMMIT;

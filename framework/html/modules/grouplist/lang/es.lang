@@ -29,5 +29,10 @@ $arrLangModule=array(
 "Edit Group"=>"Editar Grupo",
 "The Group have users assigned. You can delete any group that does not have any users assigned in it."=>"El Grupo tiene usuarios asignados. Puede eliminar cualquier grupo que no tenga usuarios asignados.",
 "The administrator group cannot be deleted because is the default Tlania Group. You can delete any other group."=>"El Grupo administrador no puede ser eliminado porque es el Grupo Tlania por defecto. Puede eliminar cualquier otro grupo.",
+"Groups"=>"Grupos",
+"total access" => "Acceso Total",
+"extension user" => "Usuario de Extensión",
+"The group name cannot contain HTML or special characters" => "El nombre del grupo no puede contener HTML ni caracteres especiales",
+"A group with that name already exists or the name is reserved" => "Ya existe un grupo con ese nombre o el nombre está reservado",
 );
 ?>

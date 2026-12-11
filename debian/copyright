@@ -25,12 +25,28 @@ Files: framework/html/libs/tcpdf/*
 Copyright: 2002-2025 Nicola Asuni - Tecnick.com LTD
 License: LGPL-3.0-or-later
 
+Files: framework/html/libs/tcpdf/include/sRGB.icc
+Copyright: Kai-Uwe Behrmann <www.behrmann.name>
+           Marti Maria <www.littlecms.com>
+           Photogamut <www.photogamut.org>
+           Graeme Gill <www.argyllcms.com>
+           ColorSolutions <www.basICColor.com>
+License: Zlib
+Comment: El README.md de TCPDF 6.11.4 indica que el perfil viene del paquete Debian
+ icc-profiles-free; el archivo es idéntico al de icc-profiles-free 2.0.1+dfsg-1.1.
+
 Files: framework/html/libs/tcpdf/fonts/dejavu-fonts-ttf-2.34/*
+       framework/html/libs/tcpdf/fonts/dejavusans.z
+       framework/html/libs/tcpdf/fonts/dejavusans.ctg.z
 Copyright: 2003 Bitstream, Inc.
+           2006 Tavmjong Bah
            DejaVu changes are in the public domain
 License: Bitstream-Vera
  See framework/html/libs/tcpdf/fonts/dejavu-fonts-ttf-2.34/LICENSE (shipped with the
  package under /var/www/html/libs/tcpdf/fonts/dejavu-fonts-ttf-2.34/LICENSE).
+Comment: REUSE.toml registra estos archivos como LicenseRef-DejaVu-Fonts (decisión D-F del
+ propietario de UL-058, 2026-12-04): el LICENSE completo de DejaVu, que además de Bitstream Vera
+ cubre los glifos Arev (Tavmjong Bah) y los cambios de dominio público.
 
 Files: framework/html/pbxapi/lib/*
 Copyright: 2009-2023 F3::Factory/Bong Cosca
@@ -44,6 +60,47 @@ License: BSD-3-Clause
 Files: framework/html/pbxapi/Parsedown.php
 Copyright: 2013-2018 Emanuil Rusev, erusev.com
 License: Expat
+
+Files: framework/html/images/application_link.png
+       framework/html/images/clock_link.png
+       framework/html/images/core_add.png
+       framework/html/images/core_delete.png
+       framework/html/images/email_edit.png
+       framework/html/images/link.png
+       framework/html/images/queue_link.png
+       framework/html/images/sound_delete.png
+       framework/html/images/telephone_delete.png
+       framework/html/images/telephone_edit.png
+       framework/html/images/telephone_key.png
+       framework/html/images/time_edit.png
+       framework/html/images/time_link.png
+       framework/html/images/user_add.png
+       framework/html/images/user_delete.png
+       framework/html/images/user_edit.png
+       framework/html/images/user_go.png
+Copyright: Mark James (Silk Icon Set 1.3, http://www.famfamfam.com/lab/icons/silk/)
+License: CC-BY-2.5
+Comment: Idénticos byte a byte a icons/*.png de famfamfam_silk_icons_v013.zip.
+
+Files: framework/html/images/b.png
+       framework/html/images/bl.png
+       framework/html/images/br.png
+       framework/html/images/tl.png
+       framework/html/images/tr.png
+       framework/html/images/closelabel.gif
+       framework/html/images/loading.gif
+       framework/html/themes/*/images/closelabel.gif
+Copyright: 2007-2010 Chris Wanstrath, Kyle Neath
+License: Expat
+Comment: Imágenes de facebox 1.3 (github.com/defunkt/facebox), idénticas byte a byte a las del origen.
+
+Files: framework/html/themes/*/images/flags/*.png
+Copyright: languageicons contributors (https://www.drupal.org/project/languageicons)
+License: GPL-2.0-or-later
+Comment: Banderas de idioma del módulo languageicons de Drupal (7.x-1.1), idénticas byte a byte; la
+ publicación incluye LICENSE.txt (GPL v2) y drupal.org distribuye sus repositorios como «GPL version 2 or
+ later». themes/*/images/flags/en.png es flags/en.png de languageicons (igual que en2.png), que reemplazó a una
+ bandera sin contraparte en el origen.
 
 Files: framework/html/libs/JSON.php
 Copyright: 2005 Michal Migurski
@@ -88,9 +145,10 @@ License: GPL-3.0-or-later
 
 Files: framework/html/libs/js/jscalendar/*
 Copyright: 2002-2005 Mihai Bazon
-License: LGPL-2.1-or-later
+License: LGPL-2.0-or-later
 Comment: El README y el encabezado de calendar.js nombran la GNU Lesser General Public License
- sin número de versión; se interpreta como la versión 2.1 o cualquier posterior.
+ sin número de versión. Decisión del propietario D-E de UL-058 (2026-12-04): LGPL-2.0-or-later,
+ porque la LGPL permite elegir cualquier versión publicada cuando el programa no indica una.
 
 Files: framework/html/libs/font-icons/font-awesome/*
 Copyright: Dave Gandy
@@ -98,21 +156,22 @@ License: OFL-1.1 and Expat
 Comment: La fuente tiene licencia OFL-1.1 y el CSS tiene licencia MIT (según el encabezado).
 
 Files: framework/html/libs/font-icons/entypo/*
-Copyright: Daniel Bruce
+Copyright: 2012 Daniel Bruce
 License: CC-BY-SA-3.0 and OFL-1.1
-Comment: Pictogramas CC BY-SA 3.0, fuente OFL-1.1. Atribución: "Entypo pictograms by
- Daniel Bruce - www.entypo.com".
+Comment: Pictogramas CC BY-SA 3.0, fuente OFL-1.1 (README.md de github.com/danielbruce/entypo).
+ Atribución: "Entypo pictograms by Daniel Bruce - www.entypo.com".
 
-Files: framework/html/themes/*/images/tania/icons/*
-Copyright: Fonticons, Inc. (Font Awesome Free icon silhouettes)
-License: CC-BY-4.0
-Comment: 65 iconos derivados de Font Awesome Free (SVG sólido): recoloreados, redimensionados y colocados
- dentro de emblemas diseñados para Tlania. Archivo de atribución: themes/tania2/images/tania/icons/ATTRIBUTION.md
- y themes/tania3/images/tania/icons/ATTRIBUTION.md. Fuente: https://fontawesome.com/license/free
+Files: framework/html/libs/font-icons/entypo/css/*
+Copyright: 2011 Vitaly Puzrin (Fontello)
+License: Expat
+Comment: CSS generado con las plantillas de Fontello (support/font-templates/css de
+ github.com/fontello/fontello, licencia MIT).
 
-Files: framework/html/themes/*/fonts/tania/*
-Copyright: The Inter Project Authors, The Space Grotesk Project Authors, IBM Corp.
-License: OFL-1.1
+Files: framework/html/themes/*/images/tlania_logo_pattern.png
+Copyright: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
+License: CC-BY-SA-4.0
+Comment: Cenefa con la marca de Tlania (decisión D-H del propietario, UL-058, alineada con el arte de marca).
+ El nombre y el logotipo de Tlania, como marca, no se licencian con esta concesión.
 
 Files: framework/html/themes/farsi_rtl/fonts/vazirmatn/*
 Copyright: 2015-2023 Saber Rastikerdar
@@ -142,13 +201,13 @@ License: LGPL-3.0-or-later
  On Debian systems, the complete text of the GNU Lesser General Public License version
  3 can be found in /usr/share/common-licenses/LGPL-3.
 
-License: LGPL-2.1-or-later
+License: LGPL-2.0-or-later
  This library is free software; you can redistribute it and/or modify it under the
- terms of the GNU Lesser General Public License as published by the Free Software
- Foundation; either version 2.1 of the License, or (at your option) any later version.
+ terms of the GNU Library General Public License as published by the Free Software
+ Foundation; either version 2 of the License, or (at your option) any later version.
  .
- On Debian systems, the complete text of the GNU Lesser General Public License version
- 2.1 can be found in /usr/share/common-licenses/LGPL-2.1.
+ On Debian systems, the complete text of the GNU Library General Public License version
+ 2 can be found in /usr/share/common-licenses/LGPL-2.
 
 License: BSD-3-Clause
  Redistribution and use in source and binary forms, with or without modification, are
@@ -203,7 +262,7 @@ License: Expat
 
 License: OFL-1.1
  Licensed under the SIL Open Font License, Version 1.1; the full text is shipped next
- to the fonts (themes/*/fonts/tania/LICENSE.md, themes/farsi_rtl/fonts/vazirmatn/OFL.txt)
+ to the fonts (themes/farsi_rtl/fonts/vazirmatn/OFL.txt)
  and at https://openfontlicense.org.
  .
  Full text (SIL Open Font License, Version 1.1):
@@ -638,8 +697,27 @@ License: Bitstream-Vera
  .
  Except as contained in this notice, the names of Gnome, the Gnome Foundation, and Bitstream Inc., shall not be used in advertising or otherwise to promote the sale, use or other dealings in this Font Software without prior written authorization from the Gnome Foundation or Bitstream Inc., respectively. For further information, contact: fonts at gnome dot org.
 
-License: CC-BY-4.0
- Creative Commons Attribution 4.0 International
+License: Zlib
+ This software is provided 'as-is', without any express or implied
+ warranty. In no event will the authors be held liable for any damages
+ arising from the use of this software.
+ .
+ Permission is granted to anyone to use this software for any purpose,
+ including commercial applications, and to alter it and redistribute it
+ freely, subject to the following restrictions:
+ .
+ 1. The origin of this software must not be misrepresented; you must not
+    claim that you wrote the original software. If you use this software
+    in a product, an acknowledgment in the product documentation would be
+    appreciated but is not required.
+ .
+ 2. Altered source versions must be plainly marked as such, and must not be
+    misrepresented as being the original software.
+ .
+ 3. This notice may not be removed or altered from any source distribution.
+
+License: CC-BY-SA-4.0
+ Creative Commons Attribution-ShareAlike 4.0 International
  .
   Creative Commons Corporation (“Creative Commons”) is not a law firm and does not provide legal services or legal advice. Distribution of Creative Commons public licenses does not create a lawyer-client or other relationship. Creative Commons makes its licenses and related information available on an “as-is” basis. Creative Commons gives no warranties regarding its licenses, any material licensed under their terms and conditions, or any related information. Creative Commons disclaims all liability for damages resulting from their use to the fullest extent possible.
  .
@@ -649,39 +727,45 @@ License: CC-BY-4.0
  .
  Considerations for licensors: Our public licenses are intended for use by those authorized to give the public permission to use material in ways otherwise restricted by copyright and certain other rights. Our licenses are irrevocable. Licensors should read and understand the terms and conditions of the license they choose before applying it. Licensors should also secure all rights necessary before applying our licenses so that the public can reuse the material as expected. Licensors should clearly mark any material not subject to the license. This includes other CC-licensed material, or material used under an exception or limitation to copyright. More considerations for licensors.
  .
- Considerations for the public: By using one of our public licenses, a licensor grants the public permission to use the licensed material under specified terms and conditions. If the licensor’s permission is not necessary for any reason–for example, because of any applicable exception or limitation to copyright–then that use is not regulated by the license. Our licenses grant only permissions under copyright and certain other rights that a licensor has authority to grant. Use of the licensed material may still be restricted for other reasons, including because others have copyright or other rights in the material. A licensor may make special requests, such as asking that all changes be marked or described. Although not required by our licenses, you are encouraged to respect those requests where reasonable. More considerations for the public.
+ Considerations for the public: By using one of our public licenses, a licensor grants the public permission to use the licensed material under specified terms and conditions. If the licensor’s permission is not necessary for any reason–for example, because of any applicable exception or limitation to copyright–then that use is not regulated by the license. Our licenses grant only permissions under copyright and certain other rights that a licensor has authority to grant. Use of the licensed material may still be restricted for other reasons, including because others have copyright or other rights in the material. A licensor may make special requests, such as asking that all changes be marked or described.
  .
- Creative Commons Attribution 4.0 International Public License
+ Although not required by our licenses, you are encouraged to respect those requests where reasonable. More considerations for the public.
  .
- By exercising the Licensed Rights (defined below), You accept and agree to be bound by the terms and conditions of this Creative Commons Attribution 4.0 International Public License ("Public License"). To the extent this Public License may be interpreted as a contract, You are granted the Licensed Rights in consideration of Your acceptance of these terms and conditions, and the Licensor grants You such rights in consideration of benefits the Licensor receives from making the Licensed Material available under these terms and conditions.
+ Creative Commons Attribution-ShareAlike 4.0 International Public License
+ .
+ By exercising the Licensed Rights (defined below), You accept and agree to be bound by the terms and conditions of this Creative Commons Attribution-ShareAlike 4.0 International Public License ("Public License"). To the extent this Public License may be interpreted as a contract, You are granted the Licensed Rights in consideration of Your acceptance of these terms and conditions, and the Licensor grants You such rights in consideration of benefits the Licensor receives from making the Licensed Material available under these terms and conditions.
  .
  Section 1 – Definitions.
  .
-      a.        Adapted Material means material subject to Copyright and Similar Rights that is derived from or based upon the Licensed Material and in which the Licensed Material is translated, altered, arranged, transformed, or otherwise modified in a manner requiring permission under the Copyright and Similar Rights held by the Licensor. For purposes of this Public License, where the Licensed Material is a musical work, performance, or sound recording, Adapted Material is always produced where the Licensed Material is synched in timed relation with a moving image.
+      a.	Adapted Material means material subject to Copyright and Similar Rights that is derived from or based upon the Licensed Material and in which the Licensed Material is translated, altered, arranged, transformed, or otherwise modified in a manner requiring permission under the Copyright and Similar Rights held by the Licensor. For purposes of this Public License, where the Licensed Material is a musical work, performance, or sound recording, Adapted Material is always produced where the Licensed Material is synched in timed relation with a moving image.
  .
-      b.        Adapter's License means the license You apply to Your Copyright and Similar Rights in Your contributions to Adapted Material in accordance with the terms and conditions of this Public License.
+      b.	Adapter's License means the license You apply to Your Copyright and Similar Rights in Your contributions to Adapted Material in accordance with the terms and conditions of this Public License.
  .
-      c.        Copyright and Similar Rights means copyright and/or similar rights closely related to copyright including, without limitation, performance, broadcast, sound recording, and Sui Generis Database Rights, without regard to how the rights are labeled or categorized. For purposes of this Public License, the rights specified in Section 2(b)(1)-(2) are not Copyright and Similar Rights.
+      c.	BY-SA Compatible License means a license listed at creativecommons.org/compatiblelicenses, approved by Creative Commons as essentially the equivalent of this Public License.
  .
-      d.        Effective Technological Measures means those measures that, in the absence of proper authority, may not be circumvented under laws fulfilling obligations under Article 11 of the WIPO Copyright Treaty adopted on December 20, 1996, and/or similar international agreements.
+      d.	Copyright and Similar Rights means copyright and/or similar rights closely related to copyright including, without limitation, performance, broadcast, sound recording, and Sui Generis Database Rights, without regard to how the rights are labeled or categorized. For purposes of this Public License, the rights specified in Section 2(b)(1)-(2) are not Copyright and Similar Rights.
  .
-      e.        Exceptions and Limitations means fair use, fair dealing, and/or any other exception or limitation to Copyright and Similar Rights that applies to Your use of the Licensed Material.
+      e.	Effective Technological Measures means those measures that, in the absence of proper authority, may not be circumvented under laws fulfilling obligations under Article 11 of the WIPO Copyright Treaty adopted on December 20, 1996, and/or similar international agreements.
  .
-      f.        Licensed Material means the artistic or literary work, database, or other material to which the Licensor applied this Public License.
+      f.	Exceptions and Limitations means fair use, fair dealing, and/or any other exception or limitation to Copyright and Similar Rights that applies to Your use of the Licensed Material.
  .
-      g.        Licensed Rights means the rights granted to You subject to the terms and conditions of this Public License, which are limited to all Copyright and Similar Rights that apply to Your use of the Licensed Material and that the Licensor has authority to license.
+      g.	License Elements means the license attributes listed in the name of a Creative Commons Public License. The License Elements of this Public License are Attribution and ShareAlike.
  .
-      h.        Licensor means the individual(s) or entity(ies) granting rights under this Public License.
+      h.	Licensed Material means the artistic or literary work, database, or other material to which the Licensor applied this Public License.
  .
-      i.        Share means to provide material to the public by any means or process that requires permission under the Licensed Rights, such as reproduction, public display, public performance, distribution, dissemination, communication, or importation, and to make material available to the public including in ways that members of the public may access the material from a place and at a time individually chosen by them.
+      i.	Licensed Rights means the rights granted to You subject to the terms and conditions of this Public License, which are limited to all Copyright and Similar Rights that apply to Your use of the Licensed Material and that the Licensor has authority to license.
  .
-      j.        Sui Generis Database Rights means rights other than copyright resulting from Directive 96/9/EC of the European Parliament and of the Council of 11 March 1996 on the legal protection of databases, as amended and/or succeeded, as well as other essentially equivalent rights anywhere in the world.
+      j.	Licensor means the individual(s) or entity(ies) granting rights under this Public License.
  .
-      k.        You means the individual or entity exercising the Licensed Rights under this Public License. Your has a corresponding meaning.
+      k.	Share means to provide material to the public by any means or process that requires permission under the Licensed Rights, such as reproduction, public display, public performance, distribution, dissemination, communication, or importation, and to make material available to the public including in ways that members of the public may access the material from a place and at a time individually chosen by them.
+ .
+      l.	Sui Generis Database Rights means rights other than copyright resulting from Directive 96/9/EC of the European Parliament and of the Council of 11 March 1996 on the legal protection of databases, as amended and/or succeeded, as well as other essentially equivalent rights anywhere in the world.
+ .
+      m.	You means the individual or entity exercising the Licensed Rights under this Public License. Your has a corresponding meaning.
  .
  Section 2 – Scope.
  .
-      a.        License grant.
+      a.	License grant.
  .
            1. Subject to the terms and conditions of this Public License, the Licensor hereby grants You a worldwide, royalty-free, non-sublicensable, non-exclusive, irrevocable license to exercise the Licensed Rights in the Licensed Material to:
  .
@@ -699,11 +783,13 @@ License: CC-BY-4.0
  .
                 A. Offer from the Licensor – Licensed Material. Every recipient of the Licensed Material automatically receives an offer from the Licensor to exercise the Licensed Rights under the terms and conditions of this Public License.
  .
-                B. No downstream restrictions. You may not offer or impose any additional or different terms or conditions on, or apply any Effective Technological Measures to, the Licensed Material if doing so restricts exercise of the Licensed Rights by any recipient of the Licensed Material.
+                B. Additional offer from the Licensor – Adapted Material. Every recipient of Adapted Material from You automatically receives an offer from the Licensor to exercise the Licensed Rights in the Adapted Material under the conditions of the Adapter’s License You apply.
  .
-           6.  No endorsement. Nothing in this Public License constitutes or may be construed as permission to assert or imply that You are, or that Your use of the Licensed Material is, connected with, or sponsored, endorsed, or granted official status by, the Licensor or others designated to receive attribution as provided in Section 3(a)(1)(A)(i).
+                C. No downstream restrictions. You may not offer or impose any additional or different terms or conditions on, or apply any Effective Technological Measures to, the Licensed Material if doing so restricts exercise of the Licensed Rights by any recipient of the Licensed Material.
  .
- b. Other rights.
+           6. No endorsement. Nothing in this Public License constitutes or may be construed as permission to assert or imply that You are, or that Your use of the Licensed Material is, connected with, or sponsored, endorsed, or granted official status by, the Licensor or others designated to receive attribution as provided in Section 3(a)(1)(A)(i).
+ .
+      b.	Other rights.
  .
            1. Moral rights, such as the right of integrity, are not licensed under this Public License, nor are publicity, privacy, and/or other similar personality rights; however, to the extent possible, the Licensor waives and/or agrees not to assert any such rights held by the Licensor to the limited extent necessary to allow You to exercise the Licensed Rights, but not otherwise.
  .
@@ -715,21 +801,21 @@ License: CC-BY-4.0
  .
  Your exercise of the Licensed Rights is expressly made subject to the following conditions.
  .
-      a.        Attribution.
+      a.	Attribution.
  .
            1. If You Share the Licensed Material (including in modified form), You must:
  .
                 A. retain the following if it is supplied by the Licensor with the Licensed Material:
  .
-                     i. identification of the creator(s) of the Licensed Material and any others designated to receive attribution, in any reasonable manner requested by the Licensor (including by pseudonym if designated);
+                     i.	identification of the creator(s) of the Licensed Material and any others designated to receive attribution, in any reasonable manner requested by the Licensor (including by pseudonym if designated);
  .
-                     ii. a copyright notice;
+                     ii.	a copyright notice;
  .
                      iii. a notice that refers to this Public License;
  .
-                     iv.        a notice that refers to the disclaimer of warranties;
+                     iv.	a notice that refers to the disclaimer of warranties;
  .
-                     v. a URI or hyperlink to the Licensed Material to the extent reasonably practicable;
+                     v.	a URI or hyperlink to the Licensed Material to the extent reasonably practicable;
  .
                 B. indicate if You modified the Licensed Material and retain an indication of any previous modifications; and
  .
@@ -739,59 +825,156 @@ License: CC-BY-4.0
  .
            3. If requested by the Licensor, You must remove any of the information required by Section 3(a)(1)(A) to the extent reasonably practicable.
  .
-           4. If You Share Adapted Material You produce, the Adapter's License You apply must not prevent recipients of the Adapted Material from complying with this Public License.
+      b.	ShareAlike.In addition to the conditions in Section 3(a), if You Share Adapted Material You produce, the following conditions also apply.
+ .
+           1. The Adapter’s License You apply must be a Creative Commons license with the same License Elements, this version or later, or a BY-SA Compatible License.
+ .
+           2. You must include the text of, or the URI or hyperlink to, the Adapter's License You apply. You may satisfy this condition in any reasonable manner based on the medium, means, and context in which You Share Adapted Material.
+ .
+           3. You may not offer or impose any additional or different terms or conditions on, or apply any Effective Technological Measures to, Adapted Material that restrict exercise of the rights granted under the Adapter's License You apply.
  .
  Section 4 – Sui Generis Database Rights.
  .
  Where the Licensed Rights include Sui Generis Database Rights that apply to Your use of the Licensed Material:
  .
-      a.        for the avoidance of doubt, Section 2(a)(1) grants You the right to extract, reuse, reproduce, and Share all or a substantial portion of the contents of the database;
+      a.	for the avoidance of doubt, Section 2(a)(1) grants You the right to extract, reuse, reproduce, and Share all or a substantial portion of the contents of the database;
  .
-      b.        if You include all or a substantial portion of the database contents in a database in which You have Sui Generis Database Rights, then the database in which You have Sui Generis Database Rights (but not its individual contents) is Adapted Material; and
+      b.	if You include all or a substantial portion of the database contents in a database in which You have Sui Generis Database Rights, then the database in which You have Sui Generis Database Rights (but not its individual contents) is Adapted Material, including for purposes of Section 3(b); and
  .
-      c.        You must comply with the conditions in Section 3(a) if You Share all or a substantial portion of the contents of the database.
+      c.	You must comply with the conditions in Section 3(a) if You Share all or a substantial portion of the contents of the database.
  For the avoidance of doubt, this Section 4 supplements and does not replace Your obligations under this Public License where the Licensed Rights include other Copyright and Similar Rights.
  .
  Section 5 – Disclaimer of Warranties and Limitation of Liability.
  .
-      a.        Unless otherwise separately undertaken by the Licensor, to the extent possible, the Licensor offers the Licensed Material as-is and as-available, and makes no representations or warranties of any kind concerning the Licensed Material, whether express, implied, statutory, or other. This includes, without limitation, warranties of title, merchantability, fitness for a particular purpose, non-infringement, absence of latent or other defects, accuracy, or the presence or absence of errors, whether or not known or discoverable. Where disclaimers of warranties are not allowed in full or in part, this disclaimer may not apply to You.
+      a.	Unless otherwise separately undertaken by the Licensor, to the extent possible, the Licensor offers the Licensed Material as-is and as-available, and makes no representations or warranties of any kind concerning the Licensed Material, whether express, implied, statutory, or other. This includes, without limitation, warranties of title, merchantability, fitness for a particular purpose, non-infringement, absence of latent or other defects, accuracy, or the presence or absence of errors, whether or not known or discoverable. Where disclaimers of warranties are not allowed in full or in part, this disclaimer may not apply to You.
  .
-      b.        To the extent possible, in no event will the Licensor be liable to You on any legal theory (including, without limitation, negligence) or otherwise for any direct, special, indirect, incidental, consequential, punitive, exemplary, or other losses, costs, expenses, or damages arising out of this Public License or use of the Licensed Material, even if the Licensor has been advised of the possibility of such losses, costs, expenses, or damages. Where a limitation of liability is not allowed in full or in part, this limitation may not apply to You.
+      b.	To the extent possible, in no event will the Licensor be liable to You on any legal theory (including, without limitation, negligence) or otherwise for any direct, special, indirect, incidental, consequential, punitive, exemplary, or other losses, costs, expenses, or damages arising out of this Public License or use of the Licensed Material, even if the Licensor has been advised of the possibility of such losses, costs, expenses, or damages. Where a limitation of liability is not allowed in full or in part, this limitation may not apply to You.
  .
-      c.        The disclaimer of warranties and limitation of liability provided above shall be interpreted in a manner that, to the extent possible, most closely approximates an absolute disclaimer and waiver of all liability.
+      c.	The disclaimer of warranties and limitation of liability provided above shall be interpreted in a manner that, to the extent possible, most closely approximates an absolute disclaimer and waiver of all liability.
  .
  Section 6 – Term and Termination.
  .
-      a.        This Public License applies for the term of the Copyright and Similar Rights licensed here. However, if You fail to comply with this Public License, then Your rights under this Public License terminate automatically.
+      a.	This Public License applies for the term of the Copyright and Similar Rights licensed here. However, if You fail to comply with this Public License, then Your rights under this Public License terminate automatically.
  .
-      b.        Where Your right to use the Licensed Material has terminated under Section 6(a), it reinstates:
+      b.	Where Your right to use the Licensed Material has terminated under Section 6(a), it reinstates:
  .
            1. automatically as of the date the violation is cured, provided it is cured within 30 days of Your discovery of the violation; or
  .
            2. upon express reinstatement by the Licensor.
  .
-      c.        For the avoidance of doubt, this Section 6(b) does not affect any right the Licensor may have to seek remedies for Your violations of this Public License.
+      c.	For the avoidance of doubt, this Section 6(b) does not affect any right the Licensor may have to seek remedies for Your violations of this Public License.
  .
-      d.        For the avoidance of doubt, the Licensor may also offer the Licensed Material under separate terms or conditions or stop distributing the Licensed Material at any time; however, doing so will not terminate this Public License.
+      d.	For the avoidance of doubt, the Licensor may also offer the Licensed Material under separate terms or conditions or stop distributing the Licensed Material at any time; however, doing so will not terminate this Public License.
  .
-      e.        Sections 1, 5, 6, 7, and 8 survive termination of this Public License.
+      e.	Sections 1, 5, 6, 7, and 8 survive termination of this Public License.
  .
  Section 7 – Other Terms and Conditions.
  .
-      a.        The Licensor shall not be bound by any additional or different terms or conditions communicated by You unless expressly agreed.
+      a.	The Licensor shall not be bound by any additional or different terms or conditions communicated by You unless expressly agreed.
  .
-      b.        Any arrangements, understandings, or agreements regarding the Licensed Material not stated herein are separate from and independent of the terms and conditions of this Public License.
+      b.	Any arrangements, understandings, or agreements regarding the Licensed Material not stated herein are separate from and independent of the terms and conditions of this Public License.
  .
  Section 8 – Interpretation.
  .
-      a.        For the avoidance of doubt, this Public License does not, and shall not be interpreted to, reduce, limit, restrict, or impose conditions on any use of the Licensed Material that could lawfully be made without permission under this Public License.
+      a.	For the avoidance of doubt, this Public License does not, and shall not be interpreted to, reduce, limit, restrict, or impose conditions on any use of the Licensed Material that could lawfully be made without permission under this Public License.
  .
-      b.        To the extent possible, if any provision of this Public License is deemed unenforceable, it shall be automatically reformed to the minimum extent necessary to make it enforceable. If the provision cannot be reformed, it shall be severed from this Public License without affecting the enforceability of the remaining terms and conditions.
+      b.	To the extent possible, if any provision of this Public License is deemed unenforceable, it shall be automatically reformed to the minimum extent necessary to make it enforceable. If the provision cannot be reformed, it shall be severed from this Public License without affecting the enforceability of the remaining terms and conditions.
  .
-      c.        No term or condition of this Public License will be waived and no failure to comply consented to unless expressly agreed to by the Licensor.
+      c.	No term or condition of this Public License will be waived and no failure to comply consented to unless expressly agreed to by the Licensor.
  .
-      d.        Nothing in this Public License constitutes or may be interpreted as a limitation upon, or waiver of, any privileges and immunities that apply to the Licensor or You, including from the legal processes of any jurisdiction or authority.
+      d.	Nothing in this Public License constitutes or may be interpreted as a limitation upon, or waiver of, any privileges and immunities that apply to the Licensor or You, including from the legal processes of any jurisdiction or authority.
  .
  Creative Commons is not a party to its public licenses. Notwithstanding, Creative Commons may elect to apply one of its public licenses to material it publishes and in those instances will be considered the “Licensor.” Except for the limited purpose of indicating that material is shared under a Creative Commons public license or as otherwise permitted by the Creative Commons policies published at creativecommons.org/policies, Creative Commons does not authorize the use of the trademark “Creative Commons” or any other trademark or logo of Creative Commons without its prior written consent including, without limitation, in connection with any unauthorized modifications to any of its public licenses or any other arrangements, understandings, or agreements concerning use of licensed material. For the avoidance of doubt, this paragraph does not form part of the public licenses.
  .
  Creative Commons may be contacted at creativecommons.org.
+
+License: GPL-2.0-or-later
+ This program is free software; you can redistribute it and/or modify it under the
+ terms of the GNU General Public License as published by the Free Software Foundation;
+ either version 2 of the License, or (at your option) any later version.
+ .
+ On Debian systems, the complete text of the GNU General Public License version 2 can
+ be found in /usr/share/common-licenses/GPL-2.
+
+License: CC-BY-2.5
+ Creative Commons Attribution 2.5
+ .
+  CREATIVE COMMONS CORPORATION IS NOT A LAW FIRM AND DOES NOT PROVIDE LEGAL SERVICES. DISTRIBUTION OF THIS LICENSE DOES NOT CREATE AN ATTORNEY-CLIENT RELATIONSHIP. CREATIVE COMMONS PROVIDES THIS INFORMATION ON AN "AS-IS" BASIS. CREATIVE COMMONS MAKES NO WARRANTIES REGARDING THE INFORMATION PROVIDED, AND DISCLAIMS LIABILITY FOR DAMAGES RESULTING FROM ITS USE.
+ .
+ License
+ .
+ THE WORK (AS DEFINED BELOW) IS PROVIDED UNDER THE TERMS OF THIS CREATIVE COMMONS PUBLIC LICENSE ("CCPL" OR "LICENSE"). THE WORK IS PROTECTED BY COPYRIGHT AND/OR OTHER APPLICABLE LAW. ANY USE OF THE WORK OTHER THAN AS AUTHORIZED UNDER THIS LICENSE OR COPYRIGHT LAW IS PROHIBITED.
+ .
+ BY EXERCISING ANY RIGHTS TO THE WORK PROVIDED HERE, YOU ACCEPT AND AGREE TO BE BOUND BY THE TERMS OF THIS LICENSE. THE LICENSOR GRANTS YOU THE RIGHTS CONTAINED HERE IN CONSIDERATION OF YOUR ACCEPTANCE OF SUCH TERMS AND CONDITIONS.
+ .
+ 1. Definitions
+ .
+      a. "Collective Work" means a work, such as a periodical issue, anthology or encyclopedia, in which the Work in its entirety in unmodified form, along with a number of other contributions, constituting separate and independent works in themselves, are assembled into a collective whole. A work that constitutes a Collective Work will not be considered a Derivative Work (as defined below) for the purposes of this License.
+ .
+      b. "Derivative Work" means a work based upon the Work or upon the Work and other pre-existing works, such as a translation, musical arrangement, dramatization, fictionalization, motion picture version, sound recording, art reproduction, abridgment, condensation, or any other form in which the Work may be recast, transformed, or adapted, except that a work that constitutes a Collective Work will not be considered a Derivative Work for the purpose of this License. For the avoidance of doubt, where the Work is a musical composition or sound recording, the synchronization of the Work in timed-relation with a moving image ("synching") will be considered a Derivative Work for the purpose of this License.
+ .
+      c. "Licensor" means the individual or entity that offers the Work under the terms of this License.
+ .
+      d. "Original Author" means the individual or entity who created the Work.
+ .
+      e. "Work" means the copyrightable work of authorship offered under the terms of this License.
+ .
+      f. "You" means an individual or entity exercising rights under this License who has not previously violated the terms of this License with respect to the Work, or who has received express permission from the Licensor to exercise rights under this License despite a previous violation.
+ .
+ 2. Fair Use Rights. Nothing in this license is intended to reduce, limit, or restrict any rights arising from fair use, first sale or other limitations on the exclusive rights of the copyright owner under copyright law or other applicable laws.
+ .
+ 3. License Grant. Subject to the terms and conditions of this License, Licensor hereby grants You a worldwide, royalty-free, non-exclusive, perpetual (for the duration of the applicable copyright) license to exercise the rights in the Work as stated below:
+ .
+      a. to reproduce the Work, to incorporate the Work into one or more Collective Works, and to reproduce the Work as incorporated in the Collective Works;
+ .
+      b. to create and reproduce Derivative Works;
+ .
+      c. to distribute copies or phonorecords of, display publicly, perform publicly, and perform publicly by means of a digital audio transmission the Work including as incorporated in Collective Works;
+ .
+      d. to distribute copies or phonorecords of, display publicly, perform publicly, and perform publicly by means of a digital audio transmission Derivative Works.
+ .
+      e. For the avoidance of doubt, where the work is a musical composition:
+ .
+           i. Performance Royalties Under Blanket Licenses. Licensor waives the exclusive right to collect, whether individually or via a performance rights society (e.g. ASCAP, BMI, SESAC), royalties for the public performance or public digital performance (e.g. webcast) of the Work.
+ .
+           ii. Mechanical Rights and Statutory Royalties. Licensor waives the exclusive right to collect, whether individually or via a music rights agency or designated agent (e.g. Harry Fox Agency), royalties for any phonorecord You create from the Work ("cover version") and distribute, subject to the compulsory license created by 17 USC Section 115 of the US Copyright Act (or the equivalent in other jurisdictions).
+ .
+      f. Webcasting Rights and Statutory Royalties. For the avoidance of doubt, where the Work is a sound recording, Licensor waives the exclusive right to collect, whether individually or via a performance-rights society (e.g. SoundExchange), royalties for the public digital performance (e.g. webcast) of the Work, subject to the compulsory license created by 17 USC Section 114 of the US Copyright Act (or the equivalent in other jurisdictions).
+ .
+ The above rights may be exercised in all media and formats whether now known or hereafter devised. The above rights include the right to make such modifications as are technically necessary to exercise the rights in other media and formats. All rights not expressly granted by Licensor are hereby reserved.
+ .
+ 4. Restrictions. The license granted in Section 3 above is expressly made subject to and limited by the following restrictions:
+ .
+      a. You may distribute, publicly display, publicly perform, or publicly digitally perform the Work only under the terms of this License, and You must include a copy of, or the Uniform Resource Identifier for, this License with every copy or phonorecord of the Work You distribute, publicly display, publicly perform, or publicly digitally perform. You may not offer or impose any terms on the Work that alter or restrict the terms of this License or the recipients' exercise of the rights granted hereunder. You may not sublicense the Work. You must keep intact all notices that refer to this License and to the disclaimer of warranties. You may not distribute, publicly display, publicly perform, or publicly digitally perform the Work with any technological measures that control access or use of the Work in a manner inconsistent with the terms of this License Agreement. The above applies to the Work as incorporated in a Collective Work, but this does not require the Collective Work apart from the Work itself to be made subject to the terms of this License. If You create a Collective Work, upon notice from any Licensor You must, to the extent practicable, remove from the Collective Work any credit as required by clause 4(b), as requested. If You create a Derivative Work, upon notice from any Licensor You must, to the extent practicable, remove from the Derivative Work any credit as required by clause 4(b), as requested.
+ .
+      b. If you distribute, publicly display, publicly perform, or publicly digitally perform the Work or any Derivative Works or Collective Works, You must keep intact all copyright notices for the Work and provide, reasonable to the medium or means You are utilizing: (i) the name of the Original Author (or pseudonym, if applicable) if supplied, and/or (ii) if the Original Author and/or Licensor designate another party or parties (e.g. a sponsor institute, publishing entity, journal) for attribution in Licensor's copyright notice, terms of service or by other reasonable means, the name of such party or parties; the title of the Work if supplied; to the extent reasonably practicable, the Uniform Resource Identifier, if any, that Licensor specifies to be associated with the Work, unless such URI does not refer to the copyright notice or licensing information for the Work; and in the case of a Derivative Work, a credit identifying the use of the Work in the Derivative Work (e.g., "French translation of the Work by Original Author," or "Screenplay based on original Work by Original Author"). Such credit may be implemented in any reasonable manner; provided, however, that in the case of a Derivative Work or Collective Work, at a minimum such credit will appear where any other comparable authorship credit appears and in a manner at least as prominent as such other comparable authorship credit.
+ .
+ 5. Representations, Warranties and Disclaimer
+ .
+ UNLESS OTHERWISE MUTUALLY AGREED TO BY THE PARTIES IN WRITING, LICENSOR OFFERS THE WORK AS-IS AND MAKES NO REPRESENTATIONS OR WARRANTIES OF ANY KIND CONCERNING THE WORK, EXPRESS, IMPLIED, STATUTORY OR OTHERWISE, INCLUDING, WITHOUT LIMITATION, WARRANTIES OF TITLE, MERCHANTIBILITY, FITNESS FOR A PARTICULAR PURPOSE, NONINFRINGEMENT, OR THE ABSENCE OF LATENT OR OTHER DEFECTS, ACCURACY, OR THE PRESENCE OF ABSENCE OF ERRORS, WHETHER OR NOT DISCOVERABLE. SOME JURISDICTIONS DO NOT ALLOW THE EXCLUSION OF IMPLIED WARRANTIES, SO SUCH EXCLUSION MAY NOT APPLY TO YOU.
+ .
+ 6. Limitation on Liability. EXCEPT TO THE EXTENT REQUIRED BY APPLICABLE LAW, IN NO EVENT WILL LICENSOR BE LIABLE TO YOU ON ANY LEGAL THEORY FOR ANY SPECIAL, INCIDENTAL, CONSEQUENTIAL, PUNITIVE OR EXEMPLARY DAMAGES ARISING OUT OF THIS LICENSE OR THE USE OF THE WORK, EVEN IF LICENSOR HAS BEEN ADVISED OF THE POSSIBILITY OF SUCH DAMAGES.
+ .
+ 7. Termination
+ .
+      a. This License and the rights granted hereunder will terminate automatically upon any breach by You of the terms of this License. Individuals or entities who have received Derivative Works or Collective Works from You under this License, however, will not have their licenses terminated provided such individuals or entities remain in full compliance with those licenses. Sections 1, 2, 5, 6, 7, and 8 will survive any termination of this License.
+ .
+      b. Subject to the above terms and conditions, the license granted here is perpetual (for the duration of the applicable copyright in the Work). Notwithstanding the above, Licensor reserves the right to release the Work under different license terms or to stop distributing the Work at any time; provided, however that any such election will not serve to withdraw this License (or any other license that has been, or is required to be, granted under the terms of this License), and this License will continue in full force and effect unless terminated as stated above.
+ .
+ 8. Miscellaneous
+ .
+      a. Each time You distribute or publicly digitally perform the Work or a Collective Work, the Licensor offers to the recipient a license to the Work on the same terms and conditions as the license granted to You under this License.
+ .
+      b. Each time You distribute or publicly digitally perform a Derivative Work, Licensor offers to the recipient a license to the original Work on the same terms and conditions as the license granted to You under this License.
+ .
+      c. If any provision of this License is invalid or unenforceable under applicable law, it shall not affect the validity or enforceability of the remainder of the terms of this License, and without further action by the parties to this agreement, such provision shall be reformed to the minimum extent necessary to make such provision valid and enforceable.
+ .
+      d. No term or provision of this License shall be deemed waived and no breach consented to unless such waiver or consent shall be in writing and signed by the party to be charged with such waiver or consent.
+ .
+      e. This License constitutes the entire agreement between the parties with respect to the Work licensed here. There are no understandings, agreements or representations with respect to the Work not specified here. Licensor shall not be bound by any additional provisions that may appear in any communication from You. This License may not be modified without the mutual written agreement of the Licensor and You.
+ .
+ Creative Commons is not a party to this License, and makes no warranty whatsoever in connection with the Work. Creative Commons will not be liable to You or any party on any legal theory for any damages whatsoever, including without limitation any general, special, incidental or consequential damages arising in connection to this license. Notwithstanding the foregoing two (2) sentences, if Creative Commons has expressly identified itself as the Licensor hereunder, it shall have all rights and obligations of Licensor.
+ .
+ Except for the limited purpose of indicating to the public that the Work is licensed under the CCPL, neither party will use the trademark "Creative Commons" or any related trademark or logo of Creative Commons without the prior written consent of Creative Commons. Any permitted use will be in compliance with Creative Commons' then-current trademark usage guidelines, as may be published on its website or otherwise made available upon request from time to time.
+ .
+ Creative Commons may be contacted at http://creativecommons.org/.

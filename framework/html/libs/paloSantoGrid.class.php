@@ -261,7 +261,7 @@ class paloSantoGrid {
         $this->total  = 0;
         $this->pagingShow = 1;
         $this->tplFile    = "_common/_list.tpl";
-        $this->nameFile_Export = "Report-".date("YMd.His");
+        $this->nameFile_Export = "Report-".date("Ymd.His");
         $this->arrHeaders = array();
         $this->arrData    = array();
         $this->url        = "";
@@ -425,7 +425,7 @@ class paloSantoGrid {
     {
         global $arrConf;
 
-        // Mapa de iconos conocidos a clases de iconos de los temas tania
+        // Mapa de iconos conocidos a clases de iconos de los temas de Tlania
         $iconmap = array(
             "images/delete5.png" => "fa fa-eraser",
             "images/plus2.png" => "fa fa-plus",
@@ -908,7 +908,7 @@ class paloSantoGrid {
 
     function setNameFile_Export($nameFile)
     {
-        $this->nameFile_Export = "$nameFile-".date("YMd.His");
+        $this->nameFile_Export = "$nameFile-".date("Ymd.His");
     }
 
     function xlsBOF()

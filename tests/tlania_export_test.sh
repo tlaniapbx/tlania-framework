@@ -184,7 +184,7 @@ foreach ($all as $rel => $one) {
 }
 foreach ($sums as $rel => $h) if (!isset($all[$rel])) e("SHA256SUMS names a missing file: $rel");
 foreach ($refs as $rel => $h) { if (!isset($sums[$rel])) e("manifest file missing: $rel"); elseif ($sums[$rel] !== $h) e("manifest sha256 differs from SHA256SUMS: $rel"); }
-// coverage: every copiar/informar item is exported or skipped
+// cobertura: cada elemento «copiar» o «informar» se exporta o se omite
 $cov = 0;
 foreach ($map as $i => $r) {
     if ($r['handler'] === 'regenerar' || isset($items[$i]) || isset($skipped[$i])) { $cov++; continue; }

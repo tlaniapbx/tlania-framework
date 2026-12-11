@@ -292,6 +292,30 @@ function load_version_tlania($ruta_base='')
     else return $theme;
 }
 
+/**
+ * Versión del producto para los textos visibles («0.1.0 alpha.7»): la primera línea de
+ * file.product_release (/etc/tlania-release, «Tlania PBX 0.1.0 alpha.7») desde su número de
+ * versión. Solo lee un archivo, sin ejecutar comandos. Devuelve $sFallback, sin avisos, cuando la
+ * capa de plataforma o el archivo no se pueden leer o la línea no trae versión.
+ */
+function tlania_product_version($sFallback)
+{
+    if (!class_exists('TlaniaPlatform', FALSE)) {
+        if (!is_file('/usr/share/tlania/libs/TlaniaPlatform.class.php')) return $sFallback;
+        require_once dirname(__FILE__).'/TlaniaPlatform.class.php';
+    }
+    try {
+        $sFile = TlaniaPlatform::get('file.product_release');
+    } catch (RuntimeException $e) {
+        return $sFallback;
+    }
+    if (!is_file($sFile) || !is_readable($sFile)) return $sFallback;
+    $sText = @file_get_contents($sFile, FALSE, NULL, 0, 4096);
+    if ($sText === FALSE) return $sFallback;
+    $sLine = trim((string)strtok($sText, "\n"));
+    return preg_match('/(?:^|\s)(\d+(?:\.\d+)+(?:\s+\S+)*)$/', $sLine, $m) ? $m[1] : $sFallback;
+}
+
 function load_theme($ruta_base='')
 {
     require_once $ruta_base."configs/default.conf.php";
@@ -322,8 +346,9 @@ function load_theme($ruta_base='')
             $settings_theme = NULL;
     }
 
-    // Los temas se prueban en un orden fijo (sin detección del sistema operativo)
-    $available_themes = array('tania3', 'tania2', 'tania', 'elastixneo', 'blackmin', 'giox', 'default');
+    // Los temas se prueban en un orden fijo (sin detección del sistema operativo): el tema guardado,
+    // tlania (claro, predeterminado), tlania3 (contraste en negro) y después los temas heredados
+    $available_themes = array('tlania', 'tlania3', 'elastixneo', 'blackmin', 'giox', 'default');
     if (!is_null($settings_theme)) array_unshift($available_themes, $settings_theme);
     foreach ($available_themes as $theme) {
         if (_load_theme_is_theme_dir_valid($ruta_base."themes/$theme")) {
@@ -387,6 +412,50 @@ function load_language_module($module_id, $ruta_base='')
 
     $temp = array_merge($arrLang,$arrLangModule);
     $arrLang = $temp;
+}
+
+/**
+ * Agrega a $arrLang las traducciones de los nombres de menú que instalan los módulos:
+ * modules/<módulo>/langmenu/<idioma>.lang, langmenus/<idioma>.lang y
+ * admin/modules/<módulo>/titlelang.php. La usan el menú principal (index.php) y el
+ * índice de la ayuda (help/frameLeft.php) para mostrar los mismos nombres.
+ *
+ * @param string $lang      idioma de la interfaz (get_language())
+ * @param string $ruta_base ruta de la raíz web relativa al script ('' o '../')
+ */
+function load_language_menu($lang, $ruta_base='')
+{
+    // Los catálogos de menú asignan $arrLangMenu, a veces sin declararla global
+    global $arrLang, $arrLangMenu;
+    if (!isset($arrLang)) $arrLang = array();
+
+    $it = new RecursiveDirectoryIterator($ruta_base."modules/");
+    foreach(new RecursiveIteratorIterator($it) as $file) {
+        if(preg_match("/langmenu\/$lang\.lang/ui",$file)) {
+            include_once "$file";
+            $arrLang = array_merge($arrLang,$arrLangMenu);
+        }
+    }
+
+    if(file_exists($ruta_base."langmenus/$lang.lang")){
+        include_once $ruta_base."langmenus/$lang.lang";
+        $arrLang = array_merge($arrLang,$arrLangMenu);
+    }
+
+    if(file_exists($ruta_base."admin/modules")) {
+        // cargar traducciones de modulos tlaniaPBX para menu
+        $it = new RecursiveDirectoryIterator($ruta_base."admin/modules/");
+        foreach(new RecursiveIteratorIterator($it) as $file) {
+            if(preg_match("/titlelang\.php$/ui",$file)) {
+                include_once $file;
+                if(isset($modTitle[$lang])) {
+                    foreach($modTitle[$lang] as $title=>$translatedtitle) {
+                        $arrLang[$title]=$translatedtitle;
+                    }
+                }
+            }
+        }
+    }
 }
 
 function _tr($s)

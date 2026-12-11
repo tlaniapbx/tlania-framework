@@ -1,4 +1,4 @@
-# packages the tests need
+# paquetes que necesitan las pruebas
 logrotate   # tests/logrotate_test.sh
 shellcheck  # tests/deb_package_test.sh (maintainer scripts and tlania-module-sync)
 sqlite3         # tests/tlania_export_test.sh, tests/migration_statements_test.sh

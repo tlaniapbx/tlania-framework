@@ -7,9 +7,9 @@ paquete hace y lo que cada componente debe copiar.
 
 ```
 debian/
-  changelog                     5.0.0.31 trixie (ver "Distribución" en la sección 7)
+  changelog                     versión actual del paquete, distribución trixie (ver «Distribución» en la sección 7)
   control                       fuente + dos binarios, Architecture: all
-  copyright                     DEP-5 a partir de LICENSE, NOTICE y THIRD_PARTY.md (R10)
+  copyright                     DEP-5 a partir de LICENSE, NOTICE y THIRD_PARTY.md
   rules                         dh $@, sin compilación ni pruebas durante la construcción
   source/format                 3.0 (native)
   tlania-framework.install      origen -> destino de cada archivo
@@ -202,12 +202,12 @@ módulo queda pendiente (`--check`: `pending: <pkg> (install)`), nunca "needs at
 primera pasada en que el `GRANT` funciona lo instala. Si el paquete se quita antes, la pasada hace
 el rollback y no deja estado.
 
-**Pendiente fuera de este repositorio**: la cuenta `asteriskuser` aparece cuando tlaniaPBX
+**Relación con tlaniaPBX**: la cuenta `asteriskuser` aparece cuando tlaniaPBX
 ejecuta `install_amp` (su disparador `tlaniapbx-install-amp`, o el primer arranque si MariaDB o
 Asterisk no corrían). Ninguna pasada de dpkg queda garantizada después de ese momento, así que
-tlania-framework debe instalar un gancho `/usr/share/tlania/post-install-amp.d/NN-tlania-module-sync`
-(root, 0755) que ejecute `tlania-module-sync`: el ejecutor `post-install-amp` de tlaniaPBX lo
-llama después de cada `install_amp` correcto, también en el primer arranque. Ver la sección 7.
+el ejecutor `post-install-amp` de tlaniaPBX llama a los ganchos de
+`/usr/share/tlania/post-install-amp.d/` después de cada `install_amp` correcto, también en el
+primer arranque, y entre ellos está el que ejecuta `tlania-module-sync` (ver la sección 7).
 
 Archivos de estado en `/var/lib/tlania/modules/` (0755 root:root):
 `<pkg>.version` (versión Debian aplicada, escrita al final y de forma atómica), `<pkg>.d/`

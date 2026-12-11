@@ -32,6 +32,16 @@ ini_set('display_errors', 'stderr');
 
 const TI_PROG = 'tlania-import';
 
+// una interrupción (Ctrl-C, SIGTERM al detener la unidad de la interfaz web, cierre de la terminal) termina con exit():
+// así corren las funciones de cierre, que borran el directorio de trabajo de /var/tmp/tlania-import (la copia de la
+// exportación, del tamaño de la exportación). Sin esto, la señal mataba el proceso y la copia quedaba allí
+if (function_exists('pcntl_async_signals')) {
+    pcntl_async_signals(TRUE);
+    foreach (array(SIGINT => 130, SIGTERM => 143, SIGHUP => 129) as $iSig => $iRc) {
+        pcntl_signal($iSig, function () use ($iRc) { exit($iRc); });
+    }
+}
+
 function ti_help()
 {
     print <<<'TXT'
@@ -42,7 +52,13 @@ usage: tlania-import [--dry-run] [--passphrase-file FILE] [--keep-admin-password
 
 Load EXPORT, written by tlania-export on the old Issabel or Tlania system, into this new Tlania.
 EXPORT is the export directory or the tlania-export-<UTC>.tar.gpg file (then --passphrase-file
-is required; the first line of FILE is the passphrase, never given on the command line).
+is required; the first line of FILE is the passphrase, never given on the command line), or the
+backup written by System > Backup/Restore of Issabel 5 (issabelbackup-<date>-<xx>.tar): it is
+converted into an export in /var/tmp/tlania-import (each inner archive extracted with the same
+checks; dumps, SQLite files, astdb and file trees mapped to their items) and then checked and
+imported like one. What the backup holds and this system does not import (the web code, the
+mysql system database, FOP2 settings, symbolic links) is listed as WARNING; the items it does not
+hold are skipped (absent). A Tlania backup is refused: restore it in System > Backup/Restore.
 Run it as root. The export is untrusted input: it is first copied into /var/tmp/tlania-import
 (root only; an export directory of another user is read as that user, one of root must not be
 writable by anybody else) and only that copy is used: every file is checked against its
@@ -55,12 +71,22 @@ user but admin, no mailbox, first boot finished. A source newer than this system
 
 Steps, in order: restore-point (Asterisk stopped, then dumps and copies of everything the import
 writes, in /var/lib/tlania/import/restore-point), mariadb (each database dropped and loaded),
-names (D7/D18 name statements, before the schema step), schema (module upgrades from the
-source versions, install_amp), sqlite (/var/www/db, menus merged for the modules installed
-here), files (path map, owner by name), mail (sasldb accounts, spool, reconstruct), dialplan
+names (D7/D18 name statements, before the schema step), sqlite (/var/www/db, menus merged
+for the modules installed here), schema (module upgrades from the source versions,
+install_amp; every imported trunk left disabled; the records of source modules this Tlania does
+not ship removed), files (path map, owner by name), mail (sasldb accounts, spool, reconstruct), dialplan
 (regenerated, never copied), firewall (iptables.db applied unless it would lock out this SSH
 connection; fail2ban ignoreip), services, verify (report in /var/lib/tlania/import/report).
 Asterisk is stopped during the import and started at the end only if it was running.
+
+Imported trunks are left disabled, as PBX > Trunks disables one (trunks.disabled on, its peer,
+user and register rows flagged off): the migrated PBX places no call through a provider before
+the operator has checked it. The import and --status print
+"troncales importadas deshabilitadas: N; habilítelas en PBX › Troncales tras revisarlas".
+Modules registered in the source that this Tlania does not ship (no directory under
+admin/modules, e.g. tts) are listed by --dry-run as not importable; the import removes their
+records (what Uninstall does in the module admin for a broken module), so no "broken module"
+notification is left. --rollback restores both with the databases of the restore point.
 
 Options:
   --dry-run               check the export and every precondition and print, per item, what
@@ -79,13 +105,18 @@ Options:
 
 Report lines on stdout, tab-separated (read by the rehearsal harness): STEP <step> <done|
 failed|skipped|would-run> [detail]; ITEM <item> <load|rename|copy|regenerate|report|skipped>
-<detail>; REMOVED <menu id> not-installed; WARNING <code> <item|-> <text>.
+<detail>; REMOVED <menu id> not-installed; MODULE <module> <not-importable|removed> <detail>;
+WARNING <code> <item|-> <text>.
 
 A failed step leaves /var/lib/tlania/import/state: run tlania-import again with the same export
 to continue (finished steps are not repeated), or --rollback. The checked copy of the export is
 kept in /var/lib/tlania/import/export-copy (root only) for that run and for --dry-run, which use
 it instead of copying the export again; it is removed when the import finishes or by --rollback. Another export is refused while
 an import is recorded. Log: /var/log/tlania/import.log (0600). Nothing secret is printed.
+
+One import at a time: an import or --rollback is refused while another tlania-import (console or
+web interface) runs, while a backup runs or while a restore runs; while it runs, backups and
+restores are refused. Several --dry-run analyses may run at once, but not with an import.
 
 Exit status:
   0  imported (or nothing left to do, or --dry-run found every precondition met)
@@ -178,9 +209,12 @@ $imp = new TlaniaImport($dir, $opt, function ($s) { print $s."\n"; });
 try {
     $imp->load();
     if ($mode === 'status') exit($imp->status());
-    if ($mode === 'rollback') exit($imp->rollback());
+    // una importación a la vez, ninguna junto a un respaldo o una restauración
+    $imp->exclusive($mode === 'rollback' || !$opt['dry-run']);
+    if ($mode === 'rollback') { $imp->noRestore(); exit($imp->rollback()); }
     $imp->openExport($export);
     if ($opt['dry-run']) exit($imp->dryRun());
+    $imp->noRestore();
     $rc = $imp->import($export);
     if ($rc == 0) print TI_PROG.": import finished; report and restore point in /var/lib/tlania/import\n";
     exit($rc);

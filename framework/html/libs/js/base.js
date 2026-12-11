@@ -153,7 +153,7 @@ function ShowModalPopUP(title, width, height, html)
         'top': vpad,
         'width': winW - 2 * hpad - 2 * boxpadx,
         'left': hpad,
-        'box-sizing': 'content-box' // para los temas tania
+        'box-sizing': 'content-box' // para los temas de Tlania
         });
     $('.neo-modal-tlania-popup-box').fadeIn(2000);
     $('.neo-modal-tlania-popup-close').on('click', function() {
@@ -239,7 +239,7 @@ $(document).ready(function(){
     	// El div de búsqueda debe permanecer visible mientras se selecciona
     	open:		function(event, ui) { $(this).parents('div').first().css('display', 'block'); },
     	close:		function(event, ui) { $(this).parents('div').first().css('display', ''); }
-    });
+    }).on('keydown', searchModuleKeys);
 
     var menu = getParameterByName("menu");
         if (typeof  menu!== "undefined" && menu) {
@@ -262,6 +262,28 @@ $(document).ready(function(){
 
 });
 
+// Buscador de módulos (Ctrl K) solo con el teclado (T6-05). Con autoFocus la primera sugerencia ya
+// está resaltada; si es la única (o la última), la flecha abajo de jQuery UI quita el resaltado y
+// Enter enviaba el formulario de búsqueda en lugar de abrir el módulo. Se enlaza después del
+// autocompletado, así que corre después de jQuery UI: las flechas dan la vuelta a la lista y Enter
+// sin sugerencia resaltada abre la primera.
+function searchModuleKeys(event)
+{
+    var ac = $(this).autocomplete('instance');
+    if (!ac || !ac.menu.element.is(':visible') || ac.menu.active) return;
+    var items = ac.menu.element.children('.ui-menu-item');
+    if (!items.length) return;
+    if (event.keyCode === 40) {
+        ac.menu.focus(event, items.first());
+    } else if (event.keyCode === 38) {
+        ac.menu.focus(event, items.last());
+    } else if (event.keyCode === 13) {
+        event.preventDefault();
+        ac.menu.focus(event, items.first());
+        ac.menu.select(event);
+    }
+}
+
 //Si se presiona enter se hace un submit al formulario para que se aplica el filtro
 function keyPressed(e)
 {
@@ -271,7 +293,9 @@ function keyPressed(e)
     else return true;
 
 	if (keycode == 13) {
-		$("form").trigger('submit');
+		// Solo el formulario que contiene el campo (C-12): enviar todos hacía ganar a otro formulario
+		var form = $(this).closest('form');
+		(form.length ? form : $("form")).trigger('submit');
 		return false;
 	}
 }

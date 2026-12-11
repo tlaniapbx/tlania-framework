@@ -3,15 +3,8 @@ version = 1
 # Evidence: COPYRIGHT.md, THIRD_PARTY.md, docs/legal/PROVENANCE.md and
 # tlania-distro/reports/license-audit/*.csv. File-level SPDX headers always win
 # (precedence = "closest"); this file only covers files without an SPDX tag.
-# Later annotations override earlier ones for the same file, so the default
-# comes first and the evidence-backed groups follow, most specific last.
-
-# --- Default: no license determined (no license is granted by this placeholder)
-[[annotations]]
-path = "**"
-precedence = "closest"
-SPDX-FileCopyrightText = "NOASSERTION"
-SPDX-License-Identifier = "LicenseRef-Tlania-Unresolved"
+# Later annotations override earlier ones for the same file, so the evidence-backed
+# groups go from general to most specific.
 
 # --- Smarty 5.8.5 (libs/smarty/LICENSE, src/Smarty.php header)
 [[annotations]]
@@ -27,19 +20,32 @@ precedence = "closest"
 SPDX-FileCopyrightText = "2002-2025 Nicola Asuni - Tecnick.com LTD"
 SPDX-License-Identifier = "LGPL-3.0-or-later"
 
-# TCPDF parts that are not TCPDF code: Tlania notes, ICC profile, DejaVu-derived
-# font data (the DejaVu LICENSE maps to Bitstream Vera plus public-domain
-# changes, no exact SPDX id) stay unresolved.
+# VERSION y fonts/dejavusans.php son archivos de la etiqueta 6.11.4 (idénticos) y quedan bajo la
+# licencia de TCPDF: su README.md dice «PHP metadata files under fonts are covered by the TCPDF
+# license (GNU LGPL v3)». Sigue sin resolver la nota de Tlania (README.tlania).
+# Datos de la fuente DejaVu Sans de TCPDF (dejavusans.z, dejavusans.ctg.z), idénticos a los de la etiqueta 6.11.4:
+# el README.md de TCPDF los pone bajo «Bitstream/DejaVu terms». La licencia de DejaVu (Bitstream Vera, glifos Arev
+# y cambios de dominio público) no tiene un identificador SPDX exacto. Decisión del propietario D-F de UL-058
+# (2026-12-04, «LicenseRef-DejaVu-Fonts (Recomendado)»): LICENSES/LicenseRef-DejaVu-Fonts.txt es el LICENSE de
+# dejavu-fonts-ttf-2.34 (https://downloads.sourceforge.net/project/dejavu/dejavu/2.34/dejavu-fonts-ttf-2.34.tar.bz2,
+# sha256 d0a72c3a…702eb5d), idéntico a fonts/dejavu-fonts-ttf-2.34/LICENSE. Registro: tlania-distro
+# docs/legal/LICENSE-POLICY.md, sección 6.
 [[annotations]]
 path = [
-  "framework/html/libs/tcpdf/README.tlania",
-  "framework/html/libs/tcpdf/VERSION",
-  "framework/html/libs/tcpdf/include/sRGB.icc",
-  "framework/html/libs/tcpdf/fonts/dejavusans.*",
+  "framework/html/libs/tcpdf/fonts/dejavusans.z",
+  "framework/html/libs/tcpdf/fonts/dejavusans.ctg.z",
 ]
 precedence = "closest"
-SPDX-FileCopyrightText = "NOASSERTION"
-SPDX-License-Identifier = "LicenseRef-Tlania-Unresolved"
+SPDX-FileCopyrightText = ["2003 Bitstream, Inc.", "2006 Tavmjong Bah"]
+SPDX-License-Identifier = "LicenseRef-DejaVu-Fonts"
+
+# Perfil ICC de TCPDF: su README.md lo toma del paquete Debian icc-profiles-free; el archivo es
+# idéntico al de icc-profiles-free 2.0.1+dfsg-1.1, cuyo debian/copyright lo asigna a Zlib.
+[[annotations]]
+path = ["framework/html/libs/tcpdf/include/sRGB.icc"]
+precedence = "closest"
+SPDX-FileCopyrightText = "Kai-Uwe Behrmann; Marti Maria; Photogamut; Graeme Gill; ColorSolutions"
+SPDX-License-Identifier = "Zlib"
 
 # --- Fat-Free Framework 3.9.3 (pbxapi/lib/COPYING; headers: "version 3 ... or later")
 [[annotations]]
@@ -54,13 +60,6 @@ path = ["framework/html/pbxapi/models/Firebase/**"]
 precedence = "closest"
 SPDX-FileCopyrightText = "Neuman Vong; Anant Narayanan"
 SPDX-License-Identifier = "BSD-3-Clause"
-
-# --- Parsedown 1.8.0: the header refers to a LICENSE file that is not bundled
-[[annotations]]
-path = ["framework/html/pbxapi/Parsedown.php"]
-precedence = "closest"
-SPDX-FileCopyrightText = "Emanuil Rusev"
-SPDX-License-Identifier = "LicenseRef-Tlania-Unresolved"
 
 # --- Services_JSON (PEAR): header "BSD", two-condition text = BSD-2-Clause
 [[annotations]]
@@ -121,16 +120,6 @@ SPDX-License-Identifier = "MIT"
 
 # jquery-upl-edwidgets.js and edwidgets.css: origin and license not stated
 # (audit: provenance review pending); libs/js/jquery/VERSION is a Tlania/Issabel note.
-[[annotations]]
-path = [
-  "framework/html/libs/js/jquery/jquery-upl-edwidgets.js",
-  "framework/html/libs/js/jquery/widgetcss/edwidgets.css",
-  "framework/html/libs/js/jquery/VERSION",
-]
-precedence = "closest"
-SPDX-FileCopyrightText = "NOASSERTION"
-SPDX-License-Identifier = "LicenseRef-Tlania-Unresolved"
-
 # --- Chart.js 4.6.1 (libs/js/chart.js/LICENSE.md; bundle header)
 [[annotations]]
 path = ["framework/html/libs/js/chart.js/chart.umd.min.js"]
@@ -138,20 +127,31 @@ precedence = "closest"
 SPDX-FileCopyrightText = "Chart.js Contributors; 2023 Jukka Kurkela (@kurkle/color)"
 SPDX-License-Identifier = "MIT"
 
-# --- DHTML Calendar (jscalendar): header says "GNU Lesser General Public License"
-# without a version, so the SPDX id cannot be asserted; holder is stated.
+# --- DHTML Calendar (jscalendar) 1.0: el README y calendar.js dicen «GNU Lesser General Public License» sin
+# versión (calendar.js:1 «Copyright Mihai Bazon, 2002-2005»). Decisión del propietario D-E de UL-058 (2026-12-04,
+# «LGPL-2.0-or-later (Recomendado)»): la LGPL permite elegir cualquier versión publicada cuando el programa no
+# indica una. Registro: tlania-distro docs/legal/LICENSE-POLICY.md, sección 6.
 [[annotations]]
 path = ["framework/html/libs/js/jscalendar/**"]
 precedence = "closest"
-SPDX-FileCopyrightText = "Mihai Bazon (Dynarch.com)"
-SPDX-License-Identifier = "LicenseRef-Tlania-Unresolved"
+SPDX-FileCopyrightText = "2002-2005 Mihai Bazon"
+SPDX-License-Identifier = "LGPL-2.0-or-later"
 
-# --- Entypo: the bundled files carry no license (upstream terms not verified offline)
+# --- Entypo (Daniel Bruce), exportado con Fontello en 2013. README.md del autor
+# (github.com/danielbruce/entypo f94e077): iconos CC BY-SA 3.0 y fuente SIL OFL (1.1).
 [[annotations]]
-path = ["framework/html/libs/font-icons/entypo/**"]
+path = ["framework/html/libs/font-icons/entypo/font/**"]
 precedence = "closest"
-SPDX-FileCopyrightText = "Daniel Bruce"
-SPDX-License-Identifier = "LicenseRef-Tlania-Unresolved"
+SPDX-FileCopyrightText = "2012 Daniel Bruce"
+SPDX-License-Identifier = "OFL-1.1 AND CC-BY-SA-3.0"
+
+# Los CSS salen de las plantillas de Fontello (support/font-templates/css de github.com/fontello/fontello,
+# MIT; animation.css es idéntico a la plantilla).
+[[annotations]]
+path = ["framework/html/libs/font-icons/entypo/css/**"]
+precedence = "closest"
+SPDX-FileCopyrightText = "2011 Vitaly Puzrin (Fontello)"
+SPDX-License-Identifier = "MIT"
 
 # --- Font Awesome 4.4.0: css header "Font: SIL OFL 1.1, CSS: MIT"
 [[annotations]]
@@ -185,23 +185,10 @@ SPDX-FileCopyrightText = "Jorn Zaefferer"
 SPDX-License-Identifier = "MIT"
 
 [[annotations]]
-path = ["framework/html/themes/*/js/loadingoverlay.js"]
-precedence = "closest"
-SPDX-FileCopyrightText = "Gaspare Sganga"
-SPDX-License-Identifier = "MIT"
-
-[[annotations]]
 path = ["framework/html/themes/*/css/font-awesome-animation.min.css"]
 precedence = "closest"
 SPDX-FileCopyrightText = "NOASSERTION"
 SPDX-License-Identifier = "MIT"
-
-# --- Open fonts (themes/*/fonts/tania/LICENSE.md; vazirmatn/OFL.txt)
-[[annotations]]
-path = ["framework/html/themes/{tania,tania2,tania3}/fonts/tania/*.woff2"]
-precedence = "closest"
-SPDX-FileCopyrightText = "The Inter Project Authors; The Space Grotesk Project Authors; IBM Corp."
-SPDX-License-Identifier = "OFL-1.1"
 
 [[annotations]]
 path = ["framework/html/themes/farsi_rtl/fonts/vazirmatn/**"]
@@ -217,78 +204,13 @@ precedence = "closest"
 SPDX-FileCopyrightText = "Evert Daniel Romero Garrido"
 SPDX-License-Identifier = "GPL-3.0-or-later"
 
-# --- Tlania mascot art: declared owner, no per-asset license (audit MED-01)
-[[annotations]]
-path = [
-  "framework/html/themes/*/images/tania/tania-*",
-  "framework/html/themes/*/images/tania/favicon.ico",
-  "framework/html/themes/*/images/tania/apple-touch-icon.png",
-  "framework/html/themes/*/images/tania/grecas/**",
-  "framework/html/themes/*/images/tlania_logo_pattern.png",
-  "docs/images/**",
-]
-precedence = "closest"
-SPDX-FileCopyrightText = "Evert Daniel Romero Garrido"
-SPDX-License-Identifier = "LicenseRef-Tlania-Unresolved"
-
 # --- Files inherited from IssabelFoundation/framework without a notice of their own (decision S21).
-# 48 theme files copied from the upstream themes (farsi_rtl, tenant) and the cron file: byte-identical or moved
-# copies (see tlania-distro reports/license-audit/originality-verdicts.csv). The upstream project grants
+# The cron file, a byte-identical or moved copy (see tlania-distro reports/license-audit/originality-verdicts.csv). The upstream project grants
 # "GPLv2 or Later" in its README (IssabelFoundation/framework master 57989dd, section License, quoting
 # "either version 2 of the License, or (at your option) any later version"); its LICENSE file is the GPL v3
 # text, which is one of the options that grant allows. A file notice would win over this entry (closest).
 [[annotations]]
-path = [
-  "additionals/etc/cron.d/tlania.cron",
-  "framework/html/themes/tania/_common/_list.tpl",
-  "framework/html/themes/tania/_common/_menu.tpl",
-  "framework/html/themes/tania/_common/_shortcut.tpl",
-  "framework/html/themes/tania/_common/index.tpl",
-  "framework/html/themes/tania/_common/listcsv.tpl",
-  "framework/html/themes/tania/applet.css",
-  "framework/html/themes/tania/content.css",
-  "framework/html/themes/tania/header.css",
-  "framework/html/themes/tania/help.css",
-  "framework/html/themes/tania/ie.css",
-  "framework/html/themes/tania/js/iframe-show-loader.js",
-  "framework/html/themes/tania/login_styles.css",
-  "framework/html/themes/tania/rightbar.css",
-  "framework/html/themes/tania/styles.css",
-  "framework/html/themes/tania/table.css",
-  "framework/html/themes/tania/widgets.css",
-  "framework/html/themes/tania2/_common/_list.tpl",
-  "framework/html/themes/tania2/_common/_menu.tpl",
-  "framework/html/themes/tania2/_common/_shortcut.tpl",
-  "framework/html/themes/tania2/_common/index.tpl",
-  "framework/html/themes/tania2/_common/listcsv.tpl",
-  "framework/html/themes/tania2/applet.css",
-  "framework/html/themes/tania2/content.css",
-  "framework/html/themes/tania2/header.css",
-  "framework/html/themes/tania2/help.css",
-  "framework/html/themes/tania2/ie.css",
-  "framework/html/themes/tania2/js/iframe-show-loader.js",
-  "framework/html/themes/tania2/login_styles.css",
-  "framework/html/themes/tania2/rightbar.css",
-  "framework/html/themes/tania2/styles.css",
-  "framework/html/themes/tania2/table.css",
-  "framework/html/themes/tania2/widgets.css",
-  "framework/html/themes/tania3/_common/_list.tpl",
-  "framework/html/themes/tania3/_common/_menu.tpl",
-  "framework/html/themes/tania3/_common/_shortcut.tpl",
-  "framework/html/themes/tania3/_common/index.tpl",
-  "framework/html/themes/tania3/_common/listcsv.tpl",
-  "framework/html/themes/tania3/applet.css",
-  "framework/html/themes/tania3/content.css",
-  "framework/html/themes/tania3/header.css",
-  "framework/html/themes/tania3/help.css",
-  "framework/html/themes/tania3/ie.css",
-  "framework/html/themes/tania3/js/iframe-show-loader.js",
-  "framework/html/themes/tania3/login_styles.css",
-  "framework/html/themes/tania3/rightbar.css",
-  "framework/html/themes/tania3/styles.css",
-  "framework/html/themes/tania3/table.css",
-  "framework/html/themes/tania3/widgets.css",
-]
+path = ["additionals/etc/cron.d/tlania.cron"]
 precedence = "closest"
 SPDX-FileCopyrightText = "Issabel Foundation and contributors"
 SPDX-License-Identifier = "GPL-2.0-or-later"
@@ -296,12 +218,7 @@ SPDX-License-Identifier = "GPL-2.0-or-later"
 # --- Files adapted by Tlania from upstream files without a notice (decision S21): the upstream grant above
 # applies to the derived text, and Tlania holds the copyright of its own modifications.
 [[annotations]]
-path = [
-  "additionals/etc/php/8.4/mods-available/tlania.ini",
-  "framework/html/themes/tania/_common/login.tpl",
-  "framework/html/themes/tania2/_common/login.tpl",
-  "framework/html/themes/tania3/_common/login.tpl",
-]
+path = ["additionals/etc/php/8.4/mods-available/tlania.ini"]
 precedence = "closest"
 SPDX-FileCopyrightText = ["Issabel Foundation and contributors", "2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>"]
 SPDX-License-Identifier = "GPL-2.0-or-later"
@@ -376,4 +293,825 @@ path = [
 ]
 precedence = "closest"
 SPDX-FileCopyrightText = "2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>"
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+# --- UL-058: Elastix/Issabel files whose own header says "subject to the General Public License (GPL)
+# Version 2" with no "or later" clause: GPL-2.0-only (LICENSE-POLICY table, S19). Holders copied verbatim
+# from each header. The license audit already decides the PHP files as GPL-2.0-only (files.csv, category A).
+[[annotations]]
+path = [
+  "framework/html/lang/bg.lang",
+  "framework/html/lang/br.lang",
+  "framework/html/lang/ca.lang",
+  "framework/html/lang/cn.lang",
+  "framework/html/lang/da.lang",
+  "framework/html/lang/de.lang",
+  "framework/html/lang/el.lang",
+  "framework/html/lang/en.lang",
+  "framework/html/lang/fr.lang",
+  "framework/html/lang/hr.lang",
+  "framework/html/lang/hu.lang",
+  "framework/html/lang/it.lang",
+  "framework/html/lang/ja.lang",
+  "framework/html/lang/ko.lang",
+  "framework/html/lang/pl.lang",
+  "framework/html/lang/pt-br.lang",
+  "framework/html/lang/ro.lang",
+  "framework/html/lang/ru.lang",
+  "framework/html/lang/sl.lang",
+  "framework/html/lang/sr.lang",
+  "framework/html/lang/sv.lang",
+  "framework/html/lang/tr.lang",
+  "framework/html/modules/_tlaniapanel/lang/en.lang",
+  "framework/html/modules/_tlaniapanel/lang/es.lang",
+  "framework/html/modules/_tlaniautils/lang/en.lang",
+  "framework/html/modules/_tlaniautils/lang/es.lang",
+  "framework/html/modules/group_permission/configs/default.conf.php",
+  "framework/html/modules/group_permission/lang/bg.lang",
+  "framework/html/modules/group_permission/lang/br.lang",
+  "framework/html/modules/group_permission/lang/ca.lang",
+  "framework/html/modules/group_permission/lang/cn.lang",
+  "framework/html/modules/group_permission/lang/da.lang",
+  "framework/html/modules/group_permission/lang/de.lang",
+  "framework/html/modules/group_permission/lang/el.lang",
+  "framework/html/modules/group_permission/lang/en.lang",
+  "framework/html/modules/group_permission/lang/es.lang",
+  "framework/html/modules/group_permission/lang/hr.lang",
+  "framework/html/modules/group_permission/lang/hu.lang",
+  "framework/html/modules/group_permission/lang/it.lang",
+  "framework/html/modules/group_permission/lang/ja.lang",
+  "framework/html/modules/group_permission/lang/ko.lang",
+  "framework/html/modules/group_permission/lang/pl.lang",
+  "framework/html/modules/group_permission/lang/pt-br.lang",
+  "framework/html/modules/group_permission/lang/ro.lang",
+  "framework/html/modules/group_permission/lang/ru.lang",
+  "framework/html/modules/group_permission/lang/sl.lang",
+  "framework/html/modules/group_permission/lang/sr.lang",
+  "framework/html/modules/group_permission/lang/sv.lang",
+  "framework/html/modules/grouplist/configs/default.conf.php",
+  "framework/html/modules/grouplist/lang/bg.lang",
+  "framework/html/modules/grouplist/lang/br.lang",
+  "framework/html/modules/grouplist/lang/ca.lang",
+  "framework/html/modules/grouplist/lang/cn.lang",
+  "framework/html/modules/grouplist/lang/da.lang",
+  "framework/html/modules/grouplist/lang/de.lang",
+  "framework/html/modules/grouplist/lang/el.lang",
+  "framework/html/modules/grouplist/lang/en.lang",
+  "framework/html/modules/grouplist/lang/es.lang",
+  "framework/html/modules/grouplist/lang/hr.lang",
+  "framework/html/modules/grouplist/lang/hu.lang",
+  "framework/html/modules/grouplist/lang/it.lang",
+  "framework/html/modules/grouplist/lang/ja.lang",
+  "framework/html/modules/grouplist/lang/ko.lang",
+  "framework/html/modules/grouplist/lang/pl.lang",
+  "framework/html/modules/grouplist/lang/pt-br.lang",
+  "framework/html/modules/grouplist/lang/ro.lang",
+  "framework/html/modules/grouplist/lang/ru.lang",
+  "framework/html/modules/grouplist/lang/sl.lang",
+  "framework/html/modules/grouplist/lang/sr.lang",
+  "framework/html/modules/grouplist/lang/sv.lang",
+  "framework/html/modules/language/configs/default.conf.php",
+  "framework/html/modules/language/lang/bg.lang",
+  "framework/html/modules/language/lang/br.lang",
+  "framework/html/modules/language/lang/ca.lang",
+  "framework/html/modules/language/lang/cn.lang",
+  "framework/html/modules/language/lang/da.lang",
+  "framework/html/modules/language/lang/de.lang",
+  "framework/html/modules/language/lang/el.lang",
+  "framework/html/modules/language/lang/en.lang",
+  "framework/html/modules/language/lang/es.lang",
+  "framework/html/modules/language/lang/hr.lang",
+  "framework/html/modules/language/lang/hu.lang",
+  "framework/html/modules/language/lang/it.lang",
+  "framework/html/modules/language/lang/ja.lang",
+  "framework/html/modules/language/lang/ko.lang",
+  "framework/html/modules/language/lang/pl.lang",
+  "framework/html/modules/language/lang/pt-br.lang",
+  "framework/html/modules/language/lang/ro.lang",
+  "framework/html/modules/language/lang/ru.lang",
+  "framework/html/modules/language/lang/sl.lang",
+  "framework/html/modules/language/lang/sr.lang",
+  "framework/html/modules/language/lang/sv.lang",
+  "framework/html/modules/language/lang/tr.lang",
+  "framework/html/modules/themes_system/configs/default.conf.php",
+  "framework/html/modules/themes_system/lang/bg.lang",
+  "framework/html/modules/themes_system/lang/br.lang",
+  "framework/html/modules/themes_system/lang/ca.lang",
+  "framework/html/modules/themes_system/lang/cn.lang",
+  "framework/html/modules/themes_system/lang/da.lang",
+  "framework/html/modules/themes_system/lang/de.lang",
+  "framework/html/modules/themes_system/lang/el.lang",
+  "framework/html/modules/themes_system/lang/en.lang",
+  "framework/html/modules/themes_system/lang/es.lang",
+  "framework/html/modules/themes_system/lang/hr.lang",
+  "framework/html/modules/themes_system/lang/hu.lang",
+  "framework/html/modules/themes_system/lang/it.lang",
+  "framework/html/modules/themes_system/lang/ja.lang",
+  "framework/html/modules/themes_system/lang/ko.lang",
+  "framework/html/modules/themes_system/lang/pl.lang",
+  "framework/html/modules/themes_system/lang/pt-br.lang",
+  "framework/html/modules/themes_system/lang/ro.lang",
+  "framework/html/modules/themes_system/lang/ru.lang",
+  "framework/html/modules/themes_system/lang/sl.lang",
+  "framework/html/modules/themes_system/lang/sr.lang",
+  "framework/html/modules/themes_system/lang/sv.lang",
+  "framework/html/modules/userlist/configs/default.conf.php",
+  "framework/html/modules/userlist/lang/br.lang",
+  "framework/html/modules/userlist/lang/ca.lang",
+  "framework/html/modules/userlist/lang/cn.lang",
+  "framework/html/modules/userlist/lang/da.lang",
+  "framework/html/modules/userlist/lang/de.lang",
+  "framework/html/modules/userlist/lang/el.lang",
+  "framework/html/modules/userlist/lang/en.lang",
+  "framework/html/modules/userlist/lang/es.lang",
+  "framework/html/modules/userlist/lang/fr.lang",
+  "framework/html/modules/userlist/lang/hr.lang",
+  "framework/html/modules/userlist/lang/hu.lang",
+  "framework/html/modules/userlist/lang/it.lang",
+  "framework/html/modules/userlist/lang/ja.lang",
+  "framework/html/modules/userlist/lang/ko.lang",
+  "framework/html/modules/userlist/lang/pl.lang",
+  "framework/html/modules/userlist/lang/pt-br.lang",
+  "framework/html/modules/userlist/lang/ro.lang",
+  "framework/html/modules/userlist/lang/ru.lang",
+  "framework/html/modules/userlist/lang/sl.lang",
+  "framework/html/modules/userlist/lang/sr.lang",
+  "framework/html/modules/userlist/lang/sv.lang",
+  "framework/html/modules/userlist/libs/paloSantoUserPluginBase.class.php",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "2006 Palosanto Solutions S. A."
+SPDX-License-Identifier = "GPL-2.0-only"
+
+[[annotations]]
+path = [
+  "framework/html/lang/uk.lang",
+  "framework/html/libs/paloSantoNotification.class.php",
+  "framework/html/modules/_tlaniapanel/lang/uk.lang",
+  "framework/html/modules/_tlaniautils/lang/uk.lang",
+  "framework/html/modules/group_permission/lang/uk.lang",
+  "framework/html/modules/grouplist/lang/uk.lang",
+  "framework/html/modules/language/lang/uk.lang",
+  "framework/html/modules/themes_system/lang/uk.lang",
+  "framework/html/modules/userlist/lang/uk.lang",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = ["2017 Issabel Foundation", "2006 Palosanto Solutions S. A."]
+SPDX-License-Identifier = "GPL-2.0-only"
+
+[[annotations]]
+path = [
+  "framework/html/libs/paloSantoValidar.class.php",
+  "framework/html/modules/_tlaniautils/lang/fa.lang",
+  "framework/html/modules/group_permission/lang/fa.lang",
+  "framework/html/modules/grouplist/lang/fa.lang",
+  "framework/html/modules/language/lang/fa.lang",
+  "framework/html/modules/themes_system/lang/fa.lang",
+  "framework/html/modules/userlist/lang/fa.lang",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = ["2019 Issabel Foundation", "2006 Palosanto Solutions S. A."]
+SPDX-License-Identifier = "GPL-2.0-only"
+
+[[annotations]]
+path = [
+  "framework/html/modules/group_permission/lang/fr.lang",
+  "framework/html/modules/grouplist/lang/fr.lang",
+  "framework/html/modules/language/lang/fr.lang",
+  "framework/html/modules/themes_system/lang/fr.lang",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "2008 Palosanto Solutions S. A."
+SPDX-License-Identifier = "GPL-2.0-only"
+
+[[annotations]]
+path = [
+  "framework/html/libs/paloSantoAjax.class.php",
+  "framework/html/libs/paloSantoJSON.class.php",
+  "framework/html/libs/paloSantoTree.class.php",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = ["2021 Issabel Foundation", "2006 Palosanto Solutions S. A."]
+SPDX-License-Identifier = "GPL-2.0-only"
+
+[[annotations]]
+path = [
+  "framework/html/libs/REST_Resource.class.php",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = ["2006 Palosanto Solutions S. A.", "1997-2003 Palosanto Solutions S. A."]
+SPDX-License-Identifier = "GPL-2.0-only"
+
+[[annotations]]
+path = [
+  "framework/html/modules/_tlaniapanel/lang/br.lang",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "2017 Issabel Foundation"
+SPDX-License-Identifier = "GPL-2.0-only"
+
+# --- UL-058: pbxapi controllers and readme.php: own Issabel header "either version 3 of the License, or
+# (at your option) any later version", "Copyright (c) 2018 Issabel Foundation" (S19). The license audit
+# already decides them as GPL-3.0-or-later (files.csv, category A).
+[[annotations]]
+path = [
+  "framework/html/pbxapi/controllers/*.php",
+  "framework/html/pbxapi/readme.php",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "2018 Issabel Foundation"
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+# --- UL-058, decisión del propietario D-A (2026-12-04): texto heredado de IssabelFoundation/framework (master,
+# 57989dd) sin aviso propio, idénticos a un archivo del historial del origen. Concesión del origen: README.md:22,
+# «GPLv2 or Later» («either version 2 of the License, or (at your option) any later version»). Registro:
+# tlania-distro docs/legal/LICENSE-POLICY.md, sección 6.
+[[annotations]]
+path = [
+  "additionals/docs/ChangeLog",
+  "additionals/etc/apache2/conf-available/tlania-htaccess.conf",
+  "additionals/usr/bin/compareVersion",
+  "additionals/utilities/purgarFuncionesNoUsadas.php",
+  "framework/html/images/denied.json",
+  "framework/html/libs/js/iframe.js",
+  "framework/html/libs/js/jquery/widgetcss/edwidgets.css",
+  "framework/html/libs/js/sticky_note/sticky_note.css",
+  "framework/html/modules/.htaccess",
+  "framework/html/modules/_tlaniautils/themes/default/_change_password.tpl",
+  "framework/html/modules/_tlaniautils/themes/default/_rpms_version.tpl",
+  "framework/html/modules/_tlaniautils/themes/default/css/rpms_version.css",
+  "framework/html/modules/group_permission/themes/default/filter.tpl",
+  "framework/html/modules/grouplist/themes/default/grouplist.tpl",
+  "framework/html/modules/language/themes/default/language.tpl",
+  "framework/html/modules/themes_system/themes/default/new.tpl",
+  "framework/html/modules/userlist/themes/default/new.tpl",
+  "framework/html/pbxapi/.htaccess",
+  "framework/html/robots.txt",
+  "framework/html/themes/farsi_rtl/_common/_shortcut.tpl",
+  "framework/html/themes/farsi_rtl/_common/help.tpl",
+  "framework/html/themes/farsi_rtl/_common/listcsv.tpl",
+  "framework/html/themes/farsi_rtl/applet.css",
+  "framework/html/themes/farsi_rtl/header.css",
+  "framework/html/themes/farsi_rtl/help.css",
+  "framework/html/themes/farsi_rtl/ie.css",
+  "framework/html/themes/farsi_rtl/login_styles.css",
+  "framework/html/themes/farsi_rtl/rightbar.css",
+  "framework/html/themes/farsi_rtl/widgets.css",
+  "framework/html/var/.htaccess",
+  "framework/menu.xml",
+  "framework/setup/db/install/acl/1_schema.sql",
+  "framework/setup/db/install/menu/1_schema.sql",
+  "framework/setup/db/install/samples/1_schema.sql",
+  "framework/setup/db/update/acl/version_sql/10_2.5.0-10_2.5.0-11.sql",
+  "framework/setup/db/update/acl/version_sql/11_2.5.0-15_2.5.0-16.sql",
+  "framework/setup/db/update/acl/version_sql/1_1.3-2_1.4-1.sql",
+  "framework/setup/db/update/acl/version_sql/2_1.5.2-2_1.6-1.sql",
+  "framework/setup/db/update/acl/version_sql/3_2.0.0-4_2.0.0-5.sql",
+  "framework/setup/db/update/acl/version_sql/4_2.0.0-10_2.0.0-11.sql",
+  "framework/setup/db/update/acl/version_sql/5_2.0.4-7_2.0.4-8.sql",
+  "framework/setup/db/update/acl/version_sql/6_2.0.4-22_2.0.4-23.sql",
+  "framework/setup/db/update/acl/version_sql/7_2.2.0-14_2.2.0-15.sql",
+  "framework/setup/db/update/acl/version_sql/8_2.2.0-21_2.2.0-23.sql",
+  "framework/setup/db/update/acl/version_sql/9_2.3.0-4_2.3.0-5.sql",
+  "framework/setup/db/update/menu/version_sql/1_1.3-2_1.4-1.sql",
+  "framework/setup/db/update/menu/version_sql/2_2.0.0-2_2.0.0-3.sql",
+  "framework/setup/db/update/menu/version_sql/3_2.0.0-4_2.0.0-5.sql",
+  "framework/setup/db/update/menu/version_sql/4_2.0.0-10_2.0.0-11.sql",
+  "framework/setup/db/update/menu/version_sql/5_2.0.0-15_2.0.0-16.sql",
+  "framework/setup/db/update/menu/version_sql/6_2.0.4-22_2.0.4-23.sql",
+  "framework/setup/db/update/menu/version_sql/7_2.2.0-14_2.2.0-15.sql",
+  "framework/setup/db/update/samples/version_sql/1_2.0.0-1_2.0.0-2.sql",
+  "framework/setup/db/update/settings/version_sql/4_2.0.0-1_2.0.0-2.sql",
+  "framework/setup/db/update/settings/version_sql/6_2.0.0-9_2.0.0-10.sql",
+  "framework/setup/db/update/settings/version_sql/7_2.0.4-1_2.0.4-2.sql",
+  "framework/setup/db/update/settings/version_sql/8_2.2.0-12_2.2.0-13.sql",
+  "framework/setup/usr/share/tlania/privileged/applychanges",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "Issabel Foundation and contributors"
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+# --- UL-058, decisión del propietario D-A (2026-12-04): texto heredado de IssabelFoundation/framework (master,
+# 57989dd) sin aviso propio, con cambios de Tlania (titular adicional con los años de sus commits). Concesión del
+# origen: README.md:22, «GPLv2 or Later» («either version 2 of the License, or (at your option) any later
+# version»). Registro: tlania-distro docs/legal/LICENSE-POLICY.md, sección 6.
+[[annotations]]
+path = [
+  "README.md",
+  "additionals/etc/apache2/conf-available/tlania.conf",
+  "additionals/etc/profile.d/login-info.sh",
+  "additionals/etc/sudoers",
+  "additionals/usr/bin/tlania-helper",
+  "additionals/usr/lib/tlania-framework/motd.sh",
+  "additionals/usr/sbin/close-on-exec.pl",
+  "additionals/usr/sbin/tlania-helper",
+  "additionals/utilities/sudo-config.sh",
+  "framework/html/help/content/en_webmail.hlp",
+  "framework/html/libs/js/base.js",
+  "framework/html/libs/js/sticky_note/sticky_note.js",
+  "framework/html/libs/paloSantoPDF.class.php",
+  "framework/html/modules/_tlaniautils/themes/default/_aboutus.tpl",
+  "framework/html/modules/_tlaniautils/themes/default/js/change_password.js",
+  "framework/html/modules/_tlaniautils/themes/default/js/rpms_version.js",
+  "framework/html/modules/group_permission/help/en.hlp",
+  "framework/html/modules/group_permission/help/uk.hlp",
+  "framework/html/modules/grouplist/help/en.hlp",
+  "framework/html/modules/grouplist/help/uk.hlp",
+  "framework/html/modules/language/help/en.hlp",
+  "framework/html/modules/language/help/uk.hlp",
+  "framework/html/modules/themes_system/help/en.hlp",
+  "framework/html/modules/themes_system/help/uk.hlp",
+  "framework/html/panels/README.es",
+  "framework/html/pbxapi/README.md",
+  "framework/html/themes/farsi_rtl/_common/_list.tpl",
+  "framework/html/themes/farsi_rtl/_common/_menu.tpl",
+  "framework/html/themes/farsi_rtl/_common/index.tpl",
+  "framework/html/themes/farsi_rtl/_common/login.tpl",
+  "framework/html/themes/farsi_rtl/content.css",
+  "framework/html/themes/farsi_rtl/css/rtl.css",
+  "framework/html/themes/farsi_rtl/styles.css",
+  "framework/html/themes/farsi_rtl/table.css",
+  "framework/setup/db/db.info",
+  "framework/setup/db/install/settings/1_schema.sql",
+  "framework/setup/db/update/settings/version_sql/1_1.3-2_1.4-1.sql",
+  "framework/setup/db/update/settings/version_sql/2_1.4-4_1.4-5.sql",
+  "framework/setup/db/update/settings/version_sql/3_1.5.2-2.2_1.5.2-2.3.sql",
+  "framework/setup/db/update/settings/version_sql/5_2.0.0-6_2.0.0-7.sql",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = ["Issabel Foundation and contributors", "2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>"]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+# --- UL-058, decisión del propietario D-C (2026-12-04): medios heredados de IssabelFoundation/framework (master,
+# 57989dd) sin aviso propio, idénticos a un archivo del historial del origen. Concesión del origen: README.md:22,
+# «GPLv2 or Later» («either version 2 of the License, or (at your option) any later version»). Registro:
+# tlania-distro docs/legal/LICENSE-POLICY.md, sección 6.
+[[annotations]]
+path = [
+  "framework/html/images/160.gif",
+  "framework/html/images/1x1.gif",
+  "framework/html/images/addons_header_row_bg.png",
+  "framework/html/images/amp.png",
+  "framework/html/images/arrow-8.gif",
+  "framework/html/images/arrow-l.gif",
+  "framework/html/images/arrow_bottom.gif",
+  "framework/html/images/arrow_down.png",
+  "framework/html/images/arrow_top.gif",
+  "framework/html/images/arrow_up_down.png",
+  "framework/html/images/asterisk-tux.bmp",
+  "framework/html/images/asterisk.bmp",
+  "framework/html/images/background-grid.png",
+  "framework/html/images/background-triangle.png",
+  "framework/html/images/background_mini.jpg",
+  "framework/html/images/bardoc.png",
+  "framework/html/images/bgGray.gif",
+  "framework/html/images/bgGrayHoriz.gif",
+  "framework/html/images/bg_boton.jpg",
+  "framework/html/images/bg_boton_left.jpg",
+  "framework/html/images/bg_boton_left_wine.gif",
+  "framework/html/images/bg_boton_right.gif",
+  "framework/html/images/bg_boton_right_wine.gif",
+  "framework/html/images/bg_wine.gif",
+  "framework/html/images/bg_wine_top.gif",
+  "framework/html/images/bgblue.gif",
+  "framework/html/images/bggris.gif",
+  "framework/html/images/bggrisForm.gif",
+  "framework/html/images/bgrojo.gif",
+  "framework/html/images/bkg-top.gif",
+  "framework/html/images/blank.gif",
+  "framework/html/images/bookmarks_equis.png",
+  "framework/html/images/busy.gif",
+  "framework/html/images/button.calendar.gif",
+  "framework/html/images/calendar.gif",
+  "framework/html/images/calendar.png",
+  "framework/html/images/call.png",
+  "framework/html/images/clock.gif",
+  "framework/html/images/close.gif",
+  "framework/html/images/close.png",
+  "framework/html/images/conference.png",
+  "framework/html/images/csv.gif",
+  "framework/html/images/csv.png",
+  "framework/html/images/delete.gif",
+  "framework/html/images/delete5.png",
+  "framework/html/images/download2.png",
+  "framework/html/images/downshadow.gif",
+  "framework/html/images/email.png",
+  "framework/html/images/empty.gif",
+  "framework/html/images/end.gif",
+  "framework/html/images/end_off.gif",
+  "framework/html/images/endpoint.png",
+  "framework/html/images/error.gif",
+  "framework/html/images/esquinita2.gif",
+  "framework/html/images/expand.png",
+  "framework/html/images/expandOut.png",
+  "framework/html/images/export.gif",
+  "framework/html/images/filter.png",
+  "framework/html/images/firefly.gif",
+  "framework/html/images/flecha.png",
+  "framework/html/images/flecha_asc.png",
+  "framework/html/images/flecha_desc.png",
+  "framework/html/images/folder.gif",
+  "framework/html/images/folderopen.gif",
+  "framework/html/images/freepbx.png",
+  "framework/html/images/freepbx_large.png",
+  "framework/html/images/freepbx_small.png",
+  "framework/html/images/gauge_base.png",
+  "framework/html/images/gauge_center.png",
+  "framework/html/images/header-back.png",
+  "framework/html/images/help/email/hlp_email_webmail.png",
+  "framework/html/images/help/email/hlp_email_webmail_2.png",
+  "framework/html/images/help/extras/calling_cards.png",
+  "framework/html/images/help/extras/es_calling_cards.png",
+  "framework/html/images/help/extras/sugarcrm.jpg",
+  "framework/html/images/help/im/es_hlp_openfire.png",
+  "framework/html/images/help/im/es_hlp_openfire_service.png",
+  "framework/html/images/help/im/hlp_openfire.png",
+  "framework/html/images/help/im/hlp_openfire_service.png",
+  "framework/html/images/help/pbx/es_hlp_fop_1.png",
+  "framework/html/images/help/pbx/es_hlp_fop_2.png",
+  "framework/html/images/help/pbx/es_hlp_fop_3.png",
+  "framework/html/images/help/pbx/fop_1.png",
+  "framework/html/images/help/pbx/fop_2.png",
+  "framework/html/images/help/pbx/fop_3.png",
+  "framework/html/images/help_bill_trunk_config_1.png",
+  "framework/html/images/help_bottom.gif",
+  "framework/html/images/help_top.gif",
+  "framework/html/images/hourglass.gif",
+  "framework/html/images/icon-email.png",
+  "framework/html/images/icon-help.png",
+  "framework/html/images/icon_arrowdown2.png",
+  "framework/html/images/icon_arrowup2.png",
+  "framework/html/images/idefisk.gif",
+  "framework/html/images/information.gif",
+  "framework/html/images/jhylafax.jpg",
+  "framework/html/images/join.gif",
+  "framework/html/images/kfaxview.png",
+  "framework/html/images/list.png",
+  "framework/html/images/loading2.gif",
+  "framework/html/images/menu2_bar.gif",
+  "framework/html/images/message_box_blue.png",
+  "framework/html/images/miniArrowDown.png",
+  "framework/html/images/minus.gif",
+  "framework/html/images/modalbox_bg.png",
+  "framework/html/images/network.png",
+  "framework/html/images/next.gif",
+  "framework/html/images/next_off.gif",
+  "framework/html/images/page.gif",
+  "framework/html/images/pci.png",
+  "framework/html/images/pdf.png",
+  "framework/html/images/pie_alpha.png",
+  "framework/html/images/play.png",
+  "framework/html/images/plus.gif",
+  "framework/html/images/plus.png",
+  "framework/html/images/plus2.png",
+  "framework/html/images/previous.gif",
+  "framework/html/images/previous_off.gif",
+  "framework/html/images/primerafilabg.gif",
+  "framework/html/images/record.png",
+  "framework/html/images/recording.png",
+  "framework/html/images/resultset_down.png",
+  "framework/html/images/resultset_up.png",
+  "framework/html/images/scrolldown.gif",
+  "framework/html/images/scrollup.gif",
+  "framework/html/images/searchw.png",
+  "framework/html/images/shadow-corner.png",
+  "framework/html/images/shadow-side-background.png",
+  "framework/html/images/shadow-side.png",
+  "framework/html/images/shadow-top.png",
+  "framework/html/images/shutdown.png",
+  "framework/html/images/spark.jpg",
+  "framework/html/images/spreadsheet.gif",
+  "framework/html/images/start.gif",
+  "framework/html/images/start_off.gif",
+  "framework/html/images/table-arrow-first.gif",
+  "framework/html/images/table-arrow-last.gif",
+  "framework/html/images/table-arrow-next.gif",
+  "framework/html/images/table-arrow-previous.gif",
+  "framework/html/images/trash.png",
+  "framework/html/images/user.png",
+  "framework/html/images/user_info.png",
+  "framework/html/images/wait.gif",
+  "framework/html/images/winprinthylafax.jpg",
+  "framework/html/images/x-lite-4-lrg.jpg",
+  "framework/html/images/xten.gif",
+  "framework/html/images/zoiper.jpg",
+  "framework/html/modules/group_permission/images/hlp_user_management_group.png",
+  "framework/html/modules/group_permission/images/uk_hlp_user_management_group.png",
+  "framework/html/modules/grouplist/images/hlp_grouplist.png",
+  "framework/html/modules/grouplist/images/hlp_grouplist_new.png",
+  "framework/html/modules/grouplist/images/system_groups.png",
+  "framework/html/modules/grouplist/images/uk_hlp_grouplist.png",
+  "framework/html/modules/grouplist/images/uk_hlp_grouplist_new.png",
+  "framework/html/modules/language/images/hlp_preferences_language.png",
+  "framework/html/modules/language/images/system_preferencies_language.png",
+  "framework/html/modules/language/images/uk_hlp_preferences_language.png",
+  "framework/html/modules/themes_system/images/hlp_themes.png",
+  "framework/html/modules/themes_system/images/system_preferences_themes.png",
+  "framework/html/modules/themes_system/images/uk_hlp_themes.png",
+  "framework/html/themes/farsi_rtl/images/3menubg.png",
+  "framework/html/themes/farsi_rtl/images/3menubg_on.png",
+  "framework/html/themes/farsi_rtl/images/3menubgtop.png",
+  "framework/html/themes/farsi_rtl/images/3menuonbg.png",
+  "framework/html/themes/farsi_rtl/images/Icon-user.png",
+  "framework/html/themes/farsi_rtl/images/agenda_icon.gif",
+  "framework/html/themes/farsi_rtl/images/applet_divisor.png",
+  "framework/html/themes/farsi_rtl/images/appletbg.png",
+  "framework/html/themes/farsi_rtl/images/arrow_bottom.gif",
+  "framework/html/themes/farsi_rtl/images/arrow_top.gif",
+  "framework/html/themes/farsi_rtl/images/arrowdown.png",
+  "framework/html/themes/farsi_rtl/images/background_mini.jpg",
+  "framework/html/themes/farsi_rtl/images/banner.png",
+  "framework/html/themes/farsi_rtl/images/bgGray.gif",
+  "framework/html/themes/farsi_rtl/images/bg_buttons_scroll.png",
+  "framework/html/themes/farsi_rtl/images/bg_header.jpg",
+  "framework/html/themes/farsi_rtl/images/bgalt.png",
+  "framework/html/themes/farsi_rtl/images/bgblue.gif",
+  "framework/html/themes/farsi_rtl/images/bgbodytest.png",
+  "framework/html/themes/farsi_rtl/images/bgfooter.png",
+  "framework/html/themes/farsi_rtl/images/bggrey.png",
+  "framework/html/themes/farsi_rtl/images/bggrisForm.gif",
+  "framework/html/themes/farsi_rtl/images/bglogin3.png",
+  "framework/html/themes/farsi_rtl/images/bgmodulenameleft.png",
+  "framework/html/themes/farsi_rtl/images/bgmodulenamerepeat.png",
+  "framework/html/themes/farsi_rtl/images/bgmodulenameright.png",
+  "framework/html/themes/farsi_rtl/images/bgsubmit.png",
+  "framework/html/themes/farsi_rtl/images/bookmark.png",
+  "framework/html/themes/farsi_rtl/images/bookmarkon.png",
+  "framework/html/themes/farsi_rtl/images/borde_redondeado.gif",
+  "framework/html/themes/farsi_rtl/images/busy.gif",
+  "framework/html/themes/farsi_rtl/images/call_center_icon.gif",
+  "framework/html/themes/farsi_rtl/images/close.gif",
+  "framework/html/themes/farsi_rtl/images/cmenubg.png",
+  "framework/html/themes/farsi_rtl/images/cmenubg2.png",
+  "framework/html/themes/farsi_rtl/images/confirmation.gif",
+  "framework/html/themes/farsi_rtl/images/content-bg.png",
+  "framework/html/themes/farsi_rtl/images/corner.gif",
+  "framework/html/themes/farsi_rtl/images/cpallet.png",
+  "framework/html/themes/farsi_rtl/images/ddown.png",
+  "framework/html/themes/farsi_rtl/images/developer_icon.gif",
+  "framework/html/themes/farsi_rtl/images/divider.png",
+  "framework/html/themes/farsi_rtl/images/divider2.png",
+  "framework/html/themes/farsi_rtl/images/downshadow.gif",
+  "framework/html/themes/farsi_rtl/images/dropdown-bg.gif",
+  "framework/html/themes/farsi_rtl/images/email_admin_icon.gif",
+  "framework/html/themes/farsi_rtl/images/error.gif",
+  "framework/html/themes/farsi_rtl/images/extras_icon.gif",
+  "framework/html/themes/farsi_rtl/images/fax_icon.gif",
+  "framework/html/themes/farsi_rtl/images/flag-al.png",
+  "framework/html/themes/farsi_rtl/images/flag-de.png",
+  "framework/html/themes/farsi_rtl/images/flag-es.png",
+  "framework/html/themes/farsi_rtl/images/flag-fr.png",
+  "framework/html/themes/farsi_rtl/images/flag-uk.png",
+  "framework/html/themes/farsi_rtl/images/fondo_boton_2do_on.gif",
+  "framework/html/themes/farsi_rtl/images/fondo_boton_center.gif",
+  "framework/html/themes/farsi_rtl/images/fondo_boton_center2.gif",
+  "framework/html/themes/farsi_rtl/images/fondo_boton_left.gif",
+  "framework/html/themes/farsi_rtl/images/fondo_boton_left2.gif",
+  "framework/html/themes/farsi_rtl/images/fondo_boton_on_center.gif",
+  "framework/html/themes/farsi_rtl/images/fondo_boton_on_center2.gif",
+  "framework/html/themes/farsi_rtl/images/fondo_boton_on_left.gif",
+  "framework/html/themes/farsi_rtl/images/fondo_boton_on_left2.gif",
+  "framework/html/themes/farsi_rtl/images/fondo_boton_on_right.gif",
+  "framework/html/themes/farsi_rtl/images/fondo_boton_on_right2.gif",
+  "framework/html/themes/farsi_rtl/images/fondo_boton_right.gif",
+  "framework/html/themes/farsi_rtl/images/fondo_boton_right2.gif",
+  "framework/html/themes/farsi_rtl/images/fondomenu_header.png",
+  "framework/html/themes/farsi_rtl/images/gauge.png",
+  "framework/html/themes/farsi_rtl/images/gauge_base.png",
+  "framework/html/themes/farsi_rtl/images/gauge_center.png",
+  "framework/html/themes/farsi_rtl/images/gauge_needle.png",
+  "framework/html/themes/farsi_rtl/images/gge.12.png",
+  "framework/html/themes/farsi_rtl/images/gge.55.png",
+  "framework/html/themes/farsi_rtl/images/gge.80.png",
+  "framework/html/themes/farsi_rtl/images/hd.png",
+  "framework/html/themes/farsi_rtl/images/hd2.png",
+  "framework/html/themes/farsi_rtl/images/headerbox-bg.png",
+  "framework/html/themes/farsi_rtl/images/headerbox-bg7.png",
+  "framework/html/themes/farsi_rtl/images/help.png",
+  "framework/html/themes/farsi_rtl/images/help_bottom.gif",
+  "framework/html/themes/farsi_rtl/images/helpw.png",
+  "framework/html/themes/farsi_rtl/images/historyboxbg.png",
+  "framework/html/themes/farsi_rtl/images/icon_arrowleft.png",
+  "framework/html/themes/farsi_rtl/images/icon_arrowleft_no.png",
+  "framework/html/themes/farsi_rtl/images/icon_arrowright.png",
+  "framework/html/themes/farsi_rtl/images/icon_arrowright_no.png",
+  "framework/html/themes/farsi_rtl/images/icons.psd",
+  "framework/html/themes/farsi_rtl/images/im_icon.gif",
+  "framework/html/themes/farsi_rtl/images/information.gif",
+  "framework/html/themes/farsi_rtl/images/information.png",
+  "framework/html/themes/farsi_rtl/images/lengueta_minimizada.png",
+  "framework/html/themes/farsi_rtl/images/men2bg.png",
+  "framework/html/themes/farsi_rtl/images/menu_logo.gif",
+  "framework/html/themes/farsi_rtl/images/menuiz_start.gif",
+  "framework/html/themes/farsi_rtl/images/mmenushadow.png",
+  "framework/html/themes/farsi_rtl/images/modalbox_bg.png",
+  "framework/html/themes/farsi_rtl/images/moduletitlebuttonstab.png",
+  "framework/html/themes/farsi_rtl/images/moduletitlebuttonstableft-bkp.png",
+  "framework/html/themes/farsi_rtl/images/moduletitlebuttonstableft.png",
+  "framework/html/themes/farsi_rtl/images/moduletitlebuttonstabright-bkp.png",
+  "framework/html/themes/farsi_rtl/images/moduletitlebuttonstabright.png",
+  "framework/html/themes/farsi_rtl/images/pbxconfig_icon.gif",
+  "framework/html/themes/farsi_rtl/images/pie.png",
+  "framework/html/themes/farsi_rtl/images/primerafilabg.gif",
+  "framework/html/themes/farsi_rtl/images/reload.png",
+  "framework/html/themes/farsi_rtl/images/reports_icon.gif",
+  "framework/html/themes/farsi_rtl/images/search.png",
+  "framework/html/themes/farsi_rtl/images/searchw.png",
+  "framework/html/themes/farsi_rtl/images/system_icon.gif",
+  "framework/html/themes/farsi_rtl/images/tab2onbg.png",
+  "framework/html/themes/farsi_rtl/images/tab2onbg2.png",
+  "framework/html/themes/farsi_rtl/images/tab_notes.png",
+  "framework/html/themes/farsi_rtl/images/tab_notes_on.png",
+  "framework/html/themes/farsi_rtl/images/tabhbg.png",
+  "framework/html/themes/farsi_rtl/images/tabhonbg.png",
+  "framework/html/themes/farsi_rtl/images/tabhonbg_lend.png",
+  "framework/html/themes/farsi_rtl/images/tabonbg.png",
+  "framework/html/themes/farsi_rtl/images/test22.png",
+  "framework/html/themes/farsi_rtl/images/toolbar_addons.png",
+  "framework/html/themes/farsi_rtl/images/user.png",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "Issabel Foundation and contributors"
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+# --- UL-058, decisión del propietario D-C (2026-12-04): medios heredados de IssabelFoundation/framework (master,
+# 57989dd) sin aviso propio, con cambios de Tlania (titular adicional con los años de sus commits). Concesión del
+# origen: README.md:22, «GPLv2 or Later» («either version 2 of the License, or (at your option) any later
+# version»). Registro: tlania-distro docs/legal/LICENSE-POLICY.md, sección 6.
+[[annotations]]
+path = [
+  "framework/html/favicon.ico",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = ["Issabel Foundation and contributors", "2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>"]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+# --- UL-058, decisión del propietario D-B (2026-12-04): historial solo de Tlania. Cada archivo se comparó con
+# todo el historial de IssabelFoundation/framework (master, 57989dd) por contenido, ruta, nombre y similitud de
+# texto >= 0.6 sin encontrar contraparte. Licencia del repositorio y titular de Tlania. Registro: tlania-distro
+# docs/legal/LICENSE-POLICY.md, sección 6.
+[[annotations]]
+path = [
+  ".github/ci/asroot",
+  ".github/ci/deb13.sh",
+  ".github/ci/deps",
+  ".github/ci/siblings",
+  ".github/ci/timeouts",
+  ".github/workflows/deb13.yml",
+  ".gitignore",
+  ".gitleaks.toml",
+  "CONTRIBUTING.md",
+  "COPYRIGHT.md",
+  "NOTICE",
+  "SECURITY.md",
+  "THIRD_PARTY.md",
+  "additionals/etc/logrotate.d/tlaniaAudit",
+  "additionals/etc/logrotate.d/tlaniaEmailStats",
+  "additionals/usr/share/tlania/import/README.md",
+  "additionals/usr/share/tlania/import/path-map.tsv",
+  "additionals/usr/share/tlania/migration/README.md",
+  "additionals/usr/share/tlania/migration/keep.tsv",
+  "additionals/usr/share/tlania/migration/statements.tsv",
+  "debian/changelog",
+  "debian/control",
+  "debian/copyright",
+  "debian/man/tlania-export.8",
+  "debian/man/tlania-import.8",
+  "debian/man/tlania-module-sync.8",
+  "debian/man/tlania-service.8",
+  "debian/rules",
+  "debian/source/format",
+  "debian/systemd/tlania-module-sync.conf",
+  "debian/tlania-framework-themes-extra.install",
+  "debian/tlania-framework-themes-extra.lintian-overrides",
+  "debian/tlania-framework.dirs",
+  "debian/tlania-framework.install",
+  "debian/tlania-framework.lintian-overrides",
+  "debian/tlania-framework.manpages",
+  "debian/tlania-framework.postinst",
+  "debian/tlania-framework.postrm",
+  "debian/tlania-framework.prerm",
+  "debian/tlania-framework.sysusers",
+  "debian/tlania-framework.tlania-module-sync.service",
+  "debian/tlania-framework.triggers",
+  "docs/legal/PROVENANCE.md",
+  "docs/packaging.md",
+  "framework/html/libs/js/chart.js/VERSION",
+  "framework/html/libs/js/jquery/VERSION",
+  "framework/html/libs/js/jquery/jquery-upl-edwidgets.js",
+  "framework/html/libs/tcpdf/README.tlania",
+  "tests/fixtures/export/root/etc/pki/tls/certs/localhost.crt",
+  "tests/fixtures/export/root/etc/pki/tls/private/localhost.key",
+  "tests/fixtures/export/root/var/lib/asterisk/moh/default/tune.wav",
+  "tests/fixtures/export/root/var/lib/asterisk/sounds/custom/welcome.wav",
+  "tests/fixtures/export/root/var/lib/imap/domain/e/example.test/sieve.txt",
+  "tests/fixtures/export/root/var/spool/asterisk/monitor/rec-20261120-100-101.wav",
+  "tests/fixtures/export/root/var/spool/asterisk/voicemail/default/100/INBOX/msg0000.txt",
+  "tests/fixtures/export/root/var/spool/asterisk/voicemail/default/100/INBOX/msg0000.wav",
+  "tests/fixtures/export/root/var/www/html/admin/modules/pbxconfig/index.php",
+  "tests/fixtures/export/root/var/www/html/admin/modules/thirdparty/index.php",
+  "tests/no_issabel/keep.txt",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>"
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+# --- Decisión del propietario (2026-12-04): logotipo y arte de grecas de Tlania. Registro:
+# tlania-distro docs/legal/LICENSE-POLICY.md, sección 6.
+[[annotations]]
+path = [
+  "docs/images/greca_escalonada_piramide.png",
+  "docs/images/logo-horizontal-640.png",
+  "docs/images/logo-horizontal-fondo-oscuro-640.png",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>"
+SPDX-License-Identifier = "CC-BY-SA-4.0"
+
+# --- UL-058, decisión del propietario D-H (2026-12-04): cenefa con la marca de Tlania (MED-10), alineada con D-D.
+# Registro: tlania-distro docs/legal/LICENSE-POLICY.md, sección 6.
+[[annotations]]
+path = "framework/html/themes/*/images/tlania_logo_pattern.png"
+precedence = "closest"
+SPDX-FileCopyrightText = "2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>"
+SPDX-License-Identifier = "CC-BY-SA-4.0"
+
+# --- UL-058, terceros incluidos (2026-12-04). Cada grupo se comparó byte a byte con una publicación del origen;
+# registro: tlania-distro docs/legal/AUDIT-REPORT.md, sección 13.8. Estas anotaciones van al final para prevalecer
+# sobre las anteriores.
+
+# Silk Icon Set 1.3 de Mark James: los 17 PNG son idénticos byte a byte a icons/*.png de
+# famfamfam_silk_icons_v013.zip (copia de web.archive.org de famfamfam.com, sha256 a79becb9…0c4f9a59; core_add,
+# core_delete, queue_link, time_edit y time_link son add, delete, application_link, clock_edit y clock_link
+# renombrados). readme.txt del paquete: «Creative Commons Attribution 2.5 License».
+[[annotations]]
+path = [
+  "framework/html/images/application_link.png",
+  "framework/html/images/clock_link.png",
+  "framework/html/images/core_add.png",
+  "framework/html/images/core_delete.png",
+  "framework/html/images/email_edit.png",
+  "framework/html/images/link.png",
+  "framework/html/images/queue_link.png",
+  "framework/html/images/sound_delete.png",
+  "framework/html/images/telephone_delete.png",
+  "framework/html/images/telephone_edit.png",
+  "framework/html/images/telephone_key.png",
+  "framework/html/images/time_edit.png",
+  "framework/html/images/time_link.png",
+  "framework/html/images/user_add.png",
+  "framework/html/images/user_delete.png",
+  "framework/html/images/user_edit.png",
+  "framework/html/images/user_go.png",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "Mark James (famfamfam.com, Silk Icon Set 1.3)"
+SPDX-License-Identifier = "CC-BY-2.5"
+
+# facebox 1.3 (Chris Wanstrath y Kyle Neath): los 11 archivos son idénticos byte a byte a b.png, bl.png, br.png,
+# closelabel.gif, tl.png, tr.png y src/loading.gif del historial de github.com/defunkt/facebox; su LICENSE y la
+# cabecera de facebox.js («Licensed under the MIT») dan la licencia MIT.
+[[annotations]]
+path = [
+  "framework/html/images/b.png",
+  "framework/html/images/bl.png",
+  "framework/html/images/br.png",
+  "framework/html/images/closelabel.gif",
+  "framework/html/images/loading.gif",
+  "framework/html/images/tl.png",
+  "framework/html/images/tr.png",
+  "framework/html/themes/*/images/closelabel.gif",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "2007-2010 Chris Wanstrath, Kyle Neath"
+SPDX-License-Identifier = "MIT"
+
+# Parsedown 1.8.0: idéntico byte a byte a Parsedown.php de la etiqueta 1.8.0 de github.com/erusev/parsedown; su
+# cabecera remite al LICENSE del paquete, que en esa etiqueta es MIT («Copyright (c) 2013-2018 Emanuil Rusev»).
+[[annotations]]
+path = ["framework/html/pbxapi/Parsedown.php"]
+precedence = "closest"
+SPDX-FileCopyrightText = "2013-2018 Emanuil Rusev, erusev.com"
+SPDX-License-Identifier = "MIT"
+
+# Banderas de idioma del módulo languageicons de Drupal (git.drupalcode.org/project/languageicons): 61 de los 62
+# PNG de cada tema son idénticos byte a byte a flags/*.png de su historial (60 en la etiqueta 7.x-1.1; br, cn y
+# en2 son pt-br, zh-hans y en renombrados). La publicación 6.x-2.1 incluye LICENSE.txt (GPL v2) y la política de
+# drupal.org (drupal.org/about/licensing) distribuye todo archivo de sus repositorios Git como «GPL version 2 or
+# later». en.png se reemplazó por la bandera de languageicons (E-8; anotación al final).
+[[annotations]]
+path = ["framework/html/themes/*/images/flags/*.png"]
+precedence = "closest"
+SPDX-FileCopyrightText = "languageicons contributors (drupal.org/project/languageicons)"
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+# --- UL-058, decisión E-8 del propietario (2026-12-04, «Reemplazar o reescribir (Recomendado)»); registro:
+# tlania-distro docs/legal/LICENSE-POLICY.md, sección 6, y AUDIT-REPORT.md, sección 13.11.
+# flags/en.png de cada tema (una bandera de 16x16 sin contraparte en el origen) se reemplazó, con el mismo nombre, por
+# flags/en.png de languageicons (git.drupalcode.org/project/languageicons, etiquetas 6.x-1.0 a 8.x-1.0-beta3, incluida
+# 7.x-1.1), la misma imagen que en2.png; tests/reuse_annotations_test.sh comprueba su sha256.
+[[annotations]]
+path = ["framework/html/themes/*/images/flags/en.png"]
+precedence = "closest"
+SPDX-FileCopyrightText = "languageicons contributors (drupal.org/project/languageicons)"
 SPDX-License-Identifier = "GPL-2.0-or-later"

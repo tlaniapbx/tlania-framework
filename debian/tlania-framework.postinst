@@ -8,6 +8,9 @@ set -e
 
 PLATFORM=/usr/share/tlania/platform.sh
 STATE=/var/lib/tlania-framework
+# Directorio de plantillas compiladas de Smarty que usa getSmarty() (framework/html/libs/misc.lib.php),
+# el único de la interfaz web: todos los módulos y temas de /var/www/html compilan ahí.
+TEMPLATES_C=/var/www/html/var/templates_c
 # El sitio HTTPS lo editan los ayudantes de certificados (ServerName): no es un conffile de dpkg sino
 # una copia administrada con ucf de esta plantilla, de modo que un sitio editado nunca detiene una
 # actualización desatendida (igual que tlania.sources de tlania-release).
@@ -32,6 +35,21 @@ install_ssl_site() {
     ucfr tlania-framework "$SSL_SITE"
 }
 
+# Intercalación de utf8mb4 (F-030): /etc/mysql/mariadb.conf.d/90-tlania.cnf vale desde el próximo
+# arranque de MariaDB; aquí se aplica también al servidor en marcha (variables dinámicas, sin
+# reiniciar), antes de que la pasada de módulos cree tablas. root entra por unix_socket. Si MariaDB
+# no responde, el archivo vale desde su siguiente arranque; character_set_collations no existe
+# antes de MariaDB 11.2 y su error se ignora.
+apply_mariadb_collation() {
+    command -v mariadb >/dev/null 2>&1 || return 0
+    if ! mariadb --protocol=socket -u root -e "SET GLOBAL collation_server = 'utf8mb4_general_ci'" >/dev/null 2>&1; then
+        echo "tlania-framework: MariaDB not reachable: utf8mb4_general_ci applies from its next start"
+        return 0
+    fi
+    mariadb --protocol=socket -u root -e "SET GLOBAL character_set_collations = 'utf8mb4=utf8mb4_general_ci'" \
+        >/dev/null 2>&1 || true
+}
+
 # Rutas y dueños que el archivo no puede registrar (Rules-Requires-Root: no). dpkg también aplica un
 # statoverride en cada desempaquetado posterior, así que una actualización nunca los restablece.
 # Mantener sincronizado con postrm (tests/deb_package_test.sh, tests/deb_installed_test.sh).
@@ -44,6 +62,34 @@ $2 $2 0755 /var/www/html/var
 $2 $2 0755 /var/www/html/cache
 $2 $2 0755 /var/www/html/templates_c
 LIST
+}
+
+# Vacía la caché de plantillas compiladas de Smarty (T6B-02). Smarty 5 vuelve a compilar una plantilla
+# solo cuando la mtime del .tpl es mayor que la del archivo compilado, pero dpkg instala cada archivo con
+# la mtime registrada en el .deb (construcción reproducible: la fecha de debian/changelog). Un .tpl nuevo
+# puede quedar así más viejo que su versión compilada, y Smarty seguiría sirviendo la plantilla anterior.
+# Solo se borra el contenido del directorio (el directorio conserva dueño y modo); un enlace simbólico se
+# rechaza; find nunca sigue enlaces y se ejecuta como el dueño del directorio (asterisk), de modo que
+# root nunca recorre una ruta que asterisk puede cambiar. Un fallo solo deja una advertencia: nunca hace
+# fallar la ejecución de dpkg (tampoco la de otro paquete que activó el disparador).
+clear_template_cache() { # dir
+    [ -n "$1" ] || return 0
+    if [ -L "$1" ]; then
+        echo "tlania-framework: $1 is a symbolic link: compiled templates not cleared" >&2
+        return 0
+    fi
+    [ -d "$1" ] || return 0
+    tc_owner=$(stat -c %U "$1") || tc_owner=""
+    tc_run=""
+    if [ "$(id -u)" = 0 ] && [ -n "$tc_owner" ] && [ "$tc_owner" != root ]; then
+        tc_run="runuser -u $tc_owner --"
+    fi
+    # shellcheck disable=SC2086  # tc_run es vacío o "runuser -u <usuario> --" (separado a propósito)
+    if [ -z "$tc_owner" ] || ! $tc_run find "$1" -mindepth 1 -delete; then
+        echo "tlania-framework: could not clear the compiled templates in $1;" \
+             "Smarty may serve outdated pages until they are deleted" >&2
+    fi
+    return 0
 }
 
 # Zona horaria de PHP para todas las SAPI (install_amp, crons, AGI, ayudantes): se genera una vez a partir
@@ -182,6 +228,8 @@ case "$1" in
             systemctl --system daemon-reload >/dev/null || true
         fi
 
+        apply_mariadb_collation
+
         # Pasada de módulos: bases de datos, menús e instaladores del propio framework y de cada
         # módulo ya configurado. Absorbe un disparador pendiente de este paquete. Un módulo que
         # dpkg solo desempaquetó en esta ejecución se difiere: --rearm activa el disparador de este
@@ -209,11 +257,9 @@ case "$1" in
                 || echo "tlania-framework: could not record the version in settings.db" >&2
         fi
 
-        if [ -n "$2" ] && [ -d /var/www/html/var/templates_c ] && [ ! -L /var/www/html/var/templates_c ]; then
-            # Smarty vuelve a compilar todas las plantillas después de una actualización. /var/www/html/var pertenece a
-            # asterisk: la caché se vacía como asterisk, y find nunca sigue un enlace.
-            runuser -u "$php_user" -- find /var/www/html/var/templates_c -mindepth 1 -delete || true
-        fi
+        # Smarty vuelve a compilar todas las plantillas después de instalar o actualizar el framework
+        # (en una primera instalación el directorio está vacío o no existe: no hace nada).
+        clear_template_cache "$TEMPLATES_C"
 
         # secreto JWT de pbxapi en /etc/tlania.conf (herramienta de tlania-firstboot)
         if command -v tlania-admin-passwords >/dev/null; then
@@ -251,6 +297,9 @@ case "$1" in
                     secret_db_modes "$(platform_get user.php)"
                     ;;
                 /var/www/html)
+                    # un paquete cambió archivos web (módulos, temas, admin/): sus .tpl pueden tener una mtime
+                    # anterior a la de su versión compilada, así que la caché de Smarty se vacía (T6B-02)
+                    clear_template_cache "$TEMPLATES_C"
                     # un paquete cambió archivos PHP: se reinicia opcache una vez por ejecución de dpkg
                     # (dpkg conserva las mtimes del archivo; una mtime más antigua conservaría código obsoleto)
                     # shellcheck source=/dev/null

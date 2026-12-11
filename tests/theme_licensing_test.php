@@ -29,7 +29,7 @@
  * - farsi_rtl usa Vazirmatn (OFL-1.1) e incluye su OFL.txt;
  * - no queda ningún archivo de logotipo de un producto anterior (Elastix, PaloSanto, los logotipos renombrados tlania_logo_mini*; los
  *   nombres de archivo con el nombre del producto anterior ya los rechaza tests/no_issabel_test.sh), y
- *   tania-brand.js (cambio de marca en tiempo de ejecución) ya no existe;
+ *   el script de cambio de marca en tiempo de ejecución (tania-brand.js) ya no existe;
  * - cada hoja de estilos, script e imagen que una plantilla de tema carga de su propio tema existe.
  * Uso: php tests/theme_licensing_test.php
  *      JS_HTML=<directorio html del framework> php tests/theme_licensing_test.php
@@ -42,7 +42,8 @@ function check($name, $ok, $detail = '') {
 	if (!$ok) { $failures++; }
 }
 $html = getenv('JS_HTML') ? rtrim(getenv('JS_HTML'), '/') : dirname(__DIR__).'/framework/html';
-$themes = array('tania', 'tania2', 'tania3', 'farsi_rtl');
+// temas de este repositorio (tlania y tlania3 vienen en el paquete tlania-theme, con sus propias pruebas)
+$themes = array('farsi_rtl');
 
 $files = array();
 $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($html, FilesystemIterator::SKIP_DOTS));
@@ -113,8 +114,10 @@ $hits = array_values(array_filter($files, function ($f) {
 check('no old product logo file remains', count($hits) == 0, implode(', ', $hits));
 check('favicon.ico is the Tlania mark (an ICO, not the old PNG)',
 	substr((string)@file_get_contents("$html/favicon.ico"), 0, 4) === "\x00\x00\x01\x00");
+// el diálogo elige el logotipo instalado por el tema (tests/about_logo_test.php)
 check('the about dialog shows the Tlania wordmark',
-	strpos((string)@file_get_contents("$html/modules/_tlaniautils/themes/default/_aboutus.tpl"), 'images/tlania/tlania-wordmark.svg') !== FALSE);
+	strpos((string)@file_get_contents("$html/modules/_tlaniautils/libs/tlaniautils.lib.php"), "'images/tlania/tlania-wordmark.svg'") !== FALSE
+	&& strpos((string)@file_get_contents("$html/modules/_tlaniautils/themes/default/_aboutus.tpl"), '{$ABOUT_LOGO}') !== FALSE);
 
 echo $failures ? "RESULT: FAIL ($failures)\n" : "RESULT: PASS\n";
 exit($failures ? 1 : 0);

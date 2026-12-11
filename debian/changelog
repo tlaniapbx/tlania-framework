@@ -1,3 +1,27 @@
+tlania-framework (5.0.0.58) trixie; urgency=medium
+
+  * tlania-import: accept the Issabel 5 web backup (the .tar of its Backup/Restore),
+    converted into an export and then checked and imported like one.
+  * tlania-import: one import at a time (console or web), never while a backup or a
+    restore runs; it holds the backup lock while it runs so backups wait for it.
+  * Users: Cancel returns to the list; new logins only take letters, digits,
+    dot, hyphen and underscore; new or changed passwords need 8 characters;
+    the duplicate user error is translated.
+  * Groups: reject duplicate, reserved or HTML names; names and descriptions
+    are stored as typed and escaped once when shown.
+  * A user whose group has no permissions gets a translated notice with a
+    Logout button instead of "FATAL: Unable to render with empty menu!".
+  * Grids: Enter in the page number field submits only the grid form, so it
+    goes to the typed page; exported file names use a numeric date
+    (Report-20261209.120000.csv) instead of the English month.
+  * Date fields drop the old theme's inline color, background and border.
+  * Empty the compiled Smarty templates (/var/www/html/var/templates_c) whenever
+    a package changes files under /var/www/html (file trigger), not only on
+    framework upgrades: packaged templates keep the changelog date as mtime and
+    could be older than their stale compiled copy (T6B-02).
+
+ -- Evert Daniel Romero Garrido <tlaniapbx@gmail.com>  Sun, 06 Dec 2026 16:21:17 -0600
+
 tlania-framework (5.0.0.57) trixie; urgency=medium
 
   * Include the web interface repairs found in the alpha.4 test pass (see the

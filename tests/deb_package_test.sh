@@ -91,6 +91,7 @@ for p in /etc/apache2/conf-available/tlania.conf /etc/apache2/conf-available/tla
          /usr/share/tlania-framework/tlania-ssl.conf \
          /usr/lib/systemd/system/tlania-module-sync.service \
          /usr/lib/systemd/system/mariadb.service.d/tlania-module-sync.conf \
+         /etc/mysql/mariadb.conf.d/90-tlania.cnf \
          /etc/php/8.4/mods-available/tlania.ini /etc/php/8.4/fpm/pool.d/tlania.conf \
          /etc/php/8.4/fpm/pool.d/zz-tlania-www-off.conf /etc/cron.d/tlania /etc/sudoers.d/tlania \
          /etc/logrotate.d/tlaniaAudit /etc/logrotate.d/tlaniaEmailStats /etc/profile.d/login-info.sh \
@@ -101,7 +102,8 @@ for p in /etc/apache2/conf-available/tlania.conf /etc/apache2/conf-available/tla
          /usr/share/tlania/module_installer/tlania-framework/menu.xml \
          /usr/share/tlania/module_installer/tlania-framework/module.conf \
          /usr/share/tlania/module_installer/tlania-framework/setup/db/db.info \
-         /var/www/html/index.php /var/www/html/themes/tania3/ /var/www/db/ /var/www/backup/ \
+         /usr/share/tlania/module_installer/tlania-framework/setup/db/update/settings/version_sql/9_5.0.0-57_5.0.0-58.sql \
+         /var/www/html/index.php /var/www/db/ /var/www/backup/ \
          /var/lib/php/session-asterisk/ /var/log/tlania/ /var/log/tlania-php/ \
          /var/www/html/var/ /var/www/html/cache/ /var/www/html/templates_c/; do
     check "ships $p" 'has "$p"'
@@ -121,7 +123,8 @@ check "no log file shipped (created by postinst)" '! grep -qE "/var/log/tlania/.
 check "no Debian index.html replacement shipped" '! has /var/www/html/index.html'
 check "EL leftovers gone: SELinux CIL, yum tools, httpd and php.d paths" '! grep -qE "selinux|yum|/etc/httpd|/etc/php\.d" "$T/list"'
 check "farsi_rtl only in themes-extra" '! grep -q "themes/farsi_rtl" "$T/list" && grep -q "themes/farsi_rtl/" "$T/xlist"'
-check "themes-extra ships no main theme" '! grep -qE "themes/tania[23]?/" "$T/xlist"'
+# tlania y tlania3 vienen en el paquete tlania-theme; los temas tania, tania2 y tania3 ya no se distribuyen
+check "no package ships the retired tania themes" '! grep -qE "themes/tania[23]?/" "$T/list" && ! grep -qE "themes/tania[23]?/" "$T/xlist"'
 check "sudoers.d/tlania is 0440" '[ "$(mode /etc/sudoers.d/tlania | cut -c1-10)" = "-r--r-----" ]'
 check "privileged helpers are 0755" '[ -z "$(grep " /usr/share/tlania/privileged/." "$T/list" | grep -v "^-rwxr-xr-x")" ] && grep -q " /usr/share/tlania/privileged/applychanges$" "$T/list"'
 check "tlania-module-sync is 0755" '[ "$(mode /usr/sbin/tlania-module-sync | cut -c1-10)" = "-rwxr-xr-x" ]'
@@ -142,7 +145,7 @@ check "sysusers entry identical to tlania-asterisk (dynamic uid, home, bash)" \
 # --- conffiles (administrados por dpkg) -------------------------------------------------------
 check "the HTTPS site is not shipped in /etc (ucf places it from the template)" '! has /etc/apache2/sites-available/tlania-ssl.conf && ! grep -q tlania-ssl "$T/ctl/conffiles"'
 for p in /etc/apache2/conf-available/tlania.conf /etc/apache2/conf-available/tlania-htaccess.conf \
-         /etc/php/8.4/mods-available/tlania.ini \
+         /etc/php/8.4/mods-available/tlania.ini /etc/mysql/mariadb.conf.d/90-tlania.cnf \
          /etc/php/8.4/fpm/pool.d/tlania.conf /etc/php/8.4/fpm/pool.d/zz-tlania-www-off.conf \
          /etc/cron.d/tlania /etc/sudoers.d/tlania /etc/logrotate.d/tlaniaAudit \
          /etc/logrotate.d/tlaniaEmailStats /etc/profile.d/login-info.sh; do

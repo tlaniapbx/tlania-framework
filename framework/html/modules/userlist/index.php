@@ -229,8 +229,9 @@ function editUser_userExtension($pACL, $smarty, $module_name, $local_templates_d
 {
     global $arrConf;
 
-    // editUser() validates the id with ctype_digit(), which is false for an integer on PHP 8, so the
-    // id must be stored as a digit string (an unknown user gives '' and is sent back to the list)
+    // editUser() valida el identificador con ctype_digit(), que en PHP 8 devuelve falso para un
+    // entero; por eso el identificador se guarda como cadena de dígitos (un usuario desconocido
+    // da '' y la pantalla regresa a la lista de usuarios).
     $_REQUEST['id_user'] = (string)$pACL->getIdUser($_SESSION['tlania_user']); // HACK
     $smarty->assign('editUserExtension', 'yes');
     $c = editUser($pACL, $smarty, $module_name, $local_templates_dir, $plugins);
@@ -307,6 +308,16 @@ function createEditUser($pACL, $smarty, $module_name, $local_templates_dir, $id_
     $oForm = new paloForm($smarty, $arrFormElements);
     if (!is_null($id_user)) $oForm->setEditMode();
 
+    // Cancelar vuelve a la lista sin guardar nada
+    if (isset($_POST['cancel'])) {
+        Header('Location: ?menu='.$module_name);
+        return '';
+    }
+
+    // Una contraseña es nueva en el alta, o en la edición cuando no se dejó vacía ni con la máscara
+    $bNewPassword = is_null($id_user) ||
+        (!empty($_POST['password1']) && $_POST['password1'] != '********');
+
     if (isset($_POST['save'])) {
         if (!$oForm->validateForm($_POST)) {
             $smarty->assign(array(
@@ -314,11 +325,21 @@ function createEditUser($pACL, $smarty, $module_name, $local_templates_dir, $id_
                 "mb_message"=>  "<b>"._tr('The following fields contain errors').":</b><br/>".
                     implode(', ', array_keys($oForm->arrErroresValidacion)),
             ));
+        } elseif (is_null($id_user) && !paloACL::isValidUserName($_POST['name'])) {
+            $smarty->assign(array(
+                "mb_title"  =>  _tr("Validation Error"),
+                "mb_message"=>  _tr("The login may only contain letters, digits, dots, hyphens and underscores, and must begin with a letter or digit"),
+            ));
         } elseif ((is_null($id_user) && empty($_POST['password1'])) ||
             ($_POST['password1'] != $_POST['password2'])) {
             $smarty->assign(array(
                 "mb_title"  =>  _tr("Validation Error"),
                 "mb_message"=>  _tr("The passwords are empty or don't match"),
+            ));
+        } elseif ($bNewPassword && !paloACL::isAcceptablePassword($_POST['password1'])) {
+            $smarty->assign(array(
+                "mb_title"  =>  _tr("Validation Error"),
+                "mb_message"=>  sprintf(_tr("The password must have at least %d characters"), paloACL::PASSWORD_MIN_LENGTH),
             ));
         } else {
             $bPluginError = FALSE;
@@ -381,8 +402,8 @@ function createEditUser($pACL, $smarty, $module_name, $local_templates_dir, $id_
             }
             if (!$r) {
                 if (!$bPluginError) $smarty->assign(array(
-                    'mb_title'  =>  'ERROR',
-                    'mb_message'=>  $pACL->errMsg,
+                    'mb_title'  =>  _tr('ERROR'),
+                    'mb_message'=>  _tr($pACL->errMsg),
                 ));
                 // TODO: rollback
             } else {

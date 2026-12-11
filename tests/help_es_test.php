@@ -24,7 +24,8 @@
  * Ayuda web en español (falla SIS-009):
  *  - cada módulo del framework con menú tiene help/es.hlp, y el visor elige es.hlp
  *    cuando el idioma de la interfaz es «es» (en.hlp sigue siendo la opción en inglés);
- *  - el índice de la ayuda (frameLeft.php) muestra los nombres de menú traducidos;
+ *  - el índice de la ayuda (frameLeft.php) muestra los nombres de menú traducidos, con el
+ *    mismo catálogo que el menú principal (falla SIS-026);
  *  - la ayuda en español no contiene frases en inglés ni marcas ajenas.
  *
  * Ejecutar: php tests/help_es_test.php
@@ -116,9 +117,61 @@ if (is_file($lib)) {
     check(($nodes[0]['id_parent'] ?? NULL) === 'root' && ($nodes[0]['tipo'] ?? NULL) === 'C', 'index: top menu is a root folder node');
     check(($nodes[1]['id_parent'] ?? NULL) === 'system' && ($nodes[1]['tipo'] ?? NULL) === 'A', 'index: leaf menu keeps its parent');
 
+    /* SIS-026: el índice usa el mismo catálogo que el menú principal, incluidas las
+       traducciones de menú que instala cada módulo (modules/<m>/langmenu/<idioma>.lang,
+       langmenus/<idioma>.lang y admin/modules/<m>/titlelang.php). */
+    $fx = sys_get_temp_dir().'/help_es_test.'.getmypid();
+    @mkdir("$fx/modules/dashboard/langmenu", 0700, TRUE);
+    @mkdir("$fx/modules/qr_batch/langmenu", 0700, TRUE);
+    @mkdir("$fx/langmenus", 0700, TRUE);
+    @mkdir("$fx/admin/modules/fixture_mod", 0700, TRUE);
+    file_put_contents("$fx/modules/dashboard/langmenu/es.lang",
+        "<?php\nglobal \$arrLangMenu;\n\$arrLangMenu = array('Dashboard' => 'Panel de control');\n");
+    // Formato sin «global» (como modules/qr_batch de tlania-pbx)
+    file_put_contents("$fx/modules/qr_batch/langmenu/es.lang",
+        "<?php\n\$arrLangMenu=array('QR Configurations' => 'Configuraciones QR');\n");
+    file_put_contents("$fx/langmenus/es.lang",
+        "<?php\n\$arrLangMenu = array('Fixture Menus' => 'Menús de prueba');\n");
+    file_put_contents("$fx/admin/modules/fixture_mod/titlelang.php",
+        "<?php\n\$modTitle['es'] = array('Fixture Title' => 'Título de prueba');\n");
+    check(function_exists('load_language_menu'), 'misc.lib.php defines load_language_menu()');
+    if (function_exists('load_language_menu')) {
+        $cwd = getcwd();
+        chdir(sys_get_temp_dir());
+        load_language_menu('es', "$fx/");
+        chdir($cwd);
+        $menus = array(
+            'system'    => array('Name' => 'System', 'IdParent' => '', 'HasChild' => TRUE),
+            'sysdash'   => array('Name' => 'Dashboard', 'IdParent' => 'system', 'HasChild' => TRUE),
+            'qr'        => array('Name' => 'QR Configurations', 'IdParent' => 'system', 'HasChild' => FALSE),
+            'fxmenus'   => array('Name' => 'Fixture Menus', 'IdParent' => 'system', 'HasChild' => FALSE),
+            'fxtitle'   => array('Name' => 'Fixture Title', 'IdParent' => 'system', 'HasChild' => FALSE),
+            'untrans'   => array('Name' => 'Untranslated Fixture Entry', 'IdParent' => 'system', 'HasChild' => FALSE),
+        );
+        $names = array();
+        foreach (help_tree_nodes($menus) as $n) $names[$n['id_nodo']] = $n['nombre'];
+        check(($names['sysdash'] ?? NULL) === 'Panel de control', 'index: "Dashboard" is shown as "Panel de control" (modules/dashboard/langmenu)');
+        check(($names['qr'] ?? NULL) === 'Configuraciones QR', 'index: langmenu file without "global" is also merged');
+        check(($names['fxmenus'] ?? NULL) === 'Menús de prueba', 'index: langmenus/<lang>.lang is merged');
+        check(($names['fxtitle'] ?? NULL) === 'Título de prueba', 'index: admin/modules/*/titlelang.php is merged');
+        check(($names['system'] ?? NULL) === 'Sistema', 'index: framework catalog entries are kept ("System" => "Sistema")');
+        check(($names['untrans'] ?? NULL) === 'Untranslated Fixture Entry', 'index: an entry without translation keeps its original name');
+    }
+    foreach (array("$fx/modules/dashboard/langmenu/es.lang", "$fx/modules/qr_batch/langmenu/es.lang",
+                   "$fx/langmenus/es.lang", "$fx/admin/modules/fixture_mod/titlelang.php") as $f) @unlink($f);
+    foreach (array("$fx/modules/dashboard/langmenu", "$fx/modules/dashboard", "$fx/modules/qr_batch/langmenu",
+                   "$fx/modules/qr_batch", "$fx/modules", "$fx/langmenus", "$fx/admin/modules/fixture_mod",
+                   "$fx/admin/modules", "$fx/admin", $fx) as $d) @rmdir($d);
+
+    $index = file_get_contents("$HTML/index.php");
+    check(strpos($index, 'load_language_menu($lang)') !== FALSE && strpos($index, 'langmenu\\/') === FALSE,
+        'index.php (main menu) loads the menu catalog with load_language_menu()');
+
     $left = file_get_contents("$HTML/help/frameLeft.php");
     check(strpos($left, 'help_tree_nodes(') !== FALSE && strpos($left, 'load_language(') !== FALSE,
         'frameLeft.php loads the language catalog and builds the index with help_tree_nodes()');
+    check(strpos($left, 'load_language_menu(') !== FALSE,
+        'frameLeft.php loads the menu catalog with load_language_menu(), like the main menu');
     $right = file_get_contents("$HTML/help/frameRight.php");
     check(strpos($right, 'help_file_path(') !== FALSE, 'frameRight.php chooses the file with help_file_path()');
 }

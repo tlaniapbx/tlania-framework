@@ -147,12 +147,15 @@ function _moduleContent(&$smarty, $module_name)
             // Exito, puedo procesar los datos ahora.
             $pACL = new paloACL($pDB);
 
-            // Creo el Grupo
-            $postgroup = htmlspecialchars($_POST['group']);
-            $postdescription = htmlspecialchars($_POST['description']);
-            $pACL->createGroup($postgroup, $postdescription);
-
-            if(!empty($pACL->errMsg)) {
+            // Creo el Grupo: el texto se guarda tal cual y se escapa solo al mostrarlo
+            $postgroup = trim($_POST['group']);
+            $postdescription = $_POST['description'];
+            $sNameError = grouplistNameError($pACL, $postgroup);
+            if (!is_null($sNameError)) {
+                $smarty->assign("mb_title", _tr("Validation Error"));
+                $smarty->assign("mb_message", $sNameError);
+                $contenidoModulo=$oForm->fetchForm("$local_templates_dir/grouplist.tpl", _tr("New Group"), $_POST);
+            } else if(!$pACL->createGroup($postgroup, $postdescription) || !empty($pACL->errMsg)) {
                 // Ocurrio algun error aqui
                 $smarty->assign("mb_message", "ERROR: $pACL->errMsg");
                 $contenidoModulo=$oForm->fetchForm("$local_templates_dir/grouplist.tpl", _tr("New Group"), $_POST);
@@ -191,7 +194,13 @@ function _moduleContent(&$smarty, $module_name)
                 // Exito, puedo procesar los datos ahora.
                 $pACL = new paloACL($pDB);
 
-                if(!$pACL->updateGroup($_POST['id_group'], $_POST['group'],$_POST['description']))
+                $sNameError = grouplistNameError($pACL, trim($_POST['group']), $_POST['id_group']);
+                if (!is_null($sNameError)) {
+                    $smarty->assign("mb_title", _tr("Validation Error"));
+                    $smarty->assign("mb_message", $sNameError);
+                    $smarty->assign("id_group", htmlspecialchars($_POST['id_group'], ENT_COMPAT, 'UTF-8'));
+                    $contenidoModulo=$oForm->fetchForm("$local_templates_dir/grouplist.tpl", _tr("Edit Group"), $_POST);
+                } else if(!$pACL->updateGroup($_POST['id_group'], trim($_POST['group']),$_POST['description']))
                 {
                     // Ocurrio algun error aqui
                     $smarty->assign("mb_message", "ERROR: $pACL->errMsg");
@@ -302,8 +311,8 @@ function _moduleContent(&$smarty, $module_name)
             else if($group[2]=='extension user')
                 $group[2] = _tr('extension user');
 
-            $arrTmp[0] = "&nbsp;<a href='?menu=grouplist&action=view&id=" . $group[0] . "'>" . $group[1] . "</a>";//id_group   name
-            $arrTmp[1] = $group[2];//description
+            $arrTmp[0] = "&nbsp;<a href='?menu=grouplist&action=view&id=" . (int)$group[0] . "'>" . htmlspecialchars($group[1], ENT_COMPAT, 'UTF-8') . "</a>";//id_group   name
+            $arrTmp[1] = htmlspecialchars((string)$group[2], ENT_COMPAT, 'UTF-8');//description
             $arrData[] = $arrTmp;
         }
 
@@ -321,5 +330,37 @@ function _moduleContent(&$smarty, $module_name)
         $contenidoModulo = $oGrid->fetchGrid($arrGrid, $arrData);
     }
     return $contenidoModulo;
+}
+
+/**
+ * Valida el nombre de un grupo nuevo o renombrado. Devuelve NULL si es aceptable o el mensaje de
+ * error traducido. Se rechaza el HTML y los signos < > & y comillas, los nombres reservados de los grupos
+ * integrados y cualquier nombre que coincida, sin distinguir mayúsculas, con el nombre guardado o
+ * traducido de otro grupo. $id_group es el grupo que se edita: su propio nombre sigue siendo válido.
+ */
+function grouplistNameError($pACL, $name, $id_group = NULL)
+{
+    if (preg_match('/[<>&"\']/', $name)) {
+        return _tr('The group name cannot contain HTML or special characters');
+    }
+    $sName = mb_strtolower($name, 'UTF-8');
+    $ownNames = array();
+    $takenNames = array();
+    foreach ($pACL->getGroups() as $group) {
+        $variants = array(mb_strtolower($group[1], 'UTF-8'), mb_strtolower(_tr($group[1]), 'UTF-8'));
+        if (!is_null($id_group) && $group[0] == $id_group) {
+            $ownNames = array_merge($ownNames, $variants);
+        } else {
+            $takenNames = array_merge($takenNames, $variants);
+        }
+    }
+    foreach (array('administrator', 'operator', 'extension') as $reserved) {
+        $takenNames[] = $reserved;
+        $takenNames[] = mb_strtolower(_tr($reserved), 'UTF-8');
+    }
+    if (in_array($sName, $takenNames, TRUE) && !in_array($sName, $ownNames, TRUE)) {
+        return _tr('A group with that name already exists or the name is reserved');
+    }
+    return NULL;
 }
 ?>
