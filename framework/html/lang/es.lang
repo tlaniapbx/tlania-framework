@@ -304,6 +304,7 @@ $arrLang=array(
 "Email Template"  => "Plantilla de Correo",
 "PBX Configuration"  => "Configuración PBX",
 "Operator Panel"  => "Panel del Operador",
+"Text to Speech"  => "Texto a voz",
 "Voicemail"  => "Correo de Voz",
 "Calls Recordings"  => "Grabaciones",
 "Batch Configurations"  => "Configuración por Lotes",
