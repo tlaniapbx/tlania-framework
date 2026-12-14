@@ -21,7 +21,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 /*
- * A7-05: el logotipo de «Acerca de Tlania» apuntaba siempre a
+ * El logotipo de «Acerca de Tlania» apuntaba siempre a
  * themes/<tema>/images/tlania/tlania-wordmark.svg, que el tema tlania (paquete tlania-theme) no
  * instala: 404 e icono de imagen rota. El diálogo usa el primer logotipo que el tema activo sí
  * instala (tlania-wordmark.svg, luego logo/logo-horizontal.svg) y, si no hay ninguno, el nombre

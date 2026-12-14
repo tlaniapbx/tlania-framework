@@ -131,7 +131,7 @@ check "tlania-module-sync is 0755" '[ "$(mode /usr/sbin/tlania-module-sync | cut
 # los archivos de datos (confs, menu.xml, db.info, *.sql, fuentes, READMEs) no son ejecutables;
 # solo los programas de bin/sbin, los ayudantes privilegiados, motd.sh y las herramientas CLI de PHP lo son
 executable_data=$(awk '$1 ~ /^-..x/ { print $3 }' "$T/list" | grep -vE "^/usr/(s?bin|share/tlania/privileged)/|^/usr/lib/tlania-framework/motd\.sh$|^/usr/share/tlania/import/sasldb-records$|^/usr/share/tlania/migration/tlania-name-migration$|^/var/www/html/.*\.(php|sh|pl|py|cgi)$")
-check "F9: no data file is executable${executable_data:+ (found: $(echo "$executable_data" | tr "\n" " " | head -c 300))}" '[ -z "$executable_data" ]'
+check "no data file is executable${executable_data:+ (found: $(echo "$executable_data" | tr "\n" " " | head -c 300))}" '[ -z "$executable_data" ]'
 check "every path is root:root in the archive (Rules-Requires-Root: no, R7)" '[ -z "$(awk "\$2 != \"root/root\"" "$T/list")" ]'
 check "sudoers passes visudo" 'visudo -cf "$T/x/etc/sudoers.d/tlania" >/dev/null 2>&1'
 check "cron runs the sampler from /usr/share/tlania, only while it is installed" 'grep -q "test -f /usr/share/tlania/sampler.php && /usr/bin/php -q /usr/share/tlania/sampler.php" "$T/x/etc/cron.d/tlania"'
@@ -172,13 +172,13 @@ check "no maintainer script runs tlania-dbprocess delete" '! grep -q "dbprocess"
 check "postrm purge reloads php-fpm (the tlania pool drop-in is gone, its workers must stop)" \
     'sed -n "/^    purge)/,/;;/p" "$T/ctl/postrm" | grep -q "deb-systemd-invoke try-reload-or-restart php8.4-fpm.service"'
 check "default-ssl is never enabled" '! grep -qE "(a2ensite|ensite) +default-ssl" "$T/ctl/postinst"'
-check "F8: no maintainer script calls an apache2 wrapper script (a2en*/a2dis*)" '! grep -qE "^[^#]*\ba2(en|dis)(mod|conf|site)\b" "$T/ctl/postinst" "$T/ctl/prerm" "$T/ctl/postrm"'
-check "F8: no lintian override of a maintainer-script tag" '! grep -qE "^[^#].*\[(postinst|prerm|postrm|preinst|config)(:|\])" "$top/debian/"*.lintian-overrides'
-check "F1: postinst never globs into a directory asterisk owns (no rm -rf <dir>/*)" '! grep -qE "rm -rf? [^ ]*/\*" "$T/ctl/postinst" "$T/ctl/postrm"'
-check "F6: postinst places the HTTPS site with ucf, local changes kept without a prompt" 'grep -q "UCF_FORCE_CONFFOLD=1 ucf " "$T/ctl/postinst" && grep -q "ucfr tlania-framework" "$T/ctl/postinst"'
+check "no maintainer script calls an apache2 wrapper script (a2en*/a2dis*)" '! grep -qE "^[^#]*\ba2(en|dis)(mod|conf|site)\b" "$T/ctl/postinst" "$T/ctl/prerm" "$T/ctl/postrm"'
+check "no lintian override of a maintainer-script tag" '! grep -qE "^[^#].*\[(postinst|prerm|postrm|preinst|config)(:|\])" "$top/debian/"*.lintian-overrides'
+check "postinst never globs into a directory asterisk owns (no rm -rf <dir>/*)" '! grep -qE "rm -rf? [^ ]*/\*" "$T/ctl/postinst" "$T/ctl/postrm"'
+check "postinst places the HTTPS site with ucf, local changes kept without a prompt" 'grep -q "UCF_FORCE_CONFFOLD=1 ucf " "$T/ctl/postinst" && grep -q "ucfr tlania-framework" "$T/ctl/postinst"'
 check "piuparts: postrm purge removes /etc/apache2/sites-available left empty when apache2 was purged first" 'sed -n "/^    purge)/,/^    upgrade|/p" "$T/ctl/postrm" | grep -q "rmdir /etc/apache2/sites-available /etc/apache2"'
-check "F4: postrm purge deletes only the records of tlania-framework" '! grep -qE "rm -rf? [^#]*/var/lib/tlania/modules( |\$)" "$T/ctl/postrm" && grep -q "\"\$MODULES\"/tlania-framework\.\*" "$T/ctl/postrm"'
-check "F7: tlania-dbprocess never builds a -p<password> argument" '! grep -qE "\"-p\\\$password|-p\\\$password" "$T/x/usr/bin/tlania-dbprocess" && grep -q "defaults-extra-file" "$T/x/usr/bin/tlania-dbprocess"'
+check "postrm purge deletes only the records of tlania-framework" '! grep -qE "rm -rf? [^#]*/var/lib/tlania/modules( |\$)" "$T/ctl/postrm" && grep -q "\"\$MODULES\"/tlania-framework\.\*" "$T/ctl/postrm"'
+check "tlania-dbprocess never builds a -p<password> argument" '! grep -qE "\"-p\\\$password|-p\\\$password" "$T/x/usr/bin/tlania-dbprocess" && grep -q "defaults-extra-file" "$T/x/usr/bin/tlania-dbprocess"'
 if command -v shellcheck >/dev/null; then
     check "shellcheck: maintainer scripts and tlania-module-sync" 'shellcheck -s sh "$T/ctl/postinst" "$T/ctl/prerm" "$T/ctl/postrm" "$T/x/usr/sbin/tlania-module-sync"'
 else

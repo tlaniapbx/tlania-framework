@@ -21,7 +21,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 /*
- * UI-6 (validación de la beta.1): la ventana «Cambiar clave de Tlania» (menú del usuario) se veía sin el estilo de
+ * La ventana «Cambiar clave de Tlania» (menú del usuario) se veía sin el estilo de
  * la interfaz: una tabla con campos y botón del navegador y las etiquetas en negritas pegadas a los campos. La
  * plantilla usa ahora las clases del tema que ya usan los demás formularios: form-group, etiqueta control-label
  * enlazada a su campo, form-control en los campos y tl-btn en el botón. Los identificadores y nombres de los campos

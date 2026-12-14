@@ -170,7 +170,7 @@ VENDORED = {
     "framework/html/themes/*/images/flags/*.png": "GPL-2.0-or-later",
 }
 
-# E-8 (2026-12-04, «Reemplazar o reescribir (Recomendado)»): flags/en.png de cada tema se reemplazó por flags/en.png
+# Decisión del propietario (2026-12-04, «Reemplazar o reescribir (Recomendado)»): flags/en.png de cada tema se reemplazó por flags/en.png
 # de languageicons (la misma imagen que en2.png, etiquetas 6.x-1.0 a 8.x-1.0-beta3); debe seguir idéntica byte a byte.
 UPSTREAM_SHA256 = {
     "framework/html/themes/" + t + "/images/flags/en.png": "57ea54a19a47dc49bf624211f8827a5686bab98dc994fe9762cfad1ed332ffea"
@@ -267,7 +267,7 @@ check(f"vendored: {len(vend)} third-party files resolve to their upstream licens
 
 import hashlib
 bad = [f for f, h in UPSTREAM_SHA256.items() if hashlib.sha256(open(f, "rb").read()).hexdigest() != h]
-check(f"E-8: {len(UPSTREAM_SHA256)} replaced file(s) are byte-identical to the upstream release", not bad, bad)
+check(f"{len(UPSTREAM_SHA256)} replaced file(s) are byte-identical to the upstream release", not bad, bad)
 
 ids = set()
 for rxs, l, c in rules:

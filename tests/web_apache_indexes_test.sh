@@ -20,7 +20,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 # shellcheck disable=SC2015,SC2016  # pass/fail nunca fallan; el código PHP es texto literal
 #
-# Recorrido alpha.6, falla T6-02: sin sesión, Apache listaba el contenido de /libs/, /themes/,
+# Sin sesión, Apache listaba el contenido de /libs/, /themes/,
 # /images/, /lang/, /admin/modules/... («Index of /admin/modules» con los módulos instalados).
 # El apache2.conf de Debian declara «Options Indexes FollowSymLinks» para /var/www/ y tlania.conf
 # no lo anulaba. Ahora tlania.conf quita Indexes en /var/www/html; los archivos estáticos (hojas de
@@ -30,7 +30,7 @@
 # root, en un puerto libre) con la configuración de /var/www/ de Debian y la tlania.conf del
 # paquete, y se piden los directorios. Sin apache2, esa parte se omite (SKIP).
 #
-#   sh tests/transversales_apache_indexes_test.sh
+#   sh tests/web_apache_indexes_test.sh
 
 top=$(cd "$(dirname "$0")/.." && pwd)
 CONF=$top/additionals/etc/apache2/conf-available/tlania.conf
@@ -42,12 +42,12 @@ fail() { echo "FAIL: $1${2:+ ($2)}"; failures=$((failures + 1)); }
 # --- estática: el bloque <Directory "/var/www/html"> quita Indexes
 block=$(sed -n '/^<Directory "\/var\/www\/html">/,/^<\/Directory>/p' "$CONF")
 printf '%s\n' "$block" | grep -qE '^[[:space:]]*Options[[:space:]]+(.*[[:space:]])?-Indexes([[:space:]]|$)' \
-    && pass 'T6-02: tlania.conf sets "Options -Indexes" for /var/www/html' \
-    || fail 'T6-02: tlania.conf sets "Options -Indexes" for /var/www/html'
+    && pass 'tlania.conf sets "Options -Indexes" for /var/www/html' \
+    || fail 'tlania.conf sets "Options -Indexes" for /var/www/html'
 if grep -nE '^[[:space:]]*Options[[:space:]].*\+?Indexes' "$CONF" "$HTACCESS" | grep -v -- '-Indexes' >/dev/null; then
-    fail 'T6-02: no shipped Apache configuration enables Indexes'
+    fail 'no shipped Apache configuration enables Indexes'
 else
-    pass 'T6-02: no shipped Apache configuration enables Indexes'
+    pass 'no shipped Apache configuration enables Indexes'
 fi
 
 # --- Apache real
@@ -60,7 +60,7 @@ if [ -z "$APACHE" ] || [ ! -f "$MODDIR/mod_autoindex.so" ] || ! command -v php >
     [ "$failures" -eq 0 ]; exit
 fi
 
-tmp=$(mktemp -d "${TMPDIR:-/tmp}/transversales_apache.XXXXXX")
+tmp=$(mktemp -d "${TMPDIR:-/tmp}/web_apache_indexes.XXXXXX")
 cleanup() {
     [ -f "$tmp/httpd.pid" ] && kill "$(cat "$tmp/httpd.pid")" 2>/dev/null
     rm -rf "$tmp"
@@ -112,10 +112,10 @@ Include "$tmp/tlania-htaccess.conf"
 EOF
 
 if ! "$APACHE" -t -f "$tmp/httpd.conf" >"$tmp/syntax.log" 2>&1; then
-    fail 'T6-02: Apache accepts tlania.conf' "$(tail -3 "$tmp/syntax.log" | tr '\n' ' ')"
+    fail 'Apache accepts tlania.conf' "$(tail -3 "$tmp/syntax.log" | tr '\n' ' ')"
     echo "RESULT: $failures failed"; exit 1
 fi
-pass 'T6-02: Apache accepts tlania.conf'
+pass 'Apache accepts tlania.conf'
 "$APACHE" -f "$tmp/httpd.conf" -k start >"$tmp/start.log" 2>&1
 
 # Código HTTP y cuerpo de una petición sin sesión
@@ -135,16 +135,16 @@ get() {
 for d in /libs/ /themes/ /images/ /lang/ /modules/ /var/ /configs/ /help/ /admin/modules/ /admin/assets/; do
     r=$(get "$d")
     case "$r" in
-        "403 nolisting") pass "T6-02: $d is not listed without a session (403)" ;;
-        *) fail "T6-02: $d is not listed without a session (403)" "got: $r" ;;
+        "403 nolisting") pass "$d is not listed without a session (403)" ;;
+        *) fail "$d is not listed without a session (403)" "got: $r" ;;
     esac
 done
 
 # Los archivos estáticos siguen accesibles sin sesión
 for f in /themes/tlania/css/site.css /images/logo.png /lang/file.txt; do
     r=$(get "$f")
-    [ "${r%% *}" = "200" ] && pass "T6-02: static file $f still served (200)" \
-        || fail "T6-02: static file $f still served (200)" "got: $r"
+    [ "${r%% *}" = "200" ] && pass "static file $f still served (200)" \
+        || fail "static file $f still served (200)" "got: $r"
 done
 # Lo que ya se negaba sigue negado
 r=$(get /modules/userlist/configs/file.txt)

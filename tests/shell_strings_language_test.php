@@ -21,7 +21,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 /*
- * A-07 (recorrido de la alpha.6): al elegir inglés, los textos fijos del armazón del tema («Saltar al
+ * Al elegir inglés, los textos fijos del armazón del tema («Saltar al
  * contenido», «Contraer menú», «Inicio», «Ayuda», «Notas») seguían en español. index.php los entrega al tema
  * como variables SHELL_* ya traducidas, y los catálogos es/en tienen sus claves.
  *

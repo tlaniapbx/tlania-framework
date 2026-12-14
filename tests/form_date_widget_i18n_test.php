@@ -21,7 +21,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 /*
- * REP-005: el selector de fechas (widget DATE de paloSantoForm) mostraba el calendario en inglés.
+ * El selector de fechas (widget DATE de paloSantoForm) mostraba el calendario en inglés.
  * El calendario debe usar los nombres de mes y de día del idioma activo, pero el valor que el campo
  * envía al servidor no cambia: sigue con el formato «dd M yy» y la abreviatura del mes en inglés
  * («04 Dec 2026»), porque los módulos lo leen con strtotime()/formato «d M Y».
@@ -77,7 +77,7 @@ foreach (array('es', 'en') as $lang) {
     if (!is_array($o)) continue;
     check("$lang: dateFormat stays 'dd M yy'", isset($o['dateFormat']) && $o['dateFormat'] === 'dd M yy',
         isset($o['dateFormat']) ? $o['dateFormat'] : 'missing');
-    // REP-005 (2026-12-04): en español el campo visible usa «ene»…«dic»; el valor enviado
+    // En español el campo visible usa «ene»…«dic»; el valor enviado
     // va en un campo oculto con el mes en inglés (tests/form_date_display_es_test.php).
     if ($lang === 'en') {
         check("$lang: monthNamesShort (used to write the value) is not overridden", !array_key_exists('monthNamesShort', $o));

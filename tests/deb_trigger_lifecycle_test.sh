@@ -27,10 +27,10 @@
 #   - el ciclo de vida dos veces: una base de datos sqlite con ignore_backup = yes y con = no (la
 #     forma de los módulos reales); cada paso ejecuta exactamente una pasada para el módulo
 #   - "needs attention": existe una base de datos del módulo antes de su primera instalación
-#   - F5: un módulo mysql instalado mientras MariaDB está detenido queda pendiente (--check 1) hasta que una pasada
+#   - Un módulo mysql instalado mientras MariaDB está detenido queda pendiente (--check 1) hasta que una pasada
 #     con MariaDB activo crea su base de datos (con systemd: tlania-module-sync.service, arrancado
 #     por MariaDB)
-#   - F4: purgar tlania-framework conserva los registros de los módulos quitados (su purga posterior la
+#   - Purgar tlania-framework conserva los registros de los módulos quitados (su purga posterior la
 #     atiende la siguiente instalación del framework), y una purga conjunta (módulos + framework en una
 #     sola ejecución de dpkg) borra las bases de datos de los módulos
 #   - el orden de un apt-get purge de todo el conjunto (todos los paquetes quitados, todos
@@ -43,10 +43,10 @@
 #     módulo hijo nombrado antes que él; un módulo mysql cuyo GRANT necesita una cuenta creada después
 #     se revierte (sin base de datos a medio crear, nunca "needs attention") y se instala en
 #     la primera pasada después de que existe la cuenta
-#   - FX-80: con MariaDB activo, un script de borrado que falla nombra la base de datos que "could not be
+#   - con MariaDB activo, un script de borrado que falla nombra la base de datos que "could not be
 #     deleted" (nunca "MariaDB not reachable"), una base de datos ya borrada cuenta como purgada,
 #     y una comilla en el nombre de una base de datos no aborta el postrm del framework
-#   - FX-22: SQL en cola mientras MariaDB estaba detenido, cuyo GRANT necesita una cuenta creada después (el
+#   - SQL en cola mientras MariaDB estaba detenido, cuyo GRANT necesita una cuenta creada después (el
 #     primer arranque de una instalación desde la ISO), queda pendiente durante las pasadas fallidas y se aplica, GRANT
 #     incluido, en la primera pasada después de que existe la cuenta
 #   - asteriskuser: con MariaDB activo, un SQL de instalación que otorga GRANT a asteriskuser (la cuenta que install_amp
@@ -172,48 +172,48 @@ check "attention: the advice printed (version into <pkg>.dbinstalled) adopts the
     '[ "$advice" = 0 ] && tail -1 "$LOG" | grep -q "$P update ok" && [ "$(menu "$DB")" = 1 ] && [ "$(sqlite3 "/var/www/db/$DB.db" "select v from t where id=7")" = "old data" ] && tlania-module-sync --check >/dev/null'
 dpkg --purge "$P" >/dev/null 2>&1
 
-# --- F5: un módulo mysql instalado mientras MariaDB está detenido ----------------------------------
+# --- Un módulo mysql instalado mientras MariaDB está detenido ----------------------------------
 P=tlania-zz-trigmy; DB=tlaniazztrigmy
 mkmoddeb "$T" "$P" 1.0.1 "$DB" mysql no
-if ! db_stop; then bad "F5: MariaDB stops"; fi
+if ! db_stop; then bad "MariaDB stops"; fi
 dpkg -i "$T/${P}_1.0.1.deb" > "$T/out" 2>&1; rc=$?
-check "F5: install with MariaDB down: dpkg succeeds" '[ "$rc" = 0 ]'
-check "F5: recorded as pending (queued SQL), never as installed" 'tail -1 "$LOG" | grep -q "$P install pending" && [ -e "$STATE/$P.queued" ]'
-check "F5: --check exits 1 while the SQL is queued" '! tlania-module-sync --check >/dev/null 2>&1'
+check "install with MariaDB down: dpkg succeeds" '[ "$rc" = 0 ]'
+check "recorded as pending (queued SQL), never as installed" 'tail -1 "$LOG" | grep -q "$P install pending" && [ -e "$STATE/$P.queued" ]'
+check "--check exits 1 while the SQL is queued" '! tlania-module-sync --check >/dev/null 2>&1'
 if db_start; then
     if db_systemd; then
         for i in $(seq 60); do [ -e "$STATE/$P.queued" ] || break; sleep 0.5; done
-        check "F5: starting MariaDB ran the pass (tlania-module-sync.service)" '[ ! -e "$STATE/$P.queued" ] && db_exists "$DB"'
+        check "starting MariaDB ran the pass (tlania-module-sync.service)" '[ ! -e "$STATE/$P.queued" ] && db_exists "$DB"'
     fi
     tlania-module-sync > "$T/out" 2>&1; rc=$?
-    check "F5: MariaDB up: the pass applies the queued SQL, database created" '[ "$rc" = 0 ] && db_exists "$DB" && grep -q "$P install ok(queued SQL applied)" "$LOG"'
-    check "F5: --check exits 0 once applied" 'tlania-module-sync --check >/dev/null'
-    check "F5: nothing left in the first-boot spool" '[ -z "$(ls /var/spool/tlania-mysqldbscripts 2>/dev/null | grep "^$DB")" ]'
+    check "MariaDB up: the pass applies the queued SQL, database created" '[ "$rc" = 0 ] && db_exists "$DB" && grep -q "$P install ok(queued SQL applied)" "$LOG"'
+    check "--check exits 0 once applied" 'tlania-module-sync --check >/dev/null'
+    check "nothing left in the first-boot spool" '[ -z "$(ls /var/spool/tlania-mysqldbscripts 2>/dev/null | grep "^$DB")" ]'
 else
-    bad "F5: MariaDB starts"
+    bad "MariaDB starts"
 fi
 
-# --- FX-22: SQL en cola cuyo GRANT necesita una cuenta que el primer arranque crea después -----------
+# --- SQL en cola cuyo GRANT necesita una cuenta que el primer arranque crea después -----------
 # (una instalación desde la ISO: MariaDB está detenido en d-i y el SQL del módulo se pone en cola; en el primer arranque MariaDB
 # arranca antes de que tlania-firstboot cree asteriskuser). El reintento fallido sigue pendiente, aunque
 # tlania-dbprocess ya haya eliminado el script de cola, y no deja ninguna base de datos a medio crear.
 PF=tlania-zz-trigfx; DBF=tlaniazztrigfx
-db_start || bad "FX-22: MariaDB starts"
+db_start || bad "MariaDB starts"
 mariadb -e "DROP USER IF EXISTS 'tlaniazzfx'@'localhost'" >/dev/null 2>&1
 MKMOD_SQL="GRANT SELECT ON $DBF.* TO 'tlaniazzfx'@'localhost';" mkmoddeb "$T" "$PF" 1.0.1 "$DBF" mysql no
-if ! db_stop; then bad "FX-22: MariaDB stops"; fi
+if ! db_stop; then bad "MariaDB stops"; fi
 dpkg -i "$T/${PF}_1.0.1.deb" > "$T/out" 2>&1; rc=$?
-check "FX-22: install with MariaDB down: queued" '[ "$rc" = 0 ] && [ -e "$STATE/$PF.queued" ] && [ -e "/var/spool/tlania-mysqldbscripts/${DBF}_install.sql" ]'
-db_start || bad "FX-22: MariaDB starts again"
+check "install with MariaDB down: queued" '[ "$rc" = 0 ] && [ -e "$STATE/$PF.queued" ] && [ -e "/var/spool/tlania-mysqldbscripts/${DBF}_install.sql" ]'
+db_start || bad "MariaDB starts again"
 for i in 1 2; do
     tlania-module-sync > "$T/out" 2>&1; rc=$?
-    check "FX-22: pass $i without the account: pending (exit 1), queue kept, no database, never logged applied" \
+    check "pass $i without the account: pending (exit 1), queue kept, no database, never logged applied" \
         '[ "$rc" = 1 ] && [ -e "$STATE/$PF.queued" ] && ! db_exists "$DBF" && ! grep -q "$PF install ok" "$LOG"'
 done
-check "FX-22: --check reports the module pending" '! tlania-module-sync --check >/dev/null 2>&1'
+check "--check reports the module pending" '! tlania-module-sync --check >/dev/null 2>&1'
 mariadb -e "CREATE USER 'tlaniazzfx'@'localhost'"
 tlania-module-sync > "$T/out" 2>&1; rc=$?
-check "FX-22: the account exists: the next pass applies the queued SQL (database and GRANT)" \
+check "the account exists: the next pass applies the queued SQL (database and GRANT)" \
     '[ "$rc" = 0 ] && [ ! -e "$STATE/$PF.queued" ] && db_exists "$DBF" && grep -q "$PF install ok(queued SQL applied)" "$LOG" && mariadb -N -e "show grants for '"'"'tlaniazzfx'"'"'@'"'"'localhost'"'"'" | grep -q "$DBF"'
 dpkg --purge "$PF" >/dev/null 2>&1
 mariadb -e "DROP USER IF EXISTS 'tlaniazzfx'@'localhost'" >/dev/null 2>&1
@@ -283,7 +283,7 @@ check "removing the modules without acl_user_profile removes their menus (tlania
 dpkg --purge "$PA" "$PP" "$PG" >/dev/null 2>&1
 mariadb -e "DROP USER IF EXISTS 'tlaniazzlate'@'localhost'" >/dev/null 2>&1
 
-# --- F4: registros y datos de módulos a lo largo de una purga del framework ------------------------
+# --- Registros y datos de módulos a lo largo de una purga del framework ------------------------
 reinstall_fw() { dpkg -i "${FW[@]}" > "$T/fw.out" 2>&1; }
 P2=tlania-zz-trigf4; DB2=tlaniazztrigf4
 mkmoddeb "$T" "$P2" 1.0.1 "$DB2" sqlite3 no
@@ -292,24 +292,24 @@ dpkg -i "$T/${P2}_1.0.1.deb" > "$T/out" 2>&1
 dpkg -r "$P" "$P2" > "$T/out" 2>&1
 # shellcheck disable=SC2086
 dpkg --purge $FWPKGS > "$T/out" 2>&1; rc=$?
-check "F4: framework purge with removed modules: dpkg succeeds" '[ "$rc" = 0 ]'
-check "F4: framework purge keeps the module records and deletes its own" '[ -e "$STATE/$P.version" ] && [ -e "$STATE/$P2.removed" ] && [ ! -e "$STATE/tlania-framework.version" ]'
-check "F4: framework purge keeps the module data" '[ -f "/var/www/db/$DB2.db" ] && db_exists "$DB"'
+check "framework purge with removed modules: dpkg succeeds" '[ "$rc" = 0 ]'
+check "framework purge keeps the module records and deletes its own" '[ -e "$STATE/$P.version" ] && [ -e "$STATE/$P2.removed" ] && [ ! -e "$STATE/tlania-framework.version" ]'
+check "framework purge keeps the module data" '[ -f "/var/www/db/$DB2.db" ] && db_exists "$DB"'
 dpkg --purge "$P" "$P2" > "$T/out" 2>&1; rc=$?
-check "F4: module purge without the framework: dpkg succeeds, request kept" '[ "$rc" = 0 ] && [ -e "$STATE/$P.purge" ] && [ -e "$STATE/$P2.purge" ]'
+check "module purge without the framework: dpkg succeeds, request kept" '[ "$rc" = 0 ] && [ -e "$STATE/$P.purge" ] && [ -e "$STATE/$P2.purge" ]'
 reinstall_fw; rc=$?
-check "F4: the next framework install serves the requests: module data deleted" '[ "$rc" = 0 ] && [ ! -e "/var/www/db/$DB2.db" ] && ! db_exists "$DB" && [ -z "$(ls "$STATE" | grep "^tlania-zz-")" ]'
+check "the next framework install serves the requests: module data deleted" '[ "$rc" = 0 ] && [ ! -e "/var/www/db/$DB2.db" ] && ! db_exists "$DB" && [ -z "$(ls "$STATE" | grep "^tlania-zz-")" ]'
 # B: purga conjunta, módulos y framework en una sola ejecución de dpkg; la base de datos de P3 es deletable = no
 P3=tlania-zz-trigkeep; DB3=tlaniazztrigkeep
 mkmoddeb "$T" "$P3" 1.0.1 "$DB3" sqlite3 no none no
 dpkg -i "$T/${P}_1.0.1.deb" "$T/${P2}_1.0.1.deb" "$T/${P3}_1.0.1.deb" > "$T/out" 2>&1
-check "F4: modules reinstalled for the joint purge" 'db_exists "$DB" && [ -f "/var/www/db/$DB2.db" ] && [ -f "/var/www/db/$DB3.db" ]'
+check "modules reinstalled for the joint purge" 'db_exists "$DB" && [ -f "/var/www/db/$DB2.db" ] && [ -f "/var/www/db/$DB3.db" ]'
 # shellcheck disable=SC2086
 dpkg --purge "$P" "$P2" "$P3" $FWPKGS > "$T/out" 2>&1; rc=$?
-check "F4: joint purge: dpkg succeeds" '[ "$rc" = 0 ]'
-check "F4: joint purge deletes the module data (sqlite deletable = yes, mysql delete script)" '[ ! -e "/var/www/db/$DB2.db" ] && ! db_exists "$DB"'
-check "F4: joint purge keeps a database marked deletable = no" '[ -f "/var/www/db/$DB3.db" ]'
-check "F4: joint purge leaves no module record" '[ -z "$(ls "$STATE" 2>/dev/null | grep "^tlania-zz-")" ]'
+check "joint purge: dpkg succeeds" '[ "$rc" = 0 ]'
+check "joint purge deletes the module data (sqlite deletable = yes, mysql delete script)" '[ ! -e "/var/www/db/$DB2.db" ] && ! db_exists "$DB"'
+check "joint purge keeps a database marked deletable = no" '[ -f "/var/www/db/$DB3.db" ]'
+check "joint purge leaves no module record" '[ -z "$(ls "$STATE" 2>/dev/null | grep "^tlania-zz-")" ]'
 
 # --- lo que el framework habilitó en Apache y PHP se va con su purga ----------------------------
 D3MODS="headers proxy proxy_fcgi rewrite socache_shmcb ssl"
@@ -391,7 +391,7 @@ a2dismod -p -f -q proxy_http rewrite proxy >/dev/null 2>&1
 reinstall_fw; rc=$?
 check "framework installed again at the end, --check exits 0" '[ "$rc" = 0 ] && tlania-module-sync --check >/dev/null'
 
-# --- FX-75: el orden de C con MariaDB ya desaparecido ---------------------------------------------------
+# --- el orden de C con MariaDB ya desaparecido ---------------------------------------------------
 # La purga de todo el conjunto quitó mariadb-server en la misma ejecución de apt, antes de la
 # purga del framework: el borrado mysql de un módulo no pudo ejecutarse. El framework se va y
 # ninguna pasada volverá a atender esa petición, así que su registro se va con el framework y la
@@ -400,28 +400,28 @@ check "framework installed again at the end, --check exits 0" '[ "$rc" = 0 ] && 
 P4=tlania-zz-triglate; DB4=tlaniazztriglate
 mkmoddeb "$T" "$P4" 1.0.1 "$DB4" sqlite3 no
 dpkg -i "$T/${P}_1.0.1.deb" "$T/${P2}_1.0.1.deb" "$T/${P4}_1.0.1.deb" > "$T/out" 2>&1; rc=$?
-check "FX-75: mysql and sqlite modules installed" '[ "$rc" = 0 ] && db_exists "$DB" && [ -f "/var/www/db/$DB2.db" ] && [ -f "/var/www/db/$DB4.db" ]'
+check "mysql and sqlite modules installed" '[ "$rc" = 0 ] && db_exists "$DB" && [ -f "/var/www/db/$DB2.db" ] && [ -f "/var/www/db/$DB4.db" ]'
 # shellcheck disable=SC2086
 dpkg -r "$P" "$P2" "$P4" $FWPKGS > "$T/out" 2>&1
-db_stop || bad "FX-75: MariaDB stops"
+db_stop || bad "MariaDB stops"
 # shellcheck disable=SC2086
 printf '%s purge\n' $FWPKGS "$P" "$P2" "$P4" | dpkg --set-selections
 # shellcheck disable=SC2086
 dpkg --purge $FWPKGS "$P" "$P2" "$P4" > "$T/fx75.out" 2>&1; rc=$?
-check "FX-75: purge with the framework first and MariaDB down: dpkg succeeds" '[ "$rc" = 0 ]'
-check "FX-75: the sqlite data of the modules is deleted" '[ ! -e "/var/www/db/$DB2.db" ] && [ ! -e "/var/www/db/$DB4.db" ]'
-check "FX-75: the output names the database NOT deleted and never says the module data was purged" \
+check "purge with the framework first and MariaDB down: dpkg succeeds" '[ "$rc" = 0 ]'
+check "the sqlite data of the modules is deleted" '[ ! -e "/var/www/db/$DB2.db" ] && [ ! -e "/var/www/db/$DB4.db" ]'
+check "the output names the database NOT deleted and never says the module data was purged" \
     'grep -q "$P: MariaDB not reachable: database $DB NOT deleted" "$T/fx75.out" && ! grep -q "purged the data of $P " "$T/fx75.out"'
-check "FX-75: the output says the data of the sqlite modules was deleted" \
+check "the output says the data of the sqlite modules was deleted" \
     'grep -q "purged the data of $P2 " "$T/fx75.out" && grep -q "purged the data of $P4 " "$T/fx75.out"'
-check "FX-75: no record, snapshot or request left (deterministic: no pass can serve one)" \
+check "no record, snapshot or request left (deterministic: no pass can serve one)" \
     '[ -z "$(ls "$STATE" 2>/dev/null | grep "^tlania-zz-")" ] && [ ! -d "$STATE" ]' || ls -la "$STATE"
-db_start || bad "FX-75: MariaDB starts again"
-check "FX-75: the database the output names is really still there" 'db_exists "$DB"'
+db_start || bad "MariaDB starts again"
+check "the database the output names is really still there" 'db_exists "$DB"'
 mariadb -e "DROP DATABASE IF EXISTS $DB" >/dev/null 2>&1
 reinstall_fw; rc=$?
-check "FX-75: framework installed again, --check exits 0" '[ "$rc" = 0 ] && tlania-module-sync --check >/dev/null'
-# --- FX-80: la purga conjunta con MariaDB activo y scripts de borrado que fallan -----------------------
+check "framework installed again, --check exits 0" '[ "$rc" = 0 ] && tlania-module-sync --check >/dev/null'
+# --- la purga conjunta con MariaDB activo y scripts de borrado que fallan -----------------------
 # La base de datos de P se eliminó a mano y su script de borrado es un simple DROP DATABASE (falla con
 # "Can't drop database"): ya estaba purgada, nunca "MariaDB not reachable". La instantánea de P5 nombra una
 # segunda base de datos con una comilla en su nombre cuyo script falla: "could not be deleted" con el
@@ -429,7 +429,7 @@ check "FX-75: framework installed again, --check exits 0" '[ "$rc" = 0 ] && tlan
 P5=tlania-zz-trigq; DB5=tlaniazztrigq; QN="tlaniazz'q"
 mkmoddeb "$T" "$P5" 1.0.1 "$DB5" mysql no
 dpkg -i "$T/${P}_1.0.1.deb" "$T/${P5}_1.0.1.deb" > "$T/out" 2>&1; rc=$?
-check "FX-80: two mysql modules installed" '[ "$rc" = 0 ] && db_exists "$DB" && db_exists "$DB5"'
+check "two mysql modules installed" '[ "$rc" = 0 ] && db_exists "$DB" && db_exists "$DB5"'
 # shellcheck disable=SC2086
 dpkg -r "$P" "$P5" $FWPKGS > "$T/out" 2>&1
 mariadb -e "DROP DATABASE IF EXISTS $DB" >/dev/null 2>&1
@@ -440,21 +440,21 @@ if [ -n "$info5" ]; then
     mkdir -p "$(dirname "$info5")/delete/$QN"
     printf "SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'fx80 refused';\n" > "$(dirname "$info5")/delete/$QN/1_fail.sql"
 fi
-check "FX-80: snapshots prepared (plain DROP of a database already gone; a quoted name)" \
+check "snapshots prepared (plain DROP of a database already gone; a quoted name)" \
     '[ -n "$info5" ] && grep -qx "DROP DATABASE $DB;" $(find "$STATE/$P.d" -path "*/delete/$DB/*.sql") && ! db_exists "$DB"'
 # shellcheck disable=SC2086
 printf '%s purge\n' $FWPKGS "$P" "$P5" | dpkg --set-selections
 # shellcheck disable=SC2086
 dpkg --purge $FWPKGS "$P" "$P5" > "$T/fx80.out" 2>&1; rc=$?
-check "FX-80: purge with MariaDB up and failing delete scripts: dpkg succeeds (a quote in a name does not abort the postrm)" \
+check "purge with MariaDB up and failing delete scripts: dpkg succeeds (a quote in a name does not abort the postrm)" \
     '[ "$rc" = 0 ]' || cat "$T/fx80.out"
-check "FX-80: MariaDB up: never \"MariaDB not reachable\"" '! grep -q "MariaDB not reachable" "$T/fx80.out"'
-check "FX-80: a database already dropped counts as purged" \
+check "MariaDB up: never \"MariaDB not reachable\"" '! grep -q "MariaDB not reachable" "$T/fx80.out"'
+check "a database already dropped counts as purged" \
     'grep -q "$P: database $DB was already deleted" "$T/fx80.out" && grep -q "purged the data of $P " "$T/fx80.out"'
-check "FX-80: a failing script names the database that could not be deleted, with the error" \
+check "a failing script names the database that could not be deleted, with the error" \
     'grep -qF "$P5: database $QN could not be deleted (ERROR 1644" "$T/fx80.out" && grep -q "fx80 refused" "$T/fx80.out" && ! grep -q "purged the data of $P5 " "$T/fx80.out"'
-check "FX-80: the other database of that module is deleted" '! db_exists "$DB5"'
-check "FX-80: no record, snapshot or request left" '[ -z "$(ls "$STATE" 2>/dev/null | grep "^tlania-zz-")" ] && [ ! -d "$STATE" ]'
+check "the other database of that module is deleted" '! db_exists "$DB5"'
+check "no record, snapshot or request left" '[ -z "$(ls "$STATE" 2>/dev/null | grep "^tlania-zz-")" ] && [ ! -d "$STATE" ]'
 reinstall_fw; rc=$?
-check "FX-80: framework installed again, --check exits 0" '[ "$rc" = 0 ] && tlania-module-sync --check >/dev/null'
+check "framework installed again, --check exits 0" '[ "$rc" = 0 ] && tlania-module-sync --check >/dev/null'
 finish

@@ -1,7 +1,7 @@
 # `tlania-import`
 
 Importa en un Tlania nuevo (Debian 13) una exportación escrita por `tlania-export` en el sistema
-RPM antiguo. Contratos: `docs/migration/manifest-v1.md`, `path-map.tsv` y `state-inventory.md` de
+de origen (Issabel 5, basado en RPM). Contratos: `docs/migration/manifest-v1.md`, `path-map.tsv` y `state-inventory.md` de
 tlania-distro; `path-map.tsv` de este directorio es una copia del contrato (la prueba
 `tests/tlania_import_test.sh` la compara con el original).
 
@@ -11,7 +11,7 @@ tlania-distro; `path-map.tsv` de este directorio es una copia del contrato (la p
 | `TlaniaImport.class.php` | los pasos, el estado, el punto de restauración y la reversión |
 | `export-validator.php` | comprobación de una exportación (reglas 1-5 de manifest-v1 §3); la misma lógica que `tests/tlania_export_test.sh --validate` |
 | `IssabelBackup.class.php` | adaptador del respaldo de la GUI de Issabel 5 (`issabelbackup-*.tar`): lo convierte en una exportación (ver «Respaldo de Issabel 5») |
-| `sasldb-records` | lector del sasldb de origen (GNU dbm de EL10 o Berkeley DB) para recrear las cuentas con `saslpasswd2 -p` |
+| `sasldb-records` | lector del sasldb de origen (Berkeley DB, el de Issabel 5, o GNU dbm) para recrear las cuentas con `saslpasswd2 -p` |
 | `path-map.tsv` | mapa de rutas instalado |
 
 ## Reutilización de backupengine
@@ -43,7 +43,8 @@ troncales, rutas, colas, buzones) a la que se refieren los demás datos. Si vien
 puede adaptar, la importación se detiene en las precondiciones, antes de cambiar nada («essential item
 mariadb-asterisk cannot be adapted: …»). Es el caso de una exportación de Issabel 4 (familia `el7`): su base
 de issabelPBX 2.11 nunca se probó con las actualizaciones de módulos de este tlaniaPBX; esta versión importa
-desde Issabel 5 (EL8).
+desde Issabel 5 (EL8). Las familias `el10-issabel` y `el10-tlania` que todavía reconocen `tlania-export`
+y `export-validator.php` son fuente heredada, sin soporte.
 
 ## Orden de los pasos
 
@@ -144,7 +145,7 @@ análisis, ensayo, pasos, estado, reversión):
 
 ## Estado y reversión
 
-- Una sola importación a la vez (R-29, el mismo mecanismo que «un respaldo a la vez» de
+- Una sola importación a la vez (el mismo mecanismo que «un respaldo a la vez» de
   backupengine): `/run/tlania-import.lock` se toma exclusivo para una importación o `--rollback`
   y compartido para `--dry-run`; una importación o reversión tiene además `/run/tlania-backup.lock`
   mientras corre. Se rechaza una importación mientras corre otra (consola o interfaz web), un
@@ -184,4 +185,4 @@ análisis, ensayo, pasos, estado, reversión):
 `TLANIA_IMPORT_ROOT`, `TLANIA_IMPORT_BACKUPENGINE`, `TLANIA_IMPORT_PLATFORM_CLASS`,
 `TLANIA_IMPORT_PLATFORM_FILE`, `TLANIA_IMPORT_DB_SOCKET`, `TLANIA_IMPORT_FREE_BYTES`.
 `TLANIA_IMPORT_FAIL_AT=<paso>` provoca un fallo al empezar ese paso y se respeta también como
-root, porque el ensayo de reversión lo usa en el destino del laboratorio.
+root, porque el ensayo de reversión lo usa en el sistema de destino.

@@ -21,7 +21,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 /*
- * C-12 (recorrido alpha.6): en las grillas (Auditoría, Logs de Asterisk, CDR...) escribir un
+ * En las grillas (Auditoría, Logs de Asterisk, CDR...) escribir un
  * número en el campo de página y pulsar Enter no navegaba. keyPressed() de libs/js/base.js
  * enviaba TODOS los formularios de la página ($("form").trigger('submit')); el último envío
  * ganaba y no era el de la grilla. Ahora se envía solo el formulario que contiene el campo.

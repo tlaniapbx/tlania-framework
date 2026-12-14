@@ -21,7 +21,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 /*
- * REP-018 (registro de fallas de la interfaz, tlania-docs): en Reportes › Llamadas perdidas, los campos
+ * En Reportes › Llamadas perdidas, los campos
  * Fecha Inicio y Fecha Fin llevan fecha y hora («06 dic 2026 00:00») y el ancho fijo de 10em del campo
  * cortaba la hora. Un campo de fecha con hora (INPUT_EXTRA_PARAM TIME) mide 13em; un campo solo de fecha
  * sigue midiendo 10em. Se comprueba el campo visible con y sin meses traducidos (es y en).

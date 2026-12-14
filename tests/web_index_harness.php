@@ -21,7 +21,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 /*
- * Ayudante de las pruebas transversales_*_test.php (no es una prueba): sirve el index.php real del
+ * Ayudante de las pruebas web_*_test.php de index.php (no es una prueba): sirve el index.php real del
  * framework con el servidor integrado de PHP (la CLI no envía cabeceras) y sustituye solo lo que
  * necesita bases de datos: misc.lib.php, configs/default.conf.php, paloDB, paloMenu, paloACL,
  * paloNotification y Smarty. paloSantoNavigation y PaloSantoJSON son los reales.
@@ -35,7 +35,7 @@
 function tx_start()
 {
     $html = dirname(__DIR__).'/framework/html';
-    $tmp = trim(shell_exec('mktemp -d '.escapeshellarg(sys_get_temp_dir().'/transversales.XXXXXX')));
+    $tmp = trim(shell_exec('mktemp -d '.escapeshellarg(sys_get_temp_dir().'/web_index.XXXXXX')));
     $stub = "$tmp/stub";
     foreach (array("$stub/libs", "$stub/configs", "$stub/modules/home", "$stub/modules/userlist", "$stub/modules/_tlaniautils", "$stub/modules/_tlaniapanel", "$stub/panels", "$tmp/sess") as $d) {
         mkdir($d, 0700, TRUE);
@@ -144,7 +144,7 @@ require "$html/index.php";
     }
     return $srv;
 }
-define('TX_SID', 'transversales0123456789abcdef');
+define('TX_SID', 'webindextests0123456789abcdef');
 
 function tx_stop($srv)
 {

@@ -19,7 +19,7 @@
 -- SPDX-License-Identifier: GPL-2.0-or-later
 -- /var/www/db/menu.db (tabla menu: id, IdParent, Link, Name, Type, order_no).
 -- Ids de menú de los módulos globales del framework. La entrada Extras → Meet de un origen antiguo no se
--- renombra: Meet se retiró (EXT-001) y tlania-menuremove la quita (tlania-import, restauración del backupengine).
+-- renombra: Meet se retiró y tlania-menuremove la quita (tlania-import, restauración del backupengine).
 
 -- @id Q2a
 UPDATE "menu" SET "id" = CASE "id" WHEN '_issabelutils' THEN '_tlaniautils' ELSE '_tlaniapanel' END WHERE "id" IN ('_issabelutils', '_issabelpanel');

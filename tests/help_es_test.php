@@ -21,11 +21,11 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 /*
- * Ayuda web en español (falla SIS-009):
+ * Ayuda web en español:
  *  - cada módulo del framework con menú tiene help/es.hlp, y el visor elige es.hlp
  *    cuando el idioma de la interfaz es «es» (en.hlp sigue siendo la opción en inglés);
  *  - el índice de la ayuda (frameLeft.php) muestra los nombres de menú traducidos, con el
- *    mismo catálogo que el menú principal (falla SIS-026);
+ *    mismo catálogo que el menú principal;
  *  - la ayuda en español no contiene frases en inglés ni marcas ajenas.
  *
  * Ejecutar: php tests/help_es_test.php
@@ -117,7 +117,7 @@ if (is_file($lib)) {
     check(($nodes[0]['id_parent'] ?? NULL) === 'root' && ($nodes[0]['tipo'] ?? NULL) === 'C', 'index: top menu is a root folder node');
     check(($nodes[1]['id_parent'] ?? NULL) === 'system' && ($nodes[1]['tipo'] ?? NULL) === 'A', 'index: leaf menu keeps its parent');
 
-    /* SIS-026: el índice usa el mismo catálogo que el menú principal, incluidas las
+    /* El índice usa el mismo catálogo que el menú principal, incluidas las
        traducciones de menú que instala cada módulo (modules/<m>/langmenu/<idioma>.lang,
        langmenus/<idioma>.lang y admin/modules/<m>/titlelang.php). */
     $fx = sys_get_temp_dir().'/help_es_test.'.getmypid();

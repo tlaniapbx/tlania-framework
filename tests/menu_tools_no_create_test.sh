@@ -31,9 +31,9 @@
 # Casos:
 #   DBP  dbprocess install de las bases de datos del framework en un directorio vacío: las cuatro
 #        bases de datos con sus tablas, ningún otro archivo (sin restos settings_<fecha>)
-#   DBP0 dbprocess install de una base de datos sqlite de un módulo: settings/menu/acl.db nunca se crean
-#   MM0  menumerge sin menu.db ni acl.db: falla, nombra el archivo y no crea nada
-#   MR0  menuremove sin menu.db ni acl.db: falla, nombra el archivo y no crea nada
+#   - dbprocess install de una base de datos sqlite de un módulo: settings/menu/acl.db nunca se crean
+#   - menumerge sin menu.db ni acl.db: falla, nombra el archivo y no crea nada
+#   - menuremove sin menu.db ni acl.db: falla, nombra el archivo y no crea nada
 #   MM   menumerge con las bases de datos: se agrega el elemento de menú; settings.db nunca se crea
 #   MR   menuremove: se quita el elemento de menú
 #   LNK  un menu.db que es un enlace simbólico se rechaza y el destino del enlace queda intacto
@@ -73,7 +73,7 @@ run() { # herramienta args... -> $rc, salida en $T/out
 files() { (cd "$1" && find . -mindepth 1 -maxdepth 1 | sed 's|^\./||' | sort | xargs); }
 tables() { sqlite3 "$1" "SELECT count(*) FROM sqlite_master WHERE type = 'table'" 2>/dev/null || echo 0; }
 
-# --- MM0/MR0: sin bases de datos ------------------------------------------------------------------------
+# --- Sin bases de datos ------------------------------------------------------------------------
 cat > "$T/menu.xml" <<'EOF'
 <?xml version="1.0" encoding="UTF-8"?>
 <module>
@@ -85,22 +85,22 @@ cat > "$T/menu.xml" <<'EOF'
 </module>
 EOF
 run tlania-menumerge "$T/menu.xml"
-check "MM0: menumerge without menu.db/acl.db fails and names the file" \
+check "menumerge without menu.db/acl.db fails and names the file" \
     '[ "$rc" != 0 ] && grep -q "menu.db" "$T/out"'
-check "MM0: no database created ($(files "$DB"))" '[ -z "$(files "$DB")" ]'
+check "no database created ($(files "$DB"))" '[ -z "$(files "$DB")" ]'
 run tlania-menuremove zzmenutool
-check "MR0: menuremove without menu.db/acl.db fails and names the file" \
+check "menuremove without menu.db/acl.db fails and names the file" \
     '[ "$rc" != 0 ] && grep -q "menu.db" "$T/out"'
-check "MR0: no database created ($(files "$DB"))" '[ -z "$(files "$DB")" ]'
+check "no database created ($(files "$DB"))" '[ -z "$(files "$DB")" ]'
 
-# --- DBP0: solo una base de datos de módulo ----------------------------------------------------------
+# --- Solo una base de datos de módulo ----------------------------------------------------------
 mkdir -p "$T/mod/install/zzmodtool" "$T/moddb"
 printf '[zzmodtool]\nignore_backup = no\nengine = sqlite3\npath = %s\n' "$T/moddb" > "$T/mod/db.info"
 printf 'CREATE TABLE t (a int);\n' > "$T/mod/install/zzmodtool/1_schema.sql"
 run tlania-dbprocess install "$T/mod"
-check "DBP0: dbprocess installs a module sqlite database (rc=$rc)" \
+check "dbprocess installs a module sqlite database (rc=$rc)" \
     '[ "$rc" = 0 ] && [ "$(tables "$T/moddb/zzmodtool.db")" = 1 ]'
-check "DBP0: no framework database created ($(files "$DB"))" '[ -z "$(files "$DB")" ]'
+check "no framework database created ($(files "$DB"))" '[ -z "$(files "$DB")" ]'
 
 # --- DBP: las bases de datos del framework en un directorio vacío -----------------------------------
 rm -f "$DB"/*   # un directorio vacío, como en una primera instalación

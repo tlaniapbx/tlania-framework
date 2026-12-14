@@ -21,7 +21,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 /*
- * PBX-007 (validación de beta.1): «OK» se traducía como «OK» en unas páginas y como «Aceptar» en otras.
+ * «OK» se traducía como «OK» en unas páginas y como «Aceptar» en otras.
  * Decisión del responsable: en la interfaz en español «OK» se traduce como «Aceptar». Ningún es.lang del
  * repositorio puede traducir la clave «OK»/«Ok» como «OK»/«Ok»; otras traducciones elegidas a propósito se
  * conservan. Los valores de protocolo que el código compara (el estado JSON 'OK' de paloSantoJSON) no pasan
