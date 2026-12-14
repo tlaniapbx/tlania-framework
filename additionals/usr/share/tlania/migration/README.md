@@ -20,13 +20,13 @@ Este directorio contiene la única copia de las sentencias que renombran los nom
 | Q1a-Q1c | `settings.db` | claves `issabel_version_release`, `uissabel`, `activatedIssabelPBX` (el valor se conserva) |
 | Q2a, Q2b, Q2d | `menu.db`, `acl.db` | ids `_issabelutils`/`_issabelpanel` (también como `IdParent` y como nombre de recurso de ACL) |
 
-Meet se retiró de Tlania (EXT-001): no hay sentencias para `meet.db` ni para la entrada Extras → Meet de un origen antiguo. `tlania-import` (fusión de menús) y la restauración del `backupengine` quitan esa entrada con `tlania-menuremove`, y `meet.db` no se exporta.
+Meet se retiró de Tlania: no hay sentencias para `meet.db` ni para la entrada Extras → Meet de un origen antiguo. `tlania-import` (fusión de menús) y la restauración del `backupengine` quitan esa entrada con `tlania-menuremove`, y `meet.db` no se exporta.
 
 Cada fila de `statements.tsv` lleva su origen (fila de `rename/map.tsv`, inventario del código o hallazgo en los respaldos de la VM de referencia), una **guarda** (`SELECT COUNT(*)` mayor que 0 cuando hay trabajo), una **consulta de conflicto** (mayor que 0 cuando existen a la vez el nombre antiguo y el nuevo) y una **consulta de verificación** (0 después de la sentencia), y la lista de columnas que la sentencia escribe.
 
 ## Garantías
 
-- **Idempotencia**: con la guarda en 0 la sentencia no se ejecuta. Una segunda ejecución, o un origen que ya usa los nombres de Tlania (`el10-tlania`), aplica 0 sentencias.
+- **Idempotencia**: con la guarda en 0 la sentencia no se ejecuta. Una segunda ejecución, o un origen que ya usa los nombres de Tlania, aplica 0 sentencias.
 - **Conflicto**: si existen los dos nombres (las dos tablas, las dos palabras clave, las dos claves), la sentencia se niega, nombra el conflicto y no cambia nada; nunca se elimina una tabla ni una fila.
 - **Verificación por sentencia**: recuento de filas de la tabla igual antes y después, suma de verificación (SHA-256 independiente del orden) de todas las columnas que la sentencia no nombra igual, consulta de verificación en 0; en MariaDB, `CHECK TABLE` sin errores; en SQLite, `PRAGMA integrity_check` = `ok`.
 - **Transacciones**: en MariaDB cada sentencia de filas sobre una tabla InnoDB va en su propia transacción y se revierte si una comprobación falla; `RENAME TABLE` es atómica por sí misma. Una tabla MyISAM (orígenes Issabel 4 sobre EL7, `meetme`, `asterisk.fax_details`) no admite transacciones: la sentencia se ejecuta sin ella, la salida lo indica y su `WHERE` solo encuentra las filas que faltan, de modo que volver a ejecutar completa una sentencia interrumpida. En SQLite todas las sentencias de un archivo van en una sola transacción.
