@@ -19,24 +19,24 @@
 # SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
 # SPDX-License-Identifier: GPL-2.0-or-later
 # shellcheck disable=SC2016,SC2034,SC2317  # check() evalúa más tarde el texto de su condición, en eval (allí se leen las variables)
-# tlania-menumerge junta los menús y los recursos ACL repetidos (F-033). Issabel 5 puede traer el mismo
+# tlania-menumerge junta los menús y los recursos ACL repetidos. Issabel 5 puede traer el mismo
 # menú dos veces en menu.db y dos recursos con el mismo nombre en acl.db (control_panel, ids 94 y 96),
 # con los permisos repartidos entre ellos; un respaldo o una exportación los conserva y el menú sale
 # repetido. Se ejecuta como cualquier usuario contra un árbol temporal (TLANIA_ROOT y TLANIA_DB_DIR,
 # como tests/menu_tools_no_create_test.sh).
 # Casos:
-#   D1  menu.db: una sola fila del menú repetido
-#   D2  acl.db: un solo recurso por nombre, el de id menor
-#   D3  permisos de grupo: la unión de los dos recursos en el que se queda, sin filas repetidas
-#   D4  permisos de usuario, accesos directos y avisos pasan al recurso que se queda
-#   D5  la fusión se informa en la salida de errores
-#   D6  una segunda ejecución no cambia nada ni informa nada (idempotente)
-#   D7  el elemento de menu.xml se sigue agregando
-#   D8  un privilegio repetido se quita y sus permisos de usuario y de grupo pasan al que se queda, sin filas repetidas
-#   D9  con índices UNIQUE en las tablas de permisos y privilegios, la fusión termina sin error y no deja filas repetidas
-#   D10 los privilegios se identifican por su columna id, no por rowid (una tabla con «id INT PRIMARY KEY» los separa)
-#   D11 el historial de accesos (type history) se junta: misc.lib.php guarda cada menú una sola vez por usuario
-#   D12 cada fila quitada se informa con su tabla y su id (o rowid), y cada privilegio juntado con sus dos ids
+#   - menu.db: una sola fila del menú repetido
+#   - acl.db: un solo recurso por nombre, el de id menor
+#   - permisos de grupo: la unión de los dos recursos en el que se queda, sin filas repetidas
+#   - permisos de usuario, accesos directos y avisos pasan al recurso que se queda
+#   - la fusión se informa en la salida de errores
+#   - una segunda ejecución no cambia nada ni informa nada (idempotente)
+#   - el elemento de menu.xml se sigue agregando
+#   - un privilegio repetido se quita y sus permisos de usuario y de grupo pasan al que se queda, sin filas repetidas
+#   - con índices UNIQUE en las tablas de permisos y privilegios, la fusión termina sin error y no deja filas repetidas
+#   - los privilegios se identifican por su columna id, no por rowid (una tabla con «id INT PRIMARY KEY» los separa)
+#   - el historial de accesos (type history) se junta: misc.lib.php guarda cada menú una sola vez por usuario
+#   - cada fila quitada se informa con su tabla y su id (o rowid), y cada privilegio juntado con sus dos ids
 # Uso: bash tests/menumerge_dedupe_test.sh
 set -u
 top=$(cd "$(dirname "$0")/.." && pwd)
@@ -102,32 +102,32 @@ XML
 
 run tlania-menumerge "$T/menu.xml"
 check "menumerge exits 0 (rc=$rc)" '[ "$rc" = 0 ]'
-check "D1: one control_panel row in menu.db" \
+check "one control_panel row in menu.db" \
     '[ "$(sqlite3 "$DB/menu.db" "SELECT count(*) FROM menu WHERE id = '"'control_panel'"'")" = 1 ]'
-check "D2: one control_panel resource, the lower id (94)" \
+check "one control_panel resource, the lower id (94)" \
     '[ "$(acl "SELECT group_concat(id) FROM acl_resource WHERE name = '"'control_panel'"'")" = 94 ]'
-check "D3: group permissions are the union on id 94, without repeated rows" \
+check "group permissions are the union on id 94, without repeated rows" \
     '[ "$(acl "SELECT group_concat(id_group || '"':'"' || id_resource) FROM (SELECT id_group, id_resource FROM acl_group_permission WHERE id_resource IN (94, 96) ORDER BY 1, 2)")" = "1:94,2:94" ]'
-check "D4: user permission, shortcut and notification moved to id 94" \
+check "user permission, shortcut and notification moved to id 94" \
     '[ "$(acl "SELECT (SELECT group_concat(id_resource) FROM acl_user_permission WHERE id_user = 1 AND id_resource IN (94, 96)) || '"' '"' || (SELECT group_concat(id_resource) FROM acl_user_shortcut) || '"' '"' || (SELECT group_concat(id_resource) FROM acl_notification)")" = "94 94 94" ]'
-check "D5: the merge is reported" \
+check "the merge is reported" \
     'grep -q "1 repeated menu rows removed" "$T/out" && grep -q "resource control_panel id 96 merged into id 94" "$T/out"'
-check "D12: the removed menu row and the removed group permission are reported with their ids" \
+check "the removed menu row and the removed group permission are reported with their ids" \
     'grep -q "menu.db: 1 repeated menu rows removed (control_panel rowid " "$T/out" && grep -qE "acl.db: 1 repeated rows removed from acl_group_permission \(id [0-9]+\)" "$T/out"'
-check "D8: one edit privilege (id 10); user and group permissions point to it, without repeated rows" \
+check "one edit privilege (id 10); user and group permissions point to it, without repeated rows" \
     '[ "$(acl "SELECT (SELECT group_concat(id) FROM acl_module_privileges WHERE privilege = '"'edit'"') || '"' '"' || (SELECT group_concat(id_user || '"':'"' || id_module_privilege) FROM acl_module_user_permissions) || '"' '"' || (SELECT group_concat(g) FROM (SELECT id_group || '"':'"' || id_module_privilege AS g FROM acl_module_group_permissions ORDER BY 1))")" = "10 1:10 1:10,2:10" ]'
-check "D8: no user or group permission points to a missing privilege" \
+check "no user or group permission points to a missing privilege" \
     '[ "$(acl "SELECT (SELECT count(*) FROM acl_module_user_permissions WHERE id_module_privilege NOT IN (SELECT id FROM acl_module_privileges)) + (SELECT count(*) FROM acl_module_group_permissions WHERE id_module_privilege NOT IN (SELECT id FROM acl_module_privileges))")" = 0 ]'
-check "D7: the menu.xml item is still added" \
+check "the menu.xml item is still added" \
     '[ "$(sqlite3 "$DB/menu.db" "SELECT count(*) FROM menu WHERE id = '"'zzmenutool'"'")" = 1 ]'
 
 snap() { sqlite3 "$DB/menu.db" .dump; sqlite3 "$DB/acl.db" .dump; }
 before=$(snap | cksum)
 run tlania-menumerge "$T/menu.xml"
-check "D6: a second run changes nothing and reports nothing (rc=$rc)" \
+check "a second run changes nothing and reports nothing (rc=$rc)" \
     '[ "$rc" = 0 ] && [ "$(snap | cksum)" = "$before" ] && ! grep -q -e "merged into" -e "repeated" "$T/out"'
 
-# D9-D11: otro recurso repetido (zzdup, 200 y 201) sobre un acl.db con índices UNIQUE y con
+# otro recurso repetido (zzdup, 200 y 201) sobre un acl.db con índices UNIQUE y con
 # acl_module_privileges declarada «id INT PRIMARY KEY» (id no es alias de rowid); los rowid de los
 # privilegios quedan en orden contrario a sus id
 acl "CREATE UNIQUE INDEX u_gp ON acl_group_permission (id_action, id_group, id_resource);
@@ -144,13 +144,13 @@ acl "CREATE UNIQUE INDEX u_gp ON acl_group_permission (id_action, id_group, id_r
     INSERT INTO acl_module_user_permissions (id_user, id_module_privilege) VALUES (1, 31), (1, 41);
     INSERT INTO acl_module_group_permissions (id_group, id_module_privilege) VALUES (1, 30), (1, 31), (2, 31);"
 run tlania-menumerge "$T/menu.xml"
-check "D9: the merge with UNIQUE indexes exits 0 (rc=$rc)" '[ "$rc" = 0 ]'
-check "D9: one zzdup resource (200) and its group permissions are the union, without repeated rows" \
+check "the merge with UNIQUE indexes exits 0 (rc=$rc)" '[ "$rc" = 0 ]'
+check "one zzdup resource (200) and its group permissions are the union, without repeated rows" \
     '[ "$(acl "SELECT (SELECT group_concat(id) FROM acl_resource WHERE name = '"'zzdup'"') || '"' '"' || (SELECT group_concat(g) FROM (SELECT id_group || '"':'"' || id_resource AS g FROM acl_group_permission WHERE id_resource IN (200, 201) ORDER BY 1))")" = "200 1:200,2:200" ]'
-check "D10: the privileges kept are the lower ids (30 edit, 40 view) and the permissions point to those ids" \
+check "the privileges kept are the lower ids (30 edit, 40 view) and the permissions point to those ids" \
     '[ "$(acl "SELECT (SELECT group_concat(p) FROM (SELECT id || '"':'"' || privilege AS p FROM acl_module_privileges WHERE id_resource IN (200, 201) ORDER BY 1)) || '"' '"' || (SELECT group_concat(u) FROM (SELECT id_user || '"':'"' || id_module_privilege AS u FROM acl_module_user_permissions ORDER BY 1)) || '"' '"' || (SELECT group_concat(g) FROM (SELECT id_group || '"':'"' || id_module_privilege AS g FROM acl_module_group_permissions ORDER BY 1))")" = "30:edit,40:view 1:30,1:40 1:30,2:30" ]'
-check "D12: merged privileges and removed rows are reported with their ids" \
+check "merged privileges and removed rows are reported with their ids" \
     'grep -q "privilege id 31 merged into id 30" "$T/out" && grep -q "privilege id 41 merged into id 40" "$T/out" && grep -qE "removed from acl_user_shortcut \(id [0-9]+\)" "$T/out" && grep -qE "removed from acl_group_permission \(id [0-9]+\)" "$T/out"'
-check "D11: one history shortcut of user 1 for zzdup" \
+check "one history shortcut of user 1 for zzdup" \
     '[ "$(acl "SELECT count(*) FROM acl_user_shortcut WHERE id_user = 1 AND type = '"'history'"' AND id_resource IN (200, 201)")" = 1 ]'
 finish

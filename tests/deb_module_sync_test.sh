@@ -27,8 +27,8 @@
 # pero base de datos presente -> nunca install, module.conf mal formado, dbprocess que falla, pasada interrumpida,
 # remove (solo menús, datos conservados), reinstalación tras remove, petición de purga, menu_obsolete,
 # installer=install|always|none, candado retenido, framework primero, ningún archivo sobrante en el directorio instalador,
-# un enlace simbólico plantado como nombre de base de datos (F2), un archivo de candado plantado en /run/lock (F3),
-# SQL en cola mientras MariaDB está detenido = pendiente hasta que se aplica (F5), el motivo por el que está pendiente
+# un enlace simbólico plantado como nombre de base de datos, un archivo de candado plantado en /run/lock,
+# SQL en cola mientras MariaDB está detenido = pendiente hasta que se aplica, el motivo por el que está pendiente
 # (MariaDB detenido o falta la cuenta asteriskuser) en el aviso y en el registro; un módulo cuyo paquete
 # dpkg solo desempaquetó se difiere (--rearm activa el disparador), un módulo de menú hijo nombrado
 # antes que su módulo padre espera a que este se aplique, y una primera instalación fallida o interrumpida se revierte
@@ -252,15 +252,15 @@ printf '[acl]\nignore_backup = yes\nengine = sqlite3\npath = /var/www/db\ndeleta
 run
 check "an existing database marked ignore_backup = yes does not block install" 'grep -q "^tlania-dbprocess install .*tlania-shared" "$CALLS" && [ "$(rec tlania-shared)" = 5.0.0.4 ]'
 
-# --- F2: un enlace simbólico plantado como nombre de base de datos (asterisk es dueño de /var/www/db) ----
+# --- Un enlace simbólico plantado como nombre de base de datos (asterisk es dueño de /var/www/db) ----
 # un enlace colgante debe contar como una base de datos existente: install haría que root creara (y
 # cambiara el dueño de) su destino
 mkmod tlania-link 5.0.0.1 yes none "menu_remove=link"
 ln -s "$T/victim/zz-owned.sh" "$R/var/www/db/tlania_link.db"
 run
-check "F2: dangling link as database name: never install" '! grep -q "tlania-dbprocess.*tlania-link" "$CALLS"'
-check "F2: dangling link as database name: needs attention, no record" 'grep -qi "tlania-link.*needs attention" "$T/out" && [ ! -e "$STATE/tlania-link.version" ]'
-check "F2: the link target was not created" '[ ! -e "$T/victim/zz-owned.sh" ]'
+check "dangling link as database name: never install" '! grep -q "tlania-dbprocess.*tlania-link" "$CALLS"'
+check "dangling link as database name: needs attention, no record" 'grep -qi "tlania-link.*needs attention" "$T/out" && [ ! -e "$STATE/tlania-link.version" ]'
+check "the link target was not created" '[ ! -e "$T/victim/zz-owned.sh" ]'
 rm -rf "$INST/tlania-link" "$R/var/www/db/tlania_link.db"; grep -v '^tlania-link ' "$T/versions" > "$T/v.new"; mv "$T/v.new" "$T/versions"
 
 # --- module.conf mal formado: ese módulo falla con un mensaje y los demás continúan ---------
@@ -353,7 +353,7 @@ DELETABLE=no mkmod tlania-keep 5.0.0.1 yes none "menu_remove=keep"
 run; rm -rf "$INST/tlania-keep"; : > "$STATE/tlania-keep.purge"; run
 check "purge: deletable = no keeps the sqlite database" '[ -e "$R/var/www/db/tlania_keep.db" ] && [ ! -e "$STATE/tlania-keep.version" ]'
 
-# --- F5: SQL en cola mientras MariaDB está detenido queda pendiente, nunca se registra como aplicado ----
+# --- SQL en cola mientras MariaDB está detenido queda pendiente, nunca se registra como aplicado ----
 qmod() { # paquete versión: una base de datos sqlite y una mysql
     mkmod "$1" "$2" yes none "menu_remove=q"
     printf '[%s_m]\nignore_backup = no\nengine = mysql\npath = /var/lib/mysql\ndeletable = yes\n' "${1//-/_}" \
@@ -361,26 +361,26 @@ qmod() { # paquete versión: una base de datos sqlite y una mysql
 }
 qmod tlania-q 1.0.1
 STUB_QUEUE=tlania_q_m run
-check "F5: queued install: the warning names MariaDB not running" 'grep -q "tlania-q: MariaDB is not running: SQL queued" "$T/out"'
-check "F5: queued install: the pass exits 1 (pending)" '[ "$(rc)" = 1 ]'
-check "F5: queued install: menus merged, record and queue marker written" 'grep -q "^tlania-menumerge $INST/tlania-q/menu.xml$" "$CALLS" && [ "$(rec tlania-q)" = 1.0.1 ] && [ "$(cat "$STATE/tlania-q.queued")" = install ]'
-check "F5: queued install: logged as pending, never ok" 'grep -q "tlania-q install pending" "$R/var/log/tlania/module-sync.log" && ! grep -q "tlania-q install ok" "$R/var/log/tlania/module-sync.log"'
+check "queued install: the warning names MariaDB not running" 'grep -q "tlania-q: MariaDB is not running: SQL queued" "$T/out"'
+check "queued install: the pass exits 1 (pending)" '[ "$(rc)" = 1 ]'
+check "queued install: menus merged, record and queue marker written" 'grep -q "^tlania-menumerge $INST/tlania-q/menu.xml$" "$CALLS" && [ "$(rec tlania-q)" = 1.0.1 ] && [ "$(cat "$STATE/tlania-q.queued")" = install ]'
+check "queued install: logged as pending, never ok" 'grep -q "tlania-q install pending" "$R/var/log/tlania/module-sync.log" && ! grep -q "tlania-q install ok" "$R/var/log/tlania/module-sync.log"'
 run --check
-check "F5: --check exits 1 while SQL is queued" '[ "$(rc)" = 1 ] && grep -q "pending: tlania-q (queued SQL)" "$T/out"'
+check "--check exits 1 while SQL is queued" '[ "$(rc)" = 1 ] && grep -q "pending: tlania-q (queued SQL)" "$T/out"'
 STUB_QUEUE=tlania_q_m run
-check "F5: MariaDB still down: retried (only the queued database), still pending" 'grep -q "^tlania-dbprocess install $STATE/tlania-q.retry \[tlania_q_m\]$" "$CALLS" && [ "$(rc)" = 1 ] && [ -e "$STATE/tlania-q.queued" ]'
-check "F5: MariaDB still down: logged pending(MariaDB not running)" 'grep -q "tlania-q install pending(MariaDB not running)" "$R/var/log/tlania/module-sync.log"'
+check "MariaDB still down: retried (only the queued database), still pending" 'grep -q "^tlania-dbprocess install $STATE/tlania-q.retry \[tlania_q_m\]$" "$CALLS" && [ "$(rc)" = 1 ] && [ -e "$STATE/tlania-q.queued" ]'
+check "MariaDB still down: logged pending(MariaDB not running)" 'grep -q "tlania-q install pending(MariaDB not running)" "$R/var/log/tlania/module-sync.log"'
 run
-check "F5: MariaDB up: the next pass applies the queued database only" 'grep -q "^tlania-dbprocess install $STATE/tlania-q.retry \[tlania_q_m\]$" "$CALLS" && [ "$(grep -c "^tlania-dbprocess" "$CALLS")" = 1 ]'
-check "F5: applied: marker gone, pass exits 0, logged" '[ ! -e "$STATE/tlania-q.queued" ] && [ ! -e "$STATE/tlania-q.queued.d" ] && [ "$(rc)" = 0 ] && grep -q "tlania-q install ok(queued SQL applied)" "$R/var/log/tlania/module-sync.log"'
+check "MariaDB up: the next pass applies the queued database only" 'grep -q "^tlania-dbprocess install $STATE/tlania-q.retry \[tlania_q_m\]$" "$CALLS" && [ "$(grep -c "^tlania-dbprocess" "$CALLS")" = 1 ]'
+check "applied: marker gone, pass exits 0, logged" '[ ! -e "$STATE/tlania-q.queued" ] && [ ! -e "$STATE/tlania-q.queued.d" ] && [ "$(rc)" = 0 ] && grep -q "tlania-q install ok(queued SQL applied)" "$R/var/log/tlania/module-sync.log"'
 run --check
-check "F5: --check exits 0 once the queued SQL is applied" '[ "$(rc)" = 0 ]'
+check "--check exits 0 once the queued SQL is applied" '[ "$(rc)" = 0 ]'
 setver tlania-q 1.0.2
 STUB_QUEUE=tlania_q_m run
-check "F5: queued update keeps the version it updates from" '[ "$(cat "$STATE/tlania-q.queued")" = "update 1.0-1" ]'
+check "queued update keeps the version it updates from" '[ "$(cat "$STATE/tlania-q.queued")" = "update 1.0-1" ]'
 rm -f "$SPOOL/tlania_q_m_update.sql"   # el primer arranque lo aplicó (tlania-admin-passwords)
 run
-check "F5: queued script consumed by the first boot: wait ends, no dbprocess call" '! grep -q "^tlania-dbprocess" "$CALLS" && [ ! -e "$STATE/tlania-q.queued" ] && [ "$(rc)" = 0 ]'
+check "queued script consumed by the first boot: wait ends, no dbprocess call" '! grep -q "^tlania-dbprocess" "$CALLS" && [ ! -e "$STATE/tlania-q.queued" ] && [ "$(rc)" = 0 ]'
 # en cola porque falta la cuenta asteriskuser que necesita su GRANT (MariaDB activo): el aviso
 # y el registro lo dicen, nunca "MariaDB is not running"
 qmod tlania-qa 1.0.1
@@ -396,29 +396,29 @@ check "asteriskuser reason: the account exists: applied" '[ "$(rc)" = 0 ] && [ !
 rm -rf "$INST/tlania-qa" "$STATE/tlania-qa".*; grep -v "^tlania-qa " "$T/versions" > "$T/v.new"; mv "$T/v.new" "$T/versions"
 rm -rf "$INST/tlania-q"; : > "$STATE/tlania-q.purge"
 STUB_QUEUE=tlania_q_m run
-check "F5: purge with MariaDB down: request, record and snapshot kept (pending)" '[ -e "$STATE/tlania-q.purge" ] && [ -e "$STATE/tlania-q.version" ] && [ -d "$STATE/tlania-q.d" ] && [ "$(rc)" = 1 ]'
+check "purge with MariaDB down: request, record and snapshot kept (pending)" '[ -e "$STATE/tlania-q.purge" ] && [ -e "$STATE/tlania-q.version" ] && [ -d "$STATE/tlania-q.d" ] && [ "$(rc)" = 1 ]'
 run --check
-check "F5: --check exits 1 while the purge is pending" '[ "$(rc)" = 1 ]'
+check "--check exits 1 while the purge is pending" '[ "$(rc)" = 1 ]'
 run
-check "F5: next pass completes the purge" '[ -z "$(ls "$STATE" | grep "^tlania-q\.")" ] && [ "$(rc)" = 0 ]'
+check "next pass completes the purge" '[ -z "$(ls "$STATE" | grep "^tlania-q\.")" ] && [ "$(rc)" = 0 ]'
 
-# --- FX-22: el reintento de un install en cola falla (GRANT antes de que exista asteriskuser) ----------
+# --- el reintento de un install en cola falla (GRANT antes de que exista asteriskuser) ----------
 # dbprocess elimina el script de cola antes de ejecutarlo: un reintento fallido debe seguir pendiente y
 # reintentarse, nunca darse por "aplicado por el primer arranque", y su base de datos a medio crear se descarta
 qmod tlania-g 1.0.1
 STUB_QUEUE=tlania_g_m run
-check "FX-22: install queued while MariaDB is down" '[ "$(cat "$STATE/tlania-g.queued")" = install ]'
+check "install queued while MariaDB is down" '[ "$(cat "$STATE/tlania-g.queued")" = install ]'
 STUB_FAILMY=tlania_g_m run
-check "FX-22: failed retry: pending (exit 1), queue marker kept" '[ "$(rc)" = 1 ] && [ -e "$STATE/tlania-g.queued" ] && [ ! -e "$SPOOL/tlania_g_m_install.sql" ]'
-check "FX-22: failed retry: the database it half-created is rolled back" '[ ! -e "$R/var/lib/mysql/tlania_g_m" ] && grep -q "^tlania-dbprocess rollback .*\[tlania_g_m\]$" "$CALLS"'
+check "failed retry: pending (exit 1), queue marker kept" '[ "$(rc)" = 1 ] && [ -e "$STATE/tlania-g.queued" ] && [ ! -e "$SPOOL/tlania_g_m_install.sql" ]'
+check "failed retry: the database it half-created is rolled back" '[ ! -e "$R/var/lib/mysql/tlania_g_m" ] && grep -q "^tlania-dbprocess rollback .*\[tlania_g_m\]$" "$CALLS"'
 STUB_FAILMY=tlania_g_m run
-check "FX-22: spool script gone: the next pass still retries the database, never logs it applied" 'grep -q "^tlania-dbprocess install $STATE/tlania-g.retry \[tlania_g_m\]$" "$CALLS" && [ "$(rc)" = 1 ] && ! grep -q "tlania-g install ok" "$R/var/log/tlania/module-sync.log"'
+check "spool script gone: the next pass still retries the database, never logs it applied" 'grep -q "^tlania-dbprocess install $STATE/tlania-g.retry \[tlania_g_m\]$" "$CALLS" && [ "$(rc)" = 1 ] && ! grep -q "tlania-g install ok" "$R/var/log/tlania/module-sync.log"'
 : > "$ACCOUNT"
 STUB_FAILMY=tlania_g_m run
-check "FX-22: once the account exists the queued database is installed" 'grep -q "^tlania-dbprocess install $STATE/tlania-g.retry \[tlania_g_m\]$" "$CALLS" && [ "$(rc)" = 0 ] && [ ! -e "$STATE/tlania-g.queued" ] && grep -q "tlania-g install ok(queued SQL applied)" "$R/var/log/tlania/module-sync.log"'
+check "once the account exists the queued database is installed" 'grep -q "^tlania-dbprocess install $STATE/tlania-g.retry \[tlania_g_m\]$" "$CALLS" && [ "$(rc)" = 0 ] && [ ! -e "$STATE/tlania-g.queued" ] && grep -q "tlania-g install ok(queued SQL applied)" "$R/var/log/tlania/module-sync.log"'
 rm -f "$ACCOUNT"; rm -rf "$INST/tlania-g"; : > "$STATE/tlania-g.purge"; run
 UNIT=$top/debian/tlania-framework.tlania-module-sync.service
-check "FX-22: the unit runs after the first boot (tlania-firstboot creates asteriskuser)" 'grep -Eq "^After=.*\btlania-firstboot\.service\b" "$UNIT" && grep -Eq "^After=.*\bmariadb\.service\b" "$UNIT"'
+check "the unit runs after the first boot (tlania-firstboot creates asteriskuser)" 'grep -Eq "^After=.*\btlania-firstboot\.service\b" "$UNIT" && grep -Eq "^After=.*\bmariadb\.service\b" "$UNIT"'
 
 # --- (b): un módulo de menú hijo nombrado antes que su módulo padre espera a que este se aplique ------
 mkmod tlania-a-child 1.0.1 no none "menu_remove=cmenu"
@@ -513,12 +513,12 @@ rm -rf "$INST/tlania-gone"
 run
 check "module removed with a pending rollback: rolled back, no state left" '[ "$(rc)" = 0 ] && [ -z "$(ls "$STATE" | grep "^tlania-gone\.")" ] && [ ! -e "$R/var/www/db/tlania_gone.db" ]'
 
-# --- F3: un archivo de candado plantado en /run/lock (escribible por todos) nunca bloquea la pasada ----
+# --- Un archivo de candado plantado en /run/lock (escribible por todos) nunca bloquea la pasada ----
 : > "$R/run/lock/tlania-module-sync.lock"; chmod 000 "$R/run/lock/tlania-module-sync.lock"
 mkmod tlania-lock 5.0.0.1 no none
 run
-check "F3: a planted /run/lock file does not stop the pass" '[ "$(rc)" = 0 ] && [ "$(rec tlania-lock)" = 5.0.0.1 ]'
-check "F3: the lock lives in the root-only state directory" '[ -f "$STATE/.lock" ]'
+check "a planted /run/lock file does not stop the pass" '[ "$(rc)" = 0 ] && [ "$(rec tlania-lock)" = 5.0.0.1 ]'
+check "the lock lives in the root-only state directory" '[ -f "$STATE/.lock" ]'
 rm -f "$R/run/lock/tlania-module-sync.lock"
 
 # --- candado: una segunda pasada espera y luego se rinde con un mensaje claro ------------------

@@ -21,7 +21,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 /*
- * Recorrido alpha.6, falla T6-05: el buscador de módulos (Ctrl K) no se podía usar solo con el
+ * El buscador de módulos (Ctrl K) no se podía usar solo con el
  * teclado: al escribir «calend» aparecía «Calendario» ya resaltada (autoFocus), pero la flecha
  * abajo quitaba el resaltado (jQuery UI sale de la lista al pasar la última sugerencia) y Enter
  * enviaba el formulario (?search_module_tlania=calend) en lugar de abrir el módulo.
@@ -43,9 +43,9 @@ function check($ok, $msg, $detail = '')
 
 $src = file_get_contents(dirname(__DIR__).'/framework/html/libs/js/base.js');
 $hasFn = (bool)preg_match('/^function searchModuleKeys\(event\)\s*\{.*?^\}/ms', $src, $m);
-check($hasFn, 'T6-05: base.js defines searchModuleKeys(event)');
+check($hasFn, 'base.js defines searchModuleKeys(event)');
 check((bool)preg_match("/\\\$\\('#search_module_tlania'\\)\\.autocomplete\\(\\{.*?\\}\\)\\s*\\.on\\('keydown', searchModuleKeys\\)/s", $src),
-    'T6-05: searchModuleKeys is bound to the search field after the autocomplete (runs after jQuery UI)');
+    'searchModuleKeys is bound to the search field after the autocomplete (runs after jQuery UI)');
 check(strpos($src, 'autoFocus:	true') !== FALSE, 'the first suggestion is still highlighted when the list opens (autoFocus)');
 
 if (!$hasFn) {
@@ -108,10 +108,10 @@ if (!is_array($r)) {
 }
 $j = function ($x) { return json_encode($x, JSON_UNESCAPED_UNICODE); };
 check($r['downOne']['active'] === 'Calendario' && !$r['downOne']['prevented'],
-    'T6-05: ArrowDown keeps «Calendario» highlighted when it is the only suggestion', $j($r['downOne']));
+    'ArrowDown keeps «Calendario» highlighted when it is the only suggestion', $j($r['downOne']));
 check($r['enterNone']['log'] === array('focus:Calendario', 'select:Calendario') && $r['enterNone']['prevented'],
-    'T6-05: Enter without a highlighted suggestion opens the first one and does not submit the form', $j($r['enterNone']));
-check($r['upTwo']['active'] === 'Calendario 2', 'T6-05: ArrowUp past the first suggestion wraps to the last one', $j($r['upTwo']));
+    'Enter without a highlighted suggestion opens the first one and does not submit the form', $j($r['enterNone']));
+check($r['upTwo']['active'] === 'Calendario 2', 'ArrowUp past the first suggestion wraps to the last one', $j($r['upTwo']));
 check($r['downActive']['log'] === array() && $r['enterActive']['log'] === array() && !$r['enterActive']['prevented'],
     'a suggestion jQuery UI already highlighted is left to jQuery UI', $j(array($r['downActive'], $r['enterActive'])));
 check($r['closed']['log'] === array() && !$r['closed']['prevented'] && $r['empty']['log'] === array() && !$r['empty']['prevented'],

@@ -21,7 +21,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 /*
- * REP-005 (decisión del responsable, 2026-12-04: «que todo muestre en español»): el campo de fecha
+ * Decisión del responsable (2026-12-04, «que todo muestre en español»): el campo de fecha
  * de los filtros (widget DATE de paloSantoForm) debe mostrar el mes en el idioma activo
  * («01 dic 2026»), pero el valor que se envía no cambia: un campo oculto con el nombre original
  * conserva «01 Dec 2026», porque unos 144 módulos leen el mes en inglés.
@@ -149,13 +149,13 @@ $n = named($in, 'date_start');
 $v = visible($in);
 check('es: empty value stays empty', count($n) === 1 && $n[0]['value'] === '' && count($v) === 1 && $v[0]['value'] === '');
 
-// 6. Salida idéntica a la de antes (huella SHA-256 tomada del código anterior a REP-005):
+// 6. Salida idéntica a la de antes (huella SHA-256 tomada del código anterior al cambio de idioma del campo):
 // interfaz en inglés, formato numérico sin nombre de mes y la variante bootstrap-datetimepicker.
-// C-08: en los campos editables (en default, en time, es numeric format) se quitaron el color, el fondo y el borde en línea del tema viejo.
+// En los campos editables (en default, en time, es numeric format) se quitaron el color, el fondo y el borde en línea del tema viejo.
 $golden = array(
     'en default' => array(array('en', TRUE, 'date_start', '01 Dec 2026', ''),
         'a0df301d99fa821104f9abaeb17bfd09dc39ffdde7cb1e2b4f256d972956f57d'),
-    // REP-018: la única diferencia con la huella anterior es el ancho del campo con hora (10em → 13em).
+    // La única diferencia con la huella anterior es el ancho del campo con hora (10em → 13em).
     'en time' => array(array('en', TRUE, 'date_start', '01 Dec 2026 10:30', array('TIME' => TRUE, 'FORMAT' => '%d %b %Y %H:%M')),
         'e9346515ac60b7d525be9734e8b6167f20f8baefadeeb5630460cd75e37ef83d'),
     'en view' => array(array('en', FALSE, 'date_start', '01 Dec 2026', ''),

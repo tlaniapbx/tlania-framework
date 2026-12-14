@@ -20,7 +20,7 @@
  * SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
  * SPDX-License-Identifier: GPL-2.0-or-later
 /*
- * Logotipo de la cabecera (T3-41): la guía de capacitación dice que el logotipo «vuelve al
+ * Logotipo de la cabecera: la guía de capacitación dice que el logotipo «vuelve al
  * escritorio desde cualquier pantalla». El enlace era «index.php» sin menú, e index.php toma
  * entonces el último menú de la sesión ($_SESSION['menu']): desde Usuarios regresaba a Usuarios.
  * El logotipo de cada tema de este repositorio (farsi_rtl; tlania y tlania3 vienen en tlania-theme) debe

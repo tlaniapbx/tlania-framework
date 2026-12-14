@@ -21,7 +21,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 /*
- * Recorrido alpha.6, falla T6-13: con el idioma English el documento seguía con lang="es-MX".
+ * Con el idioma English el documento seguía con lang="es-MX".
  * La etiqueta <html> está en las plantillas del tema (paquete del tema); index.php entrega ahora a
  * la plantilla la variable HTML_LANG con el código del idioma elegido (es -> es-MX, br -> pt-BR,
  * los demás tal cual), en la consola y en la página de inicio de sesión.
@@ -41,11 +41,11 @@ $srv = tx_start();
 foreach (array('en' => 'en', 'es' => 'es-MX', 'br' => 'pt-BR', 'fr' => 'fr') as $lang => $expected) {
     list($code, $h, $body) = tx_get($srv, '?menu=home', array("X-Test-Lang: $lang"));
     check(strpos($body, "<html lang=\"$expected\">") !== FALSE && strpos($body, 'HOME-CONTENT') !== FALSE,
-        "T6-13: the console gets HTML_LANG=$expected with language $lang", substr($body, 0, 80));
+        "the console gets HTML_LANG=$expected with language $lang", substr($body, 0, 80));
 }
 list($code, $h, $body) = tx_get($srv, '', array('X-Test-Lang: en'), FALSE);
 check(strpos($body, '<html lang="en">') !== FALSE && strpos($body, '_common/login.tpl') !== FALSE,
-    'T6-13: the login page gets HTML_LANG=en with language en', substr($body, 0, 80));
+    'the login page gets HTML_LANG=en with language en', substr($body, 0, 80));
 
 $log = (string)@file_get_contents($srv['tmp'].'/server.log');
 check(!preg_match('/(Warning|Notice|Deprecated|Fatal error)/', $log), 'no PHP warnings', substr($log, 0, 300));

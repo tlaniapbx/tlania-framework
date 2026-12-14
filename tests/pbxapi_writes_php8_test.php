@@ -21,7 +21,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 /*
- * Escrituras de pbxapi en PHP 8 (falla F-004): PUT/POST /extensions, POST /trunks y POST /inboundroutes
+ * Escrituras de pbxapi en PHP 8: PUT/POST /extensions, POST /trunks y POST /inboundroutes
  * deben crear el objeto completo con una carga mínima válida. En PHP 8 el manejador de errores de
  * Fat-Free (lib/base.php) convierte cada aviso "Undefined array key" en un 500 y la escritura queda a medias.
  * Ejecuta los métodos reales de los controladores en un proceso hijo con una BD, un AMI y un mapper SQL
@@ -184,7 +184,7 @@ $fm = null;
 foreach ($log['db'] ?? array() as $q) { if (preg_match('/^INSERT INTO findmefollow \((.*)\) VALUES/', $q['q'], $m)) { $fm = array_combine(explode(',', $m[1]), $q['a']); } }
 check(($fm['strategy'] ?? null) === 'ringall' && ($fm['grpnum'] ?? null) === '310', 'POST /extensions: followme stored with default strategy ringall');
 
-// PUT sobre una extensión sin dispositivo (virtual, o la que dejó a medias la falla F-004)
+// PUT sobre una extensión sin dispositivo (virtual, o la que dejó a medias una escritura anterior)
 list($out, $log) = run(array('controller' => 'extensions', 'method' => 'put', 'id' => '304',
     'rows' => array('users' => array('extension' => '304', 'name' => 'Old', 'voicemail' => 'novm', 'ringtimer' => '0')),
     'body' => '{"name":"Nuevo"}'));
@@ -220,7 +220,7 @@ check($peer !== null && $peer[0] === 'tr-peer-3', 'POST /trunks: peer stored for
 $pat = query_args($log, '/^INSERT INTO trunk_dialpatterns/');
 check($pat !== null && $pat[0] == 3, 'POST /trunks: dial pattern stored for trunk 3');
 check(!empty($log['applied']), 'POST /trunks: changes applied');
-// Un trunkid reutilizado no hereda filas sip/iax viejas (revisión R4-001)
+// Un trunkid reutilizado no hereda filas sip/iax viejas
 $qs = array_map(function ($e) { return $e['q'].' '.json_encode($e['a']); }, $log['db'] ?? array());
 foreach (array('sip', 'iax') as $tb) {
     foreach (array('tr-user-3', 'tr-peer-3', 'tr-reg-3') as $tid) {
@@ -231,7 +231,7 @@ foreach (array('sip', 'iax') as $tb) {
         check($iDel !== null && ($iIns === null || $iDel < $iIns), "POST /trunks: stale $tb rows of $tid removed before the new trunk is stored");
     }
 }
-// MariaDB en modo estricto: sip.flags no tiene valor por defecto (laboratorio alpha.4, «Field 'flags'»)
+// MariaDB en modo estricto: sip.flags no tiene valor por defecto (error «Field 'flags'»)
 $sipRows = array_values(array_filter($log['db'] ?? array(), function ($e) { return preg_match('/^INSERT INTO sip /', $e['q']); }));
 check(count($sipRows) > 0 && count(array_filter($sipRows, function ($e) { return preg_match('/\(id,keyword,data,flags\)/', $e['q']) && count($e['a']) == 4; })) == count($sipRows),
     'POST /trunks: every sip row is inserted with its flags');
@@ -263,7 +263,7 @@ list($out, $log) = run(array('controller' => 'inboundroutes', 'method' => 'post'
     'body' => '{"name":"Ruta lab","destination":"from-did-direct,200,1","language":"es"}'));
 check(no_error($log), 'POST /inboundroutes on empty table: no PHP warning ('.($log['error'] ?? 'no log').')');
 check(isset($log['saved']['incoming']) && !empty($log['applied']), 'POST /inboundroutes: route saved and changes applied');
-// MariaDB en modo estricto: incoming.mohclass no tiene valor por defecto (laboratorio alpha.4)
+// MariaDB en modo estricto: incoming.mohclass no tiene valor por defecto (valor por defecto ausente en el modo estricto)
 check(($log['saved']['incoming']['mohclass'] ?? '') === 'default', 'POST /inboundroutes: mohclass defaults to "default" like the GUI');
 
 // POST /inboundroutes con DID e idioma: el id de la ruta es extension^cidnum

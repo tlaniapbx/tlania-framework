@@ -21,7 +21,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 /*
- * A7-04: «Acerca de Tlania» (y todo texto visible que use $arrConf['tlania_version']) muestra la
+ * «Acerca de Tlania» (y todo texto visible que use $arrConf['tlania_version']) muestra la
  * versión del producto, la de /etc/tlania-release (file.product_release de la capa de plataforma),
  * en la forma «0.1.0 alpha.7», no la versión del paquete tlania-framework guardada en settings.
  * - archivo del producto presente: «Tlania PBX 0.1.0 alpha.7» da «0.1.0 alpha.7»;

@@ -25,7 +25,7 @@
  * "admin" con la contraseña exacta del administrador de AMI. Un cuerpo JSON con booleanos, números,
  * arreglos o null nunca debe autenticar: el == flexible de PHP hacía que {"user":true,"password":true}
  * fuera igual a cualquier cadena no vacía y devolvía un token de administrador.
- * F-032: después de tlania-import la contraseña web de admin es la importada y ya no coincide con la de AMI;
+ * Después de tlania-import la contraseña web de admin es la importada y ya no coincide con la de AMI;
  * la contraseña web de "admin", comprobada con paloACL::checkPassword() contra acl.db como en el inicio de
  * sesión web, también emite tokens. Ningún otro usuario los obtiene, aunque su contraseña web sea correcta.
  * Cada intento fallido escribe en audit.log la misma línea que el inicio de sesión web fallido (index.php), para que
@@ -137,37 +137,36 @@ $o = attempt('{"user":"admin","password":"Secret.Pw-1"}');
 check($authorized($o), 'admin with the right password gets a token (previous behaviour)');
 check(!$authorized(attempt('{"user":"admin","password":"wrong"}')), 'wrong password: no token');
 check(!$authorized(attempt('{"user":"other","password":"Secret.Pw-1"}')), 'other user: no token');
-// F-032
 $o = attempt('{"user":"admin","password":"Imported.Web-2"}');
-check($authorized($o), 'F-032: admin with its web password (acl.db) gets a token');
-check(stripos($o, 'Deprecated') === FALSE && stripos($o, 'Fatal') === FALSE && stripos($o, 'Warning') === FALSE, 'F-032: no PHP error text for the web password');
+check($authorized($o), 'admin with its web password (acl.db) gets a token');
+check(stripos($o, 'Deprecated') === FALSE && stripos($o, 'Fatal') === FALSE && stripos($o, 'Warning') === FALSE, 'no PHP error text for the web password');
 $wrong = attempt('{"user":"admin","password":"Imported.Web-x"}');
-check(!$authorized($wrong), 'F-032: admin with a wrong web password: no token');
+check(!$authorized($wrong), 'admin with a wrong web password: no token');
 $op = attempt('{"user":"operator","password":"Operator.Web-3"}');
-check(!$authorized($op), 'F-032: another GUI user with its right web password: no token (only admin, as before)');
-check($wrong === $op && $wrong === attempt('{"user":"nobody","password":"x"}'), 'F-032: the same answer for a wrong password, another user and an unknown user');
-check(strpos($wrong.$op, 'Imported.Web') === FALSE && strpos($wrong.$op, 'pbkdf2') === FALSE, 'F-032: no password or hash in the answer');
-// B1: cada fallo deja la línea de audit.log que cuenta Fail2Ban (tlania-gui), sin la contraseña
+check(!$authorized($op), 'another GUI user with its right web password: no token (only admin, as before)');
+check($wrong === $op && $wrong === attempt('{"user":"nobody","password":"x"}'), 'the same answer for a wrong password, another user and an unknown user');
+check(strpos($wrong.$op, 'Imported.Web') === FALSE && strpos($wrong.$op, 'pbkdf2') === FALSE, 'no password or hash in the answer');
+// Cada fallo deja la línea de audit.log que cuenta Fail2Ban (tlania-gui), sin la contraseña
 $o = attempt('{"user":"admin","password":"Imported.Web-x"}');
 $l = auditLines();
-check(count($l) === 1, 'B1: a failed admin password writes one audit.log line');
-check(isset($l[0]) && $f2bHost($l[0]) === '203.0.113.9', 'B1: the line matches the tlania-gui failregex with REMOTE_ADDR as the host');
-check(isset($l[0]) && strpos($l[0], 'Failed password for admin') !== FALSE, 'B1: the line says Failed password for admin');
+check(count($l) === 1, 'a failed admin password writes one audit.log line');
+check(isset($l[0]) && $f2bHost($l[0]) === '203.0.113.9', 'the line matches the tlania-gui failregex with REMOTE_ADDR as the host');
+check(isset($l[0]) && strpos($l[0], 'Failed password for admin') !== FALSE, 'the line says Failed password for admin');
 check(strpos(implode("\n", $l), 'Imported.Web') === FALSE && strpos(implode("\n", $l), '198.51.100.77') === FALSE,
-    'B1: the line has neither the password nor the X-Forwarded-For address');
-check($o === '', 'B1: the failed answer has an empty body');
+    'the line has neither the password nor the X-Forwarded-For address');
+check($o === '', 'the failed answer has an empty body');
 attempt('{"user":"nobody","password":"Imported.Web-x"}');
 $l = auditLines();
 check(count($l) === 1 && $f2bHost($l[0]) === '203.0.113.9' && strpos($l[0], 'Invalid user nobody') !== FALSE,
-    'B1: an unknown user writes one Invalid user line that the failregex matches');
+    'an unknown user writes one Invalid user line that the failregex matches');
 attempt('{"user":"x from 8.8.8.8","password":"y"}');
 $l = auditLines();
-check(count($l) === 1 && $f2bHost($l[0]) === '203.0.113.9', 'B1: a user name with spaces is URL-encoded and cannot change the host');
+check(count($l) === 1 && $f2bHost($l[0]) === '203.0.113.9', 'a user name with spaces is URL-encoded and cannot change the host');
 attempt('{"user":true,"password":true}');
 $l = auditLines();
-check(count($l) === 1 && $f2bHost($l[0]) === '203.0.113.9', 'B1: a non-string user also writes a line the failregex matches');
+check(count($l) === 1 && $f2bHost($l[0]) === '203.0.113.9', 'a non-string user also writes a line the failregex matches');
 attempt('{"user":"admin","password":"Imported.Web-2"}');
-check(auditLines() === array(), 'B1: a successful login writes no failure line');
+check(auditLines() === array(), 'a successful login writes no failure line');
 // acl.db ausente o dañado: 403 sin cuerpo y sin texto de PHP
 foreach (array('missing' => "$scratch/missing.db", 'corrupt' => $corruptDb) as $k => $db) {
     $o = attempt('{"user":"admin","password":"Imported.Web-2"}', $db);

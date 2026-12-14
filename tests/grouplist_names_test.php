@@ -21,7 +21,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 /*
- * Sistema > Grupos (recorrido alpha.6, falla A-06): un grupo nuevo o renombrado no puede repetir el
+ * Sistema > Grupos: un grupo nuevo o renombrado no puede repetir el
  * nombre de otro grupo (sin distinguir mayúsculas, también contra el nombre traducido de los grupos
  * integrados, p. ej. «Administrador» = administrator), ni usar un nombre reservado
  * (administrator, operator, extension), ni contener HTML. El nombre y la descripción se guardan tal
@@ -149,20 +149,20 @@ function msg($sm) { return isset($sm->vars['mb_message']) ? $sm->vars['mb_messag
 foreach (array('Administrador', 'administrator', 'ADMINISTRATOR ', 'Operador', 'extension', 'Ventas') as $n) {
     list($out, $sm) = create($n, 'dup');
     check(is_null(last_call()) && $out === 'FORM' && msg($sm) !== '',
-        'A-06: duplicate or reserved group name rejected: '.json_encode($n));
+        'duplicate or reserved group name rejected: '.json_encode($n));
 }
 
 /* ---- HTML en el nombre ---- */
 foreach (array('qa-a-<b>x', 'a&b', 'x"y') as $n) {
     list($out, $sm) = create($n, 'x');
-    check(is_null(last_call()) && msg($sm) !== '', 'A-06: group name with HTML characters rejected: '.json_encode($n));
+    check(is_null(last_call()) && msg($sm) !== '', 'group name with HTML characters rejected: '.json_encode($n));
 }
 
 /* ---- se guarda sin escapar ---- */
 list($out, $sm) = create('soporte', 'x<script>alert(1)</script> & "co"');
 $c = last_call();
 check($c === array('createGroup', 'soporte', 'x<script>alert(1)</script> & "co"'),
-    'A-06: a new group is stored as typed, without HTML entities: '.json_encode($c));
+    'a new group is stored as typed, without HTML entities: '.json_encode($c));
 
 /* ---- se escapa una vez en la lista ---- */
 reset_groups();
@@ -170,26 +170,26 @@ $GLOBALS['groups'][5] = array('soporte', 'x<script>alert(1)</script> & co');
 list($out) = run_module(array());
 $row = end($GLOBALS['grid_data']);
 check(strpos($row[1], 'x&lt;script&gt;alert(1)&lt;/script&gt; &amp; co') !== false && strpos($row[1], '<script>') === false,
-    'A-06: the description is escaped once in the list: '.json_encode($row[1]));
-check(strpos($row[0], '>soporte</a>') !== false, 'A-06: the group name is shown in the list link');
+    'the description is escaped once in the list: '.json_encode($row[1]));
+check(strpos($row[0], '>soporte</a>') !== false, 'the group name is shown in the list link');
 $first = reset($GLOBALS['grid_data']);
 check(strpos($first[0], '>Administrador</a>') !== false && $first[1] === 'Acceso Total',
-    'A-06: built-in groups still show their translated name and description');
+    'built-in groups still show their translated name and description');
 
 /* ---- edición ---- */
 reset_groups();
 list($out, $sm) = run_module(array('submit_apply_changes' => 1, 'id_group' => '4', 'group' => 'ventas', 'description' => 'a<b>'));
 check(last_call() === array('updateGroup', '4', 'ventas', 'a<b>'),
-    'A-06: editing a group keeping its own name saves the raw description');
+    'editing a group keeping its own name saves the raw description');
 reset_groups();
 list($out, $sm) = run_module(array('submit_apply_changes' => 1, 'id_group' => '4', 'group' => 'Operador', 'description' => 'x'));
-check(is_null(last_call()) && msg($sm) !== '', 'A-06: renaming a group to a reserved name is rejected');
+check(is_null(last_call()) && msg($sm) !== '', 'renaming a group to a reserved name is rejected');
 reset_groups();
 list($out, $sm) = run_module(array('submit_apply_changes' => 1, 'id_group' => '4', 'group' => 'v<i>', 'description' => 'x'));
-check(is_null(last_call()) && msg($sm) !== '', 'A-06: renaming a group to a name with HTML is rejected');
+check(is_null(last_call()) && msg($sm) !== '', 'renaming a group to a name with HTML is rejected');
 reset_groups();
 list($out, $sm) = run_module(array('submit_apply_changes' => 1, 'id_group' => '1', 'group' => 'Administrador', 'description' => 'Acceso Total'));
-check(!is_null(last_call()), 'A-06: the built-in administrator group can still be saved with its translated name shown in the form');
+check(!is_null(last_call()), 'the built-in administrator group can still be saved with its translated name shown in the form');
 
 exec('rm -rf '.escapeshellarg($tmp));
 echo "RESULT: $pass passed, $fail failed\n";

@@ -21,7 +21,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 /*
- * A7-03: la tabla del diálogo «Versión» (menú ?) tenía las cabeceras fijas en inglés «Name» y
+ * La tabla del diálogo «Versión» (menú ?) tenía las cabeceras fijas en inglés «Name» y
  * «Package Name» en dos columnas contiguas (la primera es la sangría de las filas), que se leían
  * «NamePackage Name». Las cabeceras salen traducidas: sangría vacía, «Paquete», «Versión», «Revisión»;
  * en inglés «Package», «Version», «Release». Las cuatro columnas y el resto del diálogo no cambian.

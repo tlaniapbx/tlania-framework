@@ -21,7 +21,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 /*
- * Recorrido alpha.6, falla T6-06: con el idioma español, el aviso para lectores de pantalla del
+ * Con el idioma español, el aviso para lectores de pantalla del
  * buscador de módulos decía «No search results.» (textos de jQuery UI autocomplete sin traducir).
  * paloSantoNavigation::putHEAD_JQUERY_HTML() agrega, después de jQuery UI, los avisos traducidos
  * (sin resultados, un resultado, varios resultados) para todo autocompletado de la página.
@@ -69,9 +69,9 @@ $es = header_libs('es');
 $en = header_libs('en');
 $posUi = strpos($es, 'jquery-ui-1.14.2.min.js');
 $posMsg = strpos($es, 'No hay resultados de búsqueda.');
-check($posMsg !== FALSE, 'T6-06: the Spanish header carries «No hay resultados de búsqueda.»', substr($es, 0, 200));
-check($posUi !== FALSE && $posMsg !== FALSE && $posMsg > $posUi, 'T6-06: the messages come after jQuery UI is loaded');
-check(strpos($es, 'No search results.') === FALSE, 'T6-06: no English «No search results.» in Spanish');
+check($posMsg !== FALSE, 'the Spanish header carries «No hay resultados de búsqueda.»', substr($es, 0, 200));
+check($posUi !== FALSE && $posMsg !== FALSE && $posMsg > $posUi, 'the messages come after jQuery UI is loaded');
+check(strpos($es, 'No search results.') === FALSE, 'no English «No search results.» in Spanish');
 check(strpos($es, 'jquery-3.7.1.min.js') !== FALSE && $posUi !== FALSE, 'jQuery and jQuery UI tags are still in HEADER_LIBS_JQUERY');
 check(strpos($en, 'No search results.') !== FALSE, 'in English the messages are the jQuery UI ones');
 check(!preg_match('/(Warning|Notice|Deprecated|Fatal error)/', $es.$en), 'no PHP warnings');
@@ -79,7 +79,7 @@ check(!preg_match('/(Warning|Notice|Deprecated|Fatal error)/', $es.$en), 'no PHP
 if (trim((string)shell_exec('command -v node 2>/dev/null')) === '') {
     echo "SKIP: node is not installed; JavaScript checks not run\n";
 } elseif (!preg_match_all('#<script>(.*?)</script>#s', $es, $m) || !count($m[1])) {
-    check(FALSE, 'T6-06: an inline script sets the messages');
+    check(FALSE, 'an inline script sets the messages');
 } else {
     $dir = trim(shell_exec('mktemp -d '.escapeshellarg(sys_get_temp_dir().'/transversales_msgs.XXXXXX')));
     file_put_contents("$dir/inline.js", implode("\n", $m[1]));
@@ -93,11 +93,11 @@ if (trim((string)shell_exec('command -v node 2>/dev/null')) === '') {
     ');
     $out = json_decode(trim((string)shell_exec('node '.escapeshellarg("$dir/run.js").' '.escapeshellarg("$dir/inline.js").' 2>&1')), TRUE);
     exec('rm -rf '.escapeshellarg($dir));
-    check(is_array($out) && $out['none'] === 'No hay resultados de búsqueda.', 'T6-06: noResults is Spanish', json_encode($out, JSON_UNESCAPED_UNICODE));
+    check(is_array($out) && $out['none'] === 'No hay resultados de búsqueda.', 'noResults is Spanish', json_encode($out, JSON_UNESCAPED_UNICODE));
     check(is_array($out) && $out['one'] === 'Hay 1 resultado disponible; use las flechas arriba y abajo para navegar.',
-        'T6-06: one result is announced in Spanish', json_encode($out, JSON_UNESCAPED_UNICODE));
+        'one result is announced in Spanish', json_encode($out, JSON_UNESCAPED_UNICODE));
     check(is_array($out) && $out['three'] === 'Hay 3 resultados disponibles; use las flechas arriba y abajo para navegar.',
-        'T6-06: several results are announced in Spanish', json_encode($out, JSON_UNESCAPED_UNICODE));
+        'several results are announced in Spanish', json_encode($out, JSON_UNESCAPED_UNICODE));
 }
 
 echo "RESULT: $pass passed, $fail failed\n";

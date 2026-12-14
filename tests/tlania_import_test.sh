@@ -122,16 +122,16 @@ stub saslpasswd2 'u=${!#}; pw=$(cat); printf "%s %s\n" "$u" "$(printf %s "$pw" |
 stub fwconfig ':'
 stub fb_client ':'
 # $STUB/acl-delta: tlania-module-sync aplica como dbprocess un delta de acl.db que agrega una columna, y
-# falla como el real («duplicate column name») si la base ya la tiene (F-028)
+# falla como el real («duplicate column name») si la base ya la tiene
 # $STUB/iptables.sql y $STUB/email.sql: lo que hacen los deltas de tlania-security (reglas nuevas) y el
-# trabajo de estadísticas de correo (borra las filas viejas) sobre las bases SQLite importadas (F-031)
+# trabajo de estadísticas de correo (borra las filas viejas) sobre las bases SQLite importadas
 stub tlania-module-sync 'if [ -f "$STUB/acl-delta" ]; then sqlite3 "$TLANIA_IMPORT_ROOT/var/www/db/acl.db" "ALTER TABLE acl_user ADD COLUMN password_hash varchar(255)" || exit 1; fi; for f in iptables email; do [ -f "$STUB/$f.sql" ] && { sqlite3 "$TLANIA_IMPORT_ROOT/var/www/db/$f.db" < "$STUB/$f.sql" || exit 1; }; done; exit 0'
 stub prosodygroup ':'
 # install_amp también representa al webmail en ejecución: la recolección de basura de Roundcube borra las
 # sesiones caducadas después de la carga; $STUB/rc-users hace que también pierda una fila de usuario
 # $STUB/module-table: install_amp crea, como Superfecta, una tabla con DEFAULT CHARSET=utf8mb4 sin COLLATE
 # (intercalación por omisión del juego de caracteres, no la de la base importada) y retrieve_conf la une
-# con una tabla importada; con intercalaciones distintas falla con «Illegal mix of collations» (F-030)
+# con una tabla importada; con intercalaciones distintas falla con «Illegal mix of collations»
 stub install_amp 'printf "CREATE TABLE IF NOT EXISTS asterisk.tlaniapbx_settings (keyword VARCHAR(50) NOT NULL PRIMARY KEY, value VARCHAR(255));\n" | "$STUB_CLI" --defaults-file="$STUB_CNF"; printf "DELETE FROM roundcubedb.session WHERE changed < \x272026-06-01\x27;\n" | "$STUB_CLI" --defaults-file="$STUB_CNF" 2> /dev/null; [ -f "$STUB/rc-users" ] && printf "DELETE FROM roundcubedb.users;\n" | "$STUB_CLI" --defaults-file="$STUB_CNF"; [ -f "$STUB/schema.sql" ] && "$STUB_CLI" --defaults-file="$STUB_CNF" < "$STUB/schema.sql"; [ -f "$STUB/module-table" ] && printf "CREATE TABLE asterisk.superfecta_to_incoming (extension VARCHAR(20) NOT NULL PRIMARY KEY, superfecta_id INT) DEFAULT CHARSET=utf8mb4;\n" | "$STUB_CLI" --defaults-file="$STUB_CNF"; [ -n "${IPBX_INSTALL_DBPASS:-}" ] && echo "install_amp got a password" >> "$STUB/argv.log"; exit 0'
 # retrieve_conf termina con needreload() (need_reload = true), como el real
 stub retrieve_conf '[ -f "$STUB/module-table" ] && { printf "SELECT COUNT(*) FROM asterisk.superfecta_to_incoming s JOIN asterisk.users u ON s.extension = u.extension;\n" | "$STUB_CLI" --defaults-file="$STUB_CNF" > /dev/null || exit 1; }; printf "UPDATE asterisk.admin SET value = \x27true\x27 WHERE variable = \x27need_reload\x27;\n" | "$STUB_CLI" --defaults-file="$STUB_CNF"'
@@ -141,7 +141,7 @@ printf '#!/bin/bash\nexec %s --socket="$TLANIA_IMPORT_DB_SOCKET" "$@"\n' "$CLI" 
 stub asterisk ':'
 # nft: $STUB/nft es el ruleset vivo (salida de "nft list ruleset"); "list table" imprime una tabla de él.
 # "-f" rechaza un archivo con expresiones de iptables-nft (xt), como hace el nft real con las reglas
-# que agregan docker e iptables-nft (FX-106), y de lo contrario lo conserva en $STUB/nft.loaded
+# que agregan docker e iptables-nft, y de lo contrario lo conserva en $STUB/nft.loaded
 stub nft 'case "$1" in list) case "$2" in
     ruleset) cat "$STUB/nft" 2> /dev/null ;;
     tables) sed -n "s/^\\(table [^ ]* [^ ]*\\) {\$/\\1/p" "$STUB/nft" 2> /dev/null ;;
@@ -172,7 +172,7 @@ make_export() { # directorio-salida [opciones adicionales de tlania-export...]
         INSERT INTO acl_resource VALUES (1, 'pbxconfig', 'PBX'), (2, '_issabelutils', 'Utils'), (3, 'thirdparty_mod', 'Third');"
     sqlite3 "$S/var/www/db/menu.db" "CREATE TABLE menu (id varchar(40), IdParent varchar(40), Link varchar(250), Name varchar(250), Type varchar(20), order_no Integer);
         INSERT INTO menu VALUES ('pbxconfig', '', '', 'PBX', '', 1), ('_issabelutils', 'pbxconfig', '', 'Utils', 'module', 2), ('thirdparty_mod', '', '', 'Third', 'module', 3);"
-    # meet.db del módulo Meet, retirado de Tlania (EXT-001): la exportación lo informa y no se importa
+    # meet.db del módulo Meet, retirado de Tlania: la exportación lo informa y no se importa
     sqlite3 "$S/var/www/db/meet.db" "CREATE TABLE emailconfig (id integer primary key, subject varchar(255), content text); INSERT INTO emailconfig VALUES (1, 'Invitation', 'x');"
     sqlite3 "$S/var/www/db/settings.db" "CREATE TABLE settings (key varchar(32), value varchar(32)); INSERT INTO settings VALUES ('issabel_version_release', '5.0.0-19'), ('language', 'es');"
     sqlite3 "$S/var/www/db/email.db" "CREATE TABLE domain (id INTEGER PRIMARY KEY, domain_name varchar(50)); CREATE TABLE accountuser (id INTEGER PRIMARY KEY, id_domain INTEGER, username varchar(50), password varchar(50), quota INTEGER);
@@ -189,7 +189,7 @@ make_export() { # directorio-salida [opciones adicionales de tlania-export...]
         # un sasldb que no es GNU dbm ni Berkeley DB: no se puede adaptar (se rechaza ese elemento)
         printf 'not a sasl database, synthetic\n' > "$S/etc/sasl2/sasldb2"
     elif [ "${SASLDB_BDB:-0}" = 1 ]; then
-        # sasldb2 de EL7/EL8: Berkeley DB (hash) sin la extensión .db que dbm.ndbm agrega al abrir (F-029)
+        # sasldb2 de EL7/EL8: Berkeley DB (hash) sin la extensión .db que dbm.ndbm agrega al abrir
         rm -f "$S/etc/sasl2/sasldb2"
         MAILPW=$MAILPW python3 -I -c 'import dbm.ndbm, os, sys
 d = dbm.ndbm.open(sys.argv[1], "c")
@@ -336,18 +336,18 @@ check "the restore point holds the dumps of the new system and the copies of /va
 check "Asterisk stopped by the restore-point step, started for install_amp and retrieve_conf, never restarted" "[ \"\$(grep -c '^systemctl restart' '$STUB/argv.log')\" = 0 ] && grep -q '^systemctl stop asterisk.service' '$STUB/argv.log' && [ -e '$STUB/up-asterisk.service' ]"
 check "mariadb: every table has the manifest row count" "[ \"\$(q 'SELECT COUNT(*) FROM asteriskcdrdb.cdr')\" = 4 ] && [ \"\$(q 'SELECT COUNT(*) FROM asterisk.users')\" = 2 ] && [ \"\$(q 'SELECT COUNT(*) FROM endpointconfig.endpoint')\" = 1 ] && [ \"\$(q 'SELECT COUNT(*) FROM asterisk.fax_details')\" = 1 ]"
 check "mariadb: the database without a path-map row is not loaded" "[ -z \"\$(q \"SELECT schema_name FROM information_schema.schemata WHERE schema_name = 'third_party'\")\" ]"
-check "SIS-037: the own DEFINER views of asterisk and asteriskcdrdb are kept and answer" "[ \"\$(q \"SELECT GROUP_CONCAT(CONCAT(table_schema, '.', table_name) ORDER BY 1) FROM information_schema.views WHERE table_schema IN ('asterisk', 'asteriskcdrdb')\")\" = 'asterisk.v_users,asteriskcdrdb.v_answered' ] && [ \"\$(q 'SELECT COUNT(*) FROM asteriskcdrdb.v_answered')\" = 4 ] && [ \"\$(q 'SELECT COUNT(*) FROM asterisk.v_users')\" = 2 ]"
+check "the own DEFINER views of asterisk and asteriskcdrdb are kept and answer" "[ \"\$(q \"SELECT GROUP_CONCAT(CONCAT(table_schema, '.', table_name) ORDER BY 1) FROM information_schema.views WHERE table_schema IN ('asterisk', 'asteriskcdrdb')\")\" = 'asterisk.v_users,asteriskcdrdb.v_answered' ] && [ \"\$(q 'SELECT COUNT(*) FROM asteriskcdrdb.v_answered')\" = 4 ] && [ \"\$(q 'SELECT COUNT(*) FROM asterisk.v_users')\" = 2 ]"
 srcdef=$(grep -ho 'DEFINER=`[^`]*`@`[^`]*`' "$EXP"/mariadb/asterisk*.sql | sed 's/^DEFINER=//; s/`//g' | sort -u)
 vdef=$(q "SELECT DISTINCT definer FROM information_schema.views WHERE table_schema IN ('asterisk', 'asteriskcdrdb')")
-check "SIS-037: the views load as SQL SECURITY INVOKER and never with the DEFINER of the source ($srcdef)" "[ -n '$srcdef' ] && [ \"\$(q \"SELECT GROUP_CONCAT(DISTINCT security_type) FROM information_schema.views WHERE table_schema IN ('asterisk', 'asteriskcdrdb')\")\" = INVOKER ] && [ -n '$vdef' ] && ! printf '%s\\n' '$vdef' | grep -qxF -f <(printf '%s\\n' '$srcdef')"
-check "SIS-037: a view that cannot be created (asterisk.v_cross reads asteriskcdrdb) is a WARN of the report, not a failure" "cat \"$R\"/var/lib/tlania/import/report/import-*.txt | grep -q 'WARN: .*view asterisk.v_cross was not created' && [ \"\$(q \"SELECT COUNT(*) FROM information_schema.views WHERE table_schema = 'asterisk' AND table_name = 'v_cross'\")\" = 0 ]"
+check "the views load as SQL SECURITY INVOKER and never with the DEFINER of the source ($srcdef)" "[ -n '$srcdef' ] && [ \"\$(q \"SELECT GROUP_CONCAT(DISTINCT security_type) FROM information_schema.views WHERE table_schema IN ('asterisk', 'asteriskcdrdb')\")\" = INVOKER ] && [ -n '$vdef' ] && ! printf '%s\\n' '$vdef' | grep -qxF -f <(printf '%s\\n' '$srcdef')"
+check "a view that cannot be created (asterisk.v_cross reads asteriskcdrdb) is a WARN of the report, not a failure" "cat \"$R\"/var/lib/tlania/import/report/import-*.txt | grep -q 'WARN: .*view asterisk.v_cross was not created' && [ \"\$(q \"SELECT COUNT(*) FROM information_schema.views WHERE table_schema = 'asterisk' AND table_name = 'v_cross'\")\" = 0 ]"
 check "mariadb: tables and engines kept (MyISAM latin1 not converted)" "[ \"\$(q \"SELECT CONCAT(engine, ' ', table_collation) FROM information_schema.tables WHERE table_schema = 'asterisk' AND table_name = 'fax_details'\")\" = 'MyISAM latin1_swedish_ci' ]"
 check "one settings table, tlaniapbx_settings with the 5 imported rows (install_amp ran after the rename)" "[ \"\$(q \"SELECT GROUP_CONCAT(table_name) FROM information_schema.tables WHERE table_schema = 'asterisk' AND table_name LIKE '%pbx_settings'\")\" = tlaniapbx_settings ] && [ \"\$(q 'SELECT COUNT(*) FROM asterisk.tlaniapbx_settings')\" = 5 ] && grep -q '^install_amp --dbuser=root --scripted' '$STUB/argv.log'"
 check "rows renamed: notifications module, VIEW keyword" "[ \"\$(q \"SELECT COUNT(*) FROM asterisk.notifications WHERE module = 'tlaniapbx'\")\" = 1 ] && [ \"\$(q \"SELECT COUNT(*) FROM asterisk.tlaniapbx_settings WHERE keyword = 'VIEW_TLANIAPBX'\")\" = 1 ]"
 check "the install_amp password reaches it through the environment only" "grep -q 'install_amp got a password' '$STUB/argv.log' && ! grep -F 'install_amp' '$STUB/argv.log' | grep -qF 'pw#1'"
 check "schema: module record set from the source version (issabel-framework 5.0.0-19 -> 5.0.0.19), tlania-module-sync run" "[ \"\$(cat '$R/var/lib/tlania/modules/tlania-framework.version')\" = 5.0.0.19 ] && grep -q '^tlania-module-sync' '$STUB/argv.log'"
 check "sqlite: copiar files replaced, keys renamed (settings, menu, acl)" "[ \"\$(sqlite3 '$R/var/www/db/settings.db' \"select group_concat(key) from settings order by key\")\" = 'tlania_version_release,language' ] && [ \"\$(sqlite3 '$R/var/www/db/acl.db' \"select count(*) from acl_resource where name = '_tlaniautils'\")\" = 1 ] && [ \"\$(sqlite3 '$R/var/www/db/menu.db' \"select count(*) from menu where id like '%issabel%' or IdParent like '%issabel%'\")\" = 0 ]"
-check "EXT-001: meet.db of the retired Meet module is reported, never copied" "[ ! -e '$R/var/www/db/meet.db' ] && echo \"\$full\" | grep -qP '^ITEM\\tsqlite/meet.db\\treport\\t'"
+check "meet.db of the retired Meet module is reported, never copied" "[ ! -e '$R/var/www/db/meet.db' ] && echo \"\$full\" | grep -qP '^ITEM\\tsqlite/meet.db\\treport\\t'"
 check "sqlite: iptables.db and acl.db imported together, ids kept" "[ \"\$(sqlite3 '$R/var/www/db/acl.db' 'select group_concat(id) from acl_user')\" = '1,2' ] && [ \"\$(sqlite3 '$R/var/www/db/iptables.db' 'select count(*) from filter')\" = 2 ]"
 check "sqlite: the source GUI admin hash is imported and still logs in (web_password_hash_test behaviour)" "php -r 'require \"$here/framework/html/libs/paloSantoDB.class.php\"; require \"$here/framework/html/libs/paloSantoACL.class.php\"; \$d = new paloDB(\"sqlite3:///$R/var/www/db/acl.db\"); \$a = new paloACL(\$d); exit(\$a->checkPassword(\"admin\", \"$SRCADMIN\") && !\$a->checkPassword(\"admin\", \"target-admin-pass\") ? 0 : 1);' > /dev/null 2>&1"
 check "astdb: the source keys replace the new system's" "[ \"\$(sqlite3 '$R/var/lib/asterisk/astdb.sqlite3' 'select count(*) from astdb')\" = 4 ] && [ \"\$(sqlite3 '$R/var/lib/asterisk/astdb.sqlite3' \"select value from astdb where key = '/CF/100'\")\" = 200 ]"
@@ -368,7 +368,7 @@ check "dialplan: need_reload cleared after retrieve_conf and the reload (no pend
 check "firewall: fwconfig --load and fb_client setjail per jail with the source ignoreip" "grep -qx 'fwconfig --load' '$STUB/argv.log' && grep -qx 'fb_client setjail sshd --ignoreip=127.0.0.1/8 198.51.100.7' '$STUB/argv.log' && grep -qx 'fb_client setjail asterisk --ignoreip=198.51.100.0/24' '$STUB/argv.log'"
 rep=$(ls "$R"/var/lib/tlania/import/report/import-*.txt 2> /dev/null | head -1)
 check "verify: the report lists every step, the counts, the name scan and the reported items" "[ -n '$rep' ] && grep -q 'mariadb asterisk: [0-9]* of [0-9]* tables with the manifest row count' '$rep' && grep -q 'names: 0 unclassified' '$rep' && grep -q 'report/network.txt (reported, never applied)' '$rep' && grep -q 'gui-modules-extra: report only' '$rep'"
-check "F-032: the report says which password the REST API (pbxapi) accepts after the admin password was imported" "grep -q 'pbxapi: /pbxapi/authenticate accepts the user admin with the imported GUI admin password or with the AMI password of this system (amiadminpwd in /etc/tlania.conf)' '$rep'"
+check "the report says which password the REST API (pbxapi) accepts after the admin password was imported" "grep -q 'pbxapi: /pbxapi/authenticate accepts the user admin with the imported GUI admin password or with the AMI password of this system (amiadminpwd in /etc/tlania.conf)' '$rep'"
 check "services: prosodygroup run once as root after the import (Prosody reads acl.db, roster rebuilt)" "[ \"\$(grep -c '^prosodygroup' '$STUB/argv.log')\" = 1 ] && grep -q 'XMPP: Prosody may read the imported acl.db' '$rep'"
 check "verify: roundcubedb.session purged by Roundcube (3 -> 1 rows) passes as a session/cache table and is reported" "[ \"\$(q 'SELECT COUNT(*) FROM roundcubedb.session')\" = 1 ] && grep -q 'roundcubedb.session: 1, manifest 3 (session/cache table: Roundcube deletes expired rows)' '$rep' && grep -q 'mariadb roundcubedb: 2 of 2 tables with the manifest row count' '$rep'"
 leak=0; for s in "${SECRETS[@]}"; do grep -rqF -- "$s" "$R/var/log/tlania" "$R/var/lib/tlania/import/report" "$R/var/lib/tlania/import/state" && { echo "  secret found: ${s:0:4}..."; leak=1; }; done
@@ -394,7 +394,7 @@ check "another export while an import is recorded is refused" "[ $rc = 1 ] && ec
 
 echo "# rollback"
 fresh; mkdir -p "$R/var/spool/asterisk/outgoing"; printf 'Channel: Local/pre@tc-maint\n' > "$R/var/spool/asterisk/outgoing/pre.call"; pre=$(snapshot_data); predb=$(dbsnap)
-# FX-106: el ruleset vivo también contiene las reglas de iptables-nft que agrega docker (expresiones xt que nft -f
+# El ruleset vivo también contiene las reglas de iptables-nft que agrega docker (expresiones xt que nft -f
 # no puede cargar); el punto de restauración conserva solo la tabla inet tlania, y solo esa tabla se vuelve a cargar
 nftrs() { # marca de la regla de tlania (vacía: sin tabla tlania)
     printf 'table ip nat {\n\tchain DOCKER_OUTPUT {\n\t\tip daddr 127.0.0.11 tcp dport 53 xt target "DNAT"\n\t}\n}\n'
@@ -409,10 +409,10 @@ check "--rollback exits 0 (rc=$rc: $(echo "$out" | tail -2 | tr '\n' '|'))" "[ $
 check "--rollback: every database equal to the restore point (imported ones dropped, new ones reloaded)" "[ \"\$(dbsnap)\" = '$predb' ]"
 check "--rollback: the fake root equal to the restore point (paths, modes, sizes, content)" "diff <(echo \"\$pre\") <(snapshot_data) > '$scratch/rb.diff' || { head -20 '$scratch/rb.diff'; false; }"
 check "--rollback: state removed, Asterisk running again" "[ ! -e '$R/var/lib/tlania/import/state' ] && [ -e '$STUB/up-asterisk.service' ]"
-check "--rollback (FX-106): table inet tlania of the restore point reloaded alone (no flush ruleset, the iptables-nft table left as it is)" "grep -qx 'delete table inet tlania' '$STUB/nft.loaded' && grep -q 'comment \"rp-marker\"' '$STUB/nft.loaded' && ! grep -q -e 'flush ruleset' -e 'table ip nat' -e 'imported-marker' '$STUB/nft.loaded' && echo \"\$out\" | grep -q 'nftables: table inet tlania restored'"
-check "--rollback (FX-101): the outgoing call file of the restore point is still queued" "[ -f '$R/var/spool/asterisk/outgoing/pre.call' ]"
+check "--rollback: table inet tlania of the restore point reloaded alone (no flush ruleset, the iptables-nft table left as it is)" "grep -qx 'delete table inet tlania' '$STUB/nft.loaded' && grep -q 'comment \"rp-marker\"' '$STUB/nft.loaded' && ! grep -q -e 'flush ruleset' -e 'table ip nat' -e 'imported-marker' '$STUB/nft.loaded' && echo \"\$out\" | grep -q 'nftables: table inet tlania restored'"
+check "--rollback: the outgoing call file of the restore point is still queued" "[ -f '$R/var/spool/asterisk/outgoing/pre.call' ]"
 
-echo "# rollback: call files queued while the imported state was live (FX-101)"
+echo "# rollback: call files queued while the imported state was live"
 # timeconditions de tlaniaPBX (schedtc.php) pone en cola un archivo de llamada tc-maint a partir del estado importado;
 # después de la reversión Asterisk no debe encontrarlo en la cola de salida, y se mueve, no se borra
 fresh; mkdir -p "$R/var/spool/asterisk/outgoing"; printf 'Channel: Local/pre@tc-maint\n' > "$R/var/spool/asterisk/outgoing/pre.call"
@@ -421,11 +421,11 @@ printf 'Channel: Local/1@tc-maint\n' > "$R/var/spool/asterisk/outgoing/tc-maint-
 touch -d '2001-01-01' "$R/var/spool/asterisk/outgoing/tc-maint-imported.call"   # mtime antigua: archivos de "llamar después" de Asterisk
 rm -f "$STUB/outgoing-at-start"; run --rollback
 qdir=$(ls -d "$R"/var/lib/tlania/import/report/rollback-outgoing-* 2> /dev/null | head -1)
-check "--rollback (FX-101): exit 0 (rc=$rc)" "[ $rc = 0 ]"
-check "--rollback (FX-101): the call file queued after the restore point is gone from the spool when Asterisk starts" "[ ! -e '$R/var/spool/asterisk/outgoing/tc-maint-imported.call' ] && [ -f '$STUB/outgoing-at-start' ] && ! grep -q tc-maint-imported '$STUB/outgoing-at-start'"
-check "--rollback (FX-101): the call file of the restore point is still queued when Asterisk starts" "[ -f '$R/var/spool/asterisk/outgoing/pre.call' ] && grep -qx pre.call '$STUB/outgoing-at-start'"
-check "--rollback (FX-101): the queued call file is quarantined (moved, not deleted) in a 0700 report directory and reported" "[ -n '$qdir' ] && [ -f '$qdir/tc-maint-imported.call' ] && [ \"\$(stat -c %a '$qdir')\" = 700 ] && echo \"\$out\" | grep -q 'rollback-outgoing-'"
-check "--rollback (FX-101): the fake root equal to the restore point" "diff <(echo \"\$pre\") <(snapshot_data) > '$scratch/rb2.diff' || { head -20 '$scratch/rb2.diff'; false; }"
+check "--rollback: exit 0 (rc=$rc)" "[ $rc = 0 ]"
+check "--rollback: the call file queued after the restore point is gone from the spool when Asterisk starts" "[ ! -e '$R/var/spool/asterisk/outgoing/tc-maint-imported.call' ] && [ -f '$STUB/outgoing-at-start' ] && ! grep -q tc-maint-imported '$STUB/outgoing-at-start'"
+check "--rollback: the call file of the restore point is still queued when Asterisk starts" "[ -f '$R/var/spool/asterisk/outgoing/pre.call' ] && grep -qx pre.call '$STUB/outgoing-at-start'"
+check "--rollback: the queued call file is quarantined (moved, not deleted) in a 0700 report directory and reported" "[ -n '$qdir' ] && [ -f '$qdir/tc-maint-imported.call' ] && [ \"\$(stat -c %a '$qdir')\" = 700 ] && echo \"\$out\" | grep -q 'rollback-outgoing-'"
+check "--rollback: the fake root equal to the restore point" "diff <(echo \"\$pre\") <(snapshot_data) > '$scratch/rb2.diff' || { head -20 '$scratch/rb2.diff'; false; }"
 
 echo "# rollback with a restore point that did not record the outgoing spool (older tlania-import)"
 fresh; mkdir -p "$R/var/spool/asterisk/outgoing"; printf 'Channel: Local/pre@tc-maint\n' > "$R/var/spool/asterisk/outgoing/pre.call"
@@ -442,42 +442,42 @@ check "--rollback of an older restore point: the call file queued after it is qu
 run "$EXP"
 check "after a rollback the same export imports again" "[ $rc = 0 ] && [ \"\$(stepstatus)\" = '$alldone' ]"
 
-echo "# rollback: nftables of a restore point (FX-106)"
+echo "# rollback: nftables of a restore point"
 nftold() { # punto de restauración como lo escribían la 5.0.0.45 y la 5.0.0.46: el ruleset completo en nft-ruleset.txt
     local RPD=$R/var/lib/tlania/import/restore-point
     rm -rf "$RPD/nft-tables.tsv" "$RPD/nft"; cat > "$RPD/nft-ruleset.txt"
     (cd "$RPD" && find . -type f ! -name SHA256SUMS -printf '%P\n' | LC_ALL=C sort | xargs sha256sum > SHA256SUMS)
 }
 fresh; nftrs '' > "$STUB/nft"; run "$EXP"; nftrs imported-marker > "$STUB/nft"; rm -f "$STUB/nft.loaded"; run --rollback
-check "--rollback (FX-106): no table inet tlania at the restore point: the imported one is deleted, nothing else loaded (rc=$rc)" "[ $rc = 0 ] && [ \"\$(cat '$STUB/nft.loaded')\" = \"\$(printf 'add table inet tlania\ndelete table inet tlania')\" ]"
+check "--rollback: no table inet tlania at the restore point: the imported one is deleted, nothing else loaded (rc=$rc)" "[ $rc = 0 ] && [ \"\$(cat '$STUB/nft.loaded')\" = \"\$(printf 'add table inet tlania\ndelete table inet tlania')\" ]"
 fresh; run "$EXP"; nftrs old-rp-marker | nftold; nftrs imported-marker > "$STUB/nft"; rm -f "$STUB/nft.loaded"; run --rollback
-check "--rollback (FX-106) of a 5.0.0.46 restore point (full ruleset with iptables-nft rules): exit 0, only table inet tlania of the file reloaded, the other tables named as left alone (rc=$rc)" "[ $rc = 0 ] && grep -q 'comment \"old-rp-marker\"' '$STUB/nft.loaded' && ! grep -q -e 'flush ruleset' -e 'table ip nat' -e ' xt ' '$STUB/nft.loaded' && echo \"\$out\" | grep -q 'left as they are: ip nat'"
+check "--rollback of a 5.0.0.46 restore point (full ruleset with iptables-nft rules): exit 0, only table inet tlania of the file reloaded, the other tables named as left alone (rc=$rc)" "[ $rc = 0 ] && grep -q 'comment \"old-rp-marker\"' '$STUB/nft.loaded' && ! grep -q -e 'flush ruleset' -e 'table ip nat' -e ' xt ' '$STUB/nft.loaded' && echo \"\$out\" | grep -q 'left as they are: ip nat'"
 fresh; run "$EXP"; printf 'table inet tlania {\n\tchain input {\n' | nftold; rm -f "$STUB/nft.loaded"; run --rollback
-check "--rollback (FX-106) of an older restore point whose ruleset cannot be read: exit 0, nftables skipped with a message, nothing loaded (rc=$rc)" "[ $rc = 0 ] && [ ! -e '$STUB/nft.loaded' ] && echo \"\$out\" | grep -q 'nftables NOT restored'"
+check "--rollback of an older restore point whose ruleset cannot be read: exit 0, nftables skipped with a message, nothing loaded (rc=$rc)" "[ $rc = 0 ] && [ ! -e '$STUB/nft.loaded' ] && echo \"\$out\" | grep -q 'nftables NOT restored'"
 
 fresh; nftrs rp-marker > "$STUB/nft"; run "$EXP"; RPD=$R/var/lib/tlania/import/restore-point
 grep -qx 'inet	tlania	nft/inet-tlania.nft' "$RPD/nft-tables.tsv" || echo "WARN: the restore point did not record table inet tlania"
 : > "$RPD/nft/inet-tlania.nft"
 (cd "$RPD" && find . -type f ! -name SHA256SUMS -printf '%P\n' | LC_ALL=C sort | xargs sha256sum > SHA256SUMS)
 nftrs imported-marker > "$STUB/nft"; rm -f "$STUB/nft.loaded"; run --rollback
-check "--rollback (FX-106) with an empty recorded table file: refused, nothing loaded, never reported restored (rc=$rc)" "[ $rc = 1 ] && [ ! -e '$STUB/nft.loaded' ] && echo \"\$out\" | grep -q 'lacks the nftables table inet tlania' && ! echo \"\$out\" | grep -q 'inet tlania restored'"
+check "--rollback with an empty recorded table file: refused, nothing loaded, never reported restored (rc=$rc)" "[ $rc = 1 ] && [ ! -e '$STUB/nft.loaded' ] && echo \"\$out\" | grep -q 'lacks the nftables table inet tlania' && ! echo \"\$out\" | grep -q 'inet tlania restored'"
 
 rpsum() { (cd "$R/var/lib/tlania/import/restore-point" && find . -type f ! -name SHA256SUMS -printf '%P\n' | LC_ALL=C sort | xargs sha256sum > SHA256SUMS); }
 for row in 'ip	nat	-' 'inet	tlania	nft/../inet-tlania.nft'; do
     fresh; nftrs rp-marker > "$STUB/nft"; run "$EXP"; printf '%s\n' "$row" > "$R/var/lib/tlania/import/restore-point/nft-tables.tsv"; rpsum
     rm -f "$STUB/nft.loaded"; run --rollback
-    check "--rollback (FX-106) refuses the nft-tables.tsv row '$row': nothing loaded (rc=$rc)" "[ $rc = 1 ] && [ ! -e '$STUB/nft.loaded' ] && echo \"\$out\" | grep -q 'unexpected line'"
+    check "--rollback refuses the nft-tables.tsv row '$row': nothing loaded (rc=$rc)" "[ $rc = 1 ] && [ ! -e '$STUB/nft.loaded' ] && echo \"\$out\" | grep -q 'unexpected line'"
 done
 
 echo "# absent modules: no broken-module notification after the import"
 fresh; printf '%s\n' "INSERT INTO asterisk.notifications VALUES ('tlaniapbx', 'modules_broken', 100, 'You have a broken module', 'tts', '', 0, 0, 1700000000);" > "$STUB/schema.sql"; run "$EXP"
 check "absent modules: the broken-module notification raised for the removed record is gone (rc=$rc)" "[ $rc = 0 ] && [ \"\$(q \"SELECT COUNT(*) FROM asterisk.notifications WHERE id = 'modules_broken'\")\" = 0 ] && [ \"\$(q \"SELECT COUNT(*) FROM asterisk.notifications WHERE module = 'tlaniapbx'\")\" = 1 ]"
-echo "# F-028: the SQLite files of the source are in place before the schema step applies the module deltas"
+echo "# the SQLite files of the source are in place before the schema step applies the module deltas"
 # un Tlania nuevo ya tiene la columna que agrega el delta; el registro del módulo vuelve a la versión del
 # origen y el delta se aplica otra vez: sobre la acl.db del origen, nunca sobre la de la instalación nueva
 fresh; sqlite3 "$R/var/www/db/acl.db" "ALTER TABLE acl_user ADD COLUMN password_hash varchar(255)"; touch "$STUB/acl-delta"; run "$EXP"
-check "F-028: the import of a source without the column finishes (rc=$rc: $(echo "$out" | grep -m1 -P '^STEP\t\S+\tfailed' | tr '\t' ' '))" "[ $rc = 0 ] && [ \"\$(stepstatus)\" = '$alldone' ]"
-check "F-028: the source acl.db is imported and has the column added by the module delta" "[ \"\$(sqlite3 '$R/var/www/db/acl.db' 'select group_concat(id) from acl_user')\" = '1,2' ] && sqlite3 '$R/var/www/db/acl.db' 'select password_hash from acl_user' > /dev/null 2>&1"
+check "the import of a source without the column finishes (rc=$rc: $(echo "$out" | grep -m1 -P '^STEP\t\S+\tfailed' | tr '\t' ' '))" "[ $rc = 0 ] && [ \"\$(stepstatus)\" = '$alldone' ]"
+check "the source acl.db is imported and has the column added by the module delta" "[ \"\$(sqlite3 '$R/var/www/db/acl.db' 'select group_concat(id) from acl_user')\" = '1,2' ] && sqlite3 '$R/var/www/db/acl.db' 'select password_hash from acl_user' > /dev/null 2>&1"
 
 echo "# an item that cannot be adapted is rejected and the rest is imported"
 SASLDB_JUNK=1 make_export "$scratch/junkexp"
@@ -500,25 +500,25 @@ check "dry run of an Issabel 4 export: refused, naming the essential item and wh
 run "$scratch/el7exp"
 check "the import of an Issabel 4 export stops before any change: no state, databases and files unchanged (rc=$rc)" "[ $rc = 1 ] && echo \"\$out\" | grep -q 'essential item mariadb-asterisk cannot be adapted' && [ ! -e '$R/var/lib/tlania/import/state' ] && [ \"\$(dbsnap)\" = '$dbb' ] && [ \"\$(snapshot_data)\" = \"\$pre\" ]"
 
-echo "# F-029: a Berkeley DB sasldb without the .db suffix (EL7/EL8) is read"
+echo "# a Berkeley DB sasldb without the .db suffix (EL7/EL8) is read"
 if [ "$PYBDB" = 1 ]; then
     SASLDB_BDB=1 make_export "$scratch/bdbexp"
     fresh; run "$scratch/bdbexp"
-    check "F-029: the import of a Berkeley DB sasldb2 finishes (rc=$rc: $(echo "$out" | grep -m1 -P '^STEP\t\S+\tfailed' | tr '\t' ' '))" "[ $rc = 0 ] && [ \"\$(stepstatus)\" = '$alldone' ]"
-    check "F-029: its account recreated with saslpasswd2" "[ \"\$(cut -d' ' -f1 '$STUB/sasl.log')\" = alice@example.test ] && [ \"\$(cut -d' ' -f2 '$STUB/sasl.log')\" = \"\$(printf %s '$MAILPW' | sha256sum | cut -c1-16)\" ]"
+    check "the import of a Berkeley DB sasldb2 finishes (rc=$rc: $(echo "$out" | grep -m1 -P '^STEP\t\S+\tfailed' | tr '\t' ' '))" "[ $rc = 0 ] && [ \"\$(stepstatus)\" = '$alldone' ]"
+    check "its account recreated with saslpasswd2" "[ \"\$(cut -d' ' -f1 '$STUB/sasl.log')\" = alice@example.test ] && [ \"\$(cut -d' ' -f2 '$STUB/sasl.log')\" = \"\$(printf %s '$MAILPW' | sha256sum | cut -c1-16)\" ]"
 else
     echo "SKIP: python3 dbm.ndbm over Berkeley DB not available (Berkeley DB sasldb case)"
 fi
 
-echo "# F-030: a table created by a module during the import takes the collation of its database"
+echo "# a table created by a module during the import takes the collation of its database"
 fresh; touch "$STUB/module-table"; run "$EXP"
 dbcoll=$(q "SELECT default_collation_name FROM information_schema.schemata WHERE schema_name = 'asterisk'")
-check "F-030: the import finishes and retrieve_conf joins the new table with an imported one (rc=$rc: $(echo "$out" | grep -m1 -P '^STEP\t\S+\tfailed' | tr '\t' ' '))" "[ $rc = 0 ] && [ \"\$(stepstatus)\" = '$alldone' ]"
-check "F-030: the new table converted to the collation of asterisk ($dbcoll) and reported" "[ \"\$(q \"SELECT table_collation FROM information_schema.tables WHERE table_schema = 'asterisk' AND table_name = 'superfecta_to_incoming'\")\" = '$dbcoll' ] && grep -q 'asterisk.superfecta_to_incoming: created during the import with utf8mb4_.*, converted to $dbcoll' '$R/var/log/tlania/import.log'"
-check "F-030: the imported tables keep their collation (users utf8mb4_unicode_ci, MyISAM fax_details latin1_swedish_ci)" "[ \"\$(q \"SELECT GROUP_CONCAT(table_collation ORDER BY table_name) FROM information_schema.tables WHERE table_schema = 'asterisk' AND table_name IN ('fax_details', 'users')\")\" = 'latin1_swedish_ci,utf8mb4_unicode_ci' ]"
-check "F-030: the imported settings table keeps its collation after its rename (tlaniapbx_settings utf8mb4_general_ci)" "[ \"\$(q \"SELECT table_collation FROM information_schema.tables WHERE table_schema = 'asterisk' AND table_name = 'tlaniapbx_settings'\")\" = 'utf8mb4_general_ci' ]"
+check "the import finishes and retrieve_conf joins the new table with an imported one (rc=$rc: $(echo "$out" | grep -m1 -P '^STEP\t\S+\tfailed' | tr '\t' ' '))" "[ $rc = 0 ] && [ \"\$(stepstatus)\" = '$alldone' ]"
+check "the new table converted to the collation of asterisk ($dbcoll) and reported" "[ \"\$(q \"SELECT table_collation FROM information_schema.tables WHERE table_schema = 'asterisk' AND table_name = 'superfecta_to_incoming'\")\" = '$dbcoll' ] && grep -q 'asterisk.superfecta_to_incoming: created during the import with utf8mb4_.*, converted to $dbcoll' '$R/var/log/tlania/import.log'"
+check "the imported tables keep their collation (users utf8mb4_unicode_ci, MyISAM fax_details latin1_swedish_ci)" "[ \"\$(q \"SELECT GROUP_CONCAT(table_collation ORDER BY table_name) FROM information_schema.tables WHERE table_schema = 'asterisk' AND table_name IN ('fax_details', 'users')\")\" = 'latin1_swedish_ci,utf8mb4_unicode_ci' ]"
+check "the imported settings table keeps its collation after its rename (tlaniapbx_settings utf8mb4_general_ci)" "[ \"\$(q \"SELECT table_collation FROM information_schema.tables WHERE table_schema = 'asterisk' AND table_name = 'tlaniapbx_settings'\")\" = 'utf8mb4_general_ci' ]"
 
-echo "# F-031: verify warns about the known changes of the modules and still fails on any other loss"
+echo "# verify warns about the known changes of the modules and still fails on any other loss"
 # $STUB/schema.sql: install_amp como los install.php de fax, cidlookup y superfecta y el registro de módulos
 migrations() {
     printf '%s\n' "USE asterisk;" "DELETE FROM asterisk.globals WHERE variable IN ('FAX_RX', 'FAX_RX_EMAIL', 'FAX_RX_FROM');" \
@@ -531,33 +531,33 @@ migrations() {
 }
 fresh; migrations; run "$EXP"
 rep=$(ls "$R"/var/lib/tlania/import/report/import-*.txt 2> /dev/null | head -1)
-check "F-031: module migrations are not a verify failure (rc=$rc: $(echo "$out" | grep -m1 -P '^STEP\t\S+\tfailed' | tr '\t' ' '))" "[ $rc = 0 ] && [ \"\$(stepstatus)\" = '$alldone' ]"
-check "F-031: each known change is a WARN line of the report with its reason" "[ -n '$rep' ] && grep -q 'WARN: mariadb asterisk.globals: 1, manifest 4 (fax' '$rep' && grep -q 'asterisk.globals: 1, manifest 4 (.*the 1 rows present after the load (by variable) are all still there' '$rep' && grep -q 'WARN: mariadb asterisk.modules: 3, manifest 2 (' '$rep' && grep -q 'WARN: mariadb asterisk.cidlookup_incoming: 1, manifest 3 (' '$rep' && grep -q 'WARN: sqlite iptables.db filter: 3, manifest 2 (' '$rep' && grep -q 'WARN: sqlite email.db statistics: 1, manifest 2 (' '$rep' && grep -q 'WARN: mariadb asterisk.customcontexts_includes_list: 2, manifest 1 (customcontexts' '$rep'"
-check "F-031: the cidlookup row with a lookup source and a route is kept" "[ \"\$(q 'SELECT CONCAT_WS(0x3a, cidlookup_id, extension) FROM asterisk.cidlookup_incoming')\" = '2:5550002000' ]"
+check "module migrations are not a verify failure (rc=$rc: $(echo "$out" | grep -m1 -P '^STEP\t\S+\tfailed' | tr '\t' ' '))" "[ $rc = 0 ] && [ \"\$(stepstatus)\" = '$alldone' ]"
+check "each known change is a WARN line of the report with its reason" "[ -n '$rep' ] && grep -q 'WARN: mariadb asterisk.globals: 1, manifest 4 (fax' '$rep' && grep -q 'asterisk.globals: 1, manifest 4 (.*the 1 rows present after the load (by variable) are all still there' '$rep' && grep -q 'WARN: mariadb asterisk.modules: 3, manifest 2 (' '$rep' && grep -q 'WARN: mariadb asterisk.cidlookup_incoming: 1, manifest 3 (' '$rep' && grep -q 'WARN: sqlite iptables.db filter: 3, manifest 2 (' '$rep' && grep -q 'WARN: sqlite email.db statistics: 1, manifest 2 (' '$rep' && grep -q 'WARN: mariadb asterisk.customcontexts_includes_list: 2, manifest 1 (customcontexts' '$rep'"
+check "the cidlookup row with a lookup source and a route is kept" "[ \"\$(q 'SELECT CONCAT_WS(0x3a, cidlookup_id, extension) FROM asterisk.cidlookup_incoming')\" = '2:5550002000' ]"
 fresh; migrations; echo "DELETE FROM asterisk.cidlookup_incoming WHERE cidlookup_id = 2;" >> "$STUB/schema.sql"; run "$EXP"
-check "F-031: losing a cidlookup row with a lookup source and a route still fails verify (rc=$rc)" "[ $rc = 1 ] && echo \"\$out\" | grep -qP '^STEP\tverify\tfailed.*mariadb asterisk'"
+check "losing a cidlookup row with a lookup source and a route still fails verify (rc=$rc)" "[ $rc = 1 ] && echo \"\$out\" | grep -qP '^STEP\tverify\tfailed.*mariadb asterisk'"
 fresh; migrations; echo "DELETE FROM asterisk.globals WHERE variable = 'RINGTIMER';" >> "$STUB/schema.sql"; run "$EXP"
-check "F-031: losing a global that is not a fax setting still fails verify (rc=$rc)" "[ $rc = 1 ] && echo \"\$out\" | grep -qP '^STEP\tverify\tfailed.*mariadb asterisk'"
+check "losing a global that is not a fax setting still fails verify (rc=$rc)" "[ $rc = 1 ] && echo \"\$out\" | grep -qP '^STEP\tverify\tfailed.*mariadb asterisk'"
 fresh; migrations; echo "DELETE FROM filter WHERE id = 1;" > "$STUB/iptables.sql"; run "$EXP"
-check "F-031: iptables.db losing a rule still fails verify (rc=$rc)" "[ $rc = 1 ] && echo \"\$out\" | grep -qP '^STEP\tverify\tfailed.*iptables.db'"
+check "iptables.db losing a rule still fails verify (rc=$rc)" "[ $rc = 1 ] && echo \"\$out\" | grep -qP '^STEP\tverify\tfailed.*iptables.db'"
 # las reglas comparan qué filas siguen (por su clave), no cuántas: perder una y ganar otra no se compensa
 fresh; migrations; echo "DELETE FROM asterisk.globals WHERE variable = 'RINGTIMER'; INSERT INTO asterisk.globals VALUES ('NEWVAR', 'x');" >> "$STUB/schema.sql"; run "$EXP"
-check "F-031: a global lost and another added while the fax ones move still fails verify and names the lost one (rc=$rc)" "[ $rc = 1 ] && echo \"\$out\" | grep -qP '^STEP\tverify\tfailed.*mariadb asterisk' && cat \"$R\"/var/lib/tlania/import/report/import-*.txt | grep -q 'asterisk.globals: 1, manifest 4 (lost since the load: RINGTIMER)'"
+check "a global lost and another added while the fax ones move still fails verify and names the lost one (rc=$rc)" "[ $rc = 1 ] && echo \"\$out\" | grep -qP '^STEP\tverify\tfailed.*mariadb asterisk' && cat \"$R\"/var/lib/tlania/import/report/import-*.txt | grep -q 'asterisk.globals: 1, manifest 4 (lost since the load: RINGTIMER)'"
 fresh; migrations; printf '%s\n' "DELETE FROM filter WHERE id = 1;" "INSERT INTO filter VALUES (3, 'INPUT', 'ANY', '', '0.0.0.0/0', '0.0.0.0/0', 'TCP', 'ANY', '9', '', '', 'ACCEPT', 3, 1, '');" "INSERT INTO filter VALUES (4, 'INPUT', 'ANY', '', '0.0.0.0/0', '0.0.0.0/0', 'TCP', 'ANY', '10', '', '', 'ACCEPT', 4, 1, '');" > "$STUB/iptables.sql"; run "$EXP"
-check "F-031: iptables.db losing a rule while gaining two (more rows) still fails verify (rc=$rc)" "[ $rc = 1 ] && echo \"\$out\" | grep -qP '^STEP\tverify\tfailed.*iptables.db'"
+check "iptables.db losing a rule while gaining two (more rows) still fails verify (rc=$rc)" "[ $rc = 1 ] && echo \"\$out\" | grep -qP '^STEP\tverify\tfailed.*iptables.db'"
 fresh; migrations; echo "DELETE FROM asterisk.cidlookup_incoming WHERE cidlookup_id = 2; INSERT INTO asterisk.cidlookup_incoming VALUES (2, '5550001000', '');" >> "$STUB/schema.sql"; run "$EXP"
-check "F-031: a cidlookup row with source and route replaced by another still fails verify (rc=$rc)" "[ $rc = 1 ] && echo \"\$out\" | grep -qP '^STEP\tverify\tfailed.*mariadb asterisk'"
+check "a cidlookup row with source and route replaced by another still fails verify (rc=$rc)" "[ $rc = 1 ] && echo \"\$out\" | grep -qP '^STEP\tverify\tfailed.*mariadb asterisk'"
 # con el mismo número de filas que el manifiesto también se comprueban las claves
 fresh; echo "DELETE FROM asterisk.globals WHERE variable = 'RINGTIMER'; INSERT INTO asterisk.globals VALUES ('NEWVAR', 'x');" > "$STUB/schema.sql"; run "$EXP"
-check "F-031: a global lost and an unknown one added, with the manifest row count, still fails verify naming the lost one (rc=$rc)" "[ $rc = 1 ] && echo \"\$out\" | grep -qP '^STEP\tverify\tfailed.*mariadb asterisk' && cat \"$R\"/var/lib/tlania/import/report/import-*.txt | grep -q 'asterisk.globals: 4, manifest 4 (lost since the load: RINGTIMER)'"
+check "a global lost and an unknown one added, with the manifest row count, still fails verify naming the lost one (rc=$rc)" "[ $rc = 1 ] && echo \"\$out\" | grep -qP '^STEP\tverify\tfailed.*mariadb asterisk' && cat \"$R\"/var/lib/tlania/import/report/import-*.txt | grep -q 'asterisk.globals: 4, manifest 4 (lost since the load: RINGTIMER)'"
 fresh; printf '%s\n' "DELETE FROM filter WHERE id = 1;" "INSERT INTO filter VALUES (3, 'INPUT', 'ANY', '', '0.0.0.0/0', '0.0.0.0/0', 'TCP', 'ANY', '9', '', '', 'ACCEPT', 3, 1, '');" > "$STUB/iptables.sql"; run "$EXP"
-check "F-031: iptables.db losing a rule and gaining one (same count) still fails verify (rc=$rc)" "[ $rc = 1 ] && echo \"\$out\" | grep -qP '^STEP\tverify\tfailed.*iptables.db.*lost since the load: 1'"
+check "iptables.db losing a rule and gaining one (same count) still fails verify (rc=$rc)" "[ $rc = 1 ] && echo \"\$out\" | grep -qP '^STEP\tverify\tfailed.*iptables.db.*lost since the load: 1'"
 # un estado sin las claves de la carga (escrito por una versión anterior): verify no pasa en silencio
 dropkept() { php -r '$f = $argv[1]; $s = json_decode(file_get_contents($f), TRUE); unset($s["flags"]["verify_kept"]); file_put_contents($f, json_encode($s, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)."\n");' "$R/var/lib/tlania/import/state"; }
 fresh; migrations; TLANIA_IMPORT_FAIL_AT=verify run "$EXP"; dropkept; run "$EXP"
-check "F-031: a state without the load keys and a changed count fails verify, saying the rows were not checked (rc=$rc)" "[ $rc = 1 ] && echo \"\$out\" | grep -qP '^STEP\tverify\tfailed.*mariadb asterisk' && cat \"$R\"/var/lib/tlania/import/report/import-*.txt | grep -q 'asterisk.globals: 1, manifest 4 (rows not checked by key'"
+check "a state without the load keys and a changed count fails verify, saying the rows were not checked (rc=$rc)" "[ $rc = 1 ] && echo \"\$out\" | grep -qP '^STEP\tverify\tfailed.*mariadb asterisk' && cat \"$R\"/var/lib/tlania/import/report/import-*.txt | grep -q 'asterisk.globals: 1, manifest 4 (rows not checked by key'"
 fresh; TLANIA_IMPORT_FAIL_AT=verify run "$EXP"; dropkept; run "$EXP"
-check "F-031: a state without the load keys and equal counts passes with an explicit WARN per table (rc=$rc)" "[ $rc = 0 ] && cat \"$R\"/var/lib/tlania/import/report/import-*.txt | grep -q 'WARN: mariadb asterisk.globals: 4, manifest 4 (rows not checked by key' && cat \"$R\"/var/lib/tlania/import/report/import-*.txt | grep -q 'WARN: sqlite iptables.db filter: 2, manifest 2 (rows not checked by key'"
+check "a state without the load keys and equal counts passes with an explicit WARN per table (rc=$rc)" "[ $rc = 0 ] && cat \"$R\"/var/lib/tlania/import/report/import-*.txt | grep -q 'WARN: mariadb asterisk.globals: 4, manifest 4 (rows not checked by key' && cat \"$R\"/var/lib/tlania/import/report/import-*.txt | grep -q 'WARN: sqlite iptables.db filter: 2, manifest 2 (rows not checked by key'"
 
 echo "# verify: only session/cache tables may lose rows"
 fresh; touch "$STUB/rc-users"; run "$EXP"
@@ -645,24 +645,24 @@ fixsha() { # ruta-relativa: su sha256 y su tamaño en el manifiesto de la export
     resum
 }
 MARK=$scratch/pwned-by-dump
-# F1: un comando del cliente mysql en un volcado (el escape de shell \!) nunca se ejecuta
+# Un comando del cliente mysql en un volcado (el escape de shell \!) nunca se ejecuta
 fresh; dbb=$(dbsnap); rm -f "$MARK"; mkx
 { printf '\\! touch %s\n' "$MARK"; cat "$EXP/mariadb/asteriskcdrdb.sql"; } > "$scratch/bad/mariadb/asteriskcdrdb.sql"; fixsha mariadb/asteriskcdrdb.sql
 run --dry-run "$scratch/bad"; rc1=$rc; out1=$out; run "$scratch/bad"
-check "F1: a dump line starting with a client command (\\!) is refused by the export check, dry run and import, and never runs" "[ $rc1 = 1 ] && echo \"\$out1\" | grep -q 'client command' && refused 'mariadb/asteriskcdrdb.sql line 1 starts with the client command' && [ ! -e '$MARK' ]"
+check "a dump line starting with a client command (\\!) is refused by the export check, dry run and import, and never runs" "[ $rc1 = 1 ] && echo \"\$out1\" | grep -q 'client command' && refused 'mariadb/asteriskcdrdb.sql line 1 starts with the client command' && [ ! -e '$MARK' ]"
 fresh; rm -f "$MARK"; mkx
 # sin la línea "enable the sandbox mode" de un mariadb-dump reciente (un volcado de EL7/EL8 no la tiene)
 { grep -v 'enable the sandbox mode' "$EXP/mariadb/asteriskcdrdb.sql"; printf 'SELECT 1; \\! touch %s\n' "$MARK"; } > "$scratch/bad/mariadb/asteriskcdrdb.sql"; fixsha mariadb/asteriskcdrdb.sql
 run "$scratch/bad"
-check "F1: a client command inside a dump line: the client runs with --sandbox, the mariadb step fails and nothing runs" "[ $rc = 1 ] && echo \"\$out\" | grep -qP '^STEP\\tmariadb\\tfailed' && [ ! -e '$MARK' ]"
-# F2: la importación lee solo su propia copia de la exportación, accesible solo para root
+check "a client command inside a dump line: the client runs with --sandbox, the mariadb step fails and nothing runs" "[ $rc = 1 ] && echo \"\$out\" | grep -qP '^STEP\\tmariadb\\tfailed' && [ ! -e '$MARK' ]"
+# La importación lee solo su propia copia de la exportación, accesible solo para root
 echo 'TOP-SECRET-line' > "$scratch/secret.txt"
 fresh; mkx; printf "rm -f '%s'; ln -s '%s' '%s'\n" "$scratch/bad/sqlite/settings.db" "$scratch/secret.txt" "$scratch/bad/sqlite/settings.db" > "$STUB/swap.sh"
 run "$scratch/bad"
-check "F2: a member swapped for a symbolic link after the export check: the import uses its own copy (rc=$rc)" "[ $rc = 0 ] && [ ! -e '$STUB/swap.sh' ] && [ -L '$scratch/bad/sqlite/settings.db' ] && ! grep -q TOP-SECRET '$R/var/www/db/settings.db' && [ \"\$(sqlite3 '$R/var/www/db/settings.db' \"select value from settings where key = 'language'\")\" = es ]"
+check "a member swapped for a symbolic link after the export check: the import uses its own copy (rc=$rc)" "[ $rc = 0 ] && [ ! -e '$STUB/swap.sh' ] && [ -L '$scratch/bad/sqlite/settings.db' ] && ! grep -q TOP-SECRET '$R/var/www/db/settings.db' && [ \"\$(sqlite3 '$R/var/www/db/settings.db' \"select value from settings where key = 'language'\")\" = es ]"
 fresh; dbb=$(dbsnap); mkx; chmod go+w "$scratch/bad/sqlite"; run "$scratch/bad"
-check "F2: an export directory with a subdirectory writable by others is refused" "refused 'writable by group or others: sqlite'"
-# F3: el descifrado se detiene en el tamaño que permite el espacio libre
+check "an export directory with a subdirectory writable by others is refused" "refused 'writable by group or others: sqlite'"
+# El descifrado se detiene en el tamaño que permite el espacio libre
 if [ -n "$GPG" ]; then
     mkdir -p "$scratch/bomb" "$scratch/gh"; chmod 700 "$scratch/gh"
     head -c 64M /dev/zero | gpg --homedir "$scratch/gh" --batch --quiet --pinentry-mode loopback --passphrase-file "$scratch/pass" -z 9 --symmetric -o "$scratch/bomb/tlania-export-bomb.tar.gpg" 2> /dev/null
@@ -671,17 +671,17 @@ if [ -n "$GPG" ]; then
     fresh; export TLANIA_IMPORT_FREE_BYTES=20000000
     run --dry-run --passphrase-file "$scratch/pass" "$scratch/bomb/tlania-export-bomb.tar.gpg"
     unset TLANIA_IMPORT_FREE_BYTES
-    check "F3: a decompression bomb (64 MiB) is stopped after 9000000 bytes (0.45 x the free space), refused, nothing left" "[ $rc = 1 ] && echo \"\$out\" | grep -q 'larger than the free space allows (stopped after 9000000 bytes)' && [ -z \"\$(ls -A '$R/var/tmp/tlania-import' 2> /dev/null)\" ]"
+    check "a decompression bomb (64 MiB) is stopped after 9000000 bytes (0.45 x the free space), refused, nothing left" "[ $rc = 1 ] && echo \"\$out\" | grep -q 'larger than the free space allows (stopped after 9000000 bytes)' && [ -z \"\$(ls -A '$R/var/tmp/tlania-import' 2> /dev/null)\" ]"
 fi
-# F4: el estado previo de Asterisk sobrevive a un kill justo después de detenerlo
+# El estado previo de Asterisk sobrevive a un kill justo después de detenerlo
 fresh; touch "$STUB/killonstop"; run "$EXP"; rc1=$rc; run "$EXP"
-check "F4: killed right after Asterisk is stopped, the resumed import starts it again (rc $rc1 then $rc)" "[ $rc1 != 0 ] && [ $rc = 0 ] && [ -e '$STUB/up-asterisk.service' ] && grep -qP '^asterisk\\tactive$' '$R/var/lib/tlania/import/restore-point/units.tsv'"
-# F5: los caracteres de control de la exportación nunca llegan a la terminal ni al informe
+check "killed right after Asterisk is stopped, the resumed import starts it again (rc $rc1 then $rc)" "[ $rc1 != 0 ] && [ $rc = 0 ] && [ -e '$STUB/up-asterisk.service' ] && grep -qP '^asterisk\\tactive$' '$R/var/lib/tlania/import/restore-point/units.tsv'"
+# Los caracteres de control de la exportación nunca llegan a la terminal ni al informe
 fresh; mkx; printf 'eth9 PWNED-TITLE\033]0;x\007\033[2J\n' >> "$scratch/bad/report/network.txt"; fixsha report/network.txt
 php -r '$f = $argv[1]; $m = json_decode(file_get_contents($f), TRUE); $m["warnings"][0]["text"] .= "\033[31m"; file_put_contents($f, json_encode($m, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)."\n");' "$scratch/bad/manifest.json"; resum
 run --dry-run "$scratch/bad"; rc1=$rc; esc1=$(printf '%s' "$out" | grep -c $'\033'); run "$scratch/bad"; esc2=$(printf '%s' "$out" | grep -c $'\033')
 rep=$(ls "$R"/var/lib/tlania/import/report/import-*.txt 2> /dev/null | head -1)
-check "F5: no control character of the report files or the manifest printed, logged or written to the report" "[ $rc1 = 0 ] && [ $esc1 = 0 ] && [ $rc = 0 ] && [ $esc2 = 0 ] && grep -q 'PWNED-TITLE' '$rep' && ! grep -q \$'\\033' '$rep' '$R/var/log/tlania/import.log'"
+check "no control character of the report files or the manifest printed, logged or written to the report" "[ $rc1 = 0 ] && [ $esc1 = 0 ] && [ $rc = 0 ] && [ $esc2 = 0 ] && grep -q 'PWNED-TITLE' '$rep' && ! grep -q \$'\\033' '$rep' '$R/var/log/tlania/import.log'"
 # M1: un archivo SQLite que perdió una tabla o filas del manifiesto hace fallar verify
 fresh; mkx; : > "$scratch/bad/sqlite/acl.db"; fixsha sqlite/acl.db; run "$scratch/bad"
 check "M1: a 0-byte acl.db (sums fixed) fails verify, exit 1 (rc=$rc)" "[ $rc = 1 ] && echo \"\$out\" | grep -qP '^STEP\\tverify\\tfailed' && echo \"\$out\" | grep -q 'acl_user missing'"

@@ -19,7 +19,7 @@
 # SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
 # SPDX-License-Identifier: GPL-2.0-or-later
 # shellcheck disable=SC2015  # pass/fail nunca fallan
-# T3-14: el resumen de additionals/etc/profile.d/login-info.sh dejaba vacío «Swap usage:» con el
+# El resumen de additionals/etc/profile.d/login-info.sh dejaba vacío «Swap usage:» con el
 # sistema en español, porque `free` imprime «Inter:» en lugar de «Swap:». Con un `free` simulado que
 # responde en español (salvo con LC_ALL=C), el uso de swap y el de memoria deben salir con su valor.
 # Uso: sh tests/login_info_test.sh

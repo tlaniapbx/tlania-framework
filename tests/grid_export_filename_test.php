@@ -21,7 +21,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 /*
- * C-11 (recorrido alpha.6): el nombre de los archivos exportados por la grilla llevaba el mes
+ * El nombre de los archivos exportados por la grilla llevaba el mes
  * en inglés («Report-2026Dec09.120000.csv»), porque paloSantoGrid usaba date("YMd.His").
  * Ahora la fecha es numérica y no depende del idioma: «Report-20261209.120000.csv».
  * Se conserva lo anterior: el prefijo («Report-» por omisión o el que fija el módulo con

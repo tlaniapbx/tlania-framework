@@ -21,7 +21,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 /*
- * Recorrido alpha.6, falla A-05: un usuario cuyo grupo no tiene permisos veía la página en blanco
+ * Un usuario cuyo grupo no tiene permisos veía la página en blanco
  * «FATAL: Unable to render with empty menu!» (die() en paloSantoNavigation::renderMenuTemplates()).
  * Ahora recibe un aviso traducido con el aspecto del tema (hojas de estilo del inicio de sesión del
  * tema activo) y un botón para cerrar sesión (index.php?logout=yes).
@@ -63,18 +63,18 @@ function render_empty_menu($lang)
 }
 
 $es = render_empty_menu('es');
-check(strpos($es, 'FATAL') === false, 'A-05: no "FATAL: Unable to render with empty menu!" text');
-check(strpos($es, 'Su grupo no tiene permisos') !== false, 'A-05: Spanish notice "Su grupo no tiene permisos..."');
+check(strpos($es, 'FATAL') === false, 'no "FATAL: Unable to render with empty menu!" text');
+check(strpos($es, 'Su grupo no tiene permisos') !== false, 'Spanish notice "Su grupo no tiene permisos..."');
 check(strpos($es, 'href="index.php?logout=yes"') !== false && strpos($es, 'Cerrar Sesión') !== false,
-    'A-05: the notice has a "Cerrar Sesión" button to index.php?logout=yes');
-check(strpos($es, 'themes/tlania/css/tlania-login.css') !== false, 'A-05: the notice uses the active theme stylesheets');
-check(stripos($es, '<!DOCTYPE html>') === 0 && strpos($es, '</html>') !== false, 'A-05: the notice is a complete HTML page');
-check(strpos($es, 'NOT-TERMINATED') === false, 'A-05: the request still ends after the notice (no shell without a menu)');
-check(!preg_match('/(Warning|Notice|Deprecated|Fatal error)/', $es), 'A-05: no PHP warnings in the notice');
+    'the notice has a "Cerrar Sesión" button to index.php?logout=yes');
+check(strpos($es, 'themes/tlania/css/tlania-login.css') !== false, 'the notice uses the active theme stylesheets');
+check(stripos($es, '<!DOCTYPE html>') === 0 && strpos($es, '</html>') !== false, 'the notice is a complete HTML page');
+check(strpos($es, 'NOT-TERMINATED') === false, 'the request still ends after the notice (no shell without a menu)');
+check(!preg_match('/(Warning|Notice|Deprecated|Fatal error)/', $es), 'no PHP warnings in the notice');
 
 $en = render_empty_menu('en');
 check(strpos($en, 'Your group has no permissions') !== false && strpos($en, 'Logout') !== false,
-    'A-05: English notice when the language is English');
+    'English notice when the language is English');
 
 echo "RESULT: $pass passed, $fail failed\n";
 exit($fail ? 1 : 0);

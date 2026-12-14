@@ -21,10 +21,10 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 /*
- * C-08 (recorrido alpha.6): en Reportes › Reporte CDR los campos «Fecha Inicio» y «Fecha Fin»
+ * En Reportes › Reporte CDR los campos «Fecha Inicio» y «Fecha Fin»
  * llevaban estilos en línea del tema viejo (texto marrón #840, fondo #fafafa, borde gris #999999)
  * que el tema actual no debe heredar; el tema ya da color, fondo y borde a los campos de texto.
- * Se conserva lo anterior: el ancho (10em, o 13em con hora, REP-018) y el botón de calendario
+ * Se conserva lo anterior: el ancho (10em, o 13em con hora) y el botón de calendario
  * que abre el selector. Se comprueba el campo visible con y sin meses traducidos (es y en).
  *
  * Uso: php tests/form_date_theme_style_test.php

@@ -95,7 +95,7 @@ check "state directory 0755 root:root" '[ "$(own /var/lib/tlania/modules)" = "ro
 check "the pass lock lives in the state directory, not in /run/lock" '[ -f /var/lib/tlania/modules/.lock ] && [ ! -e /run/lock/tlania-module-sync.lock ]'
 check "MariaDB wants tlania-module-sync.service (queued SQL)" 'grep -qx "Wants=tlania-module-sync.service" /usr/lib/systemd/system/mariadb.service.d/tlania-module-sync.conf && grep -q "^ConditionPathExistsGlob=/var/lib/tlania/modules/\*.queued" /usr/lib/systemd/system/tlania-module-sync.service'
 if [ -d /run/systemd/system ]; then
-    check "F5: systemd loaded the drop-in after install (MariaDB wants the pass unit)" 'systemctl show mariadb -p Wants | grep -q tlania-module-sync.service'
+    check "systemd loaded the drop-in after install (MariaDB wants the pass unit)" 'systemctl show mariadb -p Wants | grep -q tlania-module-sync.service'
 fi
 check "menu rows merged" '[ "$(sqlite3 /var/www/db/menu.db "select count(*) from menu")" -gt 0 ]'
 check "settings row tlania_version_release = package version" '[ "$(sqlite3 /var/www/db/settings.db "select value from settings where key=\"tlania_version_release\"")" = "$ver" ]'

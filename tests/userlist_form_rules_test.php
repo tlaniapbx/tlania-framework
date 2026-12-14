@@ -21,12 +21,12 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 /*
- * Sistema > Usuarios (recorrido alpha.6, fallas A-01, A-03 y A-04):
- *   A-01  Cancelar en el formulario de nuevo usuario o de edición vuelve a la lista sin guardar.
- *   A-03  Un usuario nuevo con espacios o signos en el nombre se rechaza, y una contraseña nueva
+ * Sistema > Usuarios:
+ *   Cancelar en el formulario de nuevo usuario o de edición vuelve a la lista sin guardar.
+ *   Un usuario nuevo con espacios o signos en el nombre se rechaza, y una contraseña nueva
  *         (alta o cambio) necesita al menos paloACL::PASSWORD_MIN_LENGTH caracteres; editar un
  *         usuario sin cambiar su contraseña sigue funcionando.
- *   A-04  El error de usuario repetido de paloACL se muestra traducido («El usuario ya existe»).
+ *   El error de usuario repetido de paloACL se muestra traducido («El usuario ya existe»).
  *
  * El módulo se carga con la clase paloACL real (sus reglas estáticas) y una subclase que no toca la
  * base de datos; paloForm y Smarty son simulados. Los textos pasan por los catálogos es.lang reales
@@ -118,65 +118,65 @@ function msg($smarty) { return isset($smarty->vars['mb_message']) ? $smarty->var
 $good = array('name' => 'qa-a-u1', 'description' => 'QA', 'group' => 1,
     'password1' => 'Qa-A-pass1!', 'password2' => 'Qa-A-pass1!');
 
-/* ---- A-01 Cancelar ---- */
+/* ---- Cancelar ---- */
 list($out, $acl) = run_form(array('cancel' => 'Cancelar') + $good);
-check($out === '' && empty($acl->calls), 'A-01: Cancel on the new-user form returns to the list without saving');
+check($out === '' && empty($acl->calls), 'Cancel on the new-user form returns to the list without saving');
 list($out, $acl) = run_form(array('cancel' => 'Cancelar', 'description' => 'Changed', 'group' => 1,
     'password1' => '********', 'password2' => '********'), 5);
-check($out === '' && empty($acl->calls), 'A-01: Cancel on the edit form returns to the list without saving');
+check($out === '' && empty($acl->calls), 'Cancel on the edit form returns to the list without saving');
 
-/* ---- A-03 nombres de usuario ---- */
+/* ---- nombres de usuario ---- */
 check(defined('paloACL::PASSWORD_MIN_LENGTH') && paloACL::PASSWORD_MIN_LENGTH >= 8,
-    'A-03: paloACL::PASSWORD_MIN_LENGTH is at least 8');
-check(method_exists('paloACL', 'isValidUserName'), 'A-03: paloACL::isValidUserName exists');
+    'paloACL::PASSWORD_MIN_LENGTH is at least 8');
+check(method_exists('paloACL', 'isValidUserName'), 'paloACL::isValidUserName exists');
 if (!method_exists('paloACL', 'isValidUserName')) { echo "RESULT: $pass passed, $fail failed\n"; exit(1); }
 foreach (array('admin', 'qa-a-u1', 'john.doe', 'user_2', 'Ventas01') as $n)
-    check(paloACL::isValidUserName($n), "A-03: user name accepted: $n");
+    check(paloACL::isValidUserName($n), "user name accepted: $n");
 foreach (array('qa a u!', '', ' admin', 'a<b>', 'juan@x', 'ñandú', '-x', str_repeat('a', 51)) as $n)
-    check(!paloACL::isValidUserName($n), 'A-03: user name rejected: '.json_encode($n));
+    check(!paloACL::isValidUserName($n), 'user name rejected: '.json_encode($n));
 
 $db = new paloDB();
 $real = new paloACL($db);
 check(!$real->createUser('qa a u!', '', 'Qa-A-pass1!') && $real->errMsg === 'Invalid username',
-    'A-03: paloACL::createUser itself refuses an invalid user name before touching the database');
+    'paloACL::createUser itself refuses an invalid user name before touching the database');
 list($out, $acl, $sm) = run_form(array('save' => 1, 'name' => 'qa a u!') + $good);
 check(is_null(called($acl, 'createUser')) && $out === 'FORM' && msg($sm) !== '',
-    'A-03: the form rejects a new user name with spaces and symbols');
+    'the form rejects a new user name with spaces and symbols');
 list($out, $acl) = run_form(array('save' => 1) + $good);
-check(!is_null(called($acl, 'createUser')) && $out === '', 'A-03: a valid new user is still created');
+check(!is_null(called($acl, 'createUser')) && $out === '', 'a valid new user is still created');
 
-/* ---- A-03 contraseñas ---- */
+/* ---- contraseñas ---- */
 list($out, $acl, $sm) = run_form(array('save' => 1, 'password1' => 'a', 'password2' => 'a') + $good);
 check(is_null(called($acl, 'createUser')) && strpos(msg($sm), '8') !== false,
-    'A-03: a one-character password is rejected on create, naming the minimum length');
+    'a one-character password is rejected on create, naming the minimum length');
 list($out, $acl) = run_form(array('save' => 1, 'description' => 'Changed', 'group' => 1,
     'password1' => '********', 'password2' => '********'), 5);
 check(!is_null(called($acl, 'updateUser')) && is_null(called($acl, 'changePassword')) && $out === '',
-    'A-03: editing a user without changing the password still saves');
+    'editing a user without changing the password still saves');
 list($out, $acl) = run_form(array('save' => 1, 'description' => 'Changed', 'group' => 1,
     'password1' => '', 'password2' => ''), 5);
 check(!is_null(called($acl, 'updateUser')) && $out === '',
-    'A-03: editing a user with empty password fields still saves');
+    'editing a user with empty password fields still saves');
 list($out, $acl, $sm) = run_form(array('save' => 1, 'description' => 'Changed', 'group' => 1,
     'password1' => 'abc', 'password2' => 'abc'), 5);
 check(is_null(called($acl, 'updateUser')) && is_null(called($acl, 'changePassword')) && msg($sm) !== '',
-    'A-03: changing an existing user to a short password is rejected');
+    'changing an existing user to a short password is rejected');
 list($out, $acl) = run_form(array('save' => 1, 'description' => 'Changed', 'group' => 1,
     'password1' => 'NewPass-123', 'password2' => 'NewPass-123'), 5);
-check(!is_null(called($acl, 'changePassword')) && $out === '', 'A-03: a long enough new password is changed');
+check(!is_null(called($acl, 'changePassword')) && $out === '', 'a long enough new password is changed');
 list($out, $acl, $sm) = run_form(array('save' => 1, 'password2' => 'Other-pass1!') + $good);
 check(is_null(called($acl, 'createUser')) && msg($sm) === _tr("The passwords are empty or don't match"),
-    'A-03: mismatched passwords keep their previous message');
+    'mismatched passwords keep their previous message');
 
-/* ---- A-04 usuario repetido ---- */
+/* ---- usuario repetido ---- */
 $acl = new FakeACL();
 $acl->createResult = false;
 list($out, $acl, $sm) = run_form(array('save' => 1, 'name' => 'admin') + $good, NULL, $acl);
-check(msg($sm) === 'El usuario ya existe', 'A-04: a duplicate user shows "El usuario ya existe", got '.json_encode(msg($sm)));
+check(msg($sm) === 'El usuario ya existe', 'a duplicate user shows "El usuario ya existe", got '.json_encode(msg($sm)));
 
 /* El catálogo en inglés también tiene la clave */
 $en = (function ($f) { require $f; return $arrLangModule; })("$html/modules/userlist/lang/en.lang");
-check(isset($en['Username already exists']), 'A-04: userlist en.lang has "Username already exists"');
+check(isset($en['Username already exists']), 'userlist en.lang has "Username already exists"');
 
 exec('rm -rf '.escapeshellarg($tmp));
 echo "RESULT: $pass passed, $fail failed\n";
