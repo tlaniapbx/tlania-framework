@@ -145,7 +145,7 @@ análisis, ensayo, pasos, estado, reversión):
 
 ## Estado y reversión
 
-- Una sola importación a la vez (R-29, el mismo mecanismo que «un respaldo a la vez» de
+- Una sola importación a la vez (el mismo mecanismo que «un respaldo a la vez» de
   backupengine): `/run/tlania-import.lock` se toma exclusivo para una importación o `--rollback`
   y compartido para `--dry-run`; una importación o reversión tiene además `/run/tlania-backup.lock`
   mientras corre. Se rechaza una importación mientras corre otra (consola o interfaz web), un
