@@ -26,10 +26,10 @@
  * la plantilla la variable HTML_LANG con el código del idioma elegido (es -> es-MX, br -> pt-BR,
  * los demás tal cual), en la consola y en la página de inicio de sesión.
  *
- *   php tests/transversales_html_lang_test.php
+ *   php tests/web_html_lang_test.php
  */
 error_reporting(E_ALL);
-require __DIR__.'/transversales_harness.php';
+require __DIR__.'/web_index_harness.php';
 $pass = 0; $fail = 0;
 function check($ok, $msg, $detail = '')
 {

@@ -29,7 +29,7 @@
  * inglés, los avisos son los de jQuery UI.
  * La parte que ejecuta el script generado necesita node; sin node se omite (SKIP).
  *
- *   php tests/transversales_search_messages_test.php
+ *   php tests/web_search_messages_test.php
  */
 error_reporting(E_ALL);
 $pass = 0; $fail = 0;
@@ -81,7 +81,7 @@ if (trim((string)shell_exec('command -v node 2>/dev/null')) === '') {
 } elseif (!preg_match_all('#<script>(.*?)</script>#s', $es, $m) || !count($m[1])) {
     check(FALSE, 'an inline script sets the messages');
 } else {
-    $dir = trim(shell_exec('mktemp -d '.escapeshellarg(sys_get_temp_dir().'/transversales_msgs.XXXXXX')));
+    $dir = trim(shell_exec('mktemp -d '.escapeshellarg(sys_get_temp_dir().'/web_search_msgs.XXXXXX')));
     file_put_contents("$dir/inline.js", implode("\n", $m[1]));
     file_put_contents("$dir/run.js", '
         var fs = require("fs");

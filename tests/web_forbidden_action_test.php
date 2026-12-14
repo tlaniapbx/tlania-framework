@@ -31,10 +31,10 @@
  * Se conserva lo anterior: la cookie de sesión sigue autenticando, una página autorizada se muestra
  * en text/html, y una petición autorizada con action= conserva el tipo que fija su módulo.
  *
- *   php tests/transversales_forbidden_action_test.php
+ *   php tests/web_forbidden_action_test.php
  */
 error_reporting(E_ALL);
-require __DIR__.'/transversales_harness.php';
+require __DIR__.'/web_index_harness.php';
 $pass = 0; $fail = 0;
 function check($ok, $msg, $detail = '')
 {

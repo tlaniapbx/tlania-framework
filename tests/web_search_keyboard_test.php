@@ -31,7 +31,7 @@
  * no hace nada (Enter sigue enviando el formulario mientras no hay sugerencias).
  * La parte que ejecuta la función necesita node; sin node se omite (SKIP).
  *
- *   php tests/transversales_search_keyboard_test.php
+ *   php tests/web_search_keyboard_test.php
  */
 error_reporting(E_ALL);
 $pass = 0; $fail = 0;
@@ -95,7 +95,7 @@ console.log(JSON.stringify({
     otherKey:    run(one, true, null, 65)
 }));
 JS;
-$dir = trim(shell_exec('mktemp -d '.escapeshellarg(sys_get_temp_dir().'/transversales_keys.XXXXXX')));
+$dir = trim(shell_exec('mktemp -d '.escapeshellarg(sys_get_temp_dir().'/web_search_keys.XXXXXX')));
 file_put_contents("$dir/run.js", $js);
 file_put_contents("$dir/fn.js", $m[0]);
 $raw = trim((string)shell_exec('node '.escapeshellarg("$dir/run.js").' '.escapeshellarg("$dir/fn.js").' 2>&1'));

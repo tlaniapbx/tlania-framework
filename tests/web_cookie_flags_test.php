@@ -29,10 +29,10 @@
  * Se conserva lo anterior: la cookie de sesión sigue autenticando y conserva sus atributos, y los
  * valores de issaUser y lang no cambian.
  *
- *   php tests/transversales_cookie_flags_test.php
+ *   php tests/web_cookie_flags_test.php
  */
 error_reporting(E_ALL);
-require __DIR__.'/transversales_harness.php';
+require __DIR__.'/web_index_harness.php';
 $pass = 0; $fail = 0;
 function check($ok, $msg, $detail = '')
 {

@@ -30,7 +30,7 @@
 # root, en un puerto libre) con la configuración de /var/www/ de Debian y la tlania.conf del
 # paquete, y se piden los directorios. Sin apache2, esa parte se omite (SKIP).
 #
-#   sh tests/transversales_apache_indexes_test.sh
+#   sh tests/web_apache_indexes_test.sh
 
 top=$(cd "$(dirname "$0")/.." && pwd)
 CONF=$top/additionals/etc/apache2/conf-available/tlania.conf
@@ -60,7 +60,7 @@ if [ -z "$APACHE" ] || [ ! -f "$MODDIR/mod_autoindex.so" ] || ! command -v php >
     [ "$failures" -eq 0 ]; exit
 fi
 
-tmp=$(mktemp -d "${TMPDIR:-/tmp}/transversales_apache.XXXXXX")
+tmp=$(mktemp -d "${TMPDIR:-/tmp}/web_apache_indexes.XXXXXX")
 cleanup() {
     [ -f "$tmp/httpd.pid" ] && kill "$(cat "$tmp/httpd.pid")" 2>/dev/null
     rm -rf "$tmp"
