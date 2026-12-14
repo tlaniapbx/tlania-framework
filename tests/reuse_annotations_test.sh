@@ -74,7 +74,7 @@ def group(name, fs, lic):
 
 group("inherited (GPL) Version 2 headers", v2, "GPL-2.0-only")
 group("pbxapi inherited version 3 or later headers", v3, "GPL-3.0-or-later")
-# Segunda ronda: componentes incluidos cuya licencia fija el origen (AUDIT-REPORT 13.3 de tlania-distro).
+# Componentes incluidos cuya licencia fija el origen (AUDIT-REPORT 13.3 de tlania-distro).
 ENTYPO = "framework/html/libs/font-icons/entypo/"
 TCPDF = "framework/html/libs/tcpdf/"
 entypo_css = [f for f in files if f.startswith(ENTYPO + "css/")]
