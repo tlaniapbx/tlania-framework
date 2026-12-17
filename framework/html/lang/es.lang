@@ -4,7 +4,7 @@
  * https://github.com/tlaniapbx
  * Based on Issabel 5
  *
- * Modified by Tlania: Spanish translations for Tlania pages and the date picker calendar.
+ * Modified by Tlania: Spanish translations for Tlania pages, Call Center menu titles and the date picker calendar.
  * Modifications Copyright (c) 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
  *
  * SPDX-FileCopyrightText: Copyright (c) 2006 Palosanto Solutions S. A.
@@ -362,6 +362,10 @@ $arrLang=array(
 "Trunks used per hour"  => "Troncales por hora",
 "Incoming calls monitoring"  => "Monitoreo Llamadas Entrantes",
 "Campaign monitoring"  => "Monitoreo de Campaña",
+"Agent Break Details"  => "Detalle de Recesos por Agente",
+"Agent Journey"  => "Recorrido del Agente",
+"Incoming Campaigns Panel"  => "Panel de Campañas Entrantes",
+"Outgoing Campaigns Panel"  => "Panel de Campañas Salientes",
 "Configuration"  => "Configuración",
 "Downloads"  => "Descargas",
 "Agent"  => "Agente",
