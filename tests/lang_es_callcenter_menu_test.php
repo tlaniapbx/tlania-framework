@@ -22,14 +22,17 @@
  */
 /*
  * Los títulos del menú del Call Center que tlania-callcenter registra en inglés (menu.xml) deben mostrarse en
- * español; el menú los traduce con el catálogo general del framework.
+ * español; el menú los traduce con el catálogo general del framework. Las pausas del agente se llaman
+ * «pausas», como en todas las pantallas del Call Center.
  *
  * Uso: php tests/lang_es_callcenter_menu_test.php   (termina con 1 ante cualquier FAIL)
  */
 $arrLang = array();
 include __DIR__ . '/../framework/html/lang/es.lang';
 $expected = array(
-    'Agent Break Details'      => 'Detalle de Recesos por Agente',
+    'Breaks'                   => 'Pausas',
+    'Reports Break'            => 'Reporte de Pausas',
+    'Agent Break Details'      => 'Detalle de Pausas por Agente',
     'Agent Journey'            => 'Recorrido del Agente',
     'Incoming Campaigns Panel' => 'Panel de Campañas Entrantes',
     'Outgoing Campaigns Panel' => 'Panel de Campañas Salientes',
