@@ -6,7 +6,7 @@
  * Based on Issabel 5
  *
  * Modifications Copyright (C) 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
- * Modified for Tlania: first modification 2026-11-14, last modification 2026-11-21.
+ * Modified for Tlania: first modification 2026-11-14, last modification 2026-12-17.
  *
  * SPDX-FileCopyrightText: Copyright (c) 2021 Issabel Foundation
  * SPDX-FileCopyrightText: Copyright (c) 2006 Palosanto Solutions S. A.
@@ -759,6 +759,7 @@ class paloSantoGrid {
         $this->smarty->assign("FILTER_GRID_HIDE"  , _tr("Hide Filter"));
         $this->smarty->assign("MORE_OPTIONS"      , _tr("More Options"));
         $this->smarty->assign("DOWNLOAD_GRID"     , _tr("Download"));
+        $this->smarty->assign("EXPORT_SPREADSHEET", _tr("Spreadsheet"));
 
         return $this->smarty->fetch($this->tplFile);
     }

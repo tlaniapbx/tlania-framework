@@ -237,6 +237,7 @@ $arrLang=array(
 "records" => "records",
 "Apply Filter" => "Apply Filter",
 "Download" => "Download",
+"Spreadsheet" => "Spreadsheet",
 "WARNING" => "WARNING",
 "Show Filter" => "Show Filter",
 "Hide Filter" => "Hide Filter",

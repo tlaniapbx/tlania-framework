@@ -262,6 +262,7 @@ $arrLang=array(
 "records" => "registros",
 "Apply Filter" => "Aplicar Filtro",
 "Download" => "Descargar",
+"Spreadsheet" => "Hoja de cálculo",
 "WARNING" => "ADVERTENCIA",
 "Show Filter" => "Mostrar Filtro",
 "Hide Filter" => "Ocultar Filtro",
